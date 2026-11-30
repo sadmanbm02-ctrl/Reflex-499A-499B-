@@ -21,13 +21,15 @@ First release: the working core promised for CSE499A (proposal Section 7.1).
 - Request guard that refuses Blocked-tier categories with zero model calls.
 - Injection boundary, undo journal ("undo that"), kill switch (Ctrl+C or Ctrl+Alt+K).
 
+- `gemini` provider: Google Gemini's free tier through its OpenAI-compatible endpoint, `reflex models` to check the key and model names, automatic retry on rate limits; the Claude key is never sent to other servers.
+
 **Command line** (replaces the planned PySide6 interface)
 - `reflex run`, `shell`, `undo`, `history`, `skills`, `tools`, `habits`, `demo`, `bench`, `doctor`, `config`.
 
 **Evidence**
 - `reflex demo`: the 3 December demo script with 14 automatic checks.
 - DeskBench: 15-task development split and 13-task safety suite with executable checkers; B2 Tool-ReAct baseline; five-run learning curve, bootstrap confidence intervals and an SVG figure. Pilot results in `docs/results/`.
-- 156 tests, including the Appendix A.5 acceptance tests and real-adapter tests; CI on Windows and Ubuntu with Python 3.11 and 3.12.
+- 165 tests, including the Appendix A.5 acceptance tests and real-adapter tests; CI on Windows and Ubuntu with Python 3.11 and 3.12.
 
 **Fixed**
 - A race between parallel steps on the sandbox state file that could fail verification.

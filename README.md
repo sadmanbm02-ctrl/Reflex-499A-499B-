@@ -41,7 +41,7 @@ Our supervisor asked for three changes. Each one is done in this repository:
 
 | Feedback | What we did | Where |
 |---|---|---|
-| **1. Build a proper framework** | Reflex is now an installable Python package (`pip install -e .`) with the module layout from Appendix A.1 of the proposal. Every component sits behind a clear contract: tool registry, adapter interface, Pydantic plan schema, SQLite memory, Safety Shield. It ships with 156 automated tests and CI on Windows and Ubuntu. | `reflex/`, `tests/`, `.github/workflows/ci.yml` |
+| **1. Build a proper framework** | Reflex is now an installable Python package (`pip install -e .`) with the module layout from Appendix A.1 of the proposal. Every component sits behind a clear contract: tool registry, adapter interface, Pydantic plan schema, SQLite memory, Safety Shield. It ships with 165 automated tests and CI on Windows and Ubuntu. | `reflex/`, `tests/`, `.github/workflows/ci.yml` |
 | **2. Command line instead of GUI** | The PySide6 command bar and activity panel are replaced by the `reflex` CLI: one-shot `reflex run`, an interactive `reflex shell`, plus `undo`, `history`, `skills`, `tools`, `demo`, `doctor`. The CLI shows the same information the panel did: each step, its risk tier, the rung that handled it, and per-stage timing. | `reflex/cli/` |
 | **3. Show that it works** | `reflex demo` runs the 3 December demo script end to end and checks 14 acceptance conditions automatically. `python -m bench.run` runs the 15-task DeskBench development split against the B2 Tool-ReAct baseline, and a 13-task safety suite, all with executable checkers. Everything runs in CI. Pilot results: [`docs/results/`](docs/results). | `reflex/cli/demo.py`, `bench/`, `docs/results/` |
 
@@ -168,7 +168,7 @@ reflex/
 │   └── config.py     reflex.toml loading
 ├── bench/            tasks/dev (15), tasks/safety (13), setup/, checkers/, run.py,
 │                     analyze.py, plot.py
-├── tests/            156 tests incl. the six acceptance tests from Appendix A.5
+├── tests/            165 tests incl. the six acceptance tests from Appendix A.5
 ├── docs/             proposal, setup guide, architecture, CLI reference, demo guide,
 │                     pilot results, report draft, presentation outline
 ├── reflex.toml       models, thresholds, hotkeys, budget cap
@@ -195,8 +195,9 @@ New to the project? Start with [`HANDOFF.md`](HANDOFF.md).
 | `reflex bench` | The benchmark (when run from a clone of this repo) |
 | `reflex doctor` | What works on this machine, plus optional packages |
 | `reflex config` | The active settings |
+| `reflex models` | Models your key can use (Gemini or another OpenAI-compatible server) |
 
-Global options go **before** the command: `--sandbox [DIR]`, `--provider offline|anthropic|openai_compat`, `--config FILE`, `--no-color`, `-v`.
+Global options go **before** the command: `--sandbox [DIR]`, `--provider offline|anthropic|gemini|openai_compat`, `--config FILE`, `--no-color`, `-v`.
 
 Exit codes: `0` success, `1` failed, `2` blocked or declined. Scripts can rely on these.
 
@@ -212,6 +213,7 @@ Reflex is provider-agnostic. You set the provider in [`reflex.toml`](reflex.toml
 |---|---|---|
 | `offline` *(default)* | Built-in rule-based planner that understands everyday requests (Table 1 / Table 8 patterns) | Nothing. Works offline at no cost. |
 | `anthropic` | Claude through the official Anthropic SDK. R1 uses the fast `claude-haiku-5-5` at low effort with thinking off; the system prompt is cached between calls | `pip install -e ".[llm]"` and `ANTHROPIC_API_KEY` (or the OS keyring) |
+| `gemini` | Google Gemini through its OpenAI-compatible endpoint. **Free tier, no card**; rate limits are retried automatically | A free key from Google AI Studio in `GEMINI_API_KEY`; check models with `reflex --provider gemini models` |
 | `openai_compat` | Any OpenAI-compatible server, e.g. a local **Ollama** model | `base_url = "http://localhost:11434/v1"` and a model name |
 
 The offline planner answers in exactly the same JSON plan format as a model, so the rest of the pipeline cannot tell the difference. It is honest about its limits: anything it does not understand comes back as "unsupported", with a hint to configure a real provider. Hosted calls stop at the budget cap (`cap_bdt = 4000`).

@@ -13,6 +13,7 @@ command bar and activity panel did is available here:
     reflex habits                                              repeated-request suggestions
     reflex demo                                                the 3-December demo script
     reflex bench                                               run the benchmark (from the repo)
+    reflex --provider gemini models                            list the models your key can use
     reflex doctor                                              check this machine
     reflex config                                              show the active settings
 
@@ -51,7 +52,7 @@ def build_parser() -> argparse.ArgumentParser:
                    help="use a simulated machine in DIR (default ~/.reflex/sandbox)")
     p.add_argument("--config", metavar="FILE", help="path to reflex.toml")
     p.add_argument("--data-dir", metavar="DIR", help="where the database lives (default ~/.reflex)")
-    p.add_argument("--provider", choices=["offline", "anthropic", "openai_compat"],
+    p.add_argument("--provider", choices=["offline", "anthropic", "gemini", "openai_compat"],
                    help="override the model provider from reflex.toml")
     p.add_argument("--no-color", action="store_true", help="plain output without colours")
     p.add_argument("-v", "--verbose", action="store_true", help="show more detail")
@@ -103,6 +104,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("doctor", help="check what works on this machine")
     sub.add_parser("config", help="show the active configuration")
+    sub.add_parser("models", help="list the models your key can use (gemini / openai_compat)")
     return p
 
 
@@ -143,6 +145,8 @@ def main(argv: list[str] | None = None) -> int:
         return _show_config(ui, config, sandbox)
     if args.command == "tools":
         return _tools(ui, args)
+    if args.command == "models":
+        return _models(ui, config)
 
     from reflex.app import build_reflex
 
@@ -316,6 +320,32 @@ def _habits(ui: Display, agent) -> int:
     for h in habits[:10]:
         ui.print(f"  {h.count}x  " + "  ->  ".join(h.requests))
     ui.print("\n  Tip: name a learned skill with `reflex skills name <skill> \"lab mode\"`.")
+    return EXIT_OK
+
+
+def _models(ui: Display, config) -> int:
+    """Ask the configured server which models it offers (checks the key too)."""
+    from reflex.llm.client import LLMClient, LLMError
+
+    client = LLMClient(config.llm)
+    if client.provider not in ("gemini", "openai_compat", "ollama", "openai"):
+        ui.print("`reflex models` works with provider = \"gemini\" or \"openai_compat\". "
+                 "Use --provider gemini, for example.")
+        return EXIT_FAILED
+    try:
+        models = client.list_models()
+    except LLMError as exc:
+        ui.print(ui.c(str(exc), "red"))
+        return EXIT_FAILED
+    current = client.compat_settings()[1]
+    ui.heading(f"Models offered ({client.provider})")
+    for name in models:
+        mark = ui.c(" <- configured", "green") if name == current else ""
+        ui.print(f"  {name}{mark}")
+    if current not in models:
+        ui.print(ui.c(f"\n  The configured model '{current}' is not in this list. Set "
+                      "gemini_model (or model) in reflex.toml to one of the names above.",
+                      "yellow"))
     return EXIT_OK
 
 

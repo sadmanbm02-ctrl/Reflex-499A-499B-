@@ -7,7 +7,7 @@ Run `reflex --help` or `reflex <command> --help` for the built-in help. `python 
 | Option | Meaning |
 |---|---|
 | `--sandbox [DIR]` | Use a simulated machine. Its `DIR/home` is "~", settings are simulated, and the database lives in `DIR/.reflex`. Without DIR: `~/.reflex/sandbox` |
-| `--provider offline\|anthropic\|openai_compat` | Override the planner provider from `reflex.toml` |
+| `--provider offline\|anthropic\|gemini\|openai_compat` | Override the planner provider from `reflex.toml` |
 | `--config FILE` | Use a specific `reflex.toml` |
 | `--data-dir DIR` | Where the database lives (default `~/.reflex`) |
 | `--no-color` | Plain output |
@@ -71,6 +71,10 @@ Runs `bench/run.py` (needs a clone of the repository). Same as `python -m bench.
 
 Shows the OS, adapter, home folder, database, planner, what this machine can do, and which optional packages are installed.
 
+### `reflex models`
+
+Lists the models an OpenAI-compatible server offers to your key, and marks the configured one. Use it to check a Gemini key and the current free-tier model names: `reflex --provider gemini models`.
+
 ### `reflex config`
 
 Prints the active configuration as JSON.
@@ -95,6 +99,14 @@ pip install -e ".[llm]"
 
 On Windows PowerShell use `$env:ANTHROPIC_API_KEY = "..."`; on Ubuntu use `export ANTHROPIC_API_KEY=...`. Never commit keys.
 
+For Google Gemini's free tier (key from Google AI Studio in `GEMINI_API_KEY`):
+
+```toml
+[llm]
+provider = "gemini"
+gemini_model = "gemini-3.1-flash-lite"   # check with: reflex --provider gemini models
+```
+
 For a local model with Ollama:
 
 ```toml
@@ -102,5 +114,6 @@ For a local model with Ollama:
 provider = "openai_compat"
 base_url = "http://localhost:11434/v1"
 model = "qwen2.5:7b"
-api_key_env = "OLLAMA_API_KEY"   # any unset name is fine for local Ollama
+# No key is needed for local Ollama. Other servers read OPENAI_COMPAT_API_KEY by default;
+# the Claude key (ANTHROPIC_API_KEY) is never sent to them.
 ```

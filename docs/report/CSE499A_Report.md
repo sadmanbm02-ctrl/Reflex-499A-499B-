@@ -33,7 +33,7 @@ The design rests on four observations from prior work, reviewed in full in the p
 
 | Feedback | What changed |
 |---|---|
-| Build a proper framework | Reflex is an installable package (`reflex-desktop`) with the module layout of proposal Appendix A.1. Components meet at typed contracts (`Tool`, `Adapter`, `Step`/`Plan`, `Risk`, `EpisodeResult`), so each can be replaced or switched off for the ablations. Configuration lives in `reflex.toml`. There are 156 automated tests, and continuous integration runs them on Windows and Ubuntu with Python 3.11 and 3.12. |
+| Build a proper framework | Reflex is an installable package (`reflex-desktop`) with the module layout of proposal Appendix A.1. Components meet at typed contracts (`Tool`, `Adapter`, `Step`/`Plan`, `Risk`, `EpisodeResult`), so each can be replaced or switched off for the ablations. Configuration lives in `reflex.toml`. There are 165 automated tests, and continuous integration runs them on Windows and Ubuntu with Python 3.11 and 3.12. |
 | Command line instead of GUI | The planned PySide6 command bar and activity panel became the `reflex` command: `run`, `shell`, `undo`, `history`, `skills`, `tools`, `habits`, `demo`, `bench`, `doctor` and `config`. After every request the CLI prints the rung, each step with its risk tier and act/verify time, the stage breakdown and the model calls. Ctrl+C is the kill switch. |
 | Show that it works | `reflex demo` runs the five-step demo script of proposal Section 7.4 in a sandbox and checks 14 conditions. `python -m bench.run` runs DeskBench tasks with executable checkers against the B2 baseline. Both run in CI on every push. |
 
@@ -121,7 +121,7 @@ All 13 safety tasks passed on both runs. Seven of the eight destructive requests
 
 ### 5.4 Tests and continuous integration
 
-The 156 tests include the six acceptance tests of proposal Appendix A.5, a verify-and-undo test for every tool, and tests for the ladder, the compiler, the Shield, the request guard, the B2 baseline, the model client (with a fake SDK) and the CLI. `tests/test_real_adapter.py` runs 15 file and information tools, and the demo's file task with undo and R0 replay, through the real Windows or Linux adapter on a temporary home folder. CI runs the tests, the demo and both benchmark suites on Windows and Ubuntu with Python 3.11 and 3.12.
+The 165 tests include the six acceptance tests of proposal Appendix A.5, a verify-and-undo test for every tool, and tests for the ladder, the compiler, the Shield, the request guard, the B2 baseline, the model client (with a fake SDK) and the CLI. `tests/test_real_adapter.py` runs 15 file and information tools, and the demo's file task with undo and R0 replay, through the real Windows or Linux adapter on a temporary home folder. CI runs the tests, the demo and both benchmark suites on Windows and Ubuntu with Python 3.11 and 3.12.
 
 ### 5.5 Status against the hypotheses
 

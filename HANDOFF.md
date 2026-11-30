@@ -27,7 +27,7 @@ Original proposal and slides: `docs/proposal/`. They include student IDs, so rem
 
 | # | Request | What was done | Where |
 |---|---|---|---|
-| 1 | "Building a proper Framework" | An installable Python package (`reflex-desktop`, import name `reflex`) with typed contracts: Tool, Adapter, Step/Plan, Risk, EpisodeResult. Plug-in tool registry (33 tools), Windows/Linux/sandbox adapters, a provider-agnostic LLM layer, TOML config, 156 tests, ruff and CI | `reflex/`, `docs/ARCHITECTURE.md` |
+| 1 | "Building a proper Framework" | An installable Python package (`reflex-desktop`, import name `reflex`) with typed contracts: Tool, Adapter, Step/Plan, Risk, EpisodeResult. Plug-in tool registry (33 tools), Windows/Linux/sandbox adapters, a provider-agnostic LLM layer, TOML config, 165 tests, ruff and CI | `reflex/`, `docs/ARCHITECTURE.md` |
 | 2 | "Command line instead of GUI" | PySide6 was replaced by the `reflex` CLI: `run`, `shell`, `undo`, `history`, `skills`, `tools`, `habits`, `demo`, `bench`, `doctor`, `config`. Ctrl+C is the kill switch. It has confirm prompts, `--json` output, and exit codes 0/1/2 | `reflex/cli/`, `docs/CLI.md` |
 | 3 | "Implementation showing the project is working" | `reflex demo` (14 self-checking PASS/FAIL checks), `python -m bench.run` (15-task dev split, Reflex vs the B2 Tool-ReAct baseline, five-run learning curve), a 13-task safety suite, pytest acceptance and real-adapter tests. All run in CI. Pilot results in `docs/results/` | `reflex/cli/demo.py`, `bench/`, `tests/`, `docs/results/` |
 
@@ -84,7 +84,8 @@ reflex --sandbox shell
 
 * Default `provider = "offline"`: a rule-based planner, no key, no cost.
 * Claude: `provider = "anthropic"`, `pip install -e ".[llm]"`, set `ANTHROPIC_API_KEY` (environment or OS keyring, service `reflex`). R1 defaults: `model = "claude-haiku-5-5"`, `effort = "low"`, `thinking = "disabled"`, `prompt_cache = true`, `server_fallback = false` (Haiku 5.5 has no server-side fallback). Prices for cost tracking: $0.10 / $0.50 per million input / output tokens. `strong_model = "claude-opus-5-5"` is reserved for R2/R3/Forge; Opus 5.5 cannot turn thinking off, so use `thinking = "adaptive"` with it. **Never commit keys.**
-* Ollama: `provider = "openai_compat"`, `base_url = "http://localhost:11434/v1"`.
+* **Gemini (free tier, no card):** `provider = "gemini"`, key from Google AI Studio in `GEMINI_API_KEY`, model in `gemini_model` (default `gemini-3.1-flash-lite`; free-tier names change, so check in AI Studio). Uses Google's OpenAI-compatible endpoint `https://generativelanguage.googleapis.com/v1beta/openai`, sends `reasoning_effort = "low"` and JSON mode, retries HTTP 429 up to `max_retries` times (the wait counts as network time) and drops the optional fields once after a 400. Cost is counted as $0. A Google AI Pro (Gemini app) subscription is not an API key and is not needed. `reflex models` lists models for OpenAI-compatible servers, but Google's endpoint answered 404 to that call in testing, so check model names in AI Studio.
+* Ollama: `provider = "openai_compat"`, `base_url = "http://localhost:11434/v1"`. Its key (if any) is read from `OPENAI_COMPAT_API_KEY`; the Claude key is never sent to non-Anthropic servers.
 * Budget guard: calls stop at **BDT 4000** (`[budget]`, 122 BDT per USD).
 
 ---
@@ -140,7 +141,7 @@ reflex/
 bench/           run.py (conditions, --repeats, --call-ms, --provider), analyze.py (bootstrap CIs,
                  comparison, curve, --markdown), plot.py (SVG), setup/, checkers/,
                  tasks/dev/*.yaml (15), tasks/safety/*.yaml (13)
-tests/           156 tests: tools, acceptance (A.5), ladder, safety, guard, compiler, planner,
+tests/           165 tests: tools, acceptance (A.5), ladder, safety, guard, compiler, planner,
                  baseline, LLM client (fake SDK), real adapter, CLI
 ```
 
@@ -211,7 +212,7 @@ Same tools, executor, Shield and client as Reflex; one model call per step plus 
 | Check | Result |
 |---|---|
 | `ruff check .` | clean |
-| `pytest` | **156 passed** (Linux, Python 3.13 locally) |
+| `pytest` | **165 passed** (Linux, Python 3.13 locally) |
 | `reflex demo` | **14/14 checks passed** |
 | Dev split, 1 s simulated per model call, first runs | Reflex median 1.0 s / mean 0.86 s vs B2 2.0 s / 2.65 s; 0.86 vs 2.64 model calls per task |
 | Dev split, repeats (runs 2–5) | Reflex median ~1 ms, 98% at R0 (100% from run 3); B2 2.0 s |
@@ -318,4 +319,5 @@ git push origin v0.1.0
 * Fixed the sandbox race, the "open it" bug, free-text slots, slot widening, injection flagging.
 * Added the request guard, the B2 Tool-ReAct baseline, the 15-task dev split, the 13-task safety suite, learning-curve runs, bootstrap CIs, markdown tables, the SVG figure, real-adapter tests in CI, and `reflex bench` options.
 * Wrote `docs/SETUP.md`, `docs/results/README.md`, `docs/report/CSE499A_Report.md`, `docs/PRESENTATION_9DEC.md`, `CHANGELOG.md`, and updated README, ARCHITECTURE, CHANGES_FROM_PROPOSAL, CLI, DEMO, CONTRIBUTING and this file.
-* Tests: 97 → 156. Commits `505752e` and the documentation/results commit that follows it.
+* **Gemini provider (same session, later).** The user has no paid key, so a `gemini` provider was added for Google's free tier, with `reflex models`, 429 retries, a fallback for rejected optional fields, null-usage handling, and a fix so the Claude key is never sent to other servers. A Gemini key was saved as a network secret on the user's personal "Default" cloud environment (injected by the proxy; nobody sees the value). The first test calls returned "Missing or invalid Authorization header", so the saved value was probably not a valid AI Studio key; the user was asked to create a key in AI Studio and enter it again through the secure form. The real-model pilot is still pending on that.
+* Tests: 97 → 165 (156 after the main work, 165 with the Gemini provider). Commits `505752e` and the documentation/results commit that follows it.

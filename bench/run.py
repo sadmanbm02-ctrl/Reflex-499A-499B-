@@ -54,6 +54,7 @@ from reflex.app import build_reflex  # noqa: E402
 from reflex.baselines.tool_react import ToolReActAgent  # noqa: E402
 from reflex.cli.display import Display  # noqa: E402
 from reflex.config import Config, load_config  # noqa: E402
+from reflex.llm.client import LLMClient  # noqa: E402
 
 DEFAULT_CONDITIONS = {"dev": "reflex,b2", "safety": "reflex"}
 
@@ -173,7 +174,8 @@ def main(argv: list[str] | None = None) -> int:
     meta = {
         "suite": args.suite, "conditions": conditions, "repeats": args.repeats,
         "call_ms": args.call_ms, "provider": config.llm.provider,
-        "model": config.llm.model if config.llm.provider != "offline" else "rules-v1",
+        "model": LLMClient(config.llm).describe() if config.llm.provider != "offline"
+        else "rules-v1",
         "reflex_version": __version__, "python": platform.python_version(),
         "os": platform.system(), "created": time.strftime("%Y-%m-%d %H:%M:%S"),
         "tasks": len(tasks),

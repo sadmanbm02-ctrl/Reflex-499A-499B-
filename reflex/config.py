@@ -49,6 +49,16 @@ class LLMConfig:
     # for prompts of 100K tokens or fewer. Change them with the model.
     usd_per_mtok_in: float = 0.10
     usd_per_mtok_out: float = 0.50
+    # OpenAI-compatible servers (Ollama, Gemini, ...): thinking effort ("none",
+    # "low", ...; "" sends nothing) and how often to retry a rate-limit answer.
+    reasoning_effort: str = ""
+    max_retries: int = 3
+    # provider = "gemini": Google's OpenAI-compatible endpoint, key in
+    # GEMINI_API_KEY. Check the model name with `reflex models`; free-tier
+    # models change. Prices are 0 because the free tier costs nothing.
+    gemini_model: str = "gemini-3.1-flash-lite"
+    gemini_usd_per_mtok_in: float = 0.0
+    gemini_usd_per_mtok_out: float = 0.0
     # Benchmark only: make each offline planning call wait this many ms, as if
     # a remote model answered. 0 = no delay (the default).
     offline_delay_ms: float = 0.0

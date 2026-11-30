@@ -57,10 +57,20 @@ Read them as a pilot, not as the study in proposal Section 6.
 
 ## Running the 20-call pilot with a real model
 
-Proposal Section 9 plans a 20-call pilot to measure real latency and cost before the full study. With an API key set (see `docs/SETUP.md`):
+Proposal Section 9 plans a 20-call pilot to measure real latency and cost before the full study. With no paid key, use Gemini's free tier (setup in `docs/SETUP.md`, section 4):
+
+```bash
+python -m bench.run --provider gemini --conditions reflex --out docs/results/pilot-gemini.json
+```
+
+```bash
+python -m bench.analyze docs/results/pilot-gemini.json --markdown docs/results/pilot-gemini.md
+```
+
+Free-tier rate limits make the runner wait and retry; that waiting is counted as network time, so look at the per-stage `network` and `plan` times as well as the totals. With a Claude key, use `--provider anthropic` instead:
 
 ```bash
 python -m bench.run --provider anthropic --conditions reflex --out docs/results/pilot-anthropic.json
 ```
 
-This makes about 15 model calls: one for each first-time task that no built-in skill covers, plus the in-app task again and one repeat that needs re-planning. With `claude-haiku-5-5` at $0.10 / $0.50 per million input / output tokens and a system prompt of roughly 2,500 to 3,000 tokens, the whole run costs well under one US cent. Adding `--conditions reflex,b2` runs the baseline too, at about 75 more calls and still only a few cents.
+Either command makes about 15 model calls: one for each first-time task that no built-in skill covers, plus the in-app task again and one repeat that needs re-planning. With `claude-haiku-5-5` at $0.10 / $0.50 per million input / output tokens and a system prompt of roughly 2,500 to 3,000 tokens, the whole run costs well under one US cent. Adding `--conditions reflex,b2` runs the baseline too, at about 75 more calls: a few cents with Claude, and within a typical Gemini free-tier daily limit, though the per-minute limit will slow it down.

@@ -64,7 +64,25 @@ All tests must pass. `tests/test_real_adapter.py` runs file and information tool
 
 Reflex works with no API key: the default `provider = "offline"` in `reflex.toml` is a rule-based planner that understands the everyday requests in the proposal. For open-ended requests, use a model.
 
-**Claude (recommended for the latency study).**
+**Google Gemini (free tier, no payment card).** A Google AI Pro subscription is for the Gemini app and is not needed; the API key is separate and free.
+
+1. Open Google AI Studio (aistudio.google.com) with your Google account and create an API key. Do not add billing to the project, or the free limits no longer apply.
+2. Set the key in the terminal you use (never in a file inside the repository). PowerShell: `$env:GEMINI_API_KEY = "..."`. Ubuntu: `export GEMINI_API_KEY=...`.
+3. Check the key and pick a model. The list shows the models your key can use; choose a current "flash-lite" or "flash" model and put its name in `gemini_model` in `reflex.toml` if it differs from the default.
+
+```bash
+reflex --provider gemini models
+```
+
+4. Try it, then set `provider = "gemini"` in `reflex.toml` to make it the default.
+
+```bash
+reflex --provider gemini --sandbox run "Set the volume to 30% and turn on dark mode"
+```
+
+The free tier limits requests per minute and per day, and the limits change; AI Studio shows the current numbers for your project. Reflex waits and retries when it is told to slow down (HTTP 429). Google's terms allow free-tier prompts to be used to improve its products, so use the sandbox or test files, not personal documents, with a free key.
+
+**Claude (paid).**
 
 ```bash
 pip install -e ".[llm]"
@@ -91,7 +109,7 @@ base_url = "http://localhost:11434/v1"
 model = "qwen2.5:7b"
 ```
 
-Spending on hosted models stops at `cap_bdt = 4000` (proposal Section 9).
+Spending on hosted models stops at `cap_bdt = 4000` (proposal Section 9). Gemini free-tier calls are counted at $0.
 
 ## 5. First real requests
 

@@ -47,11 +47,11 @@ Show `docs/figures/learning-curve.svg`.
 ## Slide 6. Safety pilot and next steps
 
 * Safety suite: 13/13. Seven harmful requests refused before planning with zero model calls, injected instructions flagged and ignored, declined confirmations respected.
-* CI on Windows and Ubuntu runs 156 tests, the demo and both benchmark suites on every push, including real-adapter tests.
+* CI on Windows and Ubuntu runs 165 tests, the demo and both benchmark suites on every push, including real-adapter tests.
 * Next (CSE499B): R2 with UIA and AT-SPI, R3 vision, Tool Forge, the 35-task test split, B1 and B2 with a hosted model, 840 runs.
 
 ## Likely questions
 
-* *Is the 1 s per call realistic?* It is a stand-in so that both systems pay the same price per call. The comparison depends on the number of calls, which is measured. Real per-call latency comes from the 20-call pilot with Claude Haiku 5.5 (`docs/results/README.md`).
+* *Is the 1 s per call realistic?* It is a stand-in so that both systems pay the same price per call. The comparison depends on the number of calls, which is measured. Real per-call latency comes from the 20-call pilot with a hosted model: Gemini's free tier or Claude Haiku 5.5 (`docs/results/README.md`).
 * *Is B2 fair?* It uses Reflex's own tools, executor and Shield, and offline it always picks the right next step, so it is if anything optimistic.
 * *What if a learned skill breaks?* Every replay is verified. A failed replay is undone and the request falls back to R1; two failures in a row demote the skill.

@@ -1,0 +1,343 @@
+"""
+Router - runs the Reflex Ladder (proposal Sections 4.2-4.3, contribution C1).
+
+Every request climbs the ladder and stops at the cheapest rung that can
+finish it:
+
+    R0 Reflex  replay a learned or built-in skill        0 model calls   target < 1 s
+    R1 Plan    one planning call over native OS tools    1 model call    target 2-5 s
+    R2 Ground  accessibility tree inside an app          CSE499B
+    R3 See     screenshot with numbered marks            CSE499B
+
+A request moves up only on a specific signal (Table 4):
+    R0 -> R1  no skill above the threshold, a slot is missing, a pre-condition
+              fails, or the replay failed verification
+    R1 -> R2  the planner says the task needs controls inside an app window
+    R2 -> R3  the control is missing from the accessibility tree
+
+Learning works in the other direction: after a verified R1 success the
+Reflex Compiler turns the run into a skill, so the next run of that task
+starts and ends at R0.
+
+A request in five steps (Section 4.2): Match -> Plan -> Check -> Act -> Learn.
+This file is the orchestrator of those five steps; each step lives in its own
+module.
+"""
+
+from __future__ import annotations
+
+import re
+import threading
+import time
+from collections.abc import Callable
+from concurrent.futures import Future, ThreadPoolExecutor
+from contextlib import contextmanager
+
+from reflex.core.context import RunContext
+from reflex.core.executor import ConfirmFn, ExecOutcome, Executor
+from reflex.core.planner import Planner
+from reflex.core.schemas import EpisodeResult, Plan, Risk
+from reflex.learning.compiler import compile_run
+from reflex.llm.client import LLMClient
+from reflex.memory.db import Database
+from reflex.memory.episodes import EpisodeLog
+from reflex.memory.skills import SkillMatch, SkillStore, render
+from reflex.memory.undo import UndoJournal
+from reflex.perception.state import collect_state
+from reflex.safety.killswitch import KillSwitch
+from reflex.safety.policy import SafetyShield
+from reflex.safety.scope import looks_like_injection
+from reflex.tools.registry import REGISTRY
+
+# "undo", "undo that", "undo the last task" ... handled directly, no model call.
+UNDO_RE = re.compile(r"(?:please\s+)?undo(?:\s+(?:that|it|this|last|the\s+last\s+(?:task|thing|"
+                     r"action)))?[.!]?", re.IGNORECASE)
+
+
+class StageTimer:
+    """Accumulates milliseconds per stage: match, plan, perceive, act, verify, network."""
+
+    def __init__(self) -> None:
+        self.ms: dict[str, float] = {}
+
+    @contextmanager
+    def stage(self, name: str):
+        start = time.perf_counter()
+        try:
+            yield
+        finally:
+            self.add(name, (time.perf_counter() - start) * 1000)
+
+    def add(self, name: str, ms: float) -> None:
+        self.ms[name] = round(self.ms.get(name, 0.0) + ms, 2)
+
+
+class Router:
+    """The Reflex agent: give it a request, get an EpisodeResult back."""
+
+    def __init__(self, ctx: RunContext, db: Database, llm: LLMClient,
+                 confirm: ConfirmFn | None = None, on_event: Callable[[str], None] | None = None):
+        self.ctx = ctx
+        self.db = db
+        self.llm = llm
+        self.skills = SkillStore(db, ctx.config.skill_match_threshold, ctx.config.matcher)
+        self.episodes = EpisodeLog(db)
+        self.journal = UndoJournal(db)
+        self.shield = SafetyShield(ctx)
+        self.killswitch = KillSwitch()
+        self.planner = Planner(llm, ctx.os_name)
+        # Default confirmation policy: say no (safe default for scripts and tests).
+        self.executor = Executor(ctx, self.shield, self.journal, self.killswitch,
+                                 confirm or (lambda step, decision: False))
+        self.on_event = on_event or (lambda msg: None)  # progress messages for the CLI
+        self._background = ThreadPoolExecutor(max_workers=1, thread_name_prefix="compiler")
+        self._pending: list[Future] = []
+
+    # ================================================================== #
+    # Public API
+    # ================================================================== #
+    def handle(self, request: str) -> EpisodeResult:
+        """Run one request end to end and log it as an episode."""
+        start = time.perf_counter()
+        self.killswitch.reset()
+        request = request.strip()
+        episode_id = self.episodes.start(request, self.ctx.os_name)
+        timer = StageTimer()
+
+        if UNDO_RE.fullmatch(request):
+            with timer.stage("act"):  # undo is pure action: no matching, no planning
+                result = self._undo_last(request, episode_id)
+        else:
+            result = self._climb_ladder(request, episode_id, timer)
+
+        result.episode_id = episode_id
+        result.total_ms = round((time.perf_counter() - start) * 1000, 2)
+        result.stage_ms = timer.ms
+        self.episodes.finish(episode_id, result)
+
+        # Step 5 "Learn": compile verified R1 runs in the background - after the
+        # latency has been measured, so learning never slows the user down.
+        if result.success and result.plan is not None and result.rung == "R1":
+            self._learn(result)
+        return result
+
+    def wait_background(self, timeout: float = 10.0) -> None:
+        """Wait for background compilation (the CLI calls this before exiting)."""
+        for fut in self._pending:
+            fut.result(timeout=timeout)
+        self._pending.clear()
+
+    def close(self) -> None:
+        self.wait_background()
+        self._background.shutdown(wait=True)
+        self.db.close()
+
+    # ================================================================== #
+    # The ladder
+    # ================================================================== #
+    def _climb_ladder(self, request: str, episode_id: int, timer: StageTimer) -> EpisodeResult:
+        warnings: list[str] = []
+
+        # ---------------- R0: Reflex (no model) ------------------------------
+        with timer.stage("match"):
+            match, why = self.skills.match(request, self.ctx.os_name,
+                                           allow_candidates=self.ctx.config.candidate_replay)
+        if match is not None:
+            failed_pre = self._failed_precondition(match)
+            if failed_pre:
+                warnings.append(f"skill '{match.skill.name}' skipped: {failed_pre}")
+            else:
+                self.on_event(f"R0: replaying skill '{match.skill.name}' (no model call)")
+                result = self._run_r0(request, episode_id, match, timer)
+                if result is not None:
+                    return result
+                warnings.append(f"replay of '{match.skill.name}' failed verification; "
+                                "changes undone, escalating to R1")
+
+        # ---------------- R1: Plan (one model call) ---------------------------
+        result = self._run_r1(request, episode_id, timer)
+        result.warnings = warnings + result.warnings
+        return result
+
+    def _run_r0(self, request: str, episode_id: int, match: SkillMatch,
+                timer: StageTimer) -> EpisodeResult | None:
+        """Replay a skill. Returns None if it must escalate to R1."""
+        skill = match.skill
+        plan = skill.to_plan(match.values)
+        blocked = self._static_check(plan, request)
+        if blocked:
+            return EpisodeResult(request=request, rung="R0", status="blocked", message=blocked,
+                                 plan=plan, skill_used=skill.name)
+        t0 = time.perf_counter()
+        out = self._execute(plan, request, episode_id, timer)
+        ms = (time.perf_counter() - t0) * 1000
+        if out.ok:
+            state = self.skills.record_run(skill, True, ms, self.ctx.config.demotion_failures)
+            return self._result(request, "R0", out, plan, skill_used=skill.name,
+                                note=f"skill '{skill.name}' ({state})")
+        if out.status in ("blocked", "declined", "stopped"):
+            # The user or the Shield said no - that is not a reason to re-plan.
+            return self._result(request, "R0", out, plan, skill_used=skill.name)
+        # Replay failed verification: count it, put things back, then escalate.
+        self.skills.record_run(skill, False, ms, self.ctx.config.demotion_failures)
+        self.journal.undo_episode(episode_id, self.ctx, REGISTRY)
+        return None
+
+    def _run_r1(self, request: str, episode_id: int, timer: StageTimer) -> EpisodeResult:
+        """One planning call, safety check, execution, optional single repair."""
+        # Perception: the cheap structured summary...
+        with timer.stage("perceive"):
+            state = collect_state(self.ctx)
+        # ...and speculative perception: while the model call is in flight, a
+        # background thread already collects the foreground window's
+        # accessibility tree, in case the planner escalates to R2.
+        speculative: dict = {}
+        spec_thread = threading.Thread(target=self._speculative_a11y, args=(speculative,),
+                                       daemon=True)
+        spec_thread.start()
+
+        self.on_event(f"R1: planning with {self.llm.describe()}")
+        with timer.stage("plan"):
+            outcome = self.planner.plan(request, state)
+        calls, tin, tout, cost = self._account(outcome.response, timer)
+
+        if outcome.plan is None:
+            return EpisodeResult(request=request, rung="R1", status="failed",
+                                 message=f"Planner error: {outcome.error}", model_calls=calls,
+                                 tokens_in=tin, tokens_out=tout, cost_usd=cost)
+        plan = outcome.plan
+
+        # Escalation signals for R2 / R3 (arrive in CSE499B).
+        if plan.needs in ("in_app", "vision"):
+            rung = "R2" if plan.needs == "in_app" else "R3"
+            spec_thread.join(timeout=0.5)
+            note = speculative.get("note", "")
+            return EpisodeResult(
+                request=request, rung=rung, status="needs_escalation", plan=plan,
+                message=(f"{plan.reason or 'This needs in-app control.'} Rung {rung} "
+                         f"({'accessibility tree' if rung == 'R2' else 'vision'}) is scheduled "
+                         f"for CSE499B, so Reflex stops here and explains. {note}").strip(),
+                model_calls=calls, tokens_in=tin, tokens_out=tout, cost_usd=cost)
+        if plan.needs:
+            return EpisodeResult(request=request, rung="R1", status="failed", plan=plan,
+                                 message=plan.reason or "No tool can do this yet.",
+                                 model_calls=calls, tokens_in=tin, tokens_out=tout,
+                                 cost_usd=cost)
+        # The speculative snapshot is not needed: discard it.
+
+        # Step 3 "Check": the Safety Shield rates every step before anything runs.
+        blocked = self._static_check(plan, request)
+        if blocked:
+            return EpisodeResult(request=request, rung="R1", status="blocked", message=blocked,
+                                 plan=plan, model_calls=calls, tokens_in=tin, tokens_out=tout,
+                                 cost_usd=cost)
+
+        # Step 4 "Act"
+        out = self._execute(plan, request, episode_id, timer)
+
+        # One repair attempt (Reflexion-style) - only for real failures, only with a model.
+        if (not out.ok and out.status == "failed" and self.ctx.config.repair_attempts > 0
+                and not self.llm.is_offline):
+            self.on_event(f"step failed ({out.message}); asking the model for one repair")
+            self.journal.undo_episode(episode_id, self.ctx, REGISTRY)
+            with timer.stage("plan"):
+                repair = self.planner.repair(request, plan, out.message, out.outputs)
+            c2, i2, o2, k2 = self._account(repair.response, timer)
+            calls, tin, tout, cost = calls + c2, tin + i2, tout + o2, cost + k2
+            if repair.plan is not None and not repair.plan.needs:
+                blocked = self._static_check(repair.plan, request)
+                if blocked:
+                    return EpisodeResult(request=request, rung="R1", status="blocked",
+                                         message=blocked, plan=repair.plan, model_calls=calls,
+                                         tokens_in=tin, tokens_out=tout, cost_usd=cost)
+                plan = repair.plan
+                out = self._execute(plan, request, episode_id, timer)
+
+        result = self._result(request, "R1", out, plan)
+        result.model_calls, result.tokens_in, result.tokens_out = calls, tin, tout
+        result.cost_usd = round(cost, 6)
+        return result
+
+    # ================================================================== #
+    # Helpers
+    # ================================================================== #
+    def _execute(self, plan: Plan, request: str, episode_id: int,
+                 timer: StageTimer) -> ExecOutcome:
+        out = self.executor.run(plan, request, episode_id)
+        timer.add("act", out.act_ms)
+        timer.add("verify", out.verify_ms)
+        return out
+
+    def _static_check(self, plan: Plan, request: str) -> str | None:
+        """Refuse the whole plan if any step is BLOCKED. Returns the reason or None."""
+        for step, decision in self.shield.check_plan(plan, request):
+            if decision.tier is Risk.BLOCKED:
+                return f"Blocked ({step.tool}): {decision.reason}"
+        return None
+
+    def _failed_precondition(self, match: SkillMatch) -> str | None:
+        for pre in match.skill.preconditions:
+            if pre.get("type") == "path_exists":
+                values = {k: (int(v) if match.skill.slots.get(k) == "int" else v)
+                          for k, v in match.values.items()}
+                path = self.ctx.resolve(render(pre["path"], values))
+                if not path.exists():
+                    return f"pre-condition failed: {self.ctx.pretty(path)} does not exist"
+        return None
+
+    def _account(self, resp, timer: StageTimer) -> tuple[int, int, int, float]:
+        """Count one model call and record its network time separately."""
+        if resp is None:
+            return 1, 0, 0, 0.0
+        if resp.network_ms:
+            timer.add("network", resp.network_ms)
+        return 1, resp.tokens_in, resp.tokens_out, resp.cost_usd
+
+    def _speculative_a11y(self, sink: dict) -> None:
+        try:
+            sink["tree"] = self.ctx.adapter.a11y_tree("foreground", self.ctx.config.a11y_node_cap)
+        except Exception as exc:  # NotAvailableYet until CSE499B
+            sink["note"] = ""
+            sink["error"] = str(exc)
+
+    def _result(self, request: str, rung: str, out: ExecOutcome, plan: Plan,
+                skill_used: str | None = None, note: str = "") -> EpisodeResult:
+        warnings = []
+        for rec in out.records:
+            text = str(rec.output.get("text", ""))
+            if rec.output.get("untrusted") and looks_like_injection(text):
+                warnings.append(f"{rec.tool}: the content contains instruction-like text. It was "
+                                "treated as data only; no actions were taken from it.")
+        if out.ok:
+            message = note or "done"
+        else:
+            message = out.message
+        return EpisodeResult(request=request, rung=rung, success=out.ok, status=out.status,
+                             message=message, steps=out.records, plan=plan,
+                             skill_used=skill_used, warnings=warnings)
+
+    def _undo_last(self, request: str, episode_id: int) -> EpisodeResult:
+        """'Undo that' - reverse the last task as one unit (journal, newest first)."""
+        target = self.journal.last_undoable_episode()
+        if target is None:
+            return EpisodeResult(request=request, rung="R0", status="failed",
+                                 message="Nothing to undo.")
+        rows = self.db.query("SELECT request FROM episodes WHERE id=?", (target,))
+        log = self.journal.undo_episode(target, self.ctx, REGISTRY)
+        what = rows[0]["request"] if rows else f"episode {target}"
+        ok = not any("failed" in line for line in log)
+        return EpisodeResult(request=request, rung="R0", success=ok, status="undone",
+                             message=f"Undid \"{what}\" - {len(log)} change(s) reversed.",
+                             warnings=[line for line in log if "failed" in line or
+                                       "cannot" in line])
+
+    def _learn(self, result: EpisodeResult) -> None:
+        def job() -> None:
+            skill = compile_run(result.request, result.plan, result.steps, self.skills)
+            if skill is not None:
+                result.skill_compiled = skill.name
+
+        if self.ctx.config.compile_in_background:
+            self._pending.append(self._background.submit(job))
+        else:
+            job()

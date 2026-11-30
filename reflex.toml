@@ -1,0 +1,38 @@
+# Reflex configuration (proposal Appendix A.4 "Configuration defaults").
+# Reflex reads the first of: --config FILE, $REFLEX_CONFIG, ./reflex.toml, ~/.reflex/reflex.toml
+
+[reflex]
+# data_dir = "~/.reflex"          # SQLite database, trash, logs
+candidate_replay = true            # freshly compiled skills may replay at R0 (verified every time)
+compile_in_background = true       # the Reflex Compiler never adds to task latency
+
+[thresholds]
+skill_match_threshold = 0.82       # similarity needed for an R0 match (tuned on the dev split)
+matcher = "lexical"                # "lexical" (RapidFuzz/difflib) or "embeddings" (all-MiniLM-L6-v2)
+a11y_node_cap = 150                # visible, actionable nodes only (R2, CSE499B)
+repair_attempts = 1                # then escalate, or stop and explain
+demotion_failures = 2              # consecutive failed replays -> skill demoted, back to R1
+forge_trust_uses = 3               # forged tools stay in Confirm until 3 verified uses
+
+[safety]
+killswitch_hotkey = "<ctrl>+<alt>+k"   # needs: pip install "reflex-desktop[hotkey]"
+confirm_bulk_threshold = 3             # moving/copying/trashing more files than this asks first
+
+[budget]
+cap_bdt = 4000                     # hosted model calls are refused once this is reached
+bdt_per_usd = 122
+
+[llm]
+# "offline"       built-in rule-based planner: no API key, no network (default)
+# "anthropic"     Claude via the official SDK: pip install "reflex-desktop[llm]",
+#                 then set ANTHROPIC_API_KEY (or store it in the OS keyring)
+# "openai_compat" any OpenAI-compatible server, e.g. Ollama at http://localhost:11434/v1
+provider = "offline"
+model = "claude-opus-5-5"
+effort = "low"                     # keeps the single R1 planning call fast
+api_key_env = "ANTHROPIC_API_KEY"
+base_url = ""
+max_tokens = 4000
+timeout_s = 60
+usd_per_mtok_in = 4.0              # used for cost tracking per episode
+usd_per_mtok_out = 20.0

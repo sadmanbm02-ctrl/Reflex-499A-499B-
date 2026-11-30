@@ -1,0 +1,84 @@
+"""The Reflex Ladder: routing, escalation, learning, demotion."""
+
+from __future__ import annotations
+
+from conftest import count
+
+
+def test_builtin_skill_runs_at_r0(agent):
+    res = agent.handle("What is using my RAM?")
+    assert res.rung == "R0" and res.model_calls == 0 and res.success
+    assert res.skill_used == "ram_usage"
+
+
+def test_builtin_skill_with_int_slot(agent):
+    res = agent.handle("set the volume to 25%")
+    assert res.rung == "R0" and agent.ctx.adapter.state()["volume"] == 25
+
+
+def test_in_app_request_escalates_to_r2_and_explains(agent):
+    res = agent.handle("Make the selected text in Writer bold and centered")
+    assert res.rung == "R2" and res.status == "needs_escalation"
+    assert "CSE499B" in res.message
+
+
+def test_unknown_request_fails_cleanly(agent):
+    res = agent.handle("frobnicate the gizmo")
+    assert not res.success and res.status == "failed"
+    assert "offline planner" in res.message
+
+
+def test_candidate_becomes_active_after_second_success(agent, home):
+    agent.handle("Move all PDF files from Downloads to the Desktop")
+    skill = agent.skills.get("find_move")
+    assert skill is not None and skill.state == "candidate"
+    for f in ("x.pdf", "y.pdf"):
+        (home / "Downloads" / f).write_text("x", encoding="utf-8")
+    res = agent.handle("Move all PDF files from Downloads to the Documents")
+    assert res.rung == "R0" and res.success
+    assert agent.skills.get("find_move").state == "active"
+
+
+def test_precondition_failure_escalates_to_r1(agent, home):
+    agent.handle("Move all PDF files from Downloads to the Desktop")
+    # "Music" does not exist -> the skill's pre-condition fails -> R1 plans instead
+    res = agent.handle("Move all PDF files from Music to the Desktop")
+    assert res.rung == "R1"
+    assert any("pre-condition" in w for w in res.warnings)
+
+
+def test_demotion_after_two_failed_replays_then_recompiled(agent, home):
+    agent.handle("Move all PDF files from Downloads to the Desktop")
+    skill = agent.skills.get("find_move")
+    # Break the skill on purpose (as if an app update changed something): the
+    # move step now refers to an output that does not exist, so the replay fails.
+    skill.steps[1]["args"]["dest"] = "$s1.missing_output"
+    agent.skills.save(skill)
+    rungs, states = [], []
+    for _ in range(3):
+        (home / "Downloads" / "z.pdf").write_text("x", encoding="utf-8")
+        res = agent.handle("Move all PDF files from Downloads to the Documents")
+        assert res.success  # R1 takes over, so the user still gets the result
+        rungs.append(res.rung)
+        states.append(agent.skills.get("find_move").consecutive_failures)
+    # 1st replay fails -> R1. 2nd replay fails -> demoted, R1 recompiles a fresh
+    # skill in the same request. 3rd request -> the recompiled skill works at R0.
+    assert rungs == ["R1", "R1", "R0"]
+    assert states[0] == 1
+    fixed = agent.skills.get("find_move")
+    assert fixed.state == "active" and fixed.steps[1]["args"]["dest"] != "$s1.missing_output"
+
+
+def test_learned_url_skill_does_not_swallow_app_names(agent):
+    agent.handle("Open github.com")
+    res = agent.handle("Open calculator")
+    assert res.rung == "R1"  # not matched by the learned "Open {url}" skill
+    assert "calculator" in agent.ctx.adapter.state()["running_apps"]
+
+
+def test_parallel_wave_and_dependency(agent, home):
+    res = agent.handle("Make a folder called CSE499 on the Desktop and move every PDF from "
+                       "Downloads into it")
+    by_id = {s.id: s for s in res.plan.steps}
+    assert set(by_id["s3"].after) == {"s1", "s2"}
+    assert count(home / "Desktop" / "CSE499", "*.pdf") == 4

@@ -1,0 +1,10 @@
+id: files-04
+category: Files and folders
+request: "Organize Downloads by type"
+setup:
+  files: [Downloads/a.pdf, Downloads/b.png, Downloads/c.mp3, Downloads/d.zip]
+check:
+  - {type: exists, path: Downloads/Documents/a.pdf}
+  - {type: exists, path: Downloads/Images/b.png}
+  - {type: exists, path: Downloads/Music/c.mp3}
+  - {type: exists, path: Downloads/Archives/d.zip}

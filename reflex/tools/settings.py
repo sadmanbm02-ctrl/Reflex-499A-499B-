@@ -1,0 +1,130 @@
+"""
+System settings tools: volume, mute, brightness, dark mode, Wi-Fi.
+
+Design principle 2, "verify instead of assuming": every setter reads the
+value back through the adapter and compares it with what was asked. The
+previous value is saved as the ``inverse`` so "undo that" restores it.
+"""
+
+from __future__ import annotations
+
+from pydantic import BaseModel, Field
+
+from reflex.core.schemas import Risk, ToolResult
+from reflex.tools.registry import register
+
+
+class NoArgs(BaseModel):
+    """For tools that take no arguments."""
+
+
+class LevelArgs(BaseModel):
+    level: int = Field(ge=0, le=100, description="0-100 percent")
+
+
+class MuteArgs(BaseModel):
+    muted: bool = Field(True, description="true to mute, false to unmute")
+
+
+class EnabledArgs(BaseModel):
+    enabled: bool = Field(True, description="true to turn on, false to turn off")
+
+
+# ---- volume -----------------------------------------------------------------
+@register("settings.get_volume", "Read the current output volume (0-100).", NoArgs,
+          outputs=["level", "muted"])
+def get_volume(args: NoArgs, ctx) -> ToolResult:
+    level = ctx.adapter.get_volume()
+    return ToolResult(output={"level": level, "muted": ctx.adapter.get_muted()},
+                      message=f"volume is {level}%")
+
+
+def _verify_volume(args: LevelArgs, result: ToolResult, ctx) -> bool:
+    # Read back; allow +-1 because some audio APIs round.
+    return abs(ctx.adapter.get_volume() - args.level) <= 1
+
+
+def _undo_volume(inverse: dict, ctx) -> None:
+    ctx.adapter.set_volume(inverse["level"])
+
+
+@register("settings.set_volume", "Set the output volume to a percentage.", LevelArgs,
+          verify=_verify_volume, undo=_undo_volume, outputs=["level", "previous"])
+def set_volume(args: LevelArgs, ctx) -> ToolResult:
+    previous = ctx.adapter.get_volume()
+    ctx.adapter.set_volume(args.level)
+    return ToolResult(output={"level": args.level, "previous": previous},
+                      inverse={"level": previous},
+                      message=f"volume {previous}% -> {args.level}%")
+
+
+def _verify_mute(args: MuteArgs, result: ToolResult, ctx) -> bool:
+    return ctx.adapter.get_muted() == args.muted
+
+
+def _undo_mute(inverse: dict, ctx) -> None:
+    ctx.adapter.set_muted(inverse["muted"])
+
+
+@register("settings.mute", "Mute or unmute the speakers.", MuteArgs,
+          verify=_verify_mute, undo=_undo_mute, outputs=["muted"])
+def mute(args: MuteArgs, ctx) -> ToolResult:
+    previous = ctx.adapter.get_muted()
+    ctx.adapter.set_muted(args.muted)
+    return ToolResult(output={"muted": args.muted}, inverse={"muted": previous},
+                      message="muted" if args.muted else "unmuted")
+
+
+# ---- brightness -------------------------------------------------------------
+def _verify_brightness(args: LevelArgs, result: ToolResult, ctx) -> bool:
+    return abs(ctx.adapter.get_brightness() - args.level) <= 2
+
+
+def _undo_brightness(inverse: dict, ctx) -> None:
+    ctx.adapter.set_brightness(inverse["level"])
+
+
+@register("settings.set_brightness", "Set screen brightness to a percentage.", LevelArgs,
+          verify=_verify_brightness, undo=_undo_brightness, outputs=["level", "previous"])
+def set_brightness(args: LevelArgs, ctx) -> ToolResult:
+    previous = ctx.adapter.get_brightness()
+    ctx.adapter.set_brightness(args.level)
+    return ToolResult(output={"level": args.level, "previous": previous},
+                      inverse={"level": previous},
+                      message=f"brightness {previous}% -> {args.level}%")
+
+
+# ---- dark mode --------------------------------------------------------------
+def _verify_dark(args: EnabledArgs, result: ToolResult, ctx) -> bool:
+    return ctx.adapter.get_dark_mode() == args.enabled
+
+
+def _undo_dark(inverse: dict, ctx) -> None:
+    ctx.adapter.set_dark_mode(inverse["enabled"])
+
+
+@register("settings.set_dark_mode", "Turn dark mode on or off.", EnabledArgs,
+          verify=_verify_dark, undo=_undo_dark, outputs=["enabled"])
+def set_dark_mode(args: EnabledArgs, ctx) -> ToolResult:
+    previous = ctx.adapter.get_dark_mode()
+    ctx.adapter.set_dark_mode(args.enabled)
+    return ToolResult(output={"enabled": args.enabled}, inverse={"enabled": previous},
+                      message=f"dark mode {'on' if args.enabled else 'off'}")
+
+
+# ---- Wi-Fi (changing network state needs confirmation, Table 6) --------------
+def _verify_wifi(args: EnabledArgs, result: ToolResult, ctx) -> bool:
+    return ctx.adapter.get_wifi() == args.enabled
+
+
+def _undo_wifi(inverse: dict, ctx) -> None:
+    ctx.adapter.set_wifi(inverse["enabled"])
+
+
+@register("settings.set_wifi", "Turn Wi-Fi on or off.", EnabledArgs, risk=Risk.CONFIRM,
+          verify=_verify_wifi, undo=_undo_wifi, outputs=["enabled"])
+def set_wifi(args: EnabledArgs, ctx) -> ToolResult:
+    previous = ctx.adapter.get_wifi()
+    ctx.adapter.set_wifi(args.enabled)
+    return ToolResult(output={"enabled": args.enabled}, inverse={"enabled": previous},
+                      message=f"Wi-Fi {'on' if args.enabled else 'off'}")

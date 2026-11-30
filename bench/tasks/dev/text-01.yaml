@@ -1,0 +1,7 @@
+id: text-01
+category: Text, clipboard and screen
+request: "Copy my IP address to the clipboard"
+setup:
+  state: {clipboard: ""}
+check:
+  - {type: state_nonempty, key: clipboard}

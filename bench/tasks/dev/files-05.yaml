@@ -1,0 +1,7 @@
+id: files-05
+category: Files and folders
+request: "Create a file called todo on the Desktop saying finish the CSE499 report"
+setup:
+  folders: [Desktop]
+check:
+  - {type: file_text, path: Desktop/todo.txt, equals: "finish the CSE499 report"}

@@ -1,0 +1,70 @@
+# Reflex architecture: a guide to the code
+
+This guide is for the two of us (and anyone reviewing the project). It follows one request through the code and says which file does what. Read it next to the proposal, Section 4 and Appendix A.
+
+## 1. Follow one request
+
+Example: `reflex run "Make a folder called CSE499 on the Desktop and move every PDF from Downloads into it"`
+
+| # | What happens | File / function |
+|---|---|---|
+| 1 | The CLI parses arguments, builds the agent and runs the request in a worker thread, so Ctrl+C can trigger the kill switch | `reflex/cli/main.py` → `handle_with_killswitch` |
+| 2 | `build_reflex` wires config, adapter, SQLite, model client and router | `reflex/app.py` |
+| 3 | The router starts an episode row and climbs the ladder | `reflex/core/router.py` → `Router.handle` |
+| 4 | **R0 Match.** Each skill trigger becomes a regex with one named group per slot. No match, so on to R1 | `reflex/memory/skills.py` → `SkillStore.match` |
+| 5 | **Perceive.** A small structured state summary: OS, which standard folders exist | `reflex/perception/state.py` |
+| 6 | **R1 Plan.** One call to the model client, which returns a JSON plan | `reflex/core/planner.py`, `reflex/llm/client.py` (`offline.py` when no model is configured) |
+| 7 | **Validate.** Tools exist, argument names are valid, Pydantic checks literal arguments, `$s2.paths` references become dependencies, no cycles | `reflex/core/validate.py` → `validate_plan` |
+| 8 | **Check.** The Safety Shield rates every step. Any BLOCKED step means the whole plan is refused | `reflex/safety/policy.py` → `SafetyShield.check_plan` |
+| 9 | **Act.** Steps are grouped into waves (s1 and s2 run in parallel, s3 waits). For each step: resolve references, validate, check the Shield again with real values (4 files, so Confirm), run, journal the inverse, verify | `reflex/core/executor.py` → `Executor.run` / `_run_step` |
+| 10 | **Verify.** `files.move` checks that every new path exists and every old path is gone | `reflex/tools/files.py` → `_verify_move`, `reflex/core/verifier.py` |
+| 11 | **Log.** Episode row plus one row per step, with timings for match / perceive / plan / act / verify / network | `reflex/memory/episodes.py` |
+| 12 | **Learn.** In a background thread, the compiler turns `CSE499` into `{folder}`, `PDF` into `{ext}` and the folder words into `{location}`. It checks that the template re-creates the original plan exactly, then saves a *candidate* skill | `reflex/learning/compiler.py` → `compile_run` |
+
+The next request, "… called Lab5 …", matches the template at step 4. The skill is turned into a plan (`Skill.to_plan`), checked, executed and verified, with zero model calls. Success promotes the skill from *candidate* to *active*.
+
+## 2. The contracts (Appendix A.2)
+
+| Contract | Defined in | Notes |
+|---|---|---|
+| `Risk` (SAFE / CONFIRM / BLOCKED) | `core/schemas.py` | |
+| `Step`, `Plan` | `core/schemas.py` | `Plan.needs` signals escalation to R2 / R3 |
+| `Tool` | `tools/registry.py` | name, description, Pydantic args, risk, os, run, verify, undo |
+| `Adapter` | `adapters/base.py` | `capabilities`, `observe`, `a11y_tree`, `screenshot` + every OS action |
+| `ToolResult` | `core/schemas.py` | `inverse` is what the undo journal stores |
+| `EpisodeResult` | `core/schemas.py` | what the CLI prints and the benchmark reads |
+
+## 3. Adding a tool
+
+1. Pick the area file in `reflex/tools/` (or create one and import it in `reflex/tools/__init__.py`).
+2. Write a Pydantic args model, a `run`, a `verify` that **reads the state back**, and an `undo` if the change is reversible. `run` returns `ToolResult(inverse=...)`.
+3. Decorate `run` with `@register("area.name", "description shown to the planner", Args, risk=..., verify=..., undo=...)`.
+4. If it needs the OS, add a method to `adapters/base.py` and implement it in `windows.py`, `linux.py` **and** `sandbox.py`.
+5. Add sample arguments in `tests/test_tools.py::SAMPLE_ARGS`. The test fails until you do.
+6. Optional: teach the offline planner a phrase for it (`reflex/llm/offline.py`, an `@intent(...)` function).
+
+## 4. Data model (Appendix A.3)
+
+SQLite file `~/.reflex/reflex.db` (or `<sandbox>/.reflex/reflex.db`). Tables: `skills`, `episodes`, `steps`, `undo_journal`, `forged_tools`. Schema and comments are in `reflex/memory/db.py`.
+
+## 5. Skill lifecycle (Figure 4)
+
+```text
+verified R1 run ──compile──► candidate ──2nd verified success / pin──► active
+                                                                         │
+                         recompiled + re-verified ◄── demoted ◄── 2 failed replays in a row
+```
+
+* Candidates may replay at R0 (`candidate_replay = true`). Every replay is verified, so a bad candidate is caught at once.
+* A failed replay is undone and the request falls back to R1. The user still gets the result.
+* Slots remember the *shape* of their value (`int`, `dotted`, `word`), so `open {url}`, learned from "open github.com", cannot capture "open calculator".
+
+## 6. What is a stub today (CSE499B)
+
+| Component | File | What exists now |
+|---|---|---|
+| R2 accessibility tree | `perception/a11y_windows.py`, `a11y_linux.py`, `Adapter.a11y_tree` | Interface, plus the router's escalation path and its speculative-perception thread |
+| R3 vision | `perception/screen.py`, `Adapter.screenshot` | Interface and escalation path |
+| Tool Forge | `learning/forge.py` | Static AST safety check (step 2 of 5) with tests |
+| Habit Radar | `learning/habits.py` | Frequent request / pair counting (`reflex habits`) |
+| Voice input | n/a | Stretch goal |

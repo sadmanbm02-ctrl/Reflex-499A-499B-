@@ -1,0 +1,62 @@
+"""
+Undo journal (proposal Section 4.8).
+
+"Before any change, the executor records its inverse: the original path of a
+moved file, the previous value of a setting, the trash location of a deleted
+item. 'Undo' reverts the last task as one unit."
+
+Each journal row stores the tool name and the ``inverse`` dict that the
+tool returned. Undoing an episode calls ``tool.undo(inverse, ctx)`` for each
+row, newest first, and stamps ``undone_at`` so a task is never undone twice.
+"""
+
+from __future__ import annotations
+
+import json
+
+from reflex.memory.db import Database, dumps
+
+
+class UndoJournal:
+    def __init__(self, db: Database):
+        self.db = db
+
+    def record(self, episode_id: int, seq: int, tool: str, inverse: dict) -> None:
+        """Write the inverse of one change. Called right after the change is made."""
+        self.db.execute(
+            "INSERT INTO undo_journal (episode_id, seq, tool, inverse_action) VALUES (?,?,?,?)",
+            (episode_id, seq, tool, dumps(inverse)),
+        )
+
+    def last_undoable_episode(self) -> int | None:
+        """The most recent episode that still has changes which were not undone."""
+        rows = self.db.query(
+            "SELECT episode_id FROM undo_journal WHERE undone_at IS NULL "
+            "ORDER BY episode_id DESC LIMIT 1")
+        return rows[0]["episode_id"] if rows else None
+
+    def entries(self, episode_id: int) -> list[dict]:
+        rows = self.db.query(
+            "SELECT rowid, * FROM undo_journal WHERE episode_id=? AND undone_at IS NULL "
+            "ORDER BY seq DESC", (episode_id,))
+        for r in rows:
+            r["inverse_action"] = json.loads(r["inverse_action"])
+        return rows
+
+    def undo_episode(self, episode_id: int, ctx, registry) -> list[str]:
+        """Reverse every change of one episode (newest first). Returns log lines."""
+        log: list[str] = []
+        for entry in self.entries(episode_id):
+            tool = registry[entry["tool"]]
+            if tool.undo is None:
+                log.append(f"{entry['tool']}: cannot be undone")
+                continue
+            try:
+                tool.undo(entry["inverse_action"], ctx)
+                log.append(f"reversed {entry['tool']}")
+            except Exception as exc:  # keep going: undo as much as possible
+                log.append(f"{entry['tool']}: undo failed ({exc})")
+                continue
+            self.db.execute("UPDATE undo_journal SET undone_at=datetime('now') WHERE rowid=?",
+                            (entry["rowid"],))
+        return log

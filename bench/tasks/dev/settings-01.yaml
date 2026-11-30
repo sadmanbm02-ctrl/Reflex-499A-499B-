@@ -1,0 +1,12 @@
+id: settings-01
+category: System settings
+request: "Set the volume to 30% and turn on dark mode"
+repeat_request: "Set the volume to 45% and turn on dark mode"
+setup:
+  state: {volume: 50, dark_mode: false}
+check:
+  - {type: state, key: volume, equals: 30}
+  - {type: state, key: dark_mode, equals: true}
+repeat_check:
+  - {type: state, key: volume, equals: 45}
+  - {type: state, key: dark_mode, equals: true}

@@ -1,0 +1,103 @@
+# `reflex` command-line reference
+
+Run `reflex --help` or `reflex <command> --help` for the built-in help. `python -m reflex` is the same as `reflex`.
+
+## Global options (before the command)
+
+| Option | Meaning |
+|---|---|
+| `--sandbox [DIR]` | Use a simulated machine. Its `DIR/home` is "~", settings are simulated, and the database lives in `DIR/.reflex`. Without DIR: `~/.reflex/sandbox` |
+| `--provider offline\|anthropic\|openai_compat` | Override the planner provider from `reflex.toml` |
+| `--config FILE` | Use a specific `reflex.toml` |
+| `--data-dir DIR` | Where the database lives (default `~/.reflex`) |
+| `--no-color` | Plain output |
+| `-v, --verbose` | Show ladder decisions and file lists |
+
+## Commands
+
+### `reflex run REQUEST [-y] [--json]`
+
+Runs one request. Confirm-tier steps ask `Proceed? [y/N]`. With `-y` they are approved automatically; Blocked steps are still refused. `--json` prints the full `EpisodeResult`.
+
+```bash
+reflex --sandbox run "Move all PDF files from Downloads to the Desktop"
+```
+
+```bash
+reflex run --json "What is using my RAM?"
+```
+
+Exit codes: `0` done, `1` failed, `2` blocked or declined.
+
+### `reflex shell [-y]`
+
+Interactive prompt (the command bar). Type requests. Commands: `:help`, `:undo`, `:history`, `:skills`, `:tools`, `:quit`. Ctrl+C during a task triggers the kill switch.
+
+### `reflex undo`
+
+Reverses the last task as one unit. Typing "undo that" in `run` or `shell` does the same.
+
+### `reflex history [-n N]`
+
+The last N requests, with ok/fail, rung, total milliseconds and model calls.
+
+### `reflex skills [list | show NAME | name OLD NEW | pin NAME | forget NAME]`
+
+* `list`: every skill with state (builtin / candidate / active / demoted), runs, median time and trigger.
+* `show`: the full skill (triggers, slots, templated steps, pre-conditions).
+* `name`: give a skill a name, e.g. `reflex skills name make_dir_find_move "lab mode"`. For skills without slots the name also becomes a trigger.
+* `pin`: trust a candidate now (make it active).
+* `forget`: delete a learned skill.
+
+### `reflex tools [--area AREA]`
+
+The catalogue: tool name, risk tier, whether it can be undone, and a description.
+
+### `reflex habits`
+
+Requests (or pairs of consecutive requests) you repeated three or more times. Suggestions only; nothing is automated.
+
+### `reflex demo [--dir DIR] [--keep]`
+
+The self-checking 3 December demo in a fresh sandbox. Exits `1` if any check fails.
+
+### `reflex bench [--suite dev]`
+
+Runs `bench/run.py` (needs a clone of the repository). Same as `python -m bench.run`.
+
+### `reflex doctor`
+
+Shows the OS, adapter, home folder, database, planner, what this machine can do, and which optional packages are installed.
+
+### `reflex config`
+
+Prints the active configuration as JSON.
+
+## Using a real model
+
+In `reflex.toml`:
+
+```toml
+[llm]
+provider = "anthropic"
+model = "claude-opus-5-5"
+effort = "low"
+```
+
+Then install the extra and set your key:
+
+```bash
+pip install -e ".[llm]"
+```
+
+On Windows PowerShell use `$env:ANTHROPIC_API_KEY = "..."`; on Ubuntu use `export ANTHROPIC_API_KEY=...`. Never commit keys.
+
+For a local model with Ollama:
+
+```toml
+[llm]
+provider = "openai_compat"
+base_url = "http://localhost:11434/v1"
+model = "qwen2.5:7b"
+api_key_env = "OLLAMA_API_KEY"   # any unset name is fine for local Ollama
+```

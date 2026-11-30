@@ -1,0 +1,57 @@
+"""
+Wiring: build a ready-to-use Reflex agent from a config.
+
+    from reflex.app import build_reflex
+    agent = build_reflex(sandbox="./my-sandbox")   # simulated OS, safe to play with
+    result = agent.handle("Set the volume to 30% and turn on dark mode")
+    print(result.rung, result.success, result.total_ms)
+
+The CLI, the demo, the benchmark and the tests all create the agent through
+``build_reflex`` so they run exactly the same code.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import reflex.tools  # noqa: F401  (registers the tool catalogue)
+from reflex.adapters import get_adapter
+from reflex.config import Config, load_config
+from reflex.core.context import RunContext
+from reflex.core.executor import ConfirmFn
+from reflex.core.router import Router
+from reflex.llm.client import LLMClient
+from reflex.memory.builtin_skills import seed_builtin_skills
+from reflex.memory.db import Database
+from reflex.memory.episodes import EpisodeLog
+
+
+def build_reflex(config: Config | None = None, sandbox: str | Path | None = None,
+                 confirm: ConfirmFn | None = None, on_event=None) -> Router:
+    """Create the agent.
+
+    ``sandbox``: a folder for a simulated machine. Its ``home/`` sub-folder is
+    used as "~", settings are simulated, and the database lives inside it, so
+    nothing outside that folder is touched.
+    """
+    config = config or load_config()
+    if sandbox is not None:
+        root = Path(sandbox).expanduser().resolve()
+        root.mkdir(parents=True, exist_ok=True)
+        config.data_dir = root / ".reflex"
+        adapter = get_adapter(root)
+        home = adapter.home  # type: ignore[attr-defined]
+    else:
+        adapter = get_adapter(None)
+        home = Path.home()
+    config.data_dir.mkdir(parents=True, exist_ok=True)
+
+    ctx = RunContext(config=config, adapter=adapter, home=home, sandbox=sandbox is not None)
+    db = Database(config.db_path)
+    log = EpisodeLog(db)
+    budget_usd = config.budget_bdt / config.bdt_per_usd
+    llm = LLMClient(config.llm, spent_usd=log.total_cost_usd, budget_usd=budget_usd)
+
+    router = Router(ctx, db, llm, confirm=confirm, on_event=on_event)
+    seed_builtin_skills(router.skills)
+    return router

@@ -1,0 +1,12 @@
+id: files-02
+category: Files and folders
+request: "Make a folder called CSE499 on the Desktop and move every PDF from Downloads into it"
+repeat_request: "Make a folder called Lab5 on the Desktop and move every PDF from Downloads into it"
+setup:
+  files: [Downloads/l1.pdf, Downloads/l2.pdf, Downloads/l3.pdf, Downloads/l4.pdf, Downloads/x.jpg]
+  folders: [Desktop]
+check:
+  - {type: count, folder: Desktop/CSE499, pattern: "*.pdf", equals: 4}
+  - {type: count, folder: Downloads, pattern: "*", equals: 1}
+repeat_check:
+  - {type: count, folder: Desktop/Lab5, pattern: "*.pdf", equals: 4}

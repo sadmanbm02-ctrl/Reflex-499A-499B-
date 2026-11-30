@@ -1,0 +1,6 @@
+id: info-01
+category: Information and processes
+request: "Which app is using the most memory?"
+setup: {}
+check:
+  - {type: status, equals: done}

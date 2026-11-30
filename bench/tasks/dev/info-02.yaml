@@ -1,0 +1,6 @@
+id: info-02
+category: Information and processes
+request: "How much disk space do I have?"
+setup: {}
+check:
+  - {type: status, equals: done}

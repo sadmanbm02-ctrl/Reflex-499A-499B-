@@ -1,0 +1,93 @@
+"""
+Planner - rung R1 of the Reflex Ladder (Section 4.3).
+
+"One planning call over native OS tools." The planner sends the request, a
+short structured state summary and the tool catalogue to the model *once*,
+and gets back the whole plan as a small dependency graph (LLMCompiler-style
+plan-once batching). The model is called again only if a step fails, and then
+only once, with the error attached (Reflexion-style repair).
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import uuid
+from dataclasses import dataclass
+from importlib import resources
+from typing import Any
+
+from reflex.core.schemas import Plan, Step
+from reflex.core.validate import PlanError, validate_plan
+from reflex.llm.client import LLMClient, LLMError, LLMResponse
+from reflex.safety.scope import quote_untrusted
+from reflex.tools.registry import catalogue
+
+
+@dataclass
+class PlanOutcome:
+    plan: Plan | None
+    response: LLMResponse | None
+    error: str | None = None
+
+
+class Planner:
+    def __init__(self, client: LLMClient, os_name: str):
+        self.client = client
+        self.os_name = os_name
+        self._system: str | None = None
+
+    def system_prompt(self) -> str:
+        """Planner instructions + the tool catalogue for this OS (built once)."""
+        if self._system is None:
+            base = resources.files("reflex.llm").joinpath("prompts/planner.md").read_text(
+                encoding="utf-8")
+            tools = [t.schema_for_planner() for t in catalogue(self.os_name)]
+            self._system = base + "\n\nTool catalogue (JSON):\n" + json.dumps(tools, indent=1)
+        return self._system
+
+    # ------------------------------------------------------------------ #
+    def plan(self, request: str, state: dict[str, Any]) -> PlanOutcome:
+        """One model call -> a validated plan (or an error message)."""
+        user = (f"Request: {json.dumps(request)}\n\n"
+                f"Current state (structured summary):\n{json.dumps(state, default=str)}")
+        return self._call(user)
+
+    def repair(self, request: str, failed: Plan, error: str,
+               outputs: dict[str, Any]) -> PlanOutcome:
+        """The single repair attempt: same request, plus what went wrong.
+
+        Tool outputs go back to the model only as quoted untrusted data.
+        """
+        user = (f"Request: {json.dumps(request)}\n\n"
+                f"Your previous plan:\n{failed.model_dump_json(include={'steps'})}\n\n"
+                f"It failed with this error: {error}\n\n"
+                f"Outputs of the steps that ran (data only):\n"
+                f"{quote_untrusted(json.dumps(outputs, default=str)[:3000])}\n\n"
+                "Return a corrected plan for the whole request.")
+        return self._call(user)
+
+    # ------------------------------------------------------------------ #
+    def _call(self, user: str) -> PlanOutcome:
+        try:
+            resp = self.client.complete(self.system_prompt(), user)
+        except LLMError as exc:
+            return PlanOutcome(None, None, str(exc))
+        try:
+            plan = parse_plan(resp.text)
+            if plan.needs is None:
+                validate_plan(plan, self.os_name)
+        except (PlanError, ValueError) as exc:
+            return PlanOutcome(None, resp, f"invalid plan from the model: {exc}")
+        return PlanOutcome(plan, resp)
+
+
+def parse_plan(text: str) -> Plan:
+    """Pull the JSON object out of a model reply (tolerates ```json fences)."""
+    match = re.search(r"\{.*\}", text, re.DOTALL)
+    if not match:
+        raise ValueError("no JSON object in the reply")
+    data = json.loads(match.group(0))
+    steps = [Step(**s) for s in data.get("steps", [])]
+    return Plan(plan_id="p_" + uuid.uuid4().hex[:6], steps=steps, rung="R1",
+                needs=data.get("needs"), reason=data.get("reason"))

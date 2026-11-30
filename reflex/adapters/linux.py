@@ -1,0 +1,163 @@
+"""
+Ubuntu 24.04 (GNOME) adapter - native routes from proposal Table 5.
+
+    volume / mute   -> wpctl (PipeWire), falls back to pactl
+    brightness      -> brightnessctl
+    dark mode       -> gsettings org.gnome.desktop.interface color-scheme
+    Wi-Fi           -> nmcli radio wifi
+    apps            -> gtk-launch <desktop file>, or the binary itself
+    lock            -> loginctl lock-session
+    clipboard       -> wl-copy / wl-paste (Wayland), xclip (Xorg) or pyperclip
+    notifications   -> notify-send (libnotify)
+
+All of these work under Wayland, which is why the proposal prefers command
+line and D-Bus routes on Linux (Section 1.4).
+
+Owner: Naeem (Linux adapter).
+"""
+
+from __future__ import annotations
+
+import os
+import re
+import subprocess
+from typing import Any
+
+from reflex.adapters.base import APP_ALIASES, Adapter, NotSupported
+from reflex.adapters.shared import has, open_url_default_browser, pyperclip_or_none, run_cmd
+
+SINK = "@DEFAULT_AUDIO_SINK@"
+
+
+class LinuxAdapter(Adapter):
+    name = "linux"
+
+    # -- perception -------------------------------------------------------------
+    def capabilities(self) -> set[str]:
+        caps = {"apps", "web", "files", "info"}
+        if has("wpctl") or has("pactl"):
+            caps |= {"volume", "mute"}
+        if has("brightnessctl"):
+            caps.add("brightness")
+        if has("gsettings"):
+            caps.add("dark_mode")
+        if has("nmcli"):
+            caps.add("wifi")
+        if has("loginctl"):
+            caps.add("lock")
+        if has("notify-send"):
+            caps.add("notify")
+        if has("wl-copy") or has("xclip") or pyperclip_or_none():
+            caps.add("clipboard")
+        return caps
+
+    def observe(self, scope: str = "summary") -> dict[str, Any]:
+        return {
+            "session_type": os.environ.get("XDG_SESSION_TYPE", "unknown"),  # wayland / x11
+            "desktop": os.environ.get("XDG_CURRENT_DESKTOP", "unknown"),
+        }
+
+    # -- audio ------------------------------------------------------------------
+    def get_volume(self) -> int:
+        if has("wpctl"):
+            out = run_cmd(["wpctl", "get-volume", SINK])  # e.g. "Volume: 0.30 [MUTED]"
+            match = re.search(r"([\d.]+)", out)
+            if match:
+                return round(float(match.group(1)) * 100)
+        out = run_cmd(["pactl", "get-sink-volume", "@DEFAULT_SINK@"])
+        match = re.search(r"(\d+)%", out)
+        if not match:
+            raise RuntimeError("Could not read the volume.")
+        return int(match.group(1))
+
+    def set_volume(self, level: int) -> None:
+        level = max(0, min(100, int(level)))
+        if has("wpctl"):
+            run_cmd(["wpctl", "set-volume", SINK, f"{level / 100:.2f}"])
+        else:
+            run_cmd(["pactl", "set-sink-volume", "@DEFAULT_SINK@", f"{level}%"])
+
+    def get_muted(self) -> bool:
+        if has("wpctl"):
+            return "MUTED" in run_cmd(["wpctl", "get-volume", SINK])
+        return "yes" in run_cmd(["pactl", "get-sink-mute", "@DEFAULT_SINK@"])
+
+    def set_muted(self, muted: bool) -> None:
+        flag = "1" if muted else "0"
+        if has("wpctl"):
+            run_cmd(["wpctl", "set-mute", SINK, flag])
+        else:
+            run_cmd(["pactl", "set-sink-mute", "@DEFAULT_SINK@", flag])
+
+    # -- brightness -------------------------------------------------------------
+    def get_brightness(self) -> int:
+        current = int(run_cmd(["brightnessctl", "get"]).strip())
+        maximum = int(run_cmd(["brightnessctl", "max"]).strip())
+        return round(current * 100 / maximum)
+
+    def set_brightness(self, level: int) -> None:
+        run_cmd(["brightnessctl", "set", f"{max(1, min(100, int(level)))}%"])
+
+    # -- dark mode --------------------------------------------------------------
+    def get_dark_mode(self) -> bool:
+        out = run_cmd(["gsettings", "get", "org.gnome.desktop.interface", "color-scheme"])
+        return "dark" in out
+
+    def set_dark_mode(self, enabled: bool) -> None:
+        value = "prefer-dark" if enabled else "default"
+        run_cmd(["gsettings", "set", "org.gnome.desktop.interface", "color-scheme", value])
+
+    # -- Wi-Fi ------------------------------------------------------------------
+    def get_wifi(self) -> bool:
+        return run_cmd(["nmcli", "radio", "wifi"]).strip() == "enabled"
+
+    def set_wifi(self, enabled: bool) -> None:
+        run_cmd(["nmcli", "radio", "wifi", "on" if enabled else "off"])
+
+    # -- apps / files / web -----------------------------------------------------
+    def open_app(self, name: str) -> dict[str, Any]:
+        for candidate in APP_ALIASES.get(name.lower().strip(), [name.lower().strip()]):
+            if has("gtk-launch"):
+                # gtk-launch uses the .desktop file name, e.g. "org.gnome.Calculator"
+                proc = subprocess.run(["gtk-launch", candidate], capture_output=True)
+                if proc.returncode == 0:
+                    return {"app": candidate}
+            if has(candidate):
+                subprocess.Popen([candidate], start_new_session=True,
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                return {"app": candidate}
+        raise NotSupported(f"Could not find an app called '{name}'.")
+
+    def open_path(self, path: str) -> None:
+        run_cmd(["xdg-open", path], check=False)
+
+    def open_url(self, url: str) -> None:
+        open_url_default_browser(url)
+
+    # -- power / notify / clipboard ---------------------------------------------
+    def lock_screen(self) -> None:
+        run_cmd(["loginctl", "lock-session"])
+
+    def notify(self, title: str, message: str) -> None:
+        run_cmd(["notify-send", title, message])
+
+    def clipboard_get(self) -> str:
+        if has("wl-paste"):
+            return run_cmd(["wl-paste", "--no-newline"], check=False)
+        if has("xclip"):
+            return run_cmd(["xclip", "-selection", "clipboard", "-o"], check=False)
+        pc = pyperclip_or_none()
+        if pc:
+            return pc.paste()
+        raise NotSupported("Install wl-clipboard (Wayland) or xclip (Xorg) for clipboard access.")
+
+    def clipboard_set(self, text: str) -> None:
+        for args in (["wl-copy"], ["xclip", "-selection", "clipboard"]):
+            if has(args[0]):
+                subprocess.run(args, input=text, text=True, timeout=5, check=True)
+                return
+        pc = pyperclip_or_none()
+        if pc:
+            pc.copy(text)
+            return
+        raise NotSupported("Install wl-clipboard (Wayland) or xclip (Xorg) for clipboard access.")

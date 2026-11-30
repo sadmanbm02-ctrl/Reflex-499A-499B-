@@ -1,0 +1,368 @@
+"""
+The ``reflex`` command - Reflex's interface (replaces the PySide6 GUI).
+
+Teacher's feedback for CSE499A: "command line instead of GUI". Everything the
+command bar and activity panel did is available here:
+
+    reflex run "Set the volume to 30% and turn on dark mode"   one request
+    reflex shell                                               interactive prompt
+    reflex undo                                                reverse the last task
+    reflex history                                             past requests + timings
+    reflex skills [list|show|name|pin|forget]                   the learned skill library
+    reflex tools                                               the tool catalogue
+    reflex habits                                              repeated-request suggestions
+    reflex demo                                                the 3-December demo script
+    reflex bench                                               run the benchmark (from the repo)
+    reflex doctor                                              check this machine
+    reflex config                                              show the active settings
+
+Global options go *before* the command, e.g. ``reflex --sandbox run "..."``.
+``--sandbox`` uses a simulated machine (private home folder, simulated
+settings), which is the safe way to try things out.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import threading
+from pathlib import Path
+
+from reflex import __version__
+from reflex.cli.display import Display
+from reflex.config import load_config
+
+EXIT_OK, EXIT_FAILED, EXIT_REFUSED = 0, 1, 2
+
+
+# --------------------------------------------------------------------------- #
+# Argument parsing
+# --------------------------------------------------------------------------- #
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(
+        prog="reflex",
+        description="Reflex - a self-learning, low-latency desktop autopilot (CLI).",
+        epilog='Example: reflex --sandbox run "Make a folder called CSE499 on the Desktop '
+               'and move every PDF from Downloads into it"',
+    )
+    p.add_argument("--version", action="version", version=f"reflex {__version__}")
+    p.add_argument("--sandbox", nargs="?", const="__default__", metavar="DIR",
+                   help="use a simulated machine in DIR (default ~/.reflex/sandbox)")
+    p.add_argument("--config", metavar="FILE", help="path to reflex.toml")
+    p.add_argument("--data-dir", metavar="DIR", help="where the database lives (default ~/.reflex)")
+    p.add_argument("--provider", choices=["offline", "anthropic", "openai_compat"],
+                   help="override the model provider from reflex.toml")
+    p.add_argument("--no-color", action="store_true", help="plain output without colours")
+    p.add_argument("-v", "--verbose", action="store_true", help="show more detail")
+    sub = p.add_subparsers(dest="command", metavar="COMMAND")
+
+    run = sub.add_parser("run", help="carry out one request")
+    run.add_argument("request", nargs="+", help="the request in plain English")
+    run.add_argument("-y", "--yes", action="store_true",
+                     help="approve Confirm-tier steps automatically (Blocked is still refused)")
+    run.add_argument("--json", action="store_true", help="print the result as JSON")
+
+    shell = sub.add_parser("shell", help="interactive prompt (type requests, :help for commands)")
+    shell.add_argument("-y", "--yes", action="store_true", help="auto-approve Confirm-tier steps")
+
+    sub.add_parser("undo", help="reverse the last task")
+
+    hist = sub.add_parser("history", help="recent requests with rung, timing and model calls")
+    hist.add_argument("-n", type=int, default=15, help="how many (default 15)")
+
+    sk = sub.add_parser("skills", help="manage the skill library")
+    sk_sub = sk.add_subparsers(dest="skills_cmd", metavar="ACTION")
+    sk_sub.add_parser("list", help="list skills (default)")
+    show = sk_sub.add_parser("show", help="show one skill in full")
+    show.add_argument("name")
+    name = sk_sub.add_parser("name", help='give a skill a name, e.g. "lab mode"')
+    name.add_argument("old")
+    name.add_argument("new")
+    pin = sk_sub.add_parser("pin", help="trust a skill now (make it active)")
+    pin.add_argument("name")
+    forget = sk_sub.add_parser("forget", help="delete a learned skill")
+    forget.add_argument("name")
+
+    tools = sub.add_parser("tools", help="list the tool catalogue")
+    tools.add_argument("--area", help="only one area, e.g. files")
+
+    sub.add_parser("habits", help="suggest routines from requests you repeat")
+
+    demo = sub.add_parser("demo", help="run the CSE499A demo script in a sandbox")
+    demo.add_argument("--dir", help="sandbox folder for the demo (default: a fresh temp folder)")
+    demo.add_argument("--keep", action="store_true", help="keep the sandbox folder afterwards")
+
+    bench = sub.add_parser("bench", help="run the benchmark harness (needs the repository)")
+    bench.add_argument("--suite", default="dev", help="task suite folder under bench/tasks")
+
+    sub.add_parser("doctor", help="check what works on this machine")
+    sub.add_parser("config", help="show the active configuration")
+    return p
+
+
+# --------------------------------------------------------------------------- #
+# Entry point
+# --------------------------------------------------------------------------- #
+def main(argv: list[str] | None = None) -> int:
+    # Make sure symbols such as ✓ never crash an old Windows console.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(errors="replace")
+            except (ValueError, OSError):
+                pass
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    ui = Display(color=False if args.no_color else None, verbose=args.verbose)
+
+    if args.command is None:
+        parser.print_help()
+        return EXIT_OK
+    if args.command == "demo":
+        from reflex.cli.demo import run_demo
+
+        return run_demo(ui, args)
+    if args.command == "bench":
+        return _bench(ui, args)
+
+    config = load_config(args.config, args.data_dir)
+    if args.provider:
+        config.llm.provider = args.provider
+    sandbox = None
+    if args.sandbox:
+        sandbox = (config.data_dir / "sandbox") if args.sandbox == "__default__" else Path(
+            args.sandbox)
+
+    if args.command == "config":
+        return _show_config(ui, config, sandbox)
+    if args.command == "tools":
+        return _tools(ui, args)
+
+    from reflex.app import build_reflex
+
+    auto_yes = getattr(args, "yes", False)
+    agent = build_reflex(config, sandbox=sandbox, confirm=make_confirm(ui, auto_yes),
+                         on_event=(lambda m: ui.print("  " + ui.c(m, "dim"))) if args.verbose
+                         else None)
+    agent.killswitch.install_hotkey(config.killswitch_hotkey)
+    try:
+        if args.command == "run":
+            return _run(ui, agent, " ".join(args.request), args.json)
+        if args.command == "shell":
+            from reflex.cli.shell import run_shell
+
+            return run_shell(ui, agent)
+        if args.command == "undo":
+            return _run(ui, agent, "undo that", False)
+        if args.command == "history":
+            return _history(ui, agent, args.n)
+        if args.command == "skills":
+            return _skills(ui, agent, args)
+        if args.command == "habits":
+            return _habits(ui, agent)
+        if args.command == "doctor":
+            return _doctor(ui, agent)
+    finally:
+        agent.close()
+    return EXIT_OK
+
+
+# --------------------------------------------------------------------------- #
+# Confirmation prompt (Confirm tier)
+# --------------------------------------------------------------------------- #
+def make_confirm(ui: Display, auto_yes: bool):
+    """Build the callback the executor uses for Confirm-tier steps."""
+
+    def confirm(step, decision) -> bool:
+        ui.print("  " + ui.c(f"[confirm] {decision.effect}", "yellow", "bold"))
+        if decision.reason:
+            ui.print("  " + ui.c(f"          reason: {decision.reason}", "yellow"))
+        if auto_yes:
+            ui.print("  " + ui.c("          approved (--yes)", "dim"))
+            return True
+        if not sys.stdin or not sys.stdin.isatty():
+            ui.print("  " + ui.c("          not approved (no terminal to ask; use --yes)", "dim"))
+            return False
+        try:
+            answer = input("          Proceed? [y/N] ").strip().lower()
+        except EOFError:
+            return False
+        return answer in ("y", "yes")
+
+    return confirm
+
+
+# --------------------------------------------------------------------------- #
+# Commands
+# --------------------------------------------------------------------------- #
+def handle_with_killswitch(agent, request: str):
+    """Run a request in a worker thread so Ctrl+C can trigger the kill switch.
+
+    The executor checks the kill switch between steps, so pressing Ctrl+C
+    stops the task cleanly and the undo journal stays consistent.
+    """
+    box: dict = {}
+
+    def work():
+        try:
+            box["result"] = agent.handle(request)
+        except BaseException as exc:  # pass errors back to the main thread
+            box["error"] = exc
+
+    worker = threading.Thread(target=work, daemon=True)
+    worker.start()
+    while worker.is_alive():
+        try:
+            worker.join(timeout=0.2)
+        except KeyboardInterrupt:
+            agent.killswitch.trigger()
+            print("\n  kill switch: stopping after the current step...", flush=True)
+    if "error" in box:
+        raise box["error"]
+    agent.wait_background()  # let the Reflex Compiler finish so we can report it
+    return box["result"]
+
+
+def _run(ui: Display, agent, request: str, as_json: bool) -> int:
+    if not as_json:
+        ui.print(ui.c("reflex> ", "bold", "cyan") + request)
+    result = handle_with_killswitch(agent, request)
+    if as_json:
+        print(result.model_dump_json(indent=2, exclude={"plan"}))
+    else:
+        ui.result(result)
+    if result.success:
+        return EXIT_OK
+    return EXIT_REFUSED if result.status in ("blocked", "declined") else EXIT_FAILED
+
+
+def _history(ui: Display, agent, n: int) -> int:
+    rows = agent.episodes.recent(n)
+    if not rows:
+        ui.print("No requests yet.")
+        return EXIT_OK
+    table = []
+    for r in reversed(rows):
+        mark = ui.c(ui.ok_mark, "green") if r["success"] else ui.c(ui.fail_mark, "red")
+        table.append([str(r["id"]), mark, r["rung_final"] or "-", f"{(r['total_ms'] or 0):.0f}",
+                      str(r["model_calls"]), (r["request"] or "")[:60]])
+    ui.table(["#", "ok", "rung", "ms", "calls", "request"], table)
+    return EXIT_OK
+
+
+def _skills(ui: Display, agent, args) -> int:
+    store = agent.skills
+    action = args.skills_cmd or "list"
+    if action == "list":
+        rows = []
+        for s in store.all():
+            color = {"builtin": "grey", "candidate": "yellow", "active": "green",
+                     "demoted": "red"}[s.state]
+            rows.append([s.name, ui.c(s.state, color), str(s.runs),
+                         f"{s.median_ms:.0f}" if s.median_ms else "-", s.triggers[0][:60]])
+        ui.table(["name", "state", "runs", "median ms", "trigger"], rows)
+        return EXIT_OK
+    if action == "show":
+        skill = store.get(args.name)
+        if skill is None:
+            ui.print(f"No skill called '{args.name}'.")
+            return EXIT_FAILED
+        ui.print(json.dumps({k: v for k, v in skill.__dict__.items() if k != "id"}, indent=2))
+        return EXIT_OK
+    if action == "name":
+        ok = store.rename(args.old, args.new)
+        ui.print(f"Renamed '{args.old}' to '{args.new}'." if ok else "Rename failed.")
+        return EXIT_OK if ok else EXIT_FAILED
+    if action == "pin":
+        ok = store.pin(args.name)
+        ui.print(f"'{args.name}' is now active." if ok else f"No skill called '{args.name}'.")
+        return EXIT_OK if ok else EXIT_FAILED
+    if action == "forget":
+        ok = store.delete(args.name)
+        ui.print(f"Forgot '{args.name}'." if ok else f"No skill called '{args.name}'.")
+        return EXIT_OK if ok else EXIT_FAILED
+    return EXIT_FAILED
+
+
+def _tools(ui: Display, args) -> int:
+    import reflex.tools  # noqa: F401
+    from reflex.tools.registry import catalogue
+
+    rows = []
+    for t in catalogue():
+        if args.area and t.area != args.area:
+            continue
+        risk_color = {"safe": "grey", "confirm": "yellow", "blocked": "red"}[t.risk.value]
+        rows.append([t.name, ui.c(t.risk.value, risk_color), "yes" if t.undo else "-",
+                     t.description[:58]])
+    ui.table(["tool", "risk", "undo", "description"], rows)
+    ui.print(f"\n  {len(rows)} tools")
+    return EXIT_OK
+
+
+def _habits(ui: Display, agent) -> int:
+    from reflex.learning.habits import find_habits
+
+    habits = find_habits(agent.episodes.requests())
+    if not habits:
+        ui.print("No repeated routines found yet (a request must repeat 3+ times).")
+        return EXIT_OK
+    for h in habits[:10]:
+        ui.print(f"  {h.count}x  " + "  ->  ".join(h.requests))
+    ui.print("\n  Tip: name a learned skill with `reflex skills name <skill> \"lab mode\"`.")
+    return EXIT_OK
+
+
+def _doctor(ui: Display, agent) -> int:
+    import platform
+
+    ctx = agent.ctx
+    ui.heading("Reflex doctor")
+    ui.print(f"  Reflex       {__version__}")
+    ui.print(f"  Python       {platform.python_version()}")
+    ui.print(f"  OS           {platform.system()} {platform.release()} -> '{ctx.os_name}'")
+    simulated = "  (simulated machine)" if ctx.sandbox else ""
+    ui.print(f"  Adapter      {ctx.adapter.name}{simulated}")
+    ui.print(f"  Home (~)     {ctx.home}")
+    ui.print(f"  Database     {ctx.config.db_path}")
+    ui.print(f"  Planner      {agent.llm.describe()}")
+    caps = sorted(ctx.adapter.capabilities())
+    ui.print(f"  Can do       {', '.join(caps) if caps else '-'}")
+    optional = {"anthropic": "Claude planner", "rapidfuzz": "faster fuzzy matching",
+                "sentence_transformers": "embedding matcher", "pynput": "global kill-switch "
+                "hotkey", "pycaw": "Windows volume", "pywinauto": "R2 on Windows (499B)",
+                "keyring": "API keys in the OS keyring"}
+    ui.heading("Optional packages")
+    for module, why in optional.items():
+        try:
+            __import__(module)
+            ui.print(f"  {ui.c(ui.ok_mark, 'green')} {module:<22} {why}")
+        except Exception:
+            ui.print(f"  {ui.c('-', 'grey')} {module:<22} {why}")
+    return EXIT_OK
+
+
+def _show_config(ui: Display, config, sandbox) -> int:
+    from dataclasses import asdict
+
+    data = asdict(config)
+    data["sandbox"] = str(sandbox) if sandbox else None
+    ui.print(json.dumps(data, indent=2, default=str))
+    return EXIT_OK
+
+
+def _bench(ui: Display, args) -> int:
+    """Run bench/run.py when Reflex is used from a clone of the repository."""
+    repo = Path(__file__).resolve().parents[2]
+    if not (repo / "bench" / "run.py").exists():
+        ui.print("The benchmark lives in the repository: clone it and run `python -m bench.run`.")
+        return EXIT_FAILED
+    sys.path.insert(0, str(repo))
+    from bench.run import main as bench_main  # type: ignore
+
+    return bench_main(["--suite", args.suite] + (["--no-color"] if args.no_color else []))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

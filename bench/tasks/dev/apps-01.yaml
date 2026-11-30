@@ -1,0 +1,7 @@
+id: apps-01
+category: Apps and windows
+request: "Open the calculator and the text editor"
+setup: {}
+check:
+  - {type: state_contains, key: running_apps, value: calculator}
+  - {type: state_contains, key: running_apps, value: text editor}

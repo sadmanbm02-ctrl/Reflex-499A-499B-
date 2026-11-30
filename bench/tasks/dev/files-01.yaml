@@ -1,0 +1,12 @@
+id: files-01
+category: Files and folders
+request: "Move all PDF files from Downloads to the Desktop"
+repeat_request: "Move all PDF files from Downloads to the Documents"
+setup:
+  files: [Downloads/a.pdf, Downloads/b.pdf, Downloads/c.pdf, Downloads/notes.txt]
+  folders: [Desktop, Documents]
+check:
+  - {type: count, folder: Desktop, pattern: "*.pdf", equals: 3}
+  - {type: count, folder: Downloads, pattern: "*.pdf", equals: 0}
+repeat_check:
+  - {type: count, folder: Documents, pattern: "*.pdf", equals: 3}

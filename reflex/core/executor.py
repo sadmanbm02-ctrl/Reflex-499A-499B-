@@ -1,0 +1,182 @@
+"""
+Executor - runs a plan through the OS adapter (Section 4.2, step 4 "Act").
+
+For every step, in this order:
+
+1. stop if the kill switch was pressed
+2. resolve references ("$s2.paths") from earlier outputs
+3. validate the arguments with the tool's Pydantic schema
+4. ask the Safety Shield: BLOCKED -> stop; CONFIRM -> ask the user
+5. run the tool
+6. write its inverse to the undo journal (before anything else happens)
+7. verify the effect by reading the state back
+
+Independent steps (same "wave") run in parallel threads. If any step fails,
+the executor finishes the current wave and stops; the router then decides
+whether to repair, escalate or undo.
+"""
+
+from __future__ import annotations
+
+import itertools
+import threading
+import time
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field
+from typing import Any
+
+from pydantic import ValidationError
+
+from reflex.adapters.base import NotSupported
+from reflex.core import verifier
+from reflex.core.schemas import Plan, Risk, Step, StepRecord
+from reflex.core.validate import PlanError, resolve_refs, waves
+from reflex.memory.undo import UndoJournal
+from reflex.safety.killswitch import KillSwitch
+from reflex.safety.policy import Decision, SafetyShield
+from reflex.tools.registry import REGISTRY
+
+# Called for Confirm-tier steps; returns True if the user approves.
+ConfirmFn = Callable[[Step, Decision], bool]
+
+# Worse statuses win when several steps of one wave fail.
+_STATUS_ORDER = {"blocked": 3, "stopped": 2, "declined": 1, "failed": 0}
+
+
+@dataclass
+class ExecOutcome:
+    ok: bool
+    status: str  # done / failed / blocked / declined / stopped
+    message: str
+    records: list[StepRecord] = field(default_factory=list)
+    outputs: dict[str, dict[str, Any]] = field(default_factory=dict)
+    act_ms: float = 0.0
+    verify_ms: float = 0.0
+
+
+class _StepFailure(Exception):
+    def __init__(self, status: str, message: str):
+        super().__init__(message)
+        self.status = status
+
+
+class Executor:
+    def __init__(self, ctx, shield: SafetyShield, journal: UndoJournal,
+                 killswitch: KillSwitch, confirm: ConfirmFn):
+        self.ctx = ctx
+        self.shield = shield
+        self.journal = journal
+        self.killswitch = killswitch
+        self.confirm = confirm
+        self._confirm_lock = threading.Lock()  # one confirmation prompt at a time
+
+    def run(self, plan: Plan, request: str, episode_id: int) -> ExecOutcome:
+        outputs: dict[str, dict[str, Any]] = {}
+        records: list[StepRecord] = []
+        seq = itertools.count(1)
+        seq_lock = threading.Lock()
+        start = time.perf_counter()
+
+        def next_seq() -> int:
+            with seq_lock:
+                return next(seq)
+
+        for wave in waves(plan):
+            if self.killswitch.triggered:
+                return self._finish(False, "stopped", "Stopped by the kill switch.",
+                                    records, outputs, start)
+            if len(wave) == 1:
+                results = [self._run_step(wave[0], plan, request, episode_id, outputs, next_seq)]
+            else:
+                with ThreadPoolExecutor(max_workers=len(wave)) as pool:
+                    results = list(pool.map(
+                        lambda s: self._run_step(s, plan, request, episode_id, outputs, next_seq),
+                        wave))
+            failures = []
+            for record, failure in results:
+                records.append(record)
+                if failure is None:
+                    outputs[record.step_id] = record.output
+                else:
+                    failures.append(failure)
+            if failures:
+                worst = max(failures, key=lambda f: _STATUS_ORDER.get(f.status, 0))
+                return self._finish(False, worst.status, str(worst), records, outputs, start)
+        return self._finish(True, "done", "", records, outputs, start)
+
+    # ------------------------------------------------------------------ #
+    def _run_step(self, step: Step, plan: Plan, request: str, episode_id: int,
+                  outputs: dict[str, dict[str, Any]], next_seq
+                  ) -> tuple[StepRecord, _StepFailure | None]:
+        record = StepRecord(step_id=step.id, tool=step.tool, args=step.args, rung=plan.rung)
+        try:
+            if self.killswitch.triggered:
+                raise _StepFailure("stopped", "Stopped by the kill switch.")
+            tool = REGISTRY[step.tool]
+
+            # 2) references -> real values
+            try:
+                args = resolve_refs(step.args, outputs)
+            except PlanError as exc:
+                raise _StepFailure("failed", f"{step.id}: {exc}") from None
+            record.args = args
+
+            # 3) schema check
+            try:
+                parsed = tool.args.model_validate(args)
+            except ValidationError as exc:
+                first = exc.errors()[0]["msg"]
+                raise _StepFailure("failed", f"{step.id}: invalid arguments ({first})") from None
+
+            # 4) Safety Shield, now with the real values
+            decision = self.shield.check_step(step.tool, args, request)
+            record.risk = decision.tier
+            if decision.tier is Risk.BLOCKED:
+                raise _StepFailure("blocked", f"Blocked: {decision.reason}")
+            if decision.tier is Risk.CONFIRM:
+                with self._confirm_lock:
+                    approved = self.confirm(step, decision)
+                if not approved:
+                    raise _StepFailure("declined", f"You declined: {decision.effect}")
+
+            # 5) act
+            t0 = time.perf_counter()
+            try:
+                result = tool.run(parsed, self.ctx)
+            except NotSupported as exc:
+                raise _StepFailure("failed", f"{step.tool}: {exc}") from None
+            except Exception as exc:
+                raise _StepFailure("failed", f"{step.tool} error: {exc}") from None
+            finally:
+                record.stage_ms["act"] = round((time.perf_counter() - t0) * 1000, 2)
+
+            # 6) journal the inverse straight away (even for a partial failure)
+            if result.inverse is not None:
+                self.journal.record(episode_id, next_seq(), step.tool, result.inverse)
+
+            record.output = result.output
+            record.message = result.message
+            if not result.ok:
+                raise _StepFailure("failed", f"{step.tool}: {result.message}")
+
+            # 7) verify by reading the state back
+            passed, ms, note = verifier.verify(tool, parsed, result, self.ctx)
+            record.stage_ms["verify"] = round(ms, 2)
+            record.verified = passed
+            if not passed:
+                raise _StepFailure("failed", f"{step.tool}: {note}")
+            record.ok = True
+            return record, None
+        except _StepFailure as failure:
+            if not record.message:
+                record.message = str(failure)
+            return record, failure
+
+    def _finish(self, ok: bool, status: str, message: str, records: list[StepRecord],
+                outputs: dict, start: float) -> ExecOutcome:
+        verify_ms = sum(r.stage_ms.get("verify", 0.0) for r in records)
+        total = (time.perf_counter() - start) * 1000
+        return ExecOutcome(ok, status, message, records, outputs,
+                           act_ms=round(max(total - verify_ms, 0.0), 2),
+                           verify_ms=round(verify_ms, 2))

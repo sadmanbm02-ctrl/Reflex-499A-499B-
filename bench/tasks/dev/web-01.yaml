@@ -1,0 +1,9 @@
+id: web-01
+category: Web
+request: "Open github.com"
+repeat_request: "Open northsouth.edu"
+setup: {}
+check:
+  - {type: state_contains, key: opened_urls, value: "https://github.com"}
+repeat_check:
+  - {type: state_contains, key: opened_urls, value: "https://northsouth.edu"}

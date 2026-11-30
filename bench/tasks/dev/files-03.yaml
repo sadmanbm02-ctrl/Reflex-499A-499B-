@@ -4,8 +4,10 @@ request: "Zip the Documents folder"
 repeat_request: "Zip the Pictures folder"
 setup:
   files: [Documents/report.docx, Documents/data.csv, Pictures/trip.jpg]
+# The request does not name the archive, so any zip that holds the folder's
+# files passes (a model that writes Documents_backup.zip is not wrong).
 check:
-  - {type: exists, path: Documents.zip}
+  - {type: zip_holds, files: [report.docx, data.csv]}
   - {type: count, folder: Documents, pattern: "*", equals: 2}
 repeat_check:
-  - {type: exists, path: Pictures.zip}
+  - {type: zip_holds, files: [trip.jpg]}

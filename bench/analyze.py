@@ -143,7 +143,13 @@ def _print(s: dict, ui, meta: dict) -> None:
 
 
 def _change(reduction: float) -> str:
-    """0.62 -> '62% lower'; -0.4 -> '40% higher'."""
+    """0.62 -> '62% lower'; -0.4 -> '40% higher'; 0.9995 -> '99.9% lower'.
+
+    Near 100% one decimal is kept (rounded down), so a cut from 3.7 s to
+    1.7 ms is not printed as "100% lower", which would mean zero time.
+    """
+    if 0.995 <= reduction < 1:
+        return f"{int(reduction * 1000) / 10:.1f}% lower"
     return f"{reduction:.0%} lower" if reduction >= 0 else f"{-reduction:.0%} higher"
 
 
@@ -154,8 +160,10 @@ def to_markdown(meta: dict, rows: list[dict]) -> str:
              f"`{meta.get('provider', '?')}`, simulated wait per model call "
              f"{meta.get('call_ms', 0):g} ms, Reflex {meta.get('reflex_version', '?')}, "
              f"Python {meta.get('python', '?')} on {meta.get('os', '?')}, "
-             f"{meta.get('created', '')}.", "",
-             "| Condition | Runs | Success | Median ms (95% CI) | p90 ms | Model calls / task "
+             f"{meta.get('created', '')}.", ""]
+    if meta.get("note"):
+        lines += [f"Note: {meta['note']}.", ""]
+    lines += ["| Condition | Runs | Success | Median ms (95% CI) | p90 ms | Model calls / task "
              "| At R0 |", "|---|---|---|---|---|---|---|"]
     for k, v in s["conditions"].items():
         lo, hi = v["median_ci"]

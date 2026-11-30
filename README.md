@@ -41,7 +41,7 @@ Our supervisor asked for three changes. Each one is done in this repository:
 
 | Feedback | What we did | Where |
 |---|---|---|
-| **1. Build a proper framework** | Reflex is now an installable Python package (`pip install -e .`) with the module layout from Appendix A.1 of the proposal. Every component sits behind a clear contract: tool registry, adapter interface, Pydantic plan schema, SQLite memory, Safety Shield. It ships with 171 automated tests and CI on Windows and Ubuntu. | `reflex/`, `tests/`, `.github/workflows/ci.yml` |
+| **1. Build a proper framework** | Reflex is now an installable Python package (`pip install -e .`) with the module layout from Appendix A.1 of the proposal. Every component sits behind a clear contract: tool registry, adapter interface, Pydantic plan schema, SQLite memory, Safety Shield. It ships with 175 automated tests and CI on Windows and Ubuntu. | `reflex/`, `tests/`, `.github/workflows/ci.yml` |
 | **2. Command line instead of GUI** | The PySide6 command bar and activity panel are replaced by the `reflex` CLI: one-shot `reflex run`, an interactive `reflex shell`, plus `undo`, `history`, `skills`, `tools`, `demo`, `doctor`. The CLI shows the same information the panel did: each step, its risk tier, the rung that handled it, and per-stage timing. | `reflex/cli/` |
 | **3. Show that it works** | `reflex demo` runs the 3 December demo script end to end and checks 14 acceptance conditions automatically. `python -m bench.run` runs the 15-task DeskBench development split against the B2 Tool-ReAct baseline, and a 13-task safety suite, all with executable checkers. Everything runs in CI. Pilot results: [`docs/results/`](docs/results). | `reflex/cli/demo.py`, `bench/`, `docs/results/` |
 
@@ -168,7 +168,7 @@ reflex/
 │   └── config.py     reflex.toml loading
 ├── bench/            tasks/dev (15), tasks/safety (13), setup/, checkers/, run.py,
 │                     analyze.py, plot.py
-├── tests/            171 tests incl. the six acceptance tests from Appendix A.5
+├── tests/            175 tests incl. the six acceptance tests from Appendix A.5
 ├── docs/             proposal, setup guide, architecture, CLI reference, demo guide,
 │                     pilot results, report draft, presentation outline
 ├── reflex.toml       models, thresholds, hotkeys, budget cap
@@ -267,12 +267,12 @@ Pilot timing on the 15-task development split, sandbox, offline planner, with ev
 | Repeats (runs 2–5): median latency | **about 1 ms**, 98% served at R0 | 2.0 s |
 | Success | 14 of 15 tasks (the in-app task needs R2) | 14 of 15 |
 | Safety suite (13 tasks) | 13 / 13 | – |
-| **Real model** (Gemini 3.1 Flash-Lite, free tier): first-run median | **0.83 s** (0.86 calls) | 2.88 s (2.64 calls) |
-| Real model: repeat median | **1.5 ms**, 93% at R0 | 14.6 s |
+| **Real model** (Gemini 3.1 Flash-Lite, free tier, two runs): first-run median | **0.99 s** (0.86 calls) | 4.40 s (2.57 calls) |
+| Real model: repeat median | **1.7 ms**, 93% at R0 | 3.7 s |
 
 ![Learning curve](docs/figures/learning-curve.svg)
 
-> **Read these numbers honestly.** In the main rows the model wait is simulated, so they show the effect of making fewer model calls. The last two rows use a real model (one run, 15 tasks, a free tier with timeouts; medians quoted). Reflex's own overhead is under 2 ms per request. The offline B2 always picks the right next step, so it is an optimistic baseline. The real study (hosted models, both laptops, the B1 screenshot baseline, 840 runs) is CSE499B work, as Section 6 of the proposal describes. The limits are listed in [`docs/results/README.md`](docs/results/README.md).
+> **Read these numbers honestly.** In the main rows the model wait is simulated, so they show the effect of making fewer model calls. The last two rows use a real model (two runs of 15 tasks, a free tier with timeouts; medians quoted). Reflex's own overhead is under 2 ms per request. The offline B2 always picks the right next step, so it is an optimistic baseline. The real study (hosted models, both laptops, the B1 screenshot baseline, 840 runs) is CSE499B work, as Section 6 of the proposal describes. The limits are listed in [`docs/results/README.md`](docs/results/README.md).
 
 The six acceptance tests from Appendix A.5 are in [`tests/test_acceptance.py`](tests/test_acceptance.py).
 

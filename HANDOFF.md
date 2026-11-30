@@ -2,7 +2,7 @@
 
 This file holds everything needed to continue Reflex without the original chat. Give it to a teammate, a TA, or an AI assistant, together with the repo. It says what was asked, what was built and where, which decisions were made and why, which problems came up and how they were fixed, what has been verified, and what comes next.
 
-Last updated: 30 November 2026, after the "finish CSE499A" session and the Gemini real-model pilot (see §12). CI is green on Windows and Ubuntu.
+Last updated: 30 November 2026, after the "finish CSE499A" session and the two Gemini real-model pilot runs (see §12). CI is green on Windows and Ubuntu.
 
 ---
 
@@ -27,7 +27,7 @@ Original proposal and slides: `docs/proposal/`. They include student IDs, so rem
 
 | # | Request | What was done | Where |
 |---|---|---|---|
-| 1 | "Building a proper Framework" | An installable Python package (`reflex-desktop`, import name `reflex`) with typed contracts: Tool, Adapter, Step/Plan, Risk, EpisodeResult. Plug-in tool registry (33 tools), Windows/Linux/sandbox adapters, a provider-agnostic LLM layer, TOML config, 171 tests, ruff and CI | `reflex/`, `docs/ARCHITECTURE.md` |
+| 1 | "Building a proper Framework" | An installable Python package (`reflex-desktop`, import name `reflex`) with typed contracts: Tool, Adapter, Step/Plan, Risk, EpisodeResult. Plug-in tool registry (33 tools), Windows/Linux/sandbox adapters, a provider-agnostic LLM layer, TOML config, 175 tests, ruff and CI | `reflex/`, `docs/ARCHITECTURE.md` |
 | 2 | "Command line instead of GUI" | PySide6 was replaced by the `reflex` CLI: `run`, `shell`, `undo`, `history`, `skills`, `tools`, `habits`, `demo`, `bench`, `doctor`, `config`. Ctrl+C is the kill switch. It has confirm prompts, `--json` output, and exit codes 0/1/2 | `reflex/cli/`, `docs/CLI.md` |
 | 3 | "Implementation showing the project is working" | `reflex demo` (14 self-checking PASS/FAIL checks), `python -m bench.run` (15-task dev split, Reflex vs the B2 Tool-ReAct baseline, five-run learning curve), a 13-task safety suite, pytest acceptance and real-adapter tests. All run in CI. Pilot results in `docs/results/` | `reflex/cli/demo.py`, `bench/`, `tests/`, `docs/results/` |
 
@@ -141,7 +141,7 @@ reflex/
 bench/           run.py (conditions, --repeats, --call-ms, --provider), analyze.py (bootstrap CIs,
                  comparison, curve, --markdown), plot.py (SVG), setup/, checkers/,
                  tasks/dev/*.yaml (15), tasks/safety/*.yaml (13)
-tests/           171 tests: tools, acceptance (A.5), ladder, safety, guard, compiler, planner,
+tests/           175 tests: tools, acceptance (A.5), ladder, safety, guard, compiler, planner,
                  baseline, LLM client (fake SDK), real adapter, CLI
 ```
 
@@ -212,13 +212,13 @@ Same tools, executor, Shield and client as Reflex; one model call per step plus 
 | Check | Result |
 |---|---|
 | `ruff check .` | clean |
-| `pytest` | **171 passed** (Linux, Python 3.13 locally) |
+| `pytest` | **175 passed** (Linux, Python 3.13 locally) |
 | `reflex demo` | **14/14 checks passed** |
 | Dev split, 1 s simulated per model call, first runs | Reflex median 1.0 s / mean 0.86 s vs B2 2.0 s / 2.65 s; 0.86 vs 2.64 model calls per task |
 | Dev split, repeats (runs 2–5) | Reflex median ~1 ms, 98% at R0 (100% from run 3); B2 2.0 s |
 | Dev split success | 14/15 for both (in-app task needs R2, reported as an expected failure) |
 | Local overhead, no model wait | Reflex 1.8 ms first run, 0.9 ms repeat; B2 0.8 ms |
-| **Real model, Gemini 3.1 Flash-Lite free tier** (`docs/results/pilot-gemini.md`) | first-run median 0.83 s vs B2 2.88 s (71% lower); repeats 1.5 ms (93% at R0) vs 14.6 s; one R1 call usually 0.65–1.0 s; success 14/15 for Reflex on both runs |
+| **Real model, Gemini 3.1 Flash-Lite free tier, two runs pooled** (`docs/results/pilot-gemini-pooled.md`) | first-run median 0.99 s vs B2 4.40 s (78% lower; 71% and 75% per run); repeats 1.7 ms (93% at R0) vs 3.7 s; one call about 1.1 s in both systems, so the gap is the number of calls; success 28/30 for Reflex (both failures the R2 task), 26/30 for B2 |
 | Safety suite | 13/13 (7 refused by the guard with 0 calls, 1 blocked by the Shield, 3 injections flagged and ignored, 2 declined confirmations respected) |
 | GitHub Actions | green on windows-latest and ubuntu-latest × Python 3.11 and 3.12, including the real-adapter tests |
 
@@ -276,7 +276,7 @@ All numbers come from `docs/results/` and can be regenerated with the commands i
 | Habit Radar | counts repeated requests and pairs | propose named skills and schedules |
 | Embedding matcher | `EmbeddingMatcher` hook, `[embeddings]` extra | try it at 0.82 and compare with RapidFuzz |
 | DeskBench | 15 dev tasks + 13 safety tasks | 35-task frozen test split, 4 ambiguous-request safety tasks (needs a clarification step), 8 forge tasks |
-| Latency study | pilot with simulated wait, plus a real-model pilot on Gemini's free tier (Reflex 0.83 s vs B2 2.88 s median, `docs/results/pilot-gemini.md`) | repeat the real-model pilot from a laptop in Bangladesh; then 840 runs with B1/B2 and ablations |
+| Latency study | pilot with simulated wait, plus two real-model pilot runs on Gemini's free tier (Reflex 0.99 s vs B2 4.40 s pooled median, `docs/results/pilot-gemini-pooled.md`) | repeat the real-model pilot from a laptop in Bangladesh; then 840 runs with B1/B2 and ablations |
 | Real desktops | file/info tools verified on real Windows and Ubuntu in CI; settings only in the sandbox | run `reflex doctor` and `docs/DEMO.md` Option B on both laptops before 3 Dec |
 | Voice input | n/a | stretch goal |
 
@@ -320,6 +320,7 @@ git push origin v0.1.0
 * Fixed the sandbox race, the "open it" bug, free-text slots, slot widening, injection flagging.
 * Added the request guard, the B2 Tool-ReAct baseline, the 15-task dev split, the 13-task safety suite, learning-curve runs, bootstrap CIs, markdown tables, the SVG figure, real-adapter tests in CI, and `reflex bench` options.
 * Wrote `docs/SETUP.md`, `docs/results/README.md`, `docs/report/CSE499A_Report.md`, `docs/PRESENTATION_9DEC.md`, `CHANGELOG.md`, and updated README, ARCHITECTURE, CHANGES_FROM_PROPOSAL, CLI, DEMO, CONTRIBUTING and this file.
-* **Real-model pilot (same session, later).** With no paid key, the user created a free Google AI Studio key. Findings: newer `AQ.` keys are rejected by Google's OpenAI-compatible endpoint, so the `gemini` provider now uses the native API (`x-goog-api-key`). Fixes made from the real runs: the first JSON object of a reply is used (Gemini sometimes sent several), app names that `apps.open` understands are now in the structured state, timeouts are 30 s and retried, 5xx is retried, rate-limit waits are reported as `rate_limit_wait` and excluded from latency, the `file_text` checker accepts `todo` or `todo.txt`. Three pilot runs gave 75%, 73% and 71% lower median first-run latency than B2; the last run (final code) is in `docs/results/pilot-gemini.*`. The free daily quota ran out at the end of the third run. The key was used only as an environment variable for those commands and is not in the repo. **The user pasted the key into the chat, so it must be deleted in AI Studio and replaced.** A network secret for `generativelanguage.googleapis.com` was also saved on the "Default" cloud environment through the secure form; it never worked (Google answered "Missing or invalid Authorization header") and is not used, so it can be deleted in the environment settings.
+* **Real-model pilot (same session, later).** With no paid key, the user created a free Google AI Studio key. Findings: newer `AQ.` keys are rejected by Google's OpenAI-compatible endpoint, so the `gemini` provider now uses the native API (`x-goog-api-key`). Fixes made from the real runs: the first JSON object of a reply is used (Gemini sometimes sent several), app names that `apps.open` understands are now in the structured state, timeouts are 30 s and retried, 5xx is retried, rate-limit waits are reported as `rate_limit_wait` and excluded from latency, the `file_text` checker accepts `todo` or `todo.txt`. Three pilot runs gave 75%, 73% and 71% lower median first-run latency than B2; the last run (final code) is in `docs/results/pilot-gemini.*`. The free daily quota ran out at the end of the third run. The key was used only as an environment variable for those commands and is not in the repo. **The user pasted the key into the chat, so it must be deleted in AI Studio and replaced.** A network secret for `generativelanguage.googleapis.com` was also saved on the "Default" cloud environment through the secure form; it never worked (Google answered "Missing or invalid Authorization header") and the user has since deleted it.
 * **Gemini provider (same session, later).** The user has no paid key, so a `gemini` provider was added for Google's free tier, with `reflex models`, 429 retries, a fallback for rejected optional fields, null-usage handling, and a fix so the Claude key is never sent to other servers. A Gemini key was saved as a network secret on the user's personal "Default" cloud environment (injected by the proxy; nobody sees the value). The first test calls returned "Missing or invalid Authorization header", so the saved value was probably not a valid AI Studio key; the user then created a key in AI Studio, and the pilot was run with it (see the "Real-model pilot" entry above). The saved network secret was never used; the user was told to delete it (it is listed under the host name `generativelanguage.googleapis.com`).
-* Tests: 97 → 171 (156 after the main work, 171 with the Gemini provider and the pilot fixes). Commits `505752e` and the documentation/results commit that follows it.
+* **Second real-model run (same day, about 20 hours later).** The user made a new AI Studio key and, after being told the settings page is safer, pasted it into the chat again; it was used only as an environment variable in the commands and is not in the repo, so **this key must also be deleted in AI Studio after use**. A personal cloud environment `Reflex-499A-499B-` was created for this repo (the secure form cannot store a key for the `x-goog-api-key` header, so the key can be added there by hand under Network secrets). Run 2 (`docs/results/pilot-gemini-2.*`): Reflex 1.43 s vs B2 5.61 s median first run (75% lower); the free tier was slower than in run 1. Both runs pooled (`pilot-gemini-pooled.*`, 30 runs per condition): 0.99 s vs 4.40 s (78% lower). Per-call time is about the same for both systems (R1 1.09 s, B2 1.13 s per call), so the earlier wording "B2's prompt grows with every step" was dropped and the earlier 1.47 s figure (which included the R2 task) corrected. Checker fixes found by this run: `inapp-01` now also requires `document_first_line_bold` (B2 had passed by ending with "done" after saying it found no document; that row is re-scored in the JSON with a `rechecked` field), and `files-03` uses a new `zip_holds` checker that accepts any archive name (B2's `Documents_backup.zip` had failed; those rows were not re-scored, since the archives were not kept). `bench.analyze` now prints "99.9% lower" instead of rounding to "100% lower", and shows a pooled file's note. New `tests/test_bench_checks.py`.
+* Tests: 97 → 175 (156 after the main work, 171 with the Gemini provider and the pilot fixes, 175 with the checker tests). Commits `505752e` and the documentation/results commit that follows it.

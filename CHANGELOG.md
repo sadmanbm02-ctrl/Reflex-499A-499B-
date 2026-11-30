@@ -28,10 +28,11 @@ First release: the working core promised for CSE499A (proposal Section 7.1).
 
 **Evidence**
 - `reflex demo`: the 3 December demo script with 14 automatic checks.
-- Real-model pilot with Gemini 3.1 Flash-Lite (free tier): first-run median 0.83 s against 2.88 s for B2, repeats 1.5 ms (`docs/results/pilot-gemini.md`).
+- Real-model pilot with Gemini 3.1 Flash-Lite (free tier), two runs: first-run median 0.99 s against 4.40 s for B2 (78% lower), repeats 1.7 ms (`docs/results/pilot-gemini-pooled.md`).
 - DeskBench: 15-task development split and 13-task safety suite with executable checkers; B2 Tool-ReAct baseline; five-run learning curve, bootstrap confidence intervals and an SVG figure. Pilot results in `docs/results/`.
-- 171 tests, including the Appendix A.5 acceptance tests and real-adapter tests; CI on Windows and Ubuntu with Python 3.11 and 3.12.
+- 175 tests, including the Appendix A.5 acceptance tests and real-adapter tests; CI on Windows and Ubuntu with Python 3.11 and 3.12.
 
 **Fixed**
+- Benchmark checkers: the in-app task no longer passes on a "done" status alone, and the zip task accepts any archive that holds the folder's files.
 - A race between parallel steps on the sandbox state file that could fail verification.
 - "… and open it" now opens the folder made earlier instead of looking for an app called "it".

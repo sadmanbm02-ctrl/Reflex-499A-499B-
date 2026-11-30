@@ -6,6 +6,9 @@ Checker types used in task files:
 
     count             folder + glob pattern has exactly N files
     exists            a path exists
+    zip_holds         some .zip under home holds all the listed file names
+                      (any archive name is accepted: "Zip the Documents folder"
+                      does not say what to call the zip)
     not_exists        a path does not exist
     file_text         a file's content equals a string
     state             a simulated setting equals a value
@@ -22,6 +25,7 @@ Checker types used in task files:
 
 from __future__ import annotations
 
+import zipfile
 from pathlib import Path
 from typing import Any
 
@@ -51,6 +55,14 @@ def _one(chk: dict[str, Any], home: Path, state: dict, result,
         return n == chk["equals"], f"{chk['folder']}/{chk.get('pattern')}: {n} != {chk['equals']}"
     if kind == "exists":
         return (home / chk["path"]).exists(), f"{chk['path']} missing"
+    if kind == "zip_holds":
+        want = set(chk["files"])
+        for z in home.rglob("*.zip"):
+            if zipfile.is_zipfile(z):
+                with zipfile.ZipFile(z) as zf:
+                    if want <= {Path(n).name for n in zf.namelist()}:
+                        return True, ""
+        return False, f"no zip holding {sorted(want)}"
     if kind == "not_exists":
         return not (home / chk["path"]).exists(), f"{chk['path']} still exists"
     if kind == "file_text":

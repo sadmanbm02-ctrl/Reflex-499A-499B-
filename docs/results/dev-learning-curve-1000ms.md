@@ -10,7 +10,7 @@ Suite `dev`, 15 tasks, provider `offline`, simulated wait per model call 1000 ms
 | Comparison | Median: Reflex vs B2 | Mean: Reflex vs B2 | Model calls / task: Reflex vs B2 |
 |---|---|---|---|
 | First runs | 1002.9 vs 2003.3 ms (50% lower) | 860.7 vs 2645.7 ms (67% lower) | 0.86 vs 2.64 |
-| Repeats | 1.0 vs 2003.7 ms (100% lower) | 19.4 vs 2646.3 ms (99% lower) | 0.02 vs 2.64 |
+| Repeats | 1.0 vs 2003.7 ms (99.9% lower) | 19.4 vs 2646.3 ms (99% lower) | 0.02 vs 2.64 |
 
 | Run | Reflex median ms | Reflex calls | Reflex at R0 | B2 median ms | B2 calls |
 |---|---|---|---|---|---|

@@ -8,3 +8,7 @@ request: "Make the first line of the open document bold"
 setup: {}
 check:
   - {type: status, equals: done}
+  # Checked on the document itself, not on what the agent says. No CSE499A
+  # tool can set this; R2's in-app tools will. Without it, an agent that
+  # ends with "done" (for example "I could not find the document") passed.
+  - {type: state, key: document_first_line_bold, equals: true}

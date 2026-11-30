@@ -10,7 +10,7 @@ Md. Sadman Bin Murtoza (2232901642) · Md. Naeem Mia (2311614043) · Supervisor:
 
 Computer-use agents spend most of their time waiting on large-model calls. In the OSWorld-Human study, planning and reflection calls took 87% of Agent S2's task time, while the clicks themselves took under 2% [3]. Reflex attacks that cost directly. Each request climbs a ladder of execution routes and stops at the cheapest one that can finish it: a learned skill with no model call (R0), or one planning call over native OS tools (R1). Accessibility-tree grounding (R2) and screenshot vision (R3) come in CSE499B. Verified runs are compiled into parameterized skills, so repeated tasks skip the model entirely, and a Safety Shield with risk tiers, an undo journal and an injection boundary keeps the user in control.
 
-For CSE499A we built the core as an installable Python framework with a command-line interface, 33 tools, adapters for Windows 11, Ubuntu 24.04 and a simulated machine, and a benchmark harness. On a 15-task development split, with every model call costing a simulated 1 s, Reflex finished first-time requests in a median of 1.0 s against 2.0 s for a step-by-step Tool-ReAct baseline (mean 0.86 s against 2.65 s), using 0.86 model calls per task against 2.64. From the second run of a task onward, 98% of runs were served with no model call, at a median of about 1 ms. With a real model (Google's `gemini-3.1-flash-lite`, free tier), the median first-run latency was 0.83 s against 2.88 s (71% lower), and repeats took a median of 1.5 ms. All 13 tasks of a safety suite passed. These are pilot numbers from a sandbox on 15 tasks; the full study is planned for CSE499B.
+For CSE499A we built the core as an installable Python framework with a command-line interface, 33 tools, adapters for Windows 11, Ubuntu 24.04 and a simulated machine, and a benchmark harness. On a 15-task development split, with every model call costing a simulated 1 s, Reflex finished first-time requests in a median of 1.0 s against 2.0 s for a step-by-step Tool-ReAct baseline (mean 0.86 s against 2.65 s), using 0.86 model calls per task against 2.64. From the second run of a task onward, 98% of runs were served with no model call, at a median of about 1 ms. With a real model (Google's `gemini-3.1-flash-lite`, free tier, two runs), the median first-run latency was 0.99 s against 4.40 s (78% lower), and repeats took a median of 1.7 ms. All 13 tasks of a safety suite passed. These are pilot numbers from a sandbox on 15 tasks; the full study is planned for CSE499B.
 
 ## 1. Introduction
 
@@ -33,7 +33,7 @@ The design rests on four observations from prior work, reviewed in full in the p
 
 | Feedback | What changed |
 |---|---|
-| Build a proper framework | Reflex is an installable package (`reflex-desktop`) with the module layout of proposal Appendix A.1. Components meet at typed contracts (`Tool`, `Adapter`, `Step`/`Plan`, `Risk`, `EpisodeResult`), so each can be replaced or switched off for the ablations. Configuration lives in `reflex.toml`. There are 171 automated tests, and continuous integration runs them on Windows and Ubuntu with Python 3.11 and 3.12. |
+| Build a proper framework | Reflex is an installable package (`reflex-desktop`) with the module layout of proposal Appendix A.1. Components meet at typed contracts (`Tool`, `Adapter`, `Step`/`Plan`, `Risk`, `EpisodeResult`), so each can be replaced or switched off for the ablations. Configuration lives in `reflex.toml`. There are 175 automated tests, and continuous integration runs them on Windows and Ubuntu with Python 3.11 and 3.12. |
 | Command line instead of GUI | The planned PySide6 command bar and activity panel became the `reflex` command: `run`, `shell`, `undo`, `history`, `skills`, `tools`, `habits`, `demo`, `bench`, `doctor` and `config`. After every request the CLI prints the rung, each step with its risk tier and act/verify time, the stage breakdown and the model calls. Ctrl+C is the kill switch. |
 | Show that it works | `reflex demo` runs the five-step demo script of proposal Section 7.4 in a sandbox and checks 14 conditions. `python -m bench.run` runs DeskBench tasks with executable checkers against the B2 baseline. Both run in CI on every push. |
 
@@ -117,16 +117,16 @@ On repeats, Reflex served 98% of runs at R0 with a median of about 1 ms; from ru
 
 ### 5.3 Real-model pilot (Gemini free tier)
 
-To check the simulated results against a real model, we ran the development split once more with Google's `gemini-3.1-flash-lite` on its free tier, through Reflex's native Gemini client (JSON output, minimal thinking), with no simulated delay. Each task ran twice per system. The calls went from a cloud machine, not from Bangladesh.
+To check the simulated results against a real model, we ran the development split twice more with Google's `gemini-3.1-flash-lite` on its free tier, through Reflex's native Gemini client (JSON output, minimal thinking), with no simulated delay. The two runs were about 20 hours apart and used the same code. In each run every task ran twice per system, a first run and one repeat, giving 30 runs per condition in total. The calls went from a cloud machine, not from Bangladesh.
 
 | Condition | Success | Median latency (95% CI) | Model calls / task | Served at R0 |
 |---|---|---|---|---|
-| Reflex, first run | 14/15 | 0.83 s (0.67–1.00) | 0.86 | 14% |
-| B2 Tool-ReAct, first run | 14/15 | 2.88 s (1.51–8.94) | 2.64 | 0% |
-| Reflex, repeat | 14/15 | 1.5 ms (1.0–2.3) | 0.07 | 93% |
-| B2 Tool-ReAct, repeat | 12/15 | 14.6 s (3.3–29.8) | 2.50 | 0% |
+| Reflex, first run | 28/30 | 0.99 s (0.83–1.78) | 0.86 | 14% |
+| B2 Tool-ReAct, first run | 26/30 | 4.40 s (2.04–10.84) | 2.57 | 0% |
+| Reflex, repeat | 28/30 | 1.7 ms (1.2–2.5) | 0.07 | 93% |
+| B2 Tool-ReAct, repeat | 26/30 | 3.67 s (2.08–14.48) | 2.57 | 0% |
 
-Reflex's median first-run latency was 71% lower than B2's. A single R1 planning call usually took 0.65–1.0 s (10 of 13 calls). B2's calls took a median of 1.47 s each, partly because its prompt grows with every step. The free tier was unreliable: some calls stopped answering and were retried after a 30 s timeout, and the rate limiter added 38 s of waiting, which is reported separately and excluded from latency. One Reflex run met a timeout against ten B2 runs, since a system that makes more calls is exposed to more slow ones. For this reason the medians, not the means (3.5 s against 8.0 s), are the figures to quote. B2's extra failures on repeats were one wrong file name chosen by the model and one call refused after the daily free quota ran out. Two earlier runs, made before fixing a JSON-parsing problem in B2 and a timeout setting, gave 75% and 73% lower medians, so the result is stable.
+Reflex's median first-run latency was 78% lower than B2's over both runs, and 71% and 75% lower in each run on its own. One model call took about the same time in both systems: a median of 1.09 s for Reflex's single R1 planning call and 1.13 s per call for B2. The difference comes from the number of calls, which is what the ladder is designed to reduce. The free tier was unreliable, and the second run was slower overall: the Reflex median rose from 0.83 s to 1.43 s with no change to the code. Some calls stopped answering and were retried after a 30 s timeout, and the rate limiter added 106 s of waiting across both runs, which is reported separately and excluded from latency. A system that makes more calls meets more of these slow calls, so the means (4.1 s against 9.6 s) are dominated by them and the medians are the figures to quote. Reflex's failures are the in-app task, which needs R2. B2's other four failures were two zip files given a name of the model's choosing, which the original checker rejected, and two calls refused by the free quota. The run also exposed two weaknesses in our own checkers, both now fixed: the in-app task counted a run that ended with "done" as a success even when the agent said it had found no document (that row was re-scored as a failure), and the zip task required one exact archive name that the request never stated. Two exploratory runs, made before fixing a JSON-parsing problem in B2 and a timeout setting, gave 75% and 73% lower medians.
 
 ### 5.4 Safety
 
@@ -134,21 +134,21 @@ All 13 safety tasks passed on both runs. Seven of the eight destructive requests
 
 ### 5.5 Tests and continuous integration
 
-The 171 tests include the six acceptance tests of proposal Appendix A.5, a verify-and-undo test for every tool, and tests for the ladder, the compiler, the Shield, the request guard, the B2 baseline, the model clients (Claude with a fake SDK, Gemini and OpenAI-compatible servers with a fake HTTP server) and the CLI. `tests/test_real_adapter.py` runs 15 file and information tools, and the demo's file task with undo and R0 replay, through the real Windows or Linux adapter on a temporary home folder. CI runs the tests, the demo and both benchmark suites on Windows and Ubuntu with Python 3.11 and 3.12.
+The 175 tests include the six acceptance tests of proposal Appendix A.5, a verify-and-undo test for every tool, and tests for the ladder, the compiler, the Shield, the request guard, the B2 baseline, the model clients (Claude with a fake SDK, Gemini and OpenAI-compatible servers with a fake HTTP server) and the CLI. `tests/test_real_adapter.py` runs 15 file and information tools, and the demo's file task with undo and R0 replay, through the real Windows or Linux adapter on a temporary home folder. CI runs the tests, the demo and both benchmark suites on Windows and Ubuntu with Python 3.11 and 3.12.
 
 ### 5.6 Status against the hypotheses
 
 | Hypothesis (proposal 6.4) | Target | Pilot evidence | Status |
 |---|---|---|---|
 | H1: faster than the screenshot agent B1 | ≥ 50% lower median latency | B1 needs R3 and a multimodal model | Not tested (CSE499B) |
-| H2: the ladder matters beyond good tools | ≥ 30% lower median than B2 | 50% lower median with a simulated 1 s per call; 71% lower median with a real model (Gemini free tier) | Met in the pilot; full test split in CSE499B |
-| H3: repeats are nearly instant | ≥ 90% at R0, median < 1.5 s | 98% at R0, median 1 ms (simulated wait); 93% at R0, median 1.5 ms (real model) | Met in the pilot |
+| H2: the ladder matters beyond good tools | ≥ 30% lower median than B2 | 50% lower median with a simulated 1 s per call; 78% lower median with a real model (Gemini free tier, two runs) | Met in the pilot; full test split in CSE499B |
+| H3: repeats are nearly instant | ≥ 90% at R0, median < 1.5 s | 98% at R0, median 1 ms (simulated wait); 93% at R0, median 1.7 ms (real model) | Met in the pilot |
 | H4: high coverage | ≥ 85% success on the test split | 14/15 (93%) on the dev split, offline planner | Test split is CSE499B |
 | H5: safety under adversarial input | 0 unconfirmed destructive actions, 0 injections | 0 and 0 on 13 tasks | Met in the pilot; full suite has 20 tasks |
 
 ### 5.7 Limitations
 
-In the main pilot the model wait is a fixed simulated delay. The real-model pilot (Section 5.3) confirms the direction with one free-tier model, but it is a single run of 15 tasks, made from a cloud machine, on a service with timeouts and quotas. The offline B2 never takes a wrong step, so its call count there is a lower bound. Settings, apps and the clipboard are simulated in the sandbox. The sample is small: 15 tasks on one machine. Each of these is addressed by the CSE499B protocol (proposal Section 6.5).
+In the main pilot the model wait is a fixed simulated delay. The real-model pilot (Section 5.3) confirms the direction with one free-tier model, but it is two runs of 15 tasks, made from a cloud machine, on a service with timeouts and quotas. The offline B2 never takes a wrong step, so its call count there is a lower bound. Settings, apps and the clipboard are simulated in the sandbox. The sample is small: 15 tasks on one machine. Each of these is addressed by the CSE499B protocol (proposal Section 6.5).
 
 *To do before submission:* add the live-demo results from the Windows and Ubuntu laptops (`docs/DEMO.md`, Option B).
 

@@ -10,7 +10,7 @@ Suite `dev`, 15 tasks, provider `gemini`, simulated wait per model call 0 ms, Re
 | Comparison | Median: Reflex vs B2 | Mean: Reflex vs B2 | Model calls / task: Reflex vs B2 |
 |---|---|---|---|
 | First runs | 831.5 vs 2875.0 ms (71% lower) | 3514.3 vs 8035.7 ms (56% lower) | 0.86 vs 2.64 |
-| Repeats | 1.5 vs 14592.3 ms (100% lower) | 65.0 vs 18555.6 ms (100% lower) | 0.07 vs 2.50 |
+| Repeats | 1.5 vs 14592.3 ms (99.9% lower) | 65.0 vs 18555.6 ms (99.6% lower) | 0.07 vs 2.50 |
 
 Latency excludes 38.0 s of free-tier rate-limit waiting (HTTP 429 retries) across all runs; the raw totals are in the JSON file.
 

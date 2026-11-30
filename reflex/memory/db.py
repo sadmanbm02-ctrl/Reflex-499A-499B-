@@ -105,6 +105,14 @@ class Database:
         self.conn.row_factory = sqlite3.Row  # rows behave like dicts
         self.lock = threading.RLock()
         with self.lock:
+            if str(path) != ":memory:":
+                # Write-ahead logging: a commit appends to a log instead of
+                # syncing the whole database file to disk. Each request makes
+                # several small commits (episode, steps, undo journal), and in
+                # the default mode every one of them waited for a disk sync.
+                # Committed data still survives a crash of Reflex itself.
+                self.conn.execute("PRAGMA journal_mode=WAL")
+                self.conn.execute("PRAGMA synchronous=NORMAL")
             self.conn.executescript(SCHEMA)
             self.conn.commit()
 

@@ -66,3 +66,11 @@ def test_resolve_refs_with_index():
 def test_parse_plan_accepts_fenced_json():
     plan = parse_plan('```json\n{"steps": [], "needs": "in_app", "reason": "menus"}\n```')
     assert plan.needs == "in_app"
+
+
+def test_open_it_refers_to_the_new_folder():
+    plan = plan_request("Make a folder called Lab6 on the Desktop, copy every PDF from "
+                        "Documents into it and open it")
+    tools = [s["tool"] for s in plan["steps"]]
+    assert tools == ["files.make_dir", "files.find", "files.copy", "files.open"]
+    assert plan["steps"][-1]["args"]["path"] == "$s1.path"

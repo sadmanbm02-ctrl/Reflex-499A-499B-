@@ -306,6 +306,15 @@ def _search(m, b):
 
 
 # ---- opening files / folders / apps ------------------------------------------------
+@intent(r"open\s+(?:it|that\s+folder|this\s+folder|the\s+(?:new\s+)?folder)")
+def _open_it(m, b):
+    # "... make a folder ... and open it": "it" is the folder made earlier.
+    if b.last_dir_ref is None:
+        return False
+    b.add("files.open", {"path": b.last_dir_ref}, [b.last_dir_ref[1:].split(".")[0]])
+    return True
+
+
 @intent(r"open\s+(?:the\s+)?(?:file\s+)?([\w\-. ]+\.\w{1,5})"
         rf"(?:\s+(?:on|in|from)\s+{LOC}(.+))?")
 def _open_file(m, b):

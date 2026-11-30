@@ -31,6 +31,7 @@ the task goes back to R1 and is recompiled.
 from __future__ import annotations
 
 import difflib
+import functools
 import json
 import re
 import statistics
@@ -38,6 +39,11 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from reflex.core.schemas import Plan, Step
+
+try:  # imported once: a failed import inside the matching loop would be slow
+    from rapidfuzz import fuzz as _fuzz
+except ImportError:  # pragma: no cover
+    _fuzz = None
 from reflex.memory.db import Database, dumps
 
 # --------------------------------------------------------------------------- #
@@ -91,6 +97,14 @@ SLOT_SHAPES = {
 
 def trigger_regex(trigger: str, slot_types: dict[str, str]) -> re.Pattern:
     """Turn 'set the volume to {level}%' into ^set the volume to (?P<level>\\d+)%$"""
+    # Compiled patterns are cached: R0 matching runs on every request and the
+    # triggers rarely change.
+    return _trigger_regex(trigger, tuple(sorted(slot_types.items())))
+
+
+@functools.lru_cache(maxsize=4096)
+def _trigger_regex(trigger: str, slot_items: tuple[tuple[str, str], ...]) -> re.Pattern:
+    slot_types = dict(slot_items)
     pattern = ""
     pos = 0
     text = normalize_request(trigger)
@@ -106,14 +120,18 @@ def trigger_regex(trigger: str, slot_types: dict[str, str]) -> re.Pattern:
 
 
 def similarity(a: str, b: str) -> float:
-    """Fuzzy similarity in [0, 1]. Uses RapidFuzz when installed (faster)."""
-    a, b = normalize_request(a).lower(), normalize_request(b).lower()
-    try:
-        from rapidfuzz import fuzz  # type: ignore
+    """Fuzzy similarity in [0, 1] (RapidFuzz token-sort ratio).
 
-        return fuzz.token_sort_ratio(a, b) / 100.0
-    except ImportError:
-        return difflib.SequenceMatcher(None, a, b).ratio()
+    RapidFuzz is a core dependency, so every machine scores requests the same
+    way. It is written in C++ and is far faster than difflib, which matters
+    because R0 compares the request with every stored trigger.
+    """
+    a, b = normalize_request(a).lower(), normalize_request(b).lower()
+    if _fuzz is not None:
+        return _fuzz.token_sort_ratio(a, b) / 100.0
+    # Fallback only for an installation without RapidFuzz (should not happen).
+    return difflib.SequenceMatcher(None, " ".join(sorted(a.split())),
+                                   " ".join(sorted(b.split()))).ratio()
 
 
 class EmbeddingMatcher:

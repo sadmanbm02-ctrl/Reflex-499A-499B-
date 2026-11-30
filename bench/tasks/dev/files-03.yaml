@@ -1,7 +1,11 @@
 id: files-03
 category: Files and folders
 request: "Zip the Documents folder"
+repeat_request: "Zip the Pictures folder"
 setup:
-  files: [Documents/report.docx, Documents/data.csv]
+  files: [Documents/report.docx, Documents/data.csv, Pictures/trip.jpg]
 check:
   - {type: exists, path: Documents.zip}
+  - {type: count, folder: Documents, pattern: "*", equals: 2}
+repeat_check:
+  - {type: exists, path: Pictures.zip}

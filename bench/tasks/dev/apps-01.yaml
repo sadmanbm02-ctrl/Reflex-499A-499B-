@@ -1,7 +1,11 @@
 id: apps-01
 category: Apps and windows
 request: "Open the calculator and the text editor"
+repeat_request: "Open the terminal and the file explorer"
 setup: {}
 check:
   - {type: state_contains, key: running_apps, value: calculator}
   - {type: state_contains, key: running_apps, value: text editor}
+repeat_check:
+  - {type: state_contains, key: running_apps, value: terminal}
+  - {type: state_contains, key: running_apps, value: file explorer}

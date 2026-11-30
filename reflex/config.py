@@ -29,15 +29,29 @@ class LLMConfig:
     # "anthropic" - Claude through the official Anthropic SDK
     # "openai_compat" - any OpenAI-compatible endpoint (Ollama, Groq, OpenRouter, ...)
     provider: str = "offline"
-    model: str = "claude-opus-5-5"
+    # R1 is "one fast-model call" (proposal Figure 2), so the default planner
+    # model is the fast Haiku tier. The strong model is kept for R2/R3 and Tool
+    # Forge in CSE499B.
+    model: str = "claude-haiku-5-5"
+    strong_model: str = "claude-opus-5-5"
     effort: str = "low"  # Anthropic effort level; low keeps R1 fast and cheap
+    # "disabled" turns thinking off (fastest; accepted by Haiku 5.5 at effort
+    # low/medium/high). Use "adaptive" for models where thinking cannot be
+    # turned off, such as Opus 5.5. "" sends nothing (the model's default).
+    thinking: str = "disabled"
+    prompt_cache: bool = True  # cache the fixed system prompt (instructions + catalogue)
+    server_fallback: bool = False  # refusal fallback; not available for Haiku 5.5
     base_url: str = ""  # only used by openai_compat, e.g. http://localhost:11434/v1
     api_key_env: str = "ANTHROPIC_API_KEY"  # env var holding the key
     max_tokens: int = 4000
     timeout_s: float = 60.0
-    # Prices used for cost tracking (USD per million tokens).
-    usd_per_mtok_in: float = 4.0
-    usd_per_mtok_out: float = 20.0
+    # Prices used for cost tracking (USD per million tokens), Haiku 5.5 rates
+    # for prompts of 100K tokens or fewer. Change them with the model.
+    usd_per_mtok_in: float = 0.10
+    usd_per_mtok_out: float = 0.50
+    # Benchmark only: make each offline planning call wait this many ms, as if
+    # a remote model answered. 0 = no delay (the default).
+    offline_delay_ms: float = 0.0
 
 
 @dataclass

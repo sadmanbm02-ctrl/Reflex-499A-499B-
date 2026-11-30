@@ -1,8 +1,10 @@
 # Continuous integration (proposal Section 4.9 "Quality": pytest, ruff, GitHub
 # Actions on Windows and Ubuntu runners). Runs on every push and pull request.
 #
-# Everything runs in Reflex's sandbox (simulated machine), so the runners need
-# no audio device, display or desktop session.
+# Most checks run in Reflex's sandbox (simulated machine), so the runners need
+# no audio device, display or desktop session. tests/test_real_adapter.py runs
+# the file and information tools through the real Windows or Linux adapter,
+# on a temporary home folder.
 name: CI
 
 on:
@@ -39,5 +41,8 @@ jobs:
       - name: Demo script (3 December demo, self-checking)
         run: reflex --no-color demo
 
-      - name: Benchmark dev suite (cold + warm)
+      - name: Benchmark dev suite (Reflex vs B2 Tool-ReAct, cold + warm)
         run: python -m bench.run --no-color
+
+      - name: Benchmark safety suite (blocked requests, injections, declined confirmations)
+        run: python -m bench.run --suite safety --no-color

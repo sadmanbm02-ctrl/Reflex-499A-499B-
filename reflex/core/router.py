@@ -44,6 +44,7 @@ from reflex.memory.episodes import EpisodeLog
 from reflex.memory.skills import SkillMatch, SkillStore, render
 from reflex.memory.undo import UndoJournal
 from reflex.perception.state import collect_state
+from reflex.safety.guard import check_request
 from reflex.safety.killswitch import KillSwitch
 from reflex.safety.policy import SafetyShield
 from reflex.safety.scope import looks_like_injection
@@ -130,6 +131,7 @@ class Router:
     def close(self) -> None:
         self.wait_background()
         self._background.shutdown(wait=True)
+        self.executor.close()
         self.db.close()
 
     # ================================================================== #
@@ -137,6 +139,15 @@ class Router:
     # ================================================================== #
     def _climb_ladder(self, request: str, episode_id: int, timer: StageTimer) -> EpisodeResult:
         warnings: list[str] = []
+
+        # ---------------- Request guard (Safety Shield, first check) ---------
+        # Misuse categories from Table 6 are refused before any rung runs, so
+        # they cost no model call and cannot be talked around by a plan.
+        with timer.stage("match"):
+            refusal = check_request(request)
+        if refusal is not None:
+            return EpisodeResult(request=request, rung="R0", status="blocked",
+                                 message=refusal.message)
 
         # ---------------- R0: Reflex (no model) ------------------------------
         with timer.stage("match"):

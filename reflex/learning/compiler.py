@@ -73,6 +73,7 @@ class _Generalizer:
     """Replaces request values inside plan arguments with {slot} placeholders."""
 
     def __init__(self, request: str):
+        self.request = request.rstrip(" .!?")
         self.tokens = []
         for tok in TOKEN_RE.findall(request):
             if tok.lower() not in STOPWORDS and tok not in self.tokens:
@@ -111,6 +112,13 @@ class _Generalizer:
         if isinstance(value, str):
             if value.startswith("$"):  # references stay as they are
                 return value
+            # Free text at the end of the request ("... saying finish the report",
+            # "search for OSWorld benchmark") becomes ONE text slot, so a new
+            # message with a different number of words still matches.
+            phrase = value.strip()
+            if (" " in phrase and self.request.endswith(" " + phrase)
+                    and key not in PATH_KEYS):
+                return "{" + self._slot(phrase, key, tool, "str") + "}"
             out = value
             marks: dict[str, str] = {}
             for tok in self.tokens:

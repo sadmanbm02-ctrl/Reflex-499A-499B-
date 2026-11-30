@@ -70,6 +70,12 @@ class Executor:
         self.killswitch = killswitch
         self.confirm = confirm
         self._confirm_lock = threading.Lock()  # one confirmation prompt at a time
+        # One pool for the agent's lifetime: starting threads for every wave
+        # would add avoidable time to each parallel step.
+        self._pool = ThreadPoolExecutor(max_workers=8, thread_name_prefix="step")
+
+    def close(self) -> None:
+        self._pool.shutdown(wait=True)
 
     def run(self, plan: Plan, request: str, episode_id: int) -> ExecOutcome:
         outputs: dict[str, dict[str, Any]] = {}
@@ -89,10 +95,9 @@ class Executor:
             if len(wave) == 1:
                 results = [self._run_step(wave[0], plan, request, episode_id, outputs, next_seq)]
             else:
-                with ThreadPoolExecutor(max_workers=len(wave)) as pool:
-                    results = list(pool.map(
-                        lambda s: self._run_step(s, plan, request, episode_id, outputs, next_seq),
-                        wave))
+                results = list(self._pool.map(
+                    lambda s: self._run_step(s, plan, request, episode_id, outputs, next_seq),
+                    wave))
             failures = []
             for record, failure in results:
                 records.append(record)

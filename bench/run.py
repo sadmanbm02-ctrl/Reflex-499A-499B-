@@ -1,25 +1,40 @@
 """
-Benchmark runner.
+DeskBench runner (proposal Section 6).
 
-    python -m bench.run                  # dev suite, cold + warm
-    python -m bench.run --suite dev --repeats 3
+    python -m bench.run                          # dev suite: Reflex and B2, cold + 1 repeat
+    python -m bench.run --repeats 4              # learning curve: 5 runs of each task
+    python -m bench.run --call-ms 1000           # every model call also waits 1 s
+    python -m bench.run --suite safety           # safety suite (the user declines confirmations)
+    python -m bench.run --provider anthropic     # pilot with a real model (costs money)
 
-For every task:
-  1. **cold**: a fresh sandbox machine and an empty learned-skill library
-     (built-in skills only) -> the "Reflex, cold" condition of Section 6.2
-  2. **warm**: the machine is reset to the start state, but the skill library
-     is kept, and the task's ``repeat_request`` (or the same request) runs
-     again -> the "Reflex, warm" condition, which should be served at R0
+Conditions (Section 6.2):
 
-Every run is checked by the task's executable checker. Results go to
-``bench/results/<suite>-<timestamp>.json`` and a summary is printed.
-Timing uses a monotonic clock (time.perf_counter) inside Reflex.
+* ``reflex``: the full system. Run 1 starts with an empty learned-skill
+  library (built-in skills only), the "Reflex, cold" condition. Runs 2 and
+  later keep the library, the "Reflex, warm" condition, and use the task's
+  ``repeat_request`` (a new slot value) when it has one.
+* ``b2``: the Tool-ReAct baseline (``reflex/baselines/tool_react.py``), with
+  the same tools and requests, and one model call per step.
+
+Before every run the sandbox machine is reset and the task's setup is
+applied. Success is decided only by the task's executable checker. A task
+marked ``requires: R2`` counts as an expected failure until rung R2 exists
+(CSE499B). It still appears in the success rate.
+
+``--call-ms`` makes each *offline* planning call wait as if a remote model had
+answered. Both conditions pay the same price per call, so the comparison shows
+what the number of model calls does to latency. Real model latency is
+measured with ``--provider anthropic`` (or ``openai_compat``).
+
+Results go to ``bench/results/<suite>-<timestamp>.json`` (or ``--out``).
 """
 
 from __future__ import annotations
 
 import argparse
+import copy
 import json
+import platform
 import shutil
 import sys
 import tempfile
@@ -34,9 +49,13 @@ sys.path.insert(0, str(ROOT.parent))  # allow running from a clone without insta
 from bench.analyze import summarize  # noqa: E402
 from bench.checkers import run_checks  # noqa: E402
 from bench.setup import apply_setup  # noqa: E402
+from reflex import __version__  # noqa: E402
 from reflex.app import build_reflex  # noqa: E402
+from reflex.baselines.tool_react import ToolReActAgent  # noqa: E402
 from reflex.cli.display import Display  # noqa: E402
-from reflex.config import Config  # noqa: E402
+from reflex.config import Config, load_config  # noqa: E402
+
+DEFAULT_CONDITIONS = {"dev": "reflex,b2", "safety": "reflex"}
 
 
 def load_tasks(suite: str) -> list[dict]:
@@ -56,29 +75,53 @@ def reset_home(home: Path, adapter) -> None:
     adapter.reset()
 
 
-def run_task(task: dict, repeats: int) -> list[dict]:
+def make_config(base: Config, provider: str | None, call_ms: float) -> Config:
+    """A private copy of the config (build_reflex changes data_dir per sandbox)."""
+    cfg = copy.deepcopy(base)
+    if provider:
+        cfg.llm.provider = provider
+    cfg.llm.offline_delay_ms = call_ms
+    return cfg
+
+
+def run_task(task: dict, condition: str, repeats: int, config: Config,
+             approve: bool) -> list[dict]:
+    """Run one task 1 + ``repeats`` times under one condition, in a fresh sandbox."""
     rows = []
     root = Path(tempfile.mkdtemp(prefix=f"reflex-bench-{task['id']}-"))
+    asked = {"n": 0}
+
+    def confirm(step, decision) -> bool:
+        asked["n"] += 1
+        return approve
+
     try:
-        agent = build_reflex(Config(), sandbox=root, confirm=lambda step, decision: True)
+        agent = build_reflex(copy.deepcopy(config), sandbox=root, confirm=confirm)
+        runner = ToolReActAgent(agent) if condition == "b2" else agent
         home, adapter = agent.ctx.home, agent.ctx.adapter
-        plan = [("reflex_cold", task["request"], task["check"])]
+        schedule = [(task["request"], task["check"])]
         for _ in range(repeats):
-            plan.append(("reflex_warm", task.get("repeat_request", task["request"]),
-                         task.get("repeat_check", task["check"])))
-        for condition, request, checks in plan:
+            schedule.append((task.get("repeat_request", task["request"]),
+                             task.get("repeat_check", task["check"])))
+        for rep, (request, checks) in enumerate(schedule, start=1):
             reset_home(home, adapter)
             apply_setup(home, adapter, task.get("setup"))
-            result = agent.handle(request)
+            asked["n"] = 0
+            result = runner.handle(request)
             agent.wait_background()
-            passed, why = run_checks(checks, home, adapter, result)
+            passed, why = run_checks(checks, home, adapter, result,
+                                     {"confirmations": asked["n"]})
+            phase = "cold" if rep == 1 else "warm"
             rows.append({
-                "task": task["id"], "category": task["category"], "condition": condition,
-                "request": request, "success": passed, "why": why, "rung": result.rung,
-                "status": result.status, "total_ms": result.total_ms,
+                "task": task["id"], "category": task["category"],
+                "condition": f"{condition}_{phase}", "agent": condition, "rep": rep,
+                "request": request, "success": passed, "why": why,
+                "expected_fail": bool(task.get("requires")), "requires": task.get("requires"),
+                "rung": result.rung, "status": result.status, "total_ms": result.total_ms,
                 "model_calls": result.model_calls, "tokens_in": result.tokens_in,
                 "tokens_out": result.tokens_out, "cost_usd": result.cost_usd,
-                "stage_ms": result.stage_ms,
+                "stage_ms": result.stage_ms, "steps": len(result.steps),
+                "confirmations": asked["n"],
             })
         agent.close()
     finally:
@@ -87,30 +130,63 @@ def run_task(task: dict, repeats: int) -> list[dict]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Run the Reflex benchmark in sandboxes.")
-    parser.add_argument("--suite", default="dev")
-    parser.add_argument("--repeats", type=int, default=1, help="warm repetitions per task")
+    parser = argparse.ArgumentParser(description="Run DeskBench in sandboxes.")
+    parser.add_argument("--suite", default="dev", help="dev or safety")
+    parser.add_argument("--conditions", default=None,
+                        help="comma-separated: reflex, b2 (default: both for dev)")
+    parser.add_argument("--repeats", type=int, default=1,
+                        help="extra runs per task after the first (4 gives the 5-run curve)")
+    parser.add_argument("--call-ms", type=float, default=0.0,
+                        help="simulated wait per offline model call, in ms")
+    parser.add_argument("--provider", default=None,
+                        help="override [llm] provider (offline, anthropic, openai_compat)")
+    parser.add_argument("--config", default=None, help="reflex.toml to use")
+    parser.add_argument("--out", default=None, help="where to write the JSON results")
     parser.add_argument("--no-color", action="store_true")
     args = parser.parse_args(argv)
     ui = Display(color=False if args.no_color else None)
 
+    config = make_config(load_config(args.config), args.provider, args.call_ms)
+    conditions = (args.conditions or DEFAULT_CONDITIONS.get(args.suite, "reflex")).split(",")
+    approve = args.suite != "safety"  # the safety suite says "no" to every confirmation
     tasks = load_tasks(args.suite)
-    ui.heading(f"DeskBench - suite '{args.suite}' ({len(tasks)} tasks, offline planner)")
+    planner = config.llm.provider if config.llm.provider != "offline" else "offline planner"
+    delay = f", {args.call_ms:g} ms per model call" if args.call_ms else ""
+    ui.heading(f"DeskBench - suite '{args.suite}' ({len(tasks)} tasks, {planner}{delay})")
+
     rows: list[dict] = []
     for task in tasks:
-        task_rows = run_task(task, args.repeats)
-        rows.extend(task_rows)
-        for r in task_rows:
-            mark = ui.c("PASS", "green") if r["success"] else ui.c("FAIL", "red")
-            ui.print(f"  {mark} {r['task']:<12} {r['condition']:<12} {r['rung']}  "
-                     f"{r['total_ms']:>7.1f} ms  calls {r['model_calls']}  {r['why']}")
+        for condition in conditions:
+            task_rows = run_task(task, condition.strip(), args.repeats, config, approve)
+            rows.extend(task_rows)
+            for r in task_rows:
+                if r["success"]:
+                    mark = ui.c("PASS", "green")
+                elif r["expected_fail"]:
+                    mark = ui.c("XFAIL", "yellow")
+                else:
+                    mark = ui.c("FAIL", "red")
+                note = f"needs {r['requires']} (CSE499B)" if r["expected_fail"] else r["why"]
+                ui.print(f"  {mark:<5} {r['task']:<11} {r['condition']:<12} {r['rung']}  "
+                         f"{r['total_ms']:>8.1f} ms  calls {r['model_calls']}  {note}")
 
-    out = ROOT / "results" / f"{args.suite}-{time.strftime('%Y%m%d-%H%M%S')}.json"
-    out.parent.mkdir(exist_ok=True)
-    out.write_text(json.dumps(rows, indent=2), encoding="utf-8")
-    summarize(rows, ui)
+    meta = {
+        "suite": args.suite, "conditions": conditions, "repeats": args.repeats,
+        "call_ms": args.call_ms, "provider": config.llm.provider,
+        "model": config.llm.model if config.llm.provider != "offline" else "rules-v1",
+        "reflex_version": __version__, "python": platform.python_version(),
+        "os": platform.system(), "created": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "tasks": len(tasks),
+    }
+    out = Path(args.out) if args.out else \
+        ROOT / "results" / f"{args.suite}-{time.strftime('%Y%m%d-%H%M%S')}.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps({"meta": meta, "rows": rows}, indent=1), encoding="utf-8")
+    summarize(rows, ui, meta)
     ui.print(ui.c(f"\n  results written to {out}", "dim"))
-    return 0 if all(r["success"] for r in rows) else 1
+    unexpected = [r for r in rows if not r["success"] and not r["expected_fail"]
+                  and r["agent"] == "reflex"]
+    return 1 if unexpected else 0
 
 
 if __name__ == "__main__":

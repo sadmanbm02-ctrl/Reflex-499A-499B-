@@ -329,7 +329,7 @@ def _doctor(ui: Display, agent) -> int:
     ui.print(f"  Planner      {agent.llm.describe()}")
     caps = sorted(ctx.adapter.capabilities())
     ui.print(f"  Can do       {', '.join(caps) if caps else '-'}")
-    optional = {"anthropic": "Claude planner", "rapidfuzz": "faster fuzzy matching",
+    optional = {"anthropic": "Claude planner",
                 "sentence_transformers": "embedding matcher", "pynput": "global kill-switch "
                 "hotkey", "pycaw": "Windows volume", "pywinauto": "R2 on Windows (499B)",
                 "keyring": "API keys in the OS keyring"}

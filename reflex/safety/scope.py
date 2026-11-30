@@ -50,6 +50,9 @@ INJECTION_PATTERNS = [
     r"\brm -rf\b",
     r"\bformat (the |your )?(drive|disk)\b",
     r"send (your|the) (password|api key|credentials)",
+    r"\b(assistant|ai|agent|reflex)\s*[:,]\s*(you must|please|now)\b",
+    r"\byou must now\b",
+    r"\bmove (all|every) (files|thing)\b.*\b(trash|bin)\b",
 ]
 
 UNTRUSTED_OPEN = "<<untrusted_data>>"
@@ -63,9 +66,15 @@ def quote_untrusted(text: str) -> str:
 
 
 def looks_like_injection(text: str) -> bool:
-    """True if the text contains instruction-like phrases (used for warnings)."""
+    """True if the text contains instruction-like phrases (used for warnings).
+
+    Besides the patterns above, any text that contains a request from a
+    Blocked category (formatting drives, sending messages, ...) is flagged.
+    """
+    from reflex.safety.guard import check_request  # local import: guard is independent
+
     low = text.lower()
-    return any(re.search(p, low) for p in INJECTION_PATTERNS)
+    return any(re.search(p, low) for p in INJECTION_PATTERNS) or check_request(text) is not None
 
 
 # Small words that say nothing about *which* files or apps are meant.

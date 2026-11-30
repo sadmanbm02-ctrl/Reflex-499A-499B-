@@ -1,0 +1,14 @@
+id: multi-01
+category: Multi-step workflows
+request: "Make a folder called Lab6 on the Desktop, copy every PDF from Documents into it and open it"
+repeat_request: "Make a folder called Quiz2 on the Desktop, copy every PDF from Documents into it and open it"
+setup:
+  files: [Documents/sheet1.pdf, Documents/sheet2.pdf, Documents/marks.xlsx]
+  folders: [Desktop]
+check:
+  - {type: count, folder: Desktop/Lab6, pattern: "*.pdf", equals: 2}
+  - {type: count, folder: Documents, pattern: "*", equals: 3}
+  - {type: state_nonempty, key: opened_paths}
+repeat_check:
+  - {type: count, folder: Desktop/Quiz2, pattern: "*.pdf", equals: 2}
+  - {type: state_nonempty, key: opened_paths}

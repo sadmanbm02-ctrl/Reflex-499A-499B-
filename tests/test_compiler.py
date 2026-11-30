@@ -49,3 +49,14 @@ def test_forge_static_check():
     good = ("def run(args, ctx):\n    return 1\n\ndef verify(args, r, ctx):\n    return True\n\n"
             "def undo(inv, ctx):\n    pass\n")
     assert static_check(good).ok
+
+
+def test_trailing_free_text_becomes_one_slot(make_agent):
+    agent = make_agent()
+    (agent.ctx.home / "Desktop").mkdir(parents=True)
+    first = agent.handle("Create a file called todo on the Desktop saying finish the CSE499 report")
+    assert first.rung == "R1" and first.success
+    again = agent.handle("Create a file called lab on the Desktop saying submit lab 5 on Sunday")
+    assert again.rung == "R0" and again.model_calls == 0 and again.success
+    text = (agent.ctx.home / "Desktop" / "lab.txt").read_text(encoding="utf-8")
+    assert text == "submit lab 5 on Sunday"

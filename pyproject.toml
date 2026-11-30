@@ -29,11 +29,11 @@ dependencies = [
     "pydantic>=2.5",   # validates every plan and tool argument
     "psutil>=5.9",     # processes, RAM/CPU/disk, battery (same on both OSes)
     "PyYAML>=6.0",     # benchmark task files
+    "rapidfuzz>=3.0",  # fast fuzzy matching of requests to skills (rung R0)
 ]
 
 [project.optional-dependencies]
-llm = ["anthropic>=0.40"]                      # Claude as the R1 planner
-match = ["rapidfuzz>=3.0"]                     # faster fuzzy skill matching
+llm = ["anthropic>=2.14"]                      # Claude as the R1 planner
 embeddings = ["sentence-transformers>=2.2"]    # semantic skill matching (large download)
 hotkey = ["pynput>=1.7"]                       # global kill-switch hotkey
 windows = ["pycaw>=20230407", "comtypes>=1.2", "pywin32>=306; sys_platform == 'win32'",

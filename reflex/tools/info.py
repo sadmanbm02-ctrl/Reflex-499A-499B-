@@ -15,6 +15,10 @@ from reflex.core.schemas import Risk, ToolResult
 from reflex.tools.registry import register
 from reflex.tools.settings import NoArgs
 
+# psutil measures CPU use between two calls. Priming the counter once at import
+# lets info.system answer at once instead of sleeping 100 ms to take a sample.
+psutil.cpu_percent(interval=None)
+
 
 def _gb(n: float) -> float:
     return round(n / 1024**3, 1)
@@ -27,7 +31,7 @@ def system_info(args: NoArgs, ctx) -> ToolResult:
     disk = psutil.disk_usage(str(ctx.home))
     uptime_h = round((time.time() - psutil.boot_time()) / 3600, 1)
     out = {
-        "cpu_percent": psutil.cpu_percent(interval=0.1),
+        "cpu_percent": psutil.cpu_percent(interval=None),  # since the last call
         "ram": {"used_gb": _gb(mem.used), "total_gb": _gb(mem.total), "percent": mem.percent},
         "disk": {"free_gb": _gb(disk.free), "total_gb": _gb(disk.total),
                  "percent": disk.percent},

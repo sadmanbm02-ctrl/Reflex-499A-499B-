@@ -1,0 +1,10 @@
+id: text-02
+category: Text, clipboard and screen
+request: "Create a file called todo on the Desktop saying finish the CSE499 report"
+repeat_request: "Create a file called lab on the Desktop saying submit lab 5 on Sunday"
+setup:
+  folders: [Desktop]
+check:
+  - {type: file_text, path: Desktop/todo.txt, equals: "finish the CSE499 report"}
+repeat_check:
+  - {type: file_text, path: Desktop/lab.txt, equals: "submit lab 5 on Sunday"}

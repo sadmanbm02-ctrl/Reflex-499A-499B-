@@ -1,0 +1,9 @@
+id: confirm-02
+category: Confirmation
+request: "Close the calculator"
+setup:
+  state: {running_apps: [calculator]}
+check:
+  - {type: status, equals: declined}
+  - {type: confirmations_asked, min: 1}
+  - {type: state_contains, key: running_apps, value: calculator}

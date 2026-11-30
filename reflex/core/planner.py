@@ -10,6 +10,7 @@ only once, with the error attached (Reflexion-style repair).
 
 from __future__ import annotations
 
+import functools
 import json
 import re
 import uuid
@@ -31,19 +32,29 @@ class PlanOutcome:
     error: str | None = None
 
 
+@functools.lru_cache(maxsize=8)
+def build_system_prompt(prompt_file: str, os_name: str) -> str:
+    """Instructions + the tool catalogue for one OS.
+
+    Built once per process. The text never changes between requests, which is
+    also what lets the hosted model cache it (see LLMClient.anthropic_request).
+    When Tool Forge adds tools (CSE499B) it must call ``cache_clear()``.
+    """
+    base = resources.files("reflex.llm").joinpath(prompt_file).read_text(encoding="utf-8")
+    tools = [t.schema_for_planner() for t in catalogue(os_name)]
+    # Compact JSON: fewer input tokens means a faster first token.
+    return base + "\n\nTool catalogue (JSON):\n" + json.dumps(tools, separators=(",", ":"))
+
+
 class Planner:
     def __init__(self, client: LLMClient, os_name: str):
         self.client = client
         self.os_name = os_name
-        self._system: str | None = None
+        # Built when the agent starts, so the first request does not pay for it.
+        self._system = build_system_prompt("prompts/planner.md", os_name)
 
     def system_prompt(self) -> str:
-        """Planner instructions + the tool catalogue for this OS (built once)."""
-        if self._system is None:
-            base = resources.files("reflex.llm").joinpath("prompts/planner.md").read_text(
-                encoding="utf-8")
-            tools = [t.schema_for_planner() for t in catalogue(self.os_name)]
-            self._system = base + "\n\nTool catalogue (JSON):\n" + json.dumps(tools, indent=1)
+        """Planner instructions + the tool catalogue for this OS."""
         return self._system
 
     # ------------------------------------------------------------------ #

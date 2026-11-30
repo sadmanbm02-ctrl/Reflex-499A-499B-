@@ -1,0 +1,10 @@
+id: inapp-01
+category: In-app actions
+# In-app control is rung R2, which is CSE499B work. The task is kept in the
+# dev split so the failure is reported honestly; the runner marks it as an
+# expected failure until R2 exists.
+requires: R2
+request: "Make the first line of the open document bold"
+setup: {}
+check:
+  - {type: status, equals: done}

@@ -82,3 +82,10 @@ def test_parallel_wave_and_dependency(agent, home):
     by_id = {s.id: s for s in res.plan.steps}
     assert set(by_id["s3"].after) == {"s1", "s2"}
     assert count(home / "Desktop" / "CSE499", "*.pdf") == 4
+
+
+def test_parallel_steps_never_see_a_half_written_state(make_agent):
+    """Regression: two parallel settings steps once raced on the sandbox state file."""
+    for _ in range(25):
+        res = make_agent().handle("Set the volume to 30% and turn on dark mode")
+        assert res.success, res.message

@@ -17,6 +17,7 @@ psutil.
 from __future__ import annotations
 
 import json
+import os
 import threading
 from pathlib import Path
 from typing import Any
@@ -62,20 +63,28 @@ class SandboxAdapter(Adapter):
         self.home = self.root / "home"
         self.home.mkdir(parents=True, exist_ok=True)
         self.state_file = self.root / "system_state.json"
-        self._lock = threading.Lock()  # parallel steps may write at the same time
+        # Parallel steps read and write the state at the same time. Every read
+        # and write holds this lock (re-entrant, so _update can call _read).
+        self._lock = threading.RLock()
         if not self.state_file.exists():
             self._write(dict(DEFAULT_STATE))
 
     # -- tiny JSON "registry" -------------------------------------------------
     def _read(self) -> dict[str, Any]:
-        try:
-            data = json.loads(self.state_file.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
-            data = {}
+        with self._lock:
+            try:
+                data = json.loads(self.state_file.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                data = {}
         return {**DEFAULT_STATE, **data}
 
     def _write(self, data: dict[str, Any]) -> None:
-        self.state_file.write_text(json.dumps(data, indent=2), encoding="utf-8")
+        # Write a temporary file and swap it in, so a reader (this process or
+        # another `reflex --sandbox` command) never sees a half-written file.
+        with self._lock:
+            tmp = self.state_file.with_suffix(".tmp")
+            tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
+            os.replace(tmp, self.state_file)
 
     def _update(self, **changes: Any) -> None:
         with self._lock:

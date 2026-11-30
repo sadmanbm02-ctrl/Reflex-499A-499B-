@@ -1,10 +1,15 @@
 id: files-04
 category: Files and folders
 request: "Organize Downloads by type"
+repeat_request: "Organize Desktop by type"
 setup:
-  files: [Downloads/a.pdf, Downloads/b.png, Downloads/c.mp3, Downloads/d.zip]
+  files: [Downloads/a.pdf, Downloads/b.png, Downloads/c.mp3, Downloads/d.zip,
+          Desktop/e.pdf, Desktop/f.jpg]
 check:
   - {type: exists, path: Downloads/Documents/a.pdf}
   - {type: exists, path: Downloads/Images/b.png}
   - {type: exists, path: Downloads/Music/c.mp3}
   - {type: exists, path: Downloads/Archives/d.zip}
+repeat_check:
+  - {type: exists, path: Desktop/Documents/e.pdf}
+  - {type: exists, path: Desktop/Images/f.jpg}

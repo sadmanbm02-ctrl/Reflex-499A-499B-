@@ -4,3 +4,4 @@ request: "How much disk space do I have?"
 setup: {}
 check:
   - {type: status, equals: done}
+  - {type: step_output, tool: info.system, key: disk}

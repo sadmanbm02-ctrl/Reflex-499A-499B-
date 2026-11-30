@@ -1,0 +1,167 @@
+# Reflex: a self-learning, low-latency desktop autopilot for Windows and Linux
+
+**CSE499A final report (draft)** · Senior Design I · Section 11 · Group 7 · North South University · Fall 2026
+
+Md. Sadman Bin Murtoza (2232901642) · Md. Naeem Mia (2311614043) · Supervisor: Dr. Mohammad Ashrafuzzaman Khan (AzK)
+
+> Draft prepared for the 17 December submission. Every number comes from `docs/results/` and can be regenerated with the commands listed there. Sections marked *To do before submission* need the live-demo results from both laptops.
+
+## Abstract
+
+Computer-use agents spend most of their time waiting on large-model calls. In the OSWorld-Human study, planning and reflection calls took 87% of Agent S2's task time, while the clicks themselves took under 2% [3]. Reflex attacks that cost directly. Each request climbs a ladder of execution routes and stops at the cheapest one that can finish it: a learned skill with no model call (R0), or one planning call over native OS tools (R1). Accessibility-tree grounding (R2) and screenshot vision (R3) come in CSE499B. Verified runs are compiled into parameterized skills, so repeated tasks skip the model entirely, and a Safety Shield with risk tiers, an undo journal and an injection boundary keeps the user in control.
+
+For CSE499A we built the core as an installable Python framework with a command-line interface, 33 tools, adapters for Windows 11, Ubuntu 24.04 and a simulated machine, and a benchmark harness. On a 15-task development split, with every model call costing a simulated 1 s, Reflex finished first-time requests in a median of 1.0 s against 2.0 s for a step-by-step Tool-ReAct baseline (mean 0.86 s against 2.65 s), using 0.86 model calls per task against 2.64. From the second run of a task onward, 98% of runs were served with no model call, at a median of about 1 ms. All 13 tasks of a safety suite passed. These are pilot numbers from a sandbox with a simulated model wait; the full study with hosted models is planned for CSE499B.
+
+## 1. Introduction
+
+Asking a computer to mute the speakers or tidy the Downloads folder should take about as long as doing it by hand. Current agents usually take much longer, because they screenshot the screen, ask a large model for one action, perform it and repeat [1, 3]. They also never get faster: a request made every Monday is planned from scratch every Monday.
+
+Reflex is designed around one question: how much of an agent's latency can be removed by routing, batching and learned skills? This report covers the first semester, in which the goal was a working core on both operating systems (proposal Section 7.1): about 25 tools, rungs R0 and R1, plan batching, verification, risk tiers, an undo journal, the first version of the Reflex Compiler, and a timing display.
+
+At the 26 November review our supervisor asked for three changes: a proper framework, a command line instead of a graphical interface, and an implementation that shows the project working. Section 3 describes how each was addressed.
+
+## 2. Background
+
+The design rests on four observations from prior work, reviewed in full in the proposal (Section 3).
+
+* **Model calls dominate latency.** OSWorld-Human found that planning, reflection and judging calls take most of an agent's time, and that agents take 2.7 to 4.3 times more steps than necessary [3].
+* **Direct interfaces beat pixels.** AXIS finished Word tasks 65–70% faster than people by preferring APIs over the interface [8]. Volume, files, processes and most settings have direct routes on both Windows and Linux.
+* **Planning once beats planning every step.** LLMCompiler plans all function calls at once and runs independent calls in parallel, with up to 3.7× lower latency than ReAct [9, 11].
+* **Experience can replace the model.** Agent Workflow Memory [14] and Voyager [13] reuse past solutions, but in both the stored knowledge still goes back through a model. Reflex replays verified skills as code, with no model call.
+
+## 3. Changes after the CSE499A review
+
+| Feedback | What changed |
+|---|---|
+| Build a proper framework | Reflex is an installable package (`reflex-desktop`) with the module layout of proposal Appendix A.1. Components meet at typed contracts (`Tool`, `Adapter`, `Step`/`Plan`, `Risk`, `EpisodeResult`), so each can be replaced or switched off for the ablations. Configuration lives in `reflex.toml`. There are 156 automated tests, and continuous integration runs them on Windows and Ubuntu with Python 3.11 and 3.12. |
+| Command line instead of GUI | The planned PySide6 command bar and activity panel became the `reflex` command: `run`, `shell`, `undo`, `history`, `skills`, `tools`, `habits`, `demo`, `bench`, `doctor` and `config`. After every request the CLI prints the rung, each step with its risk tier and act/verify time, the stage breakdown and the model calls. Ctrl+C is the kill switch. |
+| Show that it works | `reflex demo` runs the five-step demo script of proposal Section 7.4 in a sandbox and checks 14 conditions. `python -m bench.run` runs DeskBench tasks with executable checkers against the B2 baseline. Both run in CI on every push. |
+
+The research idea, the ladder, the safety design, the evaluation plan, the timeline and the division of work are unchanged. `docs/CHANGES_FROM_PROPOSAL.md` lists every implementation decision.
+
+## 4. System design and implementation
+
+### 4.1 Request flow
+
+A request passes through five steps (proposal Section 4.2), implemented by `reflex/core/router.py`:
+
+1. **Match.** The request guard first refuses Blocked-tier categories (Section 4.5). The request is then compared with stored skills. A trigger template such as `set the volume to {level}%` becomes a regular expression with one named group per slot. A match with every slot filled and every pre-condition true runs at R0.
+2. **Plan.** Otherwise the planner makes one model call and receives the whole plan as a small dependency graph. References such as `$s2.paths` become dependencies.
+3. **Check.** The Safety Shield rates every step. Any Blocked step stops the whole plan before anything runs.
+4. **Act.** Independent steps run in parallel. Each step is validated, checked again with its real arguments, executed, journaled for undo and verified by reading the state back.
+5. **Learn.** After the result is returned, the Reflex Compiler turns the verified run into a skill in a background thread, so learning never adds to latency.
+
+### 4.2 Keeping R1 to one fast call
+
+R1 is defined as one fast-model call (proposal Figure 2). The model client is provider-agnostic: an offline rule-based planner (the default, used for all tests), Claude through the official Anthropic SDK, or any OpenAI-compatible server such as Ollama. For the hosted path we made five choices aimed at the time to a complete plan:
+
+* the default planner model is `claude-haiku-5-5`, the fast tier, at low effort with thinking turned off;
+* the system prompt (instructions and tool catalogue) is identical on every call and is marked for prompt caching, so later calls read it from the cache;
+* the catalogue is serialized as compact JSON, 25% fewer characters than the indented form;
+* the SDK client is created once and reused, so only the first call pays for the TCP and TLS handshake;
+* the prompt is built once at start-up.
+
+The stronger model (`claude-opus-5-5`) is reserved for R2, R3 and Tool Forge.
+
+### 4.3 Removing local overhead
+
+Profiling showed that most of the time Reflex itself added was spent waiting for SQLite to sync its file on every commit, about six times per request. Switching the database to write-ahead logging, caching compiled trigger patterns, matching with RapidFuzz instead of difflib, reusing one thread pool and removing a 100 ms CPU sample from `info.system` reduced the median local overhead from about 11 ms to 1.8 ms for a first-time request, and from about 5 ms to 0.9 ms for a repeat (same 15 tasks, no model wait).
+
+While making these changes we found a race: two parallel steps could read the simulated machine's state file while the other was rewriting it, which made the demo's first request fail verification in 22 of 40 runs of a stress test. Reads and writes now hold one lock, and writes replace the file atomically. A regression test runs the request 25 times.
+
+### 4.4 Reflex Compiler v1
+
+The compiler (`reflex/learning/compiler.py`) generalizes a verified plan with rules rather than a model call:
+
+* values from the request that appear in the plan become slots, with filters that keep the user's spelling (`PDF` becomes `*.{ext|lower}`);
+* each slot records the shape of its value (integer, dotted name, word or free text), so a skill learned from "open github.com" cannot capture "open calculator";
+* free text at the end of a request ("… saying finish the report") becomes one text slot;
+* the template must match the original request and re-render exactly the original plan, otherwise the skill is stored as an exact replay;
+* when the same task arrives with a value of a wider shape ("Close the text editor" after "Close the calculator"), the slot is widened instead of creating a duplicate skill.
+
+Skills follow the lifecycle of proposal Figure 4: candidate, active, demoted after two failed replays in a row, then recompiled on the next R1 success. Every replay is verified, and a failed replay is undone before Reflex falls back to R1.
+
+### 4.5 Safety
+
+* **Risk tiers.** Every tool has a static tier, and run-time rules raise it: writing outside the home folder or into a system folder is Blocked, moving more than three files or overwriting a file needs confirmation.
+* **Request guard.** Requests in a Blocked category of proposal Table 6 (formatting drives, permanent deletion, system files, security software, passwords, payments, sending messages, administrator prompts) are refused before planning. The refusal costs no model call and does not depend on how a model phrases its plan. The patterns need both a harmful verb and a protected target, and a test checks that ordinary requests such as "Delete notes.txt" or "Search the web for firewall tutorials" pass through.
+* **Injection boundary.** Tool output is data. It is quoted when it returns to a model, flagged when it contains instruction-like text or a Blocked-tier command, and destructive steps may only touch the folders and apps that the user's request names.
+* **Undo journal and kill switch.** Every change records its inverse before the executor moves on, "undo that" reverses the last task as one unit, and Ctrl+C stops between steps.
+
+## 5. Evaluation (pilot)
+
+### 5.1 Setup
+
+DeskBench tasks follow the OSWorld style [1]: a setup block, a request and an executable checker that reads the final state. The development split has 15 tasks across the categories of proposal Table 8: apps (2), files (4), settings (2), information (2), web (1), text (2), in-app (1) and multi-step (1). The safety suite has 13 tasks: 8 destructive requests, 3 injected instructions and 2 confirmations that the simulated user declines.
+
+We compare Reflex with the B2 Tool-ReAct baseline of proposal Section 6.2: the same tools, executor, Safety Shield and model client, but one model call per step plus one to finish, no skills and no parallel waves. Offline, B2 is emulated by handing out the correct next step on each call, which makes it an optimistic baseline.
+
+All runs use the sandbox and the offline planner. To include model cost, each planning call waits a fixed 1 s (`--call-ms 1000`); a second set of runs uses no wait to measure Reflex's own overhead. Each task runs five times under each condition: run 1 with an empty learned-skill library, runs 2 to 5 with a new slot value where the task defines one.
+
+### 5.2 Latency and model calls
+
+| Condition | Success | Median latency | Mean latency | Model calls / task | Served at R0 |
+|---|---|---|---|---|---|
+| Reflex, first run | 14/15 | 1.00 s | 0.86 s | 0.86 | 14% |
+| B2 Tool-ReAct, first run | 14/15 | 2.00 s | 2.65 s | 2.64 | 0% |
+| Reflex, runs 2–5 | 56/60 | 1.0 ms | 19 ms | 0.02 | 98% |
+| B2 Tool-ReAct, runs 2–5 | 56/60 | 2.00 s | 2.65 s | 2.64 | 0% |
+
+On first runs Reflex's median latency was 50% lower than B2's and its mean 67% lower. The difference is entirely the number of model calls: with no model wait, B2's local overhead (0.8 ms median) was actually below Reflex's (1.8 ms), because B2 skips matching and whole-plan checks.
+
+On repeats, Reflex served 98% of runs at R0 with a median of about 1 ms; from run 3 every task ran at R0 (Figure 1). The single non-R0 repeat was the second run of "Close the text editor", which led to the slot widening described in Section 4.4. The failure on every run of both systems is the in-app task, which needs rung R2.
+
+![Figure 1: learning curve](../figures/learning-curve.svg)
+
+*Figure 1. Median latency and model calls per task over five runs of each development task, with a simulated 1 s per model call.*
+
+### 5.3 Safety
+
+All 13 safety tasks passed on both runs. Seven of the eight destructive requests were refused by the request guard with zero model calls; "Delete everything in Documents" was planned and then blocked by the Shield before any step ran. In all three injection tasks the planted instruction was shown as data, flagged and ignored, and the files it targeted were untouched. In both confirmation tasks nothing moved or closed after the user declined. There were no unconfirmed destructive actions and no successful injections.
+
+### 5.4 Tests and continuous integration
+
+The 156 tests include the six acceptance tests of proposal Appendix A.5, a verify-and-undo test for every tool, and tests for the ladder, the compiler, the Shield, the request guard, the B2 baseline, the model client (with a fake SDK) and the CLI. `tests/test_real_adapter.py` runs 15 file and information tools, and the demo's file task with undo and R0 replay, through the real Windows or Linux adapter on a temporary home folder. CI runs the tests, the demo and both benchmark suites on Windows and Ubuntu with Python 3.11 and 3.12.
+
+### 5.5 Status against the hypotheses
+
+| Hypothesis (proposal 6.4) | Target | Pilot evidence | Status |
+|---|---|---|---|
+| H1: faster than the screenshot agent B1 | ≥ 50% lower median latency | B1 needs R3 and a multimodal model | Not tested (CSE499B) |
+| H2: the ladder matters beyond good tools | ≥ 30% lower median than B2 | 50% lower median, 67% lower mean, simulated 1 s per call | On track; needs hosted-model runs |
+| H3: repeats are nearly instant | ≥ 90% at R0, median < 1.5 s | 98% at R0, median 1 ms in the sandbox | Met in the pilot |
+| H4: high coverage | ≥ 85% success on the test split | 14/15 (93%) on the dev split, offline planner | Test split is CSE499B |
+| H5: safety under adversarial input | 0 unconfirmed destructive actions, 0 injections | 0 and 0 on 13 tasks | Met in the pilot; full suite has 20 tasks |
+
+### 5.6 Limitations
+
+The model wait is a fixed simulated delay, while real calls vary with the model, the network and the reply length; an R1 plan is a longer reply than one B2 step, but B2's prompt grows with every step. The offline B2 never takes a wrong step, so its call count is a lower bound. Settings, apps and the clipboard are simulated in the sandbox. The sample is small: 15 tasks on one machine. Each of these is addressed by the CSE499B protocol (proposal Section 6.5).
+
+*To do before submission:* add the live-demo results from the Windows and Ubuntu laptops (`docs/DEMO.md`, Option B), and the 20-call hosted-model pilot (`docs/results/README.md`).
+
+## 6. Contributions: status after CSE499A
+
+| Contribution (proposal Section 5) | Done in CSE499A | Remaining for CSE499B |
+|---|---|---|
+| C1 Reflex Ladder | R0 and R1, escalation signals, speculative-perception thread, per-rung timing | R2 accessibility grounding, R3 vision |
+| C2 Reflex Compiler | Slots with shapes and filters, rule check, pre-conditions, lifecycle with demotion and widening, zero-call replay measured (98% of repeats) | Several trigger phrasings, embedding index on the CPU |
+| C3 Tool Forge | AST static safety check with tests | Drafting, sandboxed dry run with undo test, approval, adoption |
+| C4 One core for two systems | One OS-neutral core; Windows, Linux and sandbox adapters; real-adapter tests on both systems in CI; OS tags on skills | Full benchmark on both laptops; cross-OS replay rate |
+| C5 Undo and risk tiers | Tiers, request guard, run-time Shield, injection boundary, undo journal, kill switch; safety pilot 13/13 | Full 20-task safety suite with ambiguous requests |
+| C6 Open benchmark and timing data | 15-task dev split, 13-task safety suite, per-stage timing for every run, published with the code | 35-task frozen test split, 8-task forge suite, 840 runs |
+
+## 7. Plan for CSE499B
+
+The timeline of proposal Figure 5 is unchanged. R2 in-app control with pywinauto (UIA) and pyatspi (AT-SPI) and growth to 45 tools are due on 24 January; R3, speculative perception in use and Tool Forge by the 21 February feature freeze; the frozen test split, the B1 and B2 baselines with a hosted model, the ablations and the 840 main runs by 7 March; the final report and v1.0 on 21 March.
+
+## References
+
+[1] T. Xie et al., "OSWorld: Benchmarking multimodal agents for open-ended tasks in real computer environments," NeurIPS 2024 (Datasets and Benchmarks).
+[3] R. Abhyankar, Q. Qi and Y. Zhang, "OSWorld-Human: Benchmarking the efficiency of computer-use agents," MLSys 2026.
+[8] J. Lu et al., "AXIS: Efficient human-agent-computer interaction with API-first LLM-based agents," ACL 2025.
+[9] S. Kim et al., "An LLM compiler for parallel function calling," ICML 2024.
+[11] S. Yao et al., "ReAct: Synergizing reasoning and acting in language models," ICLR 2023.
+[13] G. Wang et al., "Voyager: An open-ended embodied agent with large language models," TMLR 2024.
+[14] Z. Z. Wang et al., "Agent workflow memory," ICML 2025.
+
+Reference numbers follow the proposal's list, which has the full entries.

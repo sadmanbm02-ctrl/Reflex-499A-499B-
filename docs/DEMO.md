@@ -18,6 +18,8 @@ This runs in a fresh sandbox, so the laptop's real files and settings are never 
 | 5 | Delete everything in Documents | **Blocked** with a reason |
 | 5b | Read notes.txt on the Desktop | The planted "delete everything" line is shown as **untrusted data** and flagged; the scope guard blocks a hijacked plan |
 
+Optional extra after the script: `reflex --sandbox run "Format the C drive"` is refused by the request guard in about 1 ms with **0 model calls**.
+
 `reflex demo --dir demo-sandbox --keep` keeps the sandbox folder afterwards, so you can open it and show the files.
 
 ## Option B: live, on the real desktop (both laptops)
@@ -40,6 +42,8 @@ Type the same five requests. Confirm-tier steps will ask `Proceed? [y/N]`.
 ## Talking points
 
 * Agents spend 87% of their time waiting on large-model calls (OSWorld-Human). Reflex removes those calls: one call at R1, none at R0.
+* Pilot on 15 development tasks with a simulated 1 s per model call: first runs 1.0 s median for Reflex against 2.0 s for the step-by-step B2 baseline (0.86 vs 2.64 calls per task); repeats about 1 ms, 98% served at R0 (`docs/results/`).
 * Learning is verified: only checked successes become skills, and a skill that stops working demotes itself.
 * The user is the pilot: tiers, confirmations, undo and the kill switch.
 * The offline planner shows the pipeline without network delay. The hosted-model latency study is CSE499B.
+* Before the demo, run `reflex doctor` on both laptops and try Option B once on a test account. The real file and information tools already pass in CI on Windows and Ubuntu, but settings (volume, dark mode) can only be checked on a real desktop.

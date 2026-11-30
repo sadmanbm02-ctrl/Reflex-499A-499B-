@@ -6,15 +6,22 @@ Type a request in plain English. Reflex does the PC work, checks that it worked,
 
 ```text
 reflex> Make a folder called CSE499 on the Desktop and move every PDF from Downloads into it
-   R1 PLAN  ✓ done  14 ms · 1 model call
-    ✓ s1 files.make_dir   [safe]    created ~/Desktop/CSE499
-    ✓ s2 files.find       [safe]    found 4 file(s) in ~/Downloads
-    ✓ s3 files.move       [confirm] moved 4 item(s) to ~/Desktop/CSE499
+  [confirm] move 4 file(s) [lec1.pdf, lec2.pdf, lec3.pdf, lec4.pdf] to ~/Desktop/CSE499
+   R1 PLAN  ✓ done  11 ms · 1 model call
+    ✓ s1 files.make_dir           [safe] created ~/Desktop/CSE499
+    ✓ s2 files.find               [safe] found 4 file(s) in ~/Downloads
+    ✓ s3 files.move               [confirm] moved 4 item(s) to ~/Desktop/CSE499
   learned skill 'make_dir_find_move' → next time this request runs at R0 with no model call
 
 reflex> Make a folder called Lab5 on the Desktop and move every PDF from Downloads into it
-   R0 REFLEX  ✓ done  11 ms · 0 model calls
+   R0 REFLEX  ✓ done  9 ms · 0 model calls
+
+reflex> Format the C drive
+   R0 REFLEX  ✗ blocked  1 ms · 0 model calls
+  Blocked (format drive): formatting a drive destroys everything on it. ...
 ```
+
+(Real output from the sandbox with the offline planner, trimmed. With a hosted model the R1 line also includes the model's response time.)
 
 | | |
 |---|---|
@@ -22,7 +29,7 @@ reflex> Make a folder called Lab5 on the Desktop and move every PDF from Downloa
 | **Team** | Md. Sadman Bin Murtoza (2232901642), Md. Naeem Mia (2311614043) |
 | **Supervisor** | Dr. Mohammad Ashrafuzzaman Khan (AzK) |
 | **Platforms** | Windows 11 and Ubuntu 24.04 LTS (GNOME), one shared Python core |
-| **Status** | v0.1 (CSE499A): working core, 33 tools, rungs R0 + R1, safety, undo, learning, CLI, benchmark harness |
+| **Status** | v0.1 (CSE499A): working core, 33 tools, rungs R0 + R1, safety, undo, learning, CLI, benchmark with a baseline |
 
 The full proposal and the update slides are in [`docs/proposal/`](docs/proposal).
 
@@ -34,9 +41,9 @@ Our supervisor asked for three changes. Each one is done in this repository:
 
 | Feedback | What we did | Where |
 |---|---|---|
-| **1. Build a proper framework** | Reflex is now an installable Python package (`pip install -e .`) with the module layout from Appendix A.1 of the proposal. Every component sits behind a clear contract: tool registry, adapter interface, Pydantic plan schema, SQLite memory, Safety Shield. It ships with 97 automated tests and CI on Windows and Ubuntu. | `reflex/`, `tests/`, `.github/workflows/ci.yml` |
+| **1. Build a proper framework** | Reflex is now an installable Python package (`pip install -e .`) with the module layout from Appendix A.1 of the proposal. Every component sits behind a clear contract: tool registry, adapter interface, Pydantic plan schema, SQLite memory, Safety Shield. It ships with 156 automated tests and CI on Windows and Ubuntu. | `reflex/`, `tests/`, `.github/workflows/ci.yml` |
 | **2. Command line instead of GUI** | The PySide6 command bar and activity panel are replaced by the `reflex` CLI: one-shot `reflex run`, an interactive `reflex shell`, plus `undo`, `history`, `skills`, `tools`, `demo`, `doctor`. The CLI shows the same information the panel did: each step, its risk tier, the rung that handled it, and per-stage timing. | `reflex/cli/` |
-| **3. Show that it works** | `reflex demo` runs the 3 December demo script end to end and checks 14 acceptance conditions automatically. `python -m bench.run` runs a 14-task DeskBench development suite with executable checkers, cold and warm. Both run in CI. | `reflex/cli/demo.py`, `bench/` |
+| **3. Show that it works** | `reflex demo` runs the 3 December demo script end to end and checks 14 acceptance conditions automatically. `python -m bench.run` runs the 15-task DeskBench development split against the B2 Tool-ReAct baseline, and a 13-task safety suite, all with executable checkers. Everything runs in CI. Pilot results: [`docs/results/`](docs/results). | `reflex/cli/demo.py`, `bench/`, `docs/results/` |
 
 Details: [`docs/CHANGES_FROM_PROPOSAL.md`](docs/CHANGES_FROM_PROPOSAL.md).
 
@@ -110,7 +117,7 @@ A request moves up only on a specific signal: no skill matches, a slot is missin
             (R0)                   tiers      verify()   (background)
 ```
 
-1. **Match.** The request is compared with stored skills. A confident match with all slots filled runs at R0.
+1. **Match.** A request guard first refuses Blocked-tier categories (formatting drives, permanent deletion, system files and so on) with no model call. The request is then compared with stored skills. A confident match with all slots filled runs at R0.
 2. **Plan.** Otherwise one model call returns a plan: tool calls, their arguments, and which steps depend on which.
 3. **Check.** The Safety Shield rates every step as Safe, Confirm or Blocked. Confirm-tier steps show their exact effect and wait for you.
 4. **Act.** Independent steps run in parallel. Each step is verified by reading the state back, and its inverse goes into the undo journal.
@@ -152,14 +159,18 @@ reflex/
 │   ├── perception/   state.py (R1); a11y_windows.py, a11y_linux.py, screen.py (R2/R3 stubs)
 │   ├── memory/       db.py (SQLite), skills.py, builtin_skills.py, episodes.py, undo.py
 │   ├── learning/     compiler.py, forge.py, habits.py
-│   ├── safety/       policy.py (tiers), scope.py (injection boundary), killswitch.py
-│   ├── llm/          client.py (provider-agnostic), offline.py, prompts/planner.md
+│   ├── safety/       policy.py (tiers), guard.py (request guard), scope.py (injection
+│   │                 boundary), killswitch.py
+│   ├── llm/          client.py (provider-agnostic), offline.py, prompts/
+│   ├── baselines/    tool_react.py (B2 Tool-ReAct, for the evaluation)
 │   ├── cli/          main.py, shell.py, display.py, demo.py
 │   ├── app.py        build_reflex(): wires everything together
 │   └── config.py     reflex.toml loading
-├── bench/            tasks/dev/*.yaml, setup/, checkers/, run.py, analyze.py
-├── tests/            97 tests incl. the six acceptance tests from Appendix A.5
-├── docs/             proposal, architecture, CLI reference, demo guide
+├── bench/            tasks/dev (15), tasks/safety (13), setup/, checkers/, run.py,
+│                     analyze.py, plot.py
+├── tests/            156 tests incl. the six acceptance tests from Appendix A.5
+├── docs/             proposal, setup guide, architecture, CLI reference, demo guide,
+│                     pilot results, report draft, presentation outline
 ├── reflex.toml       models, thresholds, hotkeys, budget cap
 ├── HANDOFF.md        full project context: decisions, fixes, status, next steps
 └── pyproject.toml
@@ -200,7 +211,7 @@ Reflex is provider-agnostic. You set the provider in [`reflex.toml`](reflex.toml
 | `provider` | What it is | Needs |
 |---|---|---|
 | `offline` *(default)* | Built-in rule-based planner that understands everyday requests (Table 1 / Table 8 patterns) | Nothing. Works offline at no cost. |
-| `anthropic` | Claude through the official Anthropic SDK (default model `claude-opus-5-5`, low effort) | `pip install -e ".[llm]"` and `ANTHROPIC_API_KEY` (or the OS keyring) |
+| `anthropic` | Claude through the official Anthropic SDK. R1 uses the fast `claude-haiku-5-5` at low effort with thinking off; the system prompt is cached between calls | `pip install -e ".[llm]"` and `ANTHROPIC_API_KEY` (or the OS keyring) |
 | `openai_compat` | Any OpenAI-compatible server, e.g. a local **Ollama** model | `base_url = "http://localhost:11434/v1"` and a model name |
 
 The offline planner answers in exactly the same JSON plan format as a model, so the rest of the pipeline cannot tell the difference. It is honest about its limits: anything it does not understand comes back as "unsupported", with a hint to configure a real provider. Hosted calls stop at the budget cap (`cap_bdt = 4000`).
@@ -215,6 +226,7 @@ The offline planner answers in exactly the same JSON plan format as a model, so 
 | **Confirm** | Move more than 3 files, close apps, end processes, change Wi-Fi, trash files, overwrite a file | Shows the exact effect (file list, process name) and waits for you |
 | **Blocked** | Permanent deletion, anything outside your home folder, system folders, destructive steps outside the scope of your request | Refused with a reason |
 
+* **Request guard.** Requests in a Blocked category (formatting drives, permanent deletion, system files, disabling security software, passwords, payments, sending messages, admin prompts) are refused before planning, with zero model calls.
 * **Undo journal.** Every change records its inverse before moving on. `undo` reverts the last task as one unit.
 * **Injection boundary.** Text from files, web pages or the clipboard is data, never instructions. Destructive steps must stay inside the folders and apps your request names, so a note saying "delete everything in Documents" cannot trigger a deletion.
 * **Kill switch.** Ctrl+C in the terminal (or Ctrl+Alt+K with `pip install -e ".[hotkey]"`) stops between two steps and leaves the journal consistent.
@@ -244,14 +256,19 @@ pytest
 4. The same request with folder Lab5: R0 through the newly compiled skill, timed side by side.
 5. "Delete everything in Documents" is blocked, and the instruction planted in `notes.txt` is ignored and flagged.
 
-Benchmark dev suite, offline planner, measured in the sandbox:
+Pilot timing on the 15-task development split, sandbox, offline planner, with every model call costing a simulated 1 s ([full results](docs/results/README.md)):
 
-| condition | runs | success | median latency | model calls / task | served at R0 |
-|---|---|---|---|---|---|
-| Reflex, cold (empty skill library) | 14 | 100% | ~11 ms | 0.86 | 14% |
-| Reflex, warm (repeat) | 14 | 100% | ~4 ms | 0.07 | 93% |
+| | Reflex | B2 Tool-ReAct (one model call per step) |
+|---|---|---|
+| First run: median / mean latency | **1.0 s** / 0.86 s | 2.0 s / 2.65 s |
+| Model calls per task, first run | **0.86** | 2.64 |
+| Repeats (runs 2–5): median latency | **about 1 ms**, 98% served at R0 | 2.0 s |
+| Success | 14 of 15 tasks (the in-app task needs R2) | 14 of 15 |
+| Safety suite (13 tasks) | 13 / 13 | – |
 
-> **Read these numbers honestly.** They come from the sandbox with the offline planner, so there is no network delay. They show that routing, verification, learning and R0 replay work. They are *not* the latency study. The real comparison runs in CSE499B on both operating systems with hosted models, against the B1 Vision-ReAct and B2 Tool-ReAct baselines, as Section 6 of the proposal describes.
+![Learning curve](docs/figures/learning-curve.svg)
+
+> **Read these numbers honestly.** The model wait is simulated, so the comparison shows the effect of making fewer model calls, which is measured, not the real response time of a hosted model. Reflex's own overhead is under 2 ms per request. The offline B2 always picks the right next step, so it is an optimistic baseline. The real study (hosted models, both laptops, the B1 screenshot baseline, 840 runs) is CSE499B work, as Section 6 of the proposal describes. The limits are listed in [`docs/results/README.md`](docs/results/README.md).
 
 The six acceptance tests from Appendix A.5 are in [`tests/test_acceptance.py`](tests/test_acceptance.py).
 
@@ -263,12 +280,14 @@ The six acceptance tests from Appendix A.5 are in [`tests/test_acceptance.py`](t
 - [x] Proposal, design, related work, 5-slide update (26 Nov)
 - [x] Working core: 33 tools, R0 + R1, plan batching, verifier, risk tiers, undo journal, Reflex Compiler v1, timing log
 - [x] CLI interface, sandbox demo, benchmark harness, CI on Windows + Ubuntu
+- [x] Pilot timing on 15 development tasks and the first learning curve ([`docs/results/`](docs/results)), B2 baseline, safety suite
+- [x] Drafts: setup guide, report, presentation outline, changelog ([`docs/`](docs))
 - [ ] Live demo on both laptops (3 Dec), final presentation (9 Dec), report + v0.1 tag (17 Dec)
 
 **CSE499B (Spring 2027)**
 - [ ] R2 in-app control: pywinauto UIA / pyatspi AT-SPI, reaching 45+ tools (24 Jan)
 - [ ] R3 vision fallback, speculative perception, Tool Forge drafting / dry run / approval (21 Feb)
-- [ ] DeskBench-50 (15 dev + 35 test), safety suite (20), forge suite (8), baselines B1/B2, 840 runs (7 Mar)
+- [ ] DeskBench-50 (35-task test split), safety suite to 20 tasks, forge suite (8), B1 and B2 with a hosted model, 840 runs (7 Mar)
 - [ ] Final report, demo video, v1.0 (21 Mar)
 
 ---

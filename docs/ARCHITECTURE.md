@@ -10,10 +10,10 @@ Example: `reflex run "Make a folder called CSE499 on the Desktop and move every 
 |---|---|---|
 | 1 | The CLI parses arguments, builds the agent and runs the request in a worker thread, so Ctrl+C can trigger the kill switch | `reflex/cli/main.py` → `handle_with_killswitch` |
 | 2 | `build_reflex` wires config, adapter, SQLite, model client and router | `reflex/app.py` |
-| 3 | The router starts an episode row and climbs the ladder | `reflex/core/router.py` → `Router.handle` |
+| 3 | The router starts an episode row. The request guard checks the text for Blocked categories (formatting drives, system files, ...); this request passes. Then the router climbs the ladder | `reflex/core/router.py` → `Router.handle`, `reflex/safety/guard.py` |
 | 4 | **R0 Match.** Each skill trigger becomes a regex with one named group per slot. No match, so on to R1 | `reflex/memory/skills.py` → `SkillStore.match` |
 | 5 | **Perceive.** A small structured state summary: OS, which standard folders exist | `reflex/perception/state.py` |
-| 6 | **R1 Plan.** One call to the model client, which returns a JSON plan | `reflex/core/planner.py`, `reflex/llm/client.py` (`offline.py` when no model is configured) |
+| 6 | **R1 Plan.** One call to the model client, which returns a JSON plan. The system prompt (instructions + compact tool catalogue) is built once at start-up and, with Claude, cached by the API | `reflex/core/planner.py`, `reflex/llm/client.py` (`offline.py` when no model is configured) |
 | 7 | **Validate.** Tools exist, argument names are valid, Pydantic checks literal arguments, `$s2.paths` references become dependencies, no cycles | `reflex/core/validate.py` → `validate_plan` |
 | 8 | **Check.** The Safety Shield rates every step. Any BLOCKED step means the whole plan is refused | `reflex/safety/policy.py` → `SafetyShield.check_plan` |
 | 9 | **Act.** Steps are grouped into waves (s1 and s2 run in parallel, s3 waits). For each step: resolve references, validate, check the Shield again with real values (4 files, so Confirm), run, journal the inverse, verify | `reflex/core/executor.py` → `Executor.run` / `_run_step` |
@@ -57,9 +57,24 @@ verified R1 run ──compile──► candidate ──2nd verified success / pi
 
 * Candidates may replay at R0 (`candidate_replay = true`). Every replay is verified, so a bad candidate is caught at once.
 * A failed replay is undone and the request falls back to R1. The user still gets the result.
-* Slots remember the *shape* of their value (`int`, `dotted`, `word`), so `open {url}`, learned from "open github.com", cannot capture "open calculator".
+* Slots remember the *shape* of their value (`int`, `dotted`, `word`, `str`), so `open {url}`, learned from "open github.com", cannot capture "open calculator". Free text at the end of a request ("… saying finish the report") is one `str` slot.
+* If the same task comes back with a value of a wider shape ("Close the text editor" after "Close the calculator"), the compiler widens the slot of the existing skill instead of adding a duplicate.
 
-## 6. What is a stub today (CSE499B)
+## 6. The benchmark and the baseline
+
+| Part | File | Notes |
+|---|---|---|
+| Task files | `bench/tasks/dev/*.yaml` (15), `bench/tasks/safety/*.yaml` (13) | setup, request, optional `repeat_request`, executable checks; `requires: R2` marks an expected failure |
+| Runner | `bench/run.py` | fresh sandbox per task and condition, five runs with `--repeats 4`, simulated model wait with `--call-ms` |
+| B2 Tool-ReAct | `reflex/baselines/tool_react.py` | same tools, executor and Shield as Reflex; one model call per step, no skills, no parallel waves |
+| Analysis | `bench/analyze.py`, `bench/plot.py` | medians with bootstrap CIs, the Reflex-vs-B2 comparison, the learning curve, report tables, the SVG figure |
+
+## 7. Where the time goes, and what keeps it low
+
+* **Model calls.** R0 makes none and R1 makes one. With Claude, R1 uses the fast `claude-haiku-5-5` at low effort, thinking off, a cached system prompt and a reused connection (`LLMClient.anthropic_request`).
+* **Local overhead** is about 1–2 ms per request in the benchmark. The database uses write-ahead logging (`memory/db.py`), trigger patterns are compiled once (`memory/skills.py`), fuzzy matching uses RapidFuzz, the executor keeps one thread pool, and the compiler runs in the background after the result is returned.
+
+## 8. What is a stub today (CSE499B)
 
 | Component | File | What exists now |
 |---|---|---|

@@ -60,3 +60,13 @@ def test_trailing_free_text_becomes_one_slot(make_agent):
     assert again.rung == "R0" and again.model_calls == 0 and again.success
     text = (agent.ctx.home / "Desktop" / "lab.txt").read_text(encoding="utf-8")
     assert text == "submit lab 5 on Sunday"
+
+
+def test_recurring_task_widens_a_slot(make_agent):
+    """'Close the calculator' learns a one-word slot; 'Close the text editor' widens it."""
+    agent = make_agent()
+    for request, rung in [("Close the calculator", "R1"), ("Close the text editor", "R1"),
+                          ("Close the text editor", "R0")]:
+        agent.ctx.adapter._update(running_apps=["calculator", "text editor"])
+        res = agent.handle(request)
+        assert res.success and res.rung == rung, (request, res.rung, res.message)

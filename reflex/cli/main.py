@@ -95,6 +95,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     bench = sub.add_parser("bench", help="run the benchmark harness (needs the repository)")
     bench.add_argument("--suite", default="dev", help="task suite folder under bench/tasks")
+    bench.add_argument("--repeats", type=int, default=1,
+                       help="extra runs per task (4 gives the five-run learning curve)")
+    bench.add_argument("--call-ms", type=float, default=0.0,
+                       help="simulated wait per offline model call, in ms")
+    bench.add_argument("--conditions", default=None, help="reflex, b2 or both (comma-separated)")
 
     sub.add_parser("doctor", help="check what works on this machine")
     sub.add_parser("config", help="show the active configuration")
@@ -361,7 +366,14 @@ def _bench(ui: Display, args) -> int:
     sys.path.insert(0, str(repo))
     from bench.run import main as bench_main  # type: ignore
 
-    return bench_main(["--suite", args.suite] + (["--no-color"] if args.no_color else []))
+    argv = ["--suite", args.suite, "--repeats", str(args.repeats), "--call-ms", str(args.call_ms)]
+    if args.conditions:
+        argv += ["--conditions", args.conditions]
+    if args.provider:
+        argv += ["--provider", args.provider]
+    if args.config:
+        argv += ["--config", args.config]
+    return bench_main(argv + (["--no-color"] if args.no_color else []))
 
 
 if __name__ == "__main__":

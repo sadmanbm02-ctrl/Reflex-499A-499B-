@@ -13,7 +13,7 @@ At the project update (26 November 2026), our supervisor asked for three changes
 * **Adapters** for Windows 11, Ubuntu 24.04, and a **sandbox**: a simulated machine used for the demo, tests and CI.
 * **A provider-agnostic model layer**: offline rule planner (default), Claude through the Anthropic SDK, or any OpenAI-compatible server such as Ollama.
 * **Configuration** in `reflex.toml`, with the Appendix A.4 defaults.
-* **Quality:** 97 pytest tests (including the six acceptance tests from A.5), ruff, and GitHub Actions on Windows and Ubuntu with Python 3.11 and 3.12.
+* **Quality:** 156 pytest tests (including the six acceptance tests from A.5 and tests that run the real Windows or Linux adapter), ruff, and GitHub Actions on Windows and Ubuntu with Python 3.11 and 3.12.
 
 ## 2. "Command line instead of GUI"
 
@@ -25,7 +25,7 @@ At the project update (26 November 2026), our supervisor asked for three changes
 |---|---|
 | Command bar | `reflex run "<request>"` and the interactive `reflex shell` |
 | Activity panel (steps, rung, timing) | Printed after every request: rung badge, each step with its risk tier and act / verify time, stage breakdown, model calls, cost |
-| Confirm and undo prompts | `[confirm] move 4 file(s) [...] to ~/Desktop/CSE499 — Proceed? [y/N]`, plus `reflex undo` or typing "undo that" |
+| Confirm and undo prompts | `[confirm] move 4 file(s) [...] to ~/Desktop/CSE499`, a reason line, then `Proceed? [y/N]`; plus `reflex undo` or typing "undo that" |
 | Kill-switch hotkey | Ctrl+C while a task runs (optional global Ctrl+Alt+K with `pynput`) |
 | n/a | New: `reflex history`, `skills`, `tools`, `habits`, `doctor`, `--json` output, exit codes for scripting |
 
@@ -34,7 +34,7 @@ PySide6 was removed from the technology stack. Everything else in Section 4.9 is
 ## 3. "Implementation of some kind showing that the project is working"
 
 * `reflex demo` is the 3 December demo script (Section 7.4). It sets up a sandbox and runs the five steps through the real pipeline. It prints **PASS/FAIL for 14 checks** and exits non-zero if any check fails.
-* `python -m bench.run` is a 14-task DeskBench **development** suite in OSWorld style: setup, request, executable checker. It runs each task cold and then warm, and reports success, median / p90 latency, model calls and the share of runs served at R0.
+* `python -m bench.run` runs the 15-task DeskBench **development split** in OSWorld style (setup, request, executable checker) for Reflex and for the B2 Tool-ReAct baseline. `--repeats 4` gives the five-run learning curve, and `--suite safety` runs a 13-task safety suite. It reports success, median / p90 latency with bootstrap confidence intervals, model calls and the share of runs served at R0. The pilot results for the 9 December presentation are in `docs/results/`.
 * `pytest` holds the Appendix A.5 acceptance tests plus unit tests for every tool, the ladder, the compiler, the Shield and the CLI.
 * CI runs all three on every push.
 
@@ -48,3 +48,9 @@ The research idea, the Reflex Ladder, the five-step request flow, the Safety Shi
 * **Trash is Reflex's own recoverable trash** (`~/.reflex/trash`) rather than the OS recycle bin, so "undo" can always restore trashed files on both systems. `files.delete` (permanent) is Blocked.
 * **Candidate skills may replay at R0** (`candidate_replay = true`), and their first verified replay promotes them to active. This is how the demo's step 4 runs at R0 right after the first success. Every replay is verified, and a failure is undone and falls back to R1.
 * **Slot generalization in Compiler v1 uses rules, not a model call.** A slot must appear in the request, and the template must re-create the original plan exactly, or the skill is stored as an exact replay without slots.
+* **R1 uses the fast model tier.** The proposal calls R1 "one fast-model call" and keeps the strong multimodal model for R2, R3 and Tool Forge. The default R1 model is therefore `claude-haiku-5-5` at low effort with thinking turned off, and `claude-opus-5-5` is configured as the strong model. The system prompt is marked for prompt caching, the catalogue is sent as compact JSON, and the SDK connection is reused.
+* **A request guard in front of the ladder.** Table 6 lists Blocked categories (formatting drives, permanent deletion, system files, security software, passwords, payments, sending messages without review). They are refused from the request text before planning, so the refusal costs no model call and does not depend on the plan a model writes. The per-step Shield still applies to everything else.
+* **The B2 baseline exists already.** Section 6.2 schedules baselines for CSE499B. B2 Tool-ReAct (`reflex/baselines/tool_react.py`) was built now, because it shares Reflex's tools and needs no new perception. With a real provider it asks the model for one step at a time; offline it is emulated by handing out the correct next step, which makes it an optimistic baseline. B1 Vision-ReAct needs R3 and stays in CSE499B.
+* **Simulated model wait for pilot timing.** Without a paid model in CI, `--call-ms` makes each offline planning call wait a fixed time, the same for Reflex and B2. The pilot therefore measures the effect of the number of model calls; the hosted-model study in CSE499B measures real response times.
+* **Development split categories.** The 15 development tasks follow Table 8's categories: apps 2, files 4, settings 2, information 2, web 1, text 2, in-app 1, multi-step 1. The in-app task needs R2 and is kept as a reported failure. The safety suite starts with 13 of its planned 20 tasks; the 4 ambiguous-request tasks need a clarification step that comes with CSE499B.
+* **RapidFuzz is a core dependency.** Fuzzy skill matching uses RapidFuzz on every machine, so matching gives the same scores everywhere and stays fast as the skill library grows.

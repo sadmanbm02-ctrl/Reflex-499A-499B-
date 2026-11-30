@@ -195,12 +195,37 @@ def compile_run(request: str, plan: Plan, records: list[StepRecord], store: Skil
     # 3) Index: reuse / replace an existing skill with the same trigger
     existing = store.find_by_trigger(trigger)
     if existing is not None and existing.state != "demoted":
+        # Same task, but this run may show that a slot needs a wider shape
+        # ("Close the calculator" learned a one-word {name}; "Close the text
+        # editor" needs several words). Widen the slot and keep everything else.
+        widened = _widen(existing.slots, slots) if existing.steps == steps else None
+        if widened and widened != existing.slots:
+            existing.slots = widened
+            return store.save(existing)
         return None  # already known
     os_tags = sorted(set.intersection(*(set(REGISTRY[s["tool"]].os) for s in steps)))
     name = existing.name if existing else _unique_name(store, steps)
     skill = Skill(name=name, triggers=[trigger], slots=slots, steps=steps, os_tags=os_tags,
                   state="candidate", preconditions=preconditions, source_request=request)
     return store.save(skill)
+
+
+# Slot shapes from narrow to wide: a wider shape accepts every value of a narrower one.
+_WIDTH = {"int": 0, "dotted": 1, "word": 2, "str": 3}
+
+
+def _widen(old: dict[str, str], new: dict[str, str]) -> dict[str, str] | None:
+    """Merge slot shapes, keeping the wider one per slot. None if the slots differ."""
+    if set(old) != set(new):
+        return None
+    merged = {}
+    for key in old:
+        pair = {old[key], new[key]}
+        if pair == {"int", "dotted"}:
+            merged[key] = "word"  # neither contains the other; "word" covers both
+        else:
+            merged[key] = max(pair, key=lambda kind: _WIDTH.get(kind, 3))
+    return merged
 
 
 def _unique_name(store: SkillStore, steps: list[dict]) -> str:

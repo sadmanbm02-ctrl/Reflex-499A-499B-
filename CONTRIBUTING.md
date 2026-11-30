@@ -26,7 +26,11 @@ pytest
 reflex demo
 ```
 
-CI runs the same commands on Windows and Ubuntu. A red CI run means the change is not ready.
+```bash
+python -m bench.run
+```
+
+CI runs the same commands, plus `python -m bench.run --suite safety`, on Windows and Ubuntu. A red CI run means the change is not ready.
 
 ## Branches and reviews (proposal §7.3: "code review of each other's pull requests")
 

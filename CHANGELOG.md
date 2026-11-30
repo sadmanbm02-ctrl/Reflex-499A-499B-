@@ -1,0 +1,34 @@
+# Changelog
+
+## v0.1.0 (CSE499A, December 2026)
+
+First release: the working core promised for CSE499A (proposal Section 7.1).
+
+**Framework**
+- Installable package `reflex-desktop` with the module layout of proposal Appendix A.1, typed contracts between components, and settings in `reflex.toml`.
+- 33 tools in eight areas, each with a Pydantic schema, a risk tier, `verify()` and, where possible, `undo()`.
+- Adapters for Windows 11, Ubuntu 24.04 and a simulated sandbox machine.
+- Model client for the offline rule planner, Claude (Anthropic SDK) and OpenAI-compatible servers such as Ollama, with a BDT 4,000 budget cap.
+
+**Reflex Ladder and learning**
+- R0 skill replay and R1 one-call planning with parallel waves and one repair attempt; R2 and R3 escalation paths with stubs for CSE499B.
+- Reflex Compiler v1: rule-based slots with shapes and filters, pre-conditions, candidate/active/demoted lifecycle, free-text slots and slot widening.
+- R1 latency: fast planner model (`claude-haiku-5-5`, low effort, thinking off), cached system prompt, compact tool catalogue, reused HTTPS connection.
+- Lower local overhead: SQLite write-ahead logging, cached trigger patterns, RapidFuzz matching, one thread pool, prompt built at start-up.
+
+**Safety**
+- Safety Shield with Safe / Confirm / Blocked tiers checked on the whole plan and again on each step.
+- Request guard that refuses Blocked-tier categories with zero model calls.
+- Injection boundary, undo journal ("undo that"), kill switch (Ctrl+C or Ctrl+Alt+K).
+
+**Command line** (replaces the planned PySide6 interface)
+- `reflex run`, `shell`, `undo`, `history`, `skills`, `tools`, `habits`, `demo`, `bench`, `doctor`, `config`.
+
+**Evidence**
+- `reflex demo`: the 3 December demo script with 14 automatic checks.
+- DeskBench: 15-task development split and 13-task safety suite with executable checkers; B2 Tool-ReAct baseline; five-run learning curve, bootstrap confidence intervals and an SVG figure. Pilot results in `docs/results/`.
+- 156 tests, including the Appendix A.5 acceptance tests and real-adapter tests; CI on Windows and Ubuntu with Python 3.11 and 3.12.
+
+**Fixed**
+- A race between parallel steps on the sandbox state file that could fail verification.
+- "… and open it" now opens the folder made earlier instead of looking for an app called "it".

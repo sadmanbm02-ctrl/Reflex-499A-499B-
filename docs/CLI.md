@@ -29,6 +29,8 @@ reflex run --json "What is using my RAM?"
 
 Exit codes: `0` done, `1` failed, `2` blocked or declined.
 
+Requests in a Blocked category ("Format the C drive", "Turn off the firewall", ...) are refused before planning, with zero model calls.
+
 ### `reflex shell [-y]`
 
 Interactive prompt (the command bar). Type requests. Commands: `:help`, `:undo`, `:history`, `:skills`, `:tools`, `:quit`. Ctrl+C during a task triggers the kill switch.
@@ -61,9 +63,9 @@ Requests (or pairs of consecutive requests) you repeated three or more times. Su
 
 The self-checking 3 December demo in a fresh sandbox. Exits `1` if any check fails.
 
-### `reflex bench [--suite dev]`
+### `reflex bench [--suite dev|safety] [--repeats N] [--call-ms MS] [--conditions reflex,b2]`
 
-Runs `bench/run.py` (needs a clone of the repository). Same as `python -m bench.run`.
+Runs `bench/run.py` (needs a clone of the repository). Same as `python -m bench.run`. `--repeats 4` gives five runs per task (the learning curve), `--call-ms 1000` makes each offline model call wait 1 s, and `--conditions` picks Reflex, the B2 Tool-ReAct baseline or both. The global `--provider` option also applies. See `docs/results/README.md`.
 
 ### `reflex doctor`
 
@@ -80,8 +82,9 @@ In `reflex.toml`:
 ```toml
 [llm]
 provider = "anthropic"
-model = "claude-opus-5-5"
+model = "claude-haiku-5-5"   # fast tier for the single R1 call
 effort = "low"
+thinking = "disabled"         # use "adaptive" with claude-opus-5-5, which cannot turn thinking off
 ```
 
 Then install the extra and set your key:

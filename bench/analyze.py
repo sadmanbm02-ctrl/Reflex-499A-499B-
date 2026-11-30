@@ -161,7 +161,7 @@ def to_markdown(meta: dict, rows: list[dict]) -> str:
                          f"{comp['reflex_mean_ms']:.1f} vs {comp['b2_mean_ms']:.1f} ms "
                          f"({_change(comp['mean_reduction'])}) | {comp['reflex_calls']:.2f} vs "
                          f"{comp['b2_calls']:.2f} |")
-    if s["curve"].get("reflex"):
+    if len(s["curve"].get("reflex", [])) > 2:  # a learning curve needs several runs
         lines += ["", "| Run | Reflex median ms | Reflex calls | Reflex at R0 | B2 median ms | "
                   "B2 calls |", "|---|---|---|---|---|---|"]
         b2 = {p["rep"]: p for p in s["curve"].get("b2", [])}

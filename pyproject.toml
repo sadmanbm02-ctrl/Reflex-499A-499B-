@@ -52,6 +52,8 @@ include = ["reflex*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# The repo root is on the path so tests can import the bench package too.
+pythonpath = ["."]
 addopts = "-q"
 
 [tool.ruff]

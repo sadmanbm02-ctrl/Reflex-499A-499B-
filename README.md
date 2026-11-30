@@ -161,8 +161,11 @@ reflex/
 ├── tests/            97 tests incl. the six acceptance tests from Appendix A.5
 ├── docs/             proposal, architecture, CLI reference, demo guide
 ├── reflex.toml       models, thresholds, hotkeys, budget cap
+├── HANDOFF.md        full project context: decisions, fixes, status, next steps
 └── pyproject.toml
 ```
+
+New to the project? Start with [`HANDOFF.md`](HANDOFF.md).
 
 ---
 

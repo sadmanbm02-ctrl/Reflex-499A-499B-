@@ -2,7 +2,7 @@
 
 This file holds everything needed to continue Reflex without the original chat. Give it to a teammate, a TA, or an AI assistant, together with the repo. It says what was asked, what was built and where, which decisions were made and why, which problems came up and how they were fixed, what has been verified, and what comes next.
 
-Last updated: 30 November 2026, after the "finish CSE499A" session (see §12 for the log of both sessions). CI is green on Windows and Ubuntu.
+Last updated: 30 November 2026, after the "finish CSE499A" session and the Gemini real-model pilot (see §12). CI is green on Windows and Ubuntu.
 
 ---
 
@@ -276,11 +276,11 @@ All numbers come from `docs/results/` and can be regenerated with the commands i
 | Habit Radar | counts repeated requests and pairs | propose named skills and schedules |
 | Embedding matcher | `EmbeddingMatcher` hook, `[embeddings]` extra | try it at 0.82 and compare with RapidFuzz |
 | DeskBench | 15 dev tasks + 13 safety tasks | 35-task frozen test split, 4 ambiguous-request safety tasks (needs a clarification step), 8 forge tasks |
-| Latency study | pilot with simulated wait | 20-call pilot with Claude (`python -m bench.run --provider anthropic --conditions reflex`), then 840 runs with B1/B2 and ablations |
+| Latency study | pilot with simulated wait, plus a real-model pilot on Gemini's free tier (Reflex 0.83 s vs B2 2.88 s median, `docs/results/pilot-gemini.md`) | repeat the real-model pilot from a laptop in Bangladesh; then 840 runs with B1/B2 and ablations |
 | Real desktops | file/info tools verified on real Windows and Ubuntu in CI; settings only in the sandbox | run `reflex doctor` and `docs/DEMO.md` Option B on both laptops before 3 Dec |
 | Voice input | n/a | stretch goal |
 
-**Before 3 December:** run `reflex demo` on the projector laptop; try Option B on a test account. **Before 9 December:** use `docs/PRESENTATION_9DEC.md`. **Before 17 December:** finish `docs/report/CSE499A_Report.md` (add live-demo results and, if a key is available, the 20-call pilot), then tag the release:
+**Before 3 December:** run `reflex demo` on the projector laptop; try Option B on a test account. **Before 9 December:** use `docs/PRESENTATION_9DEC.md`. **Before 17 December:** finish `docs/report/CSE499A_Report.md` (add the live-demo results; the real-model pilot is already in Section 5.3), then tag the release:
 
 ```bash
 git tag -a v0.1.0 -m "CSE499A release"
@@ -321,5 +321,5 @@ git push origin v0.1.0
 * Added the request guard, the B2 Tool-ReAct baseline, the 15-task dev split, the 13-task safety suite, learning-curve runs, bootstrap CIs, markdown tables, the SVG figure, real-adapter tests in CI, and `reflex bench` options.
 * Wrote `docs/SETUP.md`, `docs/results/README.md`, `docs/report/CSE499A_Report.md`, `docs/PRESENTATION_9DEC.md`, `CHANGELOG.md`, and updated README, ARCHITECTURE, CHANGES_FROM_PROPOSAL, CLI, DEMO, CONTRIBUTING and this file.
 * **Real-model pilot (same session, later).** With no paid key, the user created a free Google AI Studio key. Findings: newer `AQ.` keys are rejected by Google's OpenAI-compatible endpoint, so the `gemini` provider now uses the native API (`x-goog-api-key`). Fixes made from the real runs: the first JSON object of a reply is used (Gemini sometimes sent several), app names that `apps.open` understands are now in the structured state, timeouts are 30 s and retried, 5xx is retried, rate-limit waits are reported as `rate_limit_wait` and excluded from latency, the `file_text` checker accepts `todo` or `todo.txt`. Three pilot runs gave 75%, 73% and 71% lower median first-run latency than B2; the last run (final code) is in `docs/results/pilot-gemini.*`. The free daily quota ran out at the end of the third run. The key was used only as an environment variable for those commands and is not in the repo. **The user pasted the key into the chat, so it must be deleted in AI Studio and replaced.** A network secret for `generativelanguage.googleapis.com` was also saved on the "Default" cloud environment through the secure form; it never worked (Google answered "Missing or invalid Authorization header") and is not used, so it can be deleted in the environment settings.
-* **Gemini provider (same session, later).** The user has no paid key, so a `gemini` provider was added for Google's free tier, with `reflex models`, 429 retries, a fallback for rejected optional fields, null-usage handling, and a fix so the Claude key is never sent to other servers. A Gemini key was saved as a network secret on the user's personal "Default" cloud environment (injected by the proxy; nobody sees the value). The first test calls returned "Missing or invalid Authorization header", so the saved value was probably not a valid AI Studio key; the user was asked to create a key in AI Studio and enter it again through the secure form. The real-model pilot is still pending on that.
+* **Gemini provider (same session, later).** The user has no paid key, so a `gemini` provider was added for Google's free tier, with `reflex models`, 429 retries, a fallback for rejected optional fields, null-usage handling, and a fix so the Claude key is never sent to other servers. A Gemini key was saved as a network secret on the user's personal "Default" cloud environment (injected by the proxy; nobody sees the value). The first test calls returned "Missing or invalid Authorization header", so the saved value was probably not a valid AI Studio key; the user then created a key in AI Studio, and the pilot was run with it (see the "Real-model pilot" entry above). The saved network secret was never used; the user was told to delete it (it is listed under the host name `generativelanguage.googleapis.com`).
 * Tests: 97 → 171 (156 after the main work, 171 with the Gemini provider and the pilot fixes). Commits `505752e` and the documentation/results commit that follows it.

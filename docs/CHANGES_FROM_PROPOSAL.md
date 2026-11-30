@@ -13,7 +13,7 @@ At the project update (26 November 2026), our supervisor asked for three changes
 * **Adapters** for Windows 11, Ubuntu 24.04, and a **sandbox**: a simulated machine used for the demo, tests and CI.
 * **A provider-agnostic model layer**: offline rule planner (default), Claude through the Anthropic SDK, or any OpenAI-compatible server such as Ollama.
 * **Configuration** in `reflex.toml`, with the Appendix A.4 defaults.
-* **Quality:** 165 pytest tests (including the six acceptance tests from A.5 and tests that run the real Windows or Linux adapter), ruff, and GitHub Actions on Windows and Ubuntu with Python 3.11 and 3.12.
+* **Quality:** 171 pytest tests (including the six acceptance tests from A.5 and tests that run the real Windows or Linux adapter), ruff, and GitHub Actions on Windows and Ubuntu with Python 3.11 and 3.12.
 
 ## 2. "Command line instead of GUI"
 

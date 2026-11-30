@@ -27,11 +27,10 @@ lower bound.
 from __future__ import annotations
 
 import json
-import re
 import time
 from typing import Any
 
-from reflex.core.planner import build_system_prompt
+from reflex.core.planner import build_system_prompt, first_json_object
 from reflex.core.router import Router, StageTimer
 from reflex.core.schemas import EpisodeResult, Plan, Step
 from reflex.core.validate import PlanError, resolve_refs, waves
@@ -83,6 +82,8 @@ class ToolReActAgent:
             tin, tout, cost = tin + resp.tokens_in, tout + resp.tokens_out, cost + resp.cost_usd
             if resp.network_ms:
                 timer.add("network", resp.network_ms)
+            if resp.wait_ms:
+                timer.add("rate_limit_wait", resp.wait_ms)
             try:
                 reply = _parse_reply(resp.text)
             except ValueError as exc:
@@ -127,10 +128,8 @@ class ToolReActAgent:
 
 
 def _parse_reply(text: str) -> dict[str, Any]:
-    match = re.search(r"\{.*\}", text, re.DOTALL)
-    if not match:
-        raise ValueError("no JSON object in the reply")
-    data = json.loads(match.group(0))
+    # A model sometimes sends several steps at once; ReAct takes the first one.
+    data = first_json_object(text)
     if not (data.get("done") or data.get("needs") or isinstance(data.get("step"), dict)):
         raise ValueError("reply has no step, done or needs")
     return data

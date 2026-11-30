@@ -44,6 +44,14 @@ class Adapter(ABC):
         """Structured state for the planner (cheap: no screenshots)."""
         return {}
 
+    def app_names(self) -> list[str]:
+        """App names apps.open understands for sure (others may work too).
+
+        Given to the planner so a model says "text editor" rather than guessing
+        an executable name that this machine does not have.
+        """
+        return sorted(APP_ALIASES)
+
     def a11y_tree(self, window: str, max_nodes: int = 150) -> list[dict[str, Any]]:
         """Accessibility tree of a window - rung R2, arrives in CSE499B."""
         raise NotAvailableYet("Accessibility-tree grounding (R2) is planned for CSE499B.")

@@ -122,7 +122,7 @@ def run_task(task: dict, condition: str, repeats: int, config: Config,
                 "model_calls": result.model_calls, "tokens_in": result.tokens_in,
                 "tokens_out": result.tokens_out, "cost_usd": result.cost_usd,
                 "stage_ms": result.stage_ms, "steps": len(result.steps),
-                "confirmations": asked["n"],
+                "confirmations": asked["n"], "message": result.message[:300],
             })
         agent.close()
     finally:

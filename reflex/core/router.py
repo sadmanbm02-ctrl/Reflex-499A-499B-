@@ -302,6 +302,8 @@ class Router:
             return 1, 0, 0, 0.0
         if resp.network_ms:
             timer.add("network", resp.network_ms)
+        if resp.wait_ms:
+            timer.add("rate_limit_wait", resp.wait_ms)  # free-tier throttling, not the model
         return 1, resp.tokens_in, resp.tokens_out, resp.cost_usd
 
     def _speculative_a11y(self, sink: dict) -> None:

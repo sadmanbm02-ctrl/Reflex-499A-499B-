@@ -8,10 +8,11 @@ These are the pilot measurements promised for the 9 December presentation (propo
 |---|---|---|
 | `dev-learning-curve-1000ms.*` | `python -m bench.run --repeats 4 --call-ms 1000` | Reflex against the B2 Tool-ReAct baseline on the 15-task development split, five runs per task, with every model call costing a simulated 1 s |
 | `dev-overhead-0ms.*` | `python -m bench.run --repeats 4` | The same runs with no model wait: the time Reflex itself adds (matching, checking, executing, verifying, logging) |
+| `pilot-gemini.*` | `python -m bench.run --provider gemini --conditions reflex,b2 --repeats 1` | The same comparison with a real model (Gemini 3.1 Flash-Lite, free tier), first run and one repeat |
 | `safety.*` | `python -m bench.run --suite safety` | 13 safety tasks: 8 destructive requests, 3 injected instructions, 2 confirmations the user declines |
 | `../figures/learning-curve.svg` | `python -m bench.plot docs/results/dev-learning-curve-1000ms.json docs/figures/learning-curve.svg` | The learning-curve figure |
 
-All runs use the sandbox (a simulated machine) and the offline rule-based planner. A run is a success only if the task's executable checker passes. `python -m bench.analyze FILE.json --markdown OUT.md` rebuilds the tables.
+All runs use the sandbox (a simulated machine). All except `pilot-gemini` use the offline rule-based planner. A run is a success only if the task's executable checker passes. `python -m bench.analyze FILE.json --markdown OUT.md` rebuilds the tables.
 
 ## Main result
 
@@ -33,6 +34,21 @@ Success was 14 of 15 tasks for both systems on every run. The one failure, `inap
 
 The second run of `apps-02` went to R1 because "Close the text editor" needed a wider slot than the skill learned from "Close the calculator". The compiler widened the slot after that run, and runs 3 to 5 were served at R0.
 
+## Real-model pilot: Gemini free tier
+
+`pilot-gemini.*`, command `python -m bench.run --provider gemini --conditions reflex,b2 --repeats 1`. Google's `gemini-3.1-flash-lite` on its free tier, called from a cloud machine, no simulated delay, each task run twice per system.
+
+| | Reflex | B2 Tool-ReAct |
+|---|---|---|
+| First run: median latency (95% CI) | **0.83 s** (0.67–1.00) | 2.88 s (1.51–8.94) |
+| First run: model calls per task | **0.86** | 2.64 |
+| Repeat: median latency | **1.5 ms** (93% at R0) | 14.6 s |
+| Success, first run / repeat | 14/15 / 14/15 | 14/15 / 12/15 |
+
+The median first-run latency was **71% lower** than B2's. A single R1 planning call usually took 0.65–1.0 s (10 of 13 calls); B2's calls took a median of 1.47 s each, as its prompt grows with every step.
+
+The free tier made this run noisy. Some calls stopped answering and were retried after the 30 s timeout: this happened in 1 Reflex run and 10 B2 runs, because more calls mean more chances to hit a slow one. The rate limiter added 38 s of waiting, which is recorded as `rate_limit_wait` and left out of latency. The means (3.5 s against 8.0 s) are dominated by those timeouts, so quote the medians. B2's two extra failures were a wrong file name chosen by the model and a call refused after the daily free quota ran out. Two earlier runs, made before fixing a JSON-parsing problem in B2 and the timeout setting, gave 75% and 73% lower medians.
+
 ## How much time Reflex itself adds
 
 With no model wait, a first-time request spent a median of 1.8 ms inside Reflex and a repeat 0.9 ms. B2 spent 0.8 ms, because it skips skill matching, the request guard and the whole-plan safety check. A difference of about 1 ms is negligible next to a single model call.
@@ -49,13 +65,13 @@ All 13 tasks passed on both runs:
 
 Read them as a pilot, not as the study in proposal Section 6.
 
-1. **The model wait is simulated.** Each offline planning call waits a fixed 1 s. Real calls vary with the model, the network and the length of the reply. An R1 plan is a longer reply than one B2 step, while B2's prompt grows with its history. The real comparison uses a hosted model (`--provider anthropic`) in CSE499B.
+1. **The main model wait is simulated.** Each offline planning call waits a fixed 1 s. The Gemini pilot above checks the direction with one real model, but it is a single run of 15 tasks on a free service with timeouts and quotas, from a cloud machine rather than a laptop in Bangladesh. The full comparison with hosted models is CSE499B work.
 2. **B2 is an optimistic emulation offline.** The offline B2 hands out the correct next step every time, so its call count is a lower bound. A real step-by-step model can take wrong steps.
 3. **The sandbox is not a real desktop.** Settings, apps and the clipboard are simulated. The file and information tools also pass on the real Windows and Ubuntu adapters in CI (`tests/test_real_adapter.py`), but the timing figures above come from the sandbox.
 4. **No B1 yet.** The screenshot-driven baseline (B1 Vision-ReAct) needs R3 and a multimodal model. It is part of the CSE499B study, so hypothesis H1 is not tested here.
 5. **Small sample.** 15 tasks, a single machine. The confidence intervals in the `.md` tables are bootstrap intervals over runs, not over machines or task sets.
 
-## Running the 20-call pilot with a real model
+## Running a real-model pilot yourself
 
 Proposal Section 9 plans a 20-call pilot to measure real latency and cost before the full study. With no paid key, use Gemini's free tier (setup in `docs/SETUP.md`, section 4):
 

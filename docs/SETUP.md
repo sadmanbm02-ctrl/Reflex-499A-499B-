@@ -68,7 +68,7 @@ Reflex works with no API key: the default `provider = "offline"` in `reflex.toml
 
 1. Open Google AI Studio (aistudio.google.com) with your Google account and create an API key. Do not add billing to the project, or the free limits no longer apply.
 2. Set the key in the terminal you use (never in a file inside the repository). PowerShell: `$env:GEMINI_API_KEY = "..."`. Ubuntu: `export GEMINI_API_KEY=...`.
-3. Check the key and pick a model. The list shows the models your key can use; choose a current "flash-lite" or "flash" model and put its name in `gemini_model` in `reflex.toml` if it differs from the default.
+3. Check the key and pick a model. The list shows the models your key can use for text; the default `gemini-3.1-flash-lite` is a good choice for the single R1 call. If it is missing, choose another "flash-lite" model and put its name in `gemini_model` in `reflex.toml`.
 
 ```bash
 reflex --provider gemini models
@@ -80,7 +80,7 @@ reflex --provider gemini models
 reflex --provider gemini --sandbox run "Set the volume to 30% and turn on dark mode"
 ```
 
-The free tier limits requests per minute and per day, and the limits change; AI Studio shows the current numbers for your project. Reflex waits and retries when it is told to slow down (HTTP 429). Google's terms allow free-tier prompts to be used to improve its products, so use the sandbox or test files, not personal documents, with a free key.
+Reflex uses Google's native Gemini API with the `x-goog-api-key` header, which works with the newer AI Studio keys (they start with `AQ.`). The free tier limits requests per minute and per day, and the limits change; AI Studio shows the current numbers for your project. Reflex waits and retries when it is told to slow down (HTTP 429), and reports that waiting separately from model time. Google's terms allow free-tier prompts to be used to improve its products, so use the sandbox or test files, not personal documents, with a free key.
 
 **Claude (paid).**
 

@@ -56,6 +56,17 @@ def load(path: str | Path) -> tuple[dict, list[dict]]:
     return data.get("meta", {}), data["rows"]
 
 
+def latency(row: dict) -> float:
+    """End-to-end latency of a run, without free-tier rate-limit waits.
+
+    A free API tier sometimes answers "slow down" (HTTP 429); Reflex then waits
+    and retries. That waiting depends on the account's quota, not on the
+    system, so it is reported separately (``rate_limit_wait``) and left out
+    here. With the offline planner or a paid key it is always 0.
+    """
+    return row["total_ms"] - (row.get("stage_ms") or {}).get("rate_limit_wait", 0.0)
+
+
 def summarize(rows: list[dict], ui=None, meta: dict | None = None) -> dict:
     """Compute every number the report needs; print tables if ``ui`` is given."""
     out: dict = {"conditions": {}, "comparisons": {}, "curve": {}}
@@ -64,7 +75,7 @@ def summarize(rows: list[dict], ui=None, meta: dict | None = None) -> dict:
     for condition in order:
         rs = [r for r in rows if r["condition"] == condition]
         scored = [r for r in rs if not r.get("expected_fail")]
-        ms = [r["total_ms"] for r in scored] or [0.0]
+        ms = [latency(r) for r in scored] or [0.0]
         out["conditions"][condition] = {
             "runs": len(rs),
             "success_rate": sum(r["success"] for r in rs) / len(rs),
@@ -99,8 +110,8 @@ def summarize(rows: list[dict], ui=None, meta: dict | None = None) -> dict:
                   and not r.get("expected_fail")]
             if rs:
                 curve.append({"rep": rep,
-                              "median_ms": statistics.median(r["total_ms"] for r in rs),
-                              "mean_ms": statistics.fmean(r["total_ms"] for r in rs),
+                              "median_ms": statistics.median(latency(r) for r in rs),
+                              "mean_ms": statistics.fmean(latency(r) for r in rs),
                               "mean_calls": sum(r["model_calls"] for r in rs) / len(rs),
                               "r0_share": sum(r["rung"] == "R0" for r in rs) / len(rs)})
         if curve:
@@ -172,6 +183,10 @@ def to_markdown(meta: dict, rows: list[dict]) -> str:
                          f"{q['median_ms']:.1f} | {q['mean_calls']:.2f} |" if q else
                          f"| {p['rep']} | {p['median_ms']:.1f} | {p['mean_calls']:.2f} | "
                          f"{p['r0_share']:.0%} | – | – |")
+    waited = sum((r.get("stage_ms") or {}).get("rate_limit_wait", 0.0) for r in rows)
+    if waited:
+        lines += ["", f"Latency excludes {waited / 1000:.1f} s of free-tier rate-limit waiting "
+                  "(HTTP 429 retries) across all runs; the raw totals are in the JSON file."]
     xf = sorted({r["task"] for r in rows if r.get("expected_fail")})
     if xf:
         lines += ["", f"Expected failures (need rung R2, CSE499B): {', '.join(xf)}. They count "

@@ -6,6 +6,7 @@ Reflex can talk to any model provider; which one is chosen in ``reflex.toml``:
     [llm]
     provider = "offline"        # default: built-in rule-based planner, no key, no network
     provider = "anthropic"      # Claude via the official Anthropic SDK (pip install anthropic)
+    provider = "gemini"         # Google Gemini (native API; the free tier needs no card)
     provider = "openai_compat"  # any OpenAI-compatible server: Ollama, Groq, OpenRouter...
 
 Every call returns an ``LLMResponse`` with token counts, cost and the time
@@ -51,9 +52,10 @@ class LLMResponse:
     latency_ms: float = 0.0  # whole call
     network_ms: float = 0.0  # time spent waiting on a remote server
     cache_read_tokens: int = 0  # input tokens served from the prompt cache
+    wait_ms: float = 0.0  # time spent waiting out rate limits (HTTP 429), not model time
 
 
-GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
+GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
 
 
 def cfg_in(config: LLMConfig) -> float:
@@ -74,6 +76,7 @@ class LLMClient:
         self._sdk = None  # Anthropic SDK client, created on first use and reused
         self._sdk_module = None
         self._compat_plain = False  # True after a server rejected the optional fields
+        self._waited_ms = 0.0  # rate-limit waiting during the current call
 
     @property
     def is_offline(self) -> bool:
@@ -98,6 +101,7 @@ class LLMClient:
             if self._spent_usd() >= self.budget_usd:
                 raise BudgetExceeded("Model budget cap reached; calls are refused (reflex.toml).")
         start = time.perf_counter()
+        self._waited_ms = 0.0
         if self.provider == "offline":
             from reflex.llm.offline import OfflinePlanner
 
@@ -109,11 +113,18 @@ class LLMClient:
                 resp.network_ms = self.config.offline_delay_ms
         elif self.provider == "anthropic":
             resp = self._anthropic(system, user)
-        elif self.provider in ("openai_compat", "ollama", "openai", "gemini"):
+        elif self.provider == "gemini":
+            resp = self._gemini(system, user)
+        elif self.provider in ("openai_compat", "ollama", "openai"):
             resp = self._openai_compat(system, user)
         else:
             raise LLMError(f"Unknown provider '{self.provider}' in reflex.toml")
         resp.latency_ms = (time.perf_counter() - start) * 1000
+        if self._waited_ms:
+            # Rate-limit waits are a property of the free tier, not of the model:
+            # report them separately so they do not inflate network time.
+            resp.wait_ms = round(self._waited_ms, 2)
+            resp.network_ms = max(resp.network_ms - self._waited_ms, 0.0)
         self.calls += 1
         return resp
 
@@ -218,19 +229,115 @@ class LLMClient:
                            cost, network_ms=network_ms, cache_read_tokens=cache_read)
 
     # ------------------------------------------------------------------ #
-    # OpenAI-compatible servers: Ollama, Google Gemini, Groq, OpenRouter...
+    # HTTP helpers shared by Gemini and OpenAI-compatible servers
     # ------------------------------------------------------------------ #
-    def compat_settings(self) -> tuple[str, str, str]:
-        """(base URL, model, API-key variable) for the OpenAI-compatible path.
+    def _request_json(self, url: str, headers: dict, body: dict | None = None) -> dict:
+        """GET (no body) or POST JSON. Free tiers limit requests per minute and
+        are sometimes overloaded, so 429 and 5xx answers are retried after the
+        wait the server asks for (or 2, 4, 8 s), and a timed-out call is tried
+        again, at most ``max_retries`` times in all. Other errors are raised."""
+        attempt = 0
+        while True:
+            data = json.dumps(body).encode() if body is not None else None
+            req = urllib.request.Request(url, data=data,
+                                         headers={"Content-Type": "application/json", **headers})
+            try:
+                with urllib.request.urlopen(req, timeout=self.config.timeout_s) as resp:
+                    return json.loads(resp.read())
+            except TimeoutError:
+                # A free-tier server sometimes stops answering. The time spent is
+                # real latency (it stays in network time); try again if allowed.
+                if attempt < self.config.max_retries:
+                    attempt += 1
+                    continue
+                raise
+            except urllib.error.HTTPError as exc:
+                # 429 = rate limit; 500/502/503/504 = the server is briefly
+                # overloaded (common on free tiers). Both are worth a retry.
+                if exc.code in (429, 500, 502, 503, 504) and attempt < self.config.max_retries:
+                    attempt += 1
+                    wait = min(_retry_after(exc) or 2.0 ** attempt, 60.0)
+                    time.sleep(wait)
+                    self._waited_ms += wait * 1000
+                    continue
+                raise
 
-        ``provider = "gemini"`` is a preset: Google's OpenAI-compatible endpoint,
-        the model in ``gemini_model`` and the key in GEMINI_API_KEY. Gemini's free
-        tier needs no payment card (key from Google AI Studio).
+    def _post_with_fallback(self, url: str, headers: dict, make_body, server: str) -> dict:
+        """POST ``make_body()``. If the server rejects the optional fields (JSON mode,
+        thinking settings) with a 400, repeat once without them."""
+        while True:
+            try:
+                return self._request_json(url, headers, make_body())
+            except urllib.error.HTTPError as exc:
+                detail = exc.read().decode("utf-8", "replace")[:300] if exc.fp else ""
+                if exc.code == 400 and not self._compat_plain:
+                    self._compat_plain = True  # drop optional fields from now on
+                    continue
+                raise LLMError(f"{server} answered HTTP {exc.code}: {detail}") from exc
+            except (urllib.error.URLError, TimeoutError) as exc:
+                raise LLMError(f"Could not reach {server}: {exc}") from exc
+
+    # ------------------------------------------------------------------ #
+    # Google Gemini (native API, free tier)
+    # ------------------------------------------------------------------ #
+    def gemini_request(self, system: str, user: str) -> tuple[str, dict]:
+        """URL and body of one Gemini planning call (also used by the tests).
+
+        The native API is used because Google's newer API keys work there with
+        the ``x-goog-api-key`` header. JSON output mode and minimal thinking keep
+        the single R1 call short.
         """
         cfg = self.config
-        if self.provider == "gemini":
-            return (cfg.base_url or GEMINI_BASE_URL).rstrip("/"), cfg.gemini_model, \
-                "GEMINI_API_KEY"
+        base = (cfg.base_url or GEMINI_BASE_URL).rstrip("/")
+        url = f"{base}/models/{cfg.gemini_model}:generateContent"
+        gen: dict = {"maxOutputTokens": cfg.max_tokens}
+        if not self._compat_plain:
+            gen["responseMimeType"] = "application/json"
+            if cfg.gemini_thinking:
+                gen["thinkingConfig"] = {"thinkingLevel": cfg.gemini_thinking}
+        body = {"systemInstruction": {"parts": [{"text": system}]},
+                "contents": [{"role": "user", "parts": [{"text": user}]}],
+                "generationConfig": gen}
+        return url, body
+
+    def _gemini_key(self) -> str:
+        key = self._api_key("GEMINI_API_KEY")
+        if not key:
+            raise LLMError("Set GEMINI_API_KEY (a free key from Google AI Studio).")
+        return key
+
+    def _gemini(self, system: str, user: str) -> LLMResponse:
+        headers = {"x-goog-api-key": self._gemini_key()}
+        t0 = time.perf_counter()
+        data = self._post_with_fallback(self.gemini_request(system, user)[0], headers,
+                                        lambda: self.gemini_request(system, user)[1], "Gemini")
+        network_ms = (time.perf_counter() - t0) * 1000
+        candidates = data.get("candidates") or []
+        if not candidates:
+            reason = (data.get("promptFeedback") or {}).get("blockReason", "no answer")
+            raise LLMError(f"Gemini returned no plan ({reason}).")
+        cand = candidates[0]
+        finish = cand.get("finishReason", "")
+        if finish == "MAX_TOKENS":
+            raise LLMError("The plan was cut off (MAX_TOKENS); raise [llm] max_tokens.")
+        if finish in ("SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII"):
+            raise LLMError(f"The model declined this request ({finish}).")
+        parts = (cand.get("content") or {}).get("parts") or []
+        # Read text parts only; skip thought summaries and signatures.
+        text = "".join(p.get("text", "") for p in parts if not p.get("thought"))
+        usage = data.get("usageMetadata") or {}
+        tin = usage.get("promptTokenCount", 0) or 0
+        tout = (usage.get("candidatesTokenCount", 0) or 0) + (usage.get("thoughtsTokenCount", 0)
+                                                              or 0)
+        return LLMResponse(text, "gemini", data.get("modelVersion", self.config.gemini_model),
+                           tin, tout, self._cost(tin, tout), network_ms=network_ms)
+
+    # ------------------------------------------------------------------ #
+    # OpenAI-compatible servers: Ollama, Groq, OpenRouter...
+    # ------------------------------------------------------------------ #
+    def compat_settings(self) -> tuple[str, str, str]:
+        """(base URL, model, API-key variable) for the OpenAI-compatible path."""
+        cfg = self.config
         # Never send the Anthropic key to another server: the default key
         # variable is for Claude, so other servers read OPENAI_COMPAT_API_KEY
         # unless api_key_env names something else.
@@ -245,60 +352,22 @@ class LLMClient:
             "model": model,
             "messages": [{"role": "system", "content": system},
                          {"role": "user", "content": user}],
-            "response_format": {"type": "json_object"},  # the plan must be JSON
             "temperature": 0,
         }
-        effort = self.config.reasoning_effort
-        if not effort and self.provider == "gemini":
-            effort = "low"  # short thinking; accepted by Gemini's Flash models
-        if effort and not self._compat_plain:
-            # Gemini: "none" or "low" keeps thinking short, which keeps R1 fast.
-            body["reasoning_effort"] = effort
-        if self._compat_plain:
-            body.pop("response_format")
+        if not self._compat_plain:
+            body["response_format"] = {"type": "json_object"}  # the plan must be JSON
+            if self.config.reasoning_effort:
+                body["reasoning_effort"] = self.config.reasoning_effort
         return body
 
-    def _compat_post(self, url: str, body: dict, key: str | None) -> dict:
-        headers = {"Content-Type": "application/json"}
-        if key:
-            headers["Authorization"] = f"Bearer {key}"
-        req = urllib.request.Request(url, data=json.dumps(body).encode(), headers=headers)
-        with urllib.request.urlopen(req, timeout=self.config.timeout_s) as resp:
-            return json.loads(resp.read())
-
     def _openai_compat(self, system: str, user: str) -> LLMResponse:
-        """Any server that speaks the OpenAI chat-completions format.
-
-        Free tiers limit requests per minute. A 429 answer is retried after the
-        wait the server asks for (or 2, 4, 8 s), at most ``max_retries`` times;
-        the waiting time counts as network time, so it shows up in the timings.
-        If a server rejects the optional fields (``reasoning_effort``,
-        ``response_format``) with a 400, the call is repeated once without them.
-        """
+        """Any server that speaks the OpenAI chat-completions format."""
         base, model, key_env = self.compat_settings()
         key = self._api_key(key_env)
-        if self.provider == "gemini" and not key:
-            raise LLMError("Set GEMINI_API_KEY (a free key from Google AI Studio).")
-        url = base + "/chat/completions"
+        headers = {"Authorization": f"Bearer {key}"} if key else {}
         t0 = time.perf_counter()
-        attempt = 0
-        while True:
-            try:
-                data = self._compat_post(url, self.compat_body(system, user), key)
-                break
-            except urllib.error.HTTPError as exc:
-                detail = exc.read().decode("utf-8", "replace")[:300] if exc.fp else ""
-                if exc.code == 429 and attempt < self.config.max_retries:
-                    attempt += 1
-                    wait = _retry_after(exc) or 2.0 ** attempt
-                    time.sleep(min(wait, 60.0))
-                    continue
-                if exc.code == 400 and not self._compat_plain:
-                    self._compat_plain = True  # drop optional fields from now on
-                    continue
-                raise LLMError(f"{base} answered HTTP {exc.code}: {detail}") from exc
-            except (urllib.error.URLError, TimeoutError) as exc:
-                raise LLMError(f"Could not reach {base}: {exc}") from exc
+        data = self._post_with_fallback(base + "/chat/completions", headers,
+                                        lambda: self.compat_body(system, user), base)
         network_ms = (time.perf_counter() - t0) * 1000
         try:
             choice = data["choices"][0]
@@ -312,20 +381,25 @@ class LLMClient:
         return LLMResponse(text, self.provider, model, tin, tout, self._cost(tin, tout),
                            network_ms=network_ms)
 
+    # ------------------------------------------------------------------ #
     def list_models(self) -> list[str]:
-        """Model IDs the configured OpenAI-compatible server offers (``reflex models``)."""
-        base, _, key_env = self.compat_settings()
-        key = self._api_key(key_env)
-        headers = {"Authorization": f"Bearer {key}"} if key else {}
-        req = urllib.request.Request(base + "/models", headers=headers)
+        """Model IDs the key can use for text generation (``reflex models``)."""
         try:
-            with urllib.request.urlopen(req, timeout=self.config.timeout_s) as resp:
-                data = json.loads(resp.read())
+            if self.provider == "gemini":
+                base = (self.config.base_url or GEMINI_BASE_URL).rstrip("/")
+                data = self._request_json(base + "/models?pageSize=1000",
+                                          {"x-goog-api-key": self._gemini_key()})
+                return sorted(m["name"].removeprefix("models/") for m in data.get("models", [])
+                              if "generateContent" in m.get("supportedGenerationMethods", []))
+            base, _, key_env = self.compat_settings()
+            key = self._api_key(key_env)
+            data = self._request_json(base + "/models",
+                                      {"Authorization": f"Bearer {key}"} if key else {})
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode("utf-8", "replace")[:300] if exc.fp else ""
-            raise LLMError(f"{base} answered HTTP {exc.code}: {detail}") from exc
+            raise LLMError(f"HTTP {exc.code} while listing models: {detail}") from exc
         except (urllib.error.URLError, TimeoutError) as exc:
-            raise LLMError(f"Could not list models at {base}: {exc}") from exc
+            raise LLMError(f"Could not list models: {exc}") from exc
         ids = [m.get("id", "") for m in data.get("data", [])]
         return sorted(i.removeprefix("models/") for i in ids if i)
 

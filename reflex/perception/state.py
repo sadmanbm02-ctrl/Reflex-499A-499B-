@@ -21,10 +21,15 @@ def collect_state(ctx) -> dict[str, Any]:
         adapter_view = ctx.adapter.observe("summary")
     except Exception:  # perception must never block planning
         adapter_view = {}
+    try:
+        app_names = ctx.adapter.app_names()
+    except Exception:
+        app_names = []
     return {
         "os": ctx.os_name,
         "sandbox": ctx.sandbox,
         "home": "~",
         "folders_in_home": folders,
         "desktop": adapter_view,
+        "app_names_for_apps_open": app_names,
     }

@@ -1,5 +1,5 @@
 """
-OpenAI-compatible provider and the Gemini preset (free-tier friendly).
+The Gemini provider (native API, free tier) and OpenAI-compatible servers.
 
 No network: urllib's urlopen is replaced by a fake server.
 """
@@ -46,28 +46,38 @@ def _server(monkeypatch, answers):
     return sent
 
 
+GEMINI_OK = {"candidates": [{"content": {"parts": [{"text": "thinking...", "thought": True},
+                                                   {"text": '{"steps": []}'}]},
+                             "finishReason": "STOP"}],
+             "usageMetadata": {"promptTokenCount": 1200, "candidatesTokenCount": 30,
+                               "thoughtsTokenCount": 0},
+             "modelVersion": "gemini-test-flash-lite"}
+
+
 @pytest.fixture
 def gemini(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "test-key-not-real")
     return LLMClient(LLMConfig(provider="gemini", gemini_model="gemini-test-flash-lite"))
 
 
-def test_gemini_preset_request(monkeypatch, gemini):
-    sent = _server(monkeypatch, [dict(OK_REPLY)])
+def test_gemini_native_request(monkeypatch, gemini):
+    sent = _server(monkeypatch, [dict(GEMINI_OK)])
     resp = gemini.complete("system", 'Request: "x"')
     req = sent[0]
-    assert req["url"] == GEMINI_BASE_URL + "/chat/completions"
-    assert req["headers"]["Authorization"] == "Bearer test-key-not-real"
-    assert req["body"]["model"] == "gemini-test-flash-lite"
-    assert req["body"]["reasoning_effort"] == "low"
-    assert req["body"]["response_format"] == {"type": "json_object"}
-    assert resp.text == '{"steps": []}' and resp.tokens_in == 1200
-    assert resp.cost_usd == 0.0  # free tier
+    assert req["url"] == GEMINI_BASE_URL + "/models/gemini-test-flash-lite:generateContent"
+    headers = {k.lower(): v for k, v in req["headers"].items()}
+    assert headers["x-goog-api-key"] == "test-key-not-real"
+    gen = req["body"]["generationConfig"]
+    assert gen["responseMimeType"] == "application/json"
+    assert gen["thinkingConfig"] == {"thinkingLevel": "minimal"}
+    assert req["body"]["systemInstruction"]["parts"][0]["text"] == "system"
+    assert resp.text == '{"steps": []}'  # thought parts are skipped
+    assert resp.tokens_in == 1200 and resp.cost_usd == 0.0  # free tier
     assert gemini.describe() == "gemini:gemini-test-flash-lite"
 
 
 def test_rate_limit_is_retried(monkeypatch, gemini):
-    sent = _server(monkeypatch, [429, 429, dict(OK_REPLY)])
+    sent = _server(monkeypatch, [429, 429, dict(GEMINI_OK)])
     assert gemini.complete("s", "u").text == '{"steps": []}'
     assert len(sent) == 3
 
@@ -79,16 +89,24 @@ def test_rate_limit_gives_up_after_max_retries(monkeypatch, gemini):
 
 
 def test_optional_fields_dropped_after_a_400(monkeypatch, gemini):
-    sent = _server(monkeypatch, [400, dict(OK_REPLY)])
+    sent = _server(monkeypatch, [400, dict(GEMINI_OK)])
     gemini.complete("s", "u")
-    assert "reasoning_effort" not in sent[1]["body"]
-    assert "response_format" not in sent[1]["body"]
+    gen = sent[1]["body"]["generationConfig"]
+    assert "thinkingConfig" not in gen and "responseMimeType" not in gen
 
 
-def test_null_usage_is_tolerated(monkeypatch, gemini):
-    _server(monkeypatch, [{"choices": [{"message": {"content": "{}"}}], "usage": None}])
-    resp = gemini.complete("s", "u")
-    assert resp.tokens_in == 0 and resp.tokens_out == 0
+@pytest.mark.parametrize("finish", ["MAX_TOKENS", "SAFETY"])
+def test_gemini_bad_finish_raises(monkeypatch, gemini, finish):
+    reply = {"candidates": [{"content": {"parts": [{"text": "{"}]}, "finishReason": finish}]}
+    _server(monkeypatch, [reply])
+    with pytest.raises(LLMError):
+        gemini.complete("s", "u")
+
+
+def test_null_usage_is_tolerated(monkeypatch):
+    sent = _server(monkeypatch, [{"choices": [{"message": {"content": "{}"}}], "usage": None}])
+    resp = LLMClient(LLMConfig(provider="openai_compat", model="m")).complete("s", "u")
+    assert resp.tokens_in == 0 and resp.tokens_out == 0 and len(sent) == 1
 
 
 def test_missing_key_is_explained(monkeypatch):
@@ -98,8 +116,16 @@ def test_missing_key_is_explained(monkeypatch):
 
 
 def test_list_models(monkeypatch, gemini):
-    _server(monkeypatch, [{"data": [{"id": "models/gemini-b"}, {"id": "models/gemini-a"}]}])
+    _server(monkeypatch, [{"models": [
+        {"name": "models/gemini-b", "supportedGenerationMethods": ["generateContent"]},
+        {"name": "models/embedder", "supportedGenerationMethods": ["embedContent"]},
+        {"name": "models/gemini-a", "supportedGenerationMethods": ["generateContent"]}]}])
     assert gemini.list_models() == ["gemini-a", "gemini-b"]
+
+
+def test_list_models_openai_compat(monkeypatch):
+    _server(monkeypatch, [{"data": [{"id": "qwen"}, {"id": "llama"}]}])
+    assert LLMClient(LLMConfig(provider="openai_compat")).list_models() == ["llama", "qwen"]
 
 
 def test_ollama_defaults_unchanged(monkeypatch):
@@ -115,3 +141,23 @@ def test_anthropic_key_never_sent_to_other_servers(monkeypatch):
     sent = _server(monkeypatch, [dict(OK_REPLY)])
     LLMClient(LLMConfig(provider="openai_compat", model="m")).complete("s", "u")
     assert "Authorization" not in sent[0]["headers"]
+
+
+def test_rate_limit_wait_is_reported_separately(monkeypatch, gemini):
+    _server(monkeypatch, [429, dict(GEMINI_OK)])
+    monkeypatch.setattr(client_mod, "_retry_after", lambda exc: 1.5)
+    resp = gemini.complete("s", "u")
+    assert resp.wait_ms == 1500.0
+
+
+def test_timeout_is_retried(monkeypatch, gemini):
+    calls = {"n": 0}
+
+    def urlopen(req, timeout=None):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise TimeoutError("The read operation timed out")
+        return _Resp(json.dumps(GEMINI_OK).encode())
+
+    monkeypatch.setattr(client_mod.urllib.request, "urlopen", urlopen)
+    assert gemini.complete("s", "u").text == '{"steps": []}' and calls["n"] == 2

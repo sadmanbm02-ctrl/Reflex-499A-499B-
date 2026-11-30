@@ -337,7 +337,8 @@ def _models(ui: Display, config) -> int:
     except LLMError as exc:
         ui.print(ui.c(str(exc), "red"))
         return EXIT_FAILED
-    current = client.compat_settings()[1]
+    current = config.llm.gemini_model if client.provider == "gemini" \
+        else client.compat_settings()[1]
     ui.heading(f"Models offered ({client.provider})")
     for name in models:
         mark = ui.c(" <- configured", "green") if name == current else ""

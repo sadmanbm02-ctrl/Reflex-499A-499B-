@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import functools
 import json
-import re
 import uuid
 from dataclasses import dataclass
 from importlib import resources
@@ -93,12 +92,24 @@ class Planner:
         return PlanOutcome(plan, resp)
 
 
-def parse_plan(text: str) -> Plan:
-    """Pull the JSON object out of a model reply (tolerates ```json fences)."""
-    match = re.search(r"\{.*\}", text, re.DOTALL)
-    if not match:
+def first_json_object(text: str) -> dict:
+    """The first JSON object in a model reply.
+
+    Tolerates ```json fences, text around the object, and a model that sends
+    more than one object (only the first one counts).
+    """
+    start = text.find("{")
+    if start < 0:
         raise ValueError("no JSON object in the reply")
-    data = json.loads(match.group(0))
+    data, _ = json.JSONDecoder().raw_decode(text[start:])
+    if not isinstance(data, dict):
+        raise ValueError("the reply is not a JSON object")
+    return data
+
+
+def parse_plan(text: str) -> Plan:
+    """Turn a model reply into a Plan."""
+    data = first_json_object(text)
     steps = [Step(**s) for s in data.get("steps", [])]
     return Plan(plan_id="p_" + uuid.uuid4().hex[:6], steps=steps, rung="R1",
                 needs=data.get("needs"), reason=data.get("reason"))

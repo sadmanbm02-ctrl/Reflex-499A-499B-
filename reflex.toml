@@ -26,9 +26,9 @@ bdt_per_usd = 122
 # "offline"       built-in rule-based planner: no API key, no network (default)
 # "anthropic"     Claude via the official SDK: pip install "reflex-desktop[llm]",
 #                 then set ANTHROPIC_API_KEY (or store it in the OS keyring)
-# "gemini"        Google Gemini through its OpenAI-compatible endpoint. The free tier
-#                 needs no card: create a key in Google AI Studio, set GEMINI_API_KEY,
-#                 and check the model name with `reflex --provider gemini models`.
+# "gemini"        Google Gemini (native API). The free tier needs no card: create a key
+#                 in Google AI Studio, set GEMINI_API_KEY, and check the model name
+#                 with `reflex --provider gemini models`.
 # "openai_compat" any OpenAI-compatible server, e.g. Ollama at http://localhost:11434/v1
 #                 (key, if any, in OPENAI_COMPAT_API_KEY; the Claude key is never sent there)
 provider = "offline"
@@ -41,9 +41,10 @@ server_fallback = false            # refusal fallback; Haiku 5.5 has none, Opus 
 api_key_env = "ANTHROPIC_API_KEY"
 base_url = ""
 max_tokens = 4000
-timeout_s = 60
+timeout_s = 30                     # a slower call is treated as failed and retried
 usd_per_mtok_in = 0.10             # Haiku 5.5 prices (prompts up to 100K tokens), for cost tracking
 usd_per_mtok_out = 0.50
 gemini_model = "gemini-3.1-flash-lite"   # provider = "gemini"; free-tier models change, check them
-reasoning_effort = ""              # OpenAI-compatible servers; empty = "low" for Gemini
+gemini_thinking = "minimal"        # fastest R1 call on Gemini 3 models; "" for Gemini 2.5
+reasoning_effort = ""              # OpenAI-compatible servers only; "" sends nothing
 max_retries = 3                    # free tiers limit requests per minute; 429 answers are retried

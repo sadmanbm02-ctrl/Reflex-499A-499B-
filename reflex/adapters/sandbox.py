@@ -99,6 +99,9 @@ class SandboxAdapter(Adapter):
     def reset(self) -> None:
         self._write(dict(DEFAULT_STATE))
 
+    def app_names(self) -> list[str]:
+        return sorted(INSTALLED_APPS)
+
     # -- perception -------------------------------------------------------------
     def capabilities(self) -> set[str]:
         return {"volume", "mute", "brightness", "dark_mode", "wifi", "apps", "web",

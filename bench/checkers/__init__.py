@@ -54,9 +54,12 @@ def _one(chk: dict[str, Any], home: Path, state: dict, result,
     if kind == "not_exists":
         return not (home / chk["path"]).exists(), f"{chk['path']} still exists"
     if kind == "file_text":
-        path = home / chk["path"]
-        text = path.read_text(encoding="utf-8") if path.is_file() else None
-        return text == chk["equals"], f"{chk['path']} content is {text!r}"
+        # "path" may be a list of acceptable names: "a file called todo" can
+        # fairly be saved as "todo" or "todo.txt".
+        names = chk["path"] if isinstance(chk["path"], list) else [chk["path"]]
+        texts = [(home / n).read_text(encoding="utf-8") if (home / n).is_file() else None
+                 for n in names]
+        return chk["equals"] in texts, f"{' or '.join(names)} content is {texts!r}"
     if kind == "state":
         return state.get(chk["key"]) == chk["equals"], \
             f"{chk['key']} = {state.get(chk['key'])!r}, expected {chk['equals']!r}"

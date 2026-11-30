@@ -44,19 +44,23 @@ class LLMConfig:
     base_url: str = ""  # only used by openai_compat, e.g. http://localhost:11434/v1
     api_key_env: str = "ANTHROPIC_API_KEY"  # env var holding the key
     max_tokens: int = 4000
-    timeout_s: float = 60.0
+    timeout_s: float = 30.0  # a plan is short; a call this slow is retried (see max_retries)
     # Prices used for cost tracking (USD per million tokens), Haiku 5.5 rates
     # for prompts of 100K tokens or fewer. Change them with the model.
     usd_per_mtok_in: float = 0.10
     usd_per_mtok_out: float = 0.50
-    # OpenAI-compatible servers (Ollama, Gemini, ...): thinking effort ("none",
-    # "low", ...; "" sends nothing) and how often to retry a rate-limit answer.
+    # OpenAI-compatible servers (Ollama, ...): "reasoning_effort" for models
+    # that think ("" sends nothing).
     reasoning_effort: str = ""
+    # How often a rate-limit answer (HTTP 429) is retried, for Gemini and
+    # OpenAI-compatible servers. Free tiers limit requests per minute.
     max_retries: int = 3
-    # provider = "gemini": Google's OpenAI-compatible endpoint, key in
-    # GEMINI_API_KEY. Check the model name with `reflex models`; free-tier
-    # models change. Prices are 0 because the free tier costs nothing.
+    # provider = "gemini": Google's native Gemini API, key in GEMINI_API_KEY.
+    # `reflex --provider gemini models` lists the models the key can use; the
+    # free-tier lineup changes. "minimal" thinking keeps the R1 call fastest
+    # (Gemini 3 models; use "" for 2.5 models). Prices are 0: free tier.
     gemini_model: str = "gemini-3.1-flash-lite"
+    gemini_thinking: str = "minimal"
     gemini_usd_per_mtok_in: float = 0.0
     gemini_usd_per_mtok_out: float = 0.0
     # Benchmark only: make each offline planning call wait this many ms, as if

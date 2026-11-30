@@ -73,7 +73,7 @@ Shows the OS, adapter, home folder, database, planner, what this machine can do,
 
 ### `reflex models`
 
-Lists the models an OpenAI-compatible server offers to your key, and marks the configured one. Use it to check a Gemini key and the current free-tier model names: `reflex --provider gemini models`.
+Lists the text models your key can use, and marks the configured one. Works with `gemini` and `openai_compat`. Use it to check a Gemini key and the current free-tier model names: `reflex --provider gemini models`.
 
 ### `reflex config`
 
@@ -105,6 +105,7 @@ For Google Gemini's free tier (key from Google AI Studio in `GEMINI_API_KEY`):
 [llm]
 provider = "gemini"
 gemini_model = "gemini-3.1-flash-lite"   # check with: reflex --provider gemini models
+gemini_thinking = "minimal"              # fastest; use "" for Gemini 2.5 models
 ```
 
 For a local model with Ollama:

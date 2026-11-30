@@ -5,6 +5,6 @@ repeat_request: "Create a file called lab on the Desktop saying submit lab 5 on 
 setup:
   folders: [Desktop]
 check:
-  - {type: file_text, path: Desktop/todo.txt, equals: "finish the CSE499 report"}
+  - {type: file_text, path: [Desktop/todo.txt, Desktop/todo], equals: "finish the CSE499 report"}
 repeat_check:
-  - {type: file_text, path: Desktop/lab.txt, equals: "submit lab 5 on Sunday"}
+  - {type: file_text, path: [Desktop/lab.txt, Desktop/lab], equals: "submit lab 5 on Sunday"}

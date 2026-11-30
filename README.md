@@ -41,7 +41,7 @@ Our supervisor asked for three changes. Each one is done in this repository:
 
 | Feedback | What we did | Where |
 |---|---|---|
-| **1. Build a proper framework** | Reflex is now an installable Python package (`pip install -e .`) with the module layout from Appendix A.1 of the proposal. Every component sits behind a clear contract: tool registry, adapter interface, Pydantic plan schema, SQLite memory, Safety Shield. It ships with 165 automated tests and CI on Windows and Ubuntu. | `reflex/`, `tests/`, `.github/workflows/ci.yml` |
+| **1. Build a proper framework** | Reflex is now an installable Python package (`pip install -e .`) with the module layout from Appendix A.1 of the proposal. Every component sits behind a clear contract: tool registry, adapter interface, Pydantic plan schema, SQLite memory, Safety Shield. It ships with 171 automated tests and CI on Windows and Ubuntu. | `reflex/`, `tests/`, `.github/workflows/ci.yml` |
 | **2. Command line instead of GUI** | The PySide6 command bar and activity panel are replaced by the `reflex` CLI: one-shot `reflex run`, an interactive `reflex shell`, plus `undo`, `history`, `skills`, `tools`, `demo`, `doctor`. The CLI shows the same information the panel did: each step, its risk tier, the rung that handled it, and per-stage timing. | `reflex/cli/` |
 | **3. Show that it works** | `reflex demo` runs the 3 December demo script end to end and checks 14 acceptance conditions automatically. `python -m bench.run` runs the 15-task DeskBench development split against the B2 Tool-ReAct baseline, and a 13-task safety suite, all with executable checkers. Everything runs in CI. Pilot results: [`docs/results/`](docs/results). | `reflex/cli/demo.py`, `bench/`, `docs/results/` |
 
@@ -168,7 +168,7 @@ reflex/
 │   └── config.py     reflex.toml loading
 ├── bench/            tasks/dev (15), tasks/safety (13), setup/, checkers/, run.py,
 │                     analyze.py, plot.py
-├── tests/            165 tests incl. the six acceptance tests from Appendix A.5
+├── tests/            171 tests incl. the six acceptance tests from Appendix A.5
 ├── docs/             proposal, setup guide, architecture, CLI reference, demo guide,
 │                     pilot results, report draft, presentation outline
 ├── reflex.toml       models, thresholds, hotkeys, budget cap
@@ -195,7 +195,7 @@ New to the project? Start with [`HANDOFF.md`](HANDOFF.md).
 | `reflex bench` | The benchmark (when run from a clone of this repo) |
 | `reflex doctor` | What works on this machine, plus optional packages |
 | `reflex config` | The active settings |
-| `reflex models` | Models your key can use (Gemini or another OpenAI-compatible server) |
+| `reflex models` | Models your key can use (Gemini or an OpenAI-compatible server) |
 
 Global options go **before** the command: `--sandbox [DIR]`, `--provider offline|anthropic|gemini|openai_compat`, `--config FILE`, `--no-color`, `-v`.
 
@@ -213,7 +213,7 @@ Reflex is provider-agnostic. You set the provider in [`reflex.toml`](reflex.toml
 |---|---|---|
 | `offline` *(default)* | Built-in rule-based planner that understands everyday requests (Table 1 / Table 8 patterns) | Nothing. Works offline at no cost. |
 | `anthropic` | Claude through the official Anthropic SDK. R1 uses the fast `claude-haiku-5-5` at low effort with thinking off; the system prompt is cached between calls | `pip install -e ".[llm]"` and `ANTHROPIC_API_KEY` (or the OS keyring) |
-| `gemini` | Google Gemini through its OpenAI-compatible endpoint. **Free tier, no card**; rate limits are retried automatically | A free key from Google AI Studio in `GEMINI_API_KEY`; check models with `reflex --provider gemini models` |
+| `gemini` | Google Gemini (native API, default `gemini-3.1-flash-lite`, minimal thinking, JSON output). **Free tier, no card**; rate limits are retried automatically | A free key from Google AI Studio in `GEMINI_API_KEY`; check models with `reflex --provider gemini models` |
 | `openai_compat` | Any OpenAI-compatible server, e.g. a local **Ollama** model | `base_url = "http://localhost:11434/v1"` and a model name |
 
 The offline planner answers in exactly the same JSON plan format as a model, so the rest of the pipeline cannot tell the difference. It is honest about its limits: anything it does not understand comes back as "unsupported", with a hint to configure a real provider. Hosted calls stop at the budget cap (`cap_bdt = 4000`).
@@ -267,10 +267,12 @@ Pilot timing on the 15-task development split, sandbox, offline planner, with ev
 | Repeats (runs 2–5): median latency | **about 1 ms**, 98% served at R0 | 2.0 s |
 | Success | 14 of 15 tasks (the in-app task needs R2) | 14 of 15 |
 | Safety suite (13 tasks) | 13 / 13 | – |
+| **Real model** (Gemini 3.1 Flash-Lite, free tier): first-run median | **0.83 s** (0.86 calls) | 2.88 s (2.64 calls) |
+| Real model: repeat median | **1.5 ms**, 93% at R0 | 14.6 s |
 
 ![Learning curve](docs/figures/learning-curve.svg)
 
-> **Read these numbers honestly.** The model wait is simulated, so the comparison shows the effect of making fewer model calls, which is measured, not the real response time of a hosted model. Reflex's own overhead is under 2 ms per request. The offline B2 always picks the right next step, so it is an optimistic baseline. The real study (hosted models, both laptops, the B1 screenshot baseline, 840 runs) is CSE499B work, as Section 6 of the proposal describes. The limits are listed in [`docs/results/README.md`](docs/results/README.md).
+> **Read these numbers honestly.** In the main rows the model wait is simulated, so they show the effect of making fewer model calls. The last two rows use a real model (one run, 15 tasks, a free tier with timeouts; medians quoted). Reflex's own overhead is under 2 ms per request. The offline B2 always picks the right next step, so it is an optimistic baseline. The real study (hosted models, both laptops, the B1 screenshot baseline, 840 runs) is CSE499B work, as Section 6 of the proposal describes. The limits are listed in [`docs/results/README.md`](docs/results/README.md).
 
 The six acceptance tests from Appendix A.5 are in [`tests/test_acceptance.py`](tests/test_acceptance.py).
 

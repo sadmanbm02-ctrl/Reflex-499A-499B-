@@ -74,3 +74,10 @@ def test_open_it_refers_to_the_new_folder():
     tools = [s["tool"] for s in plan["steps"]]
     assert tools == ["files.make_dir", "files.find", "files.copy", "files.open"]
     assert plan["steps"][-1]["args"]["path"] == "$s1.path"
+
+
+def test_first_json_object_takes_the_first_of_several():
+    from reflex.core.planner import first_json_object
+
+    assert first_json_object('```json\n{"a": 1}{"b": 2}\n```') == {"a": 1}
+    assert first_json_object('Plan: {"steps": []} done') == {"steps": []}

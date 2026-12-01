@@ -1,10 +1,10 @@
 # Reflex: a self-learning, low-latency desktop autopilot for Windows and Linux
 
-**CSE499A final report (draft)** · Senior Design I · Section 11 · Group 7 · North South University · Fall 2026
+**CSE499A final report** · Senior Design I · Section 11 · Group 7 · North South University · Fall 2026
 
 Md. Sadman Bin Murtoza (2232901642) · Md. Naeem Mia (2311614043) · Supervisor: Dr. Mohammad Ashrafuzzaman Khan (AzK)
 
-> Draft prepared for the 17 December submission. Every number comes from `docs/results/` and can be regenerated with the commands listed there. Sections marked *To do before submission* need the live-demo results from both laptops.
+> Prepared for the 17 December submission (release `v0.1.0`). Every number comes from `docs/results/` and can be regenerated with the commands listed there. A short, illustrated companion for the demo and the viva is in `docs/final-demo/CSE499A_Final_Demo_Guide.pdf`.
 
 ## Abstract
 
@@ -175,7 +175,7 @@ In the main pilot the model wait is a fixed simulated delay. The real-model pilo
 | C1 Reflex Ladder | R0 and R1, escalation signals, speculative-perception thread, per-rung timing | R2 accessibility grounding, R3 vision |
 | C2 Reflex Compiler | Slots with shapes and filters, rule check, pre-conditions, lifecycle with demotion and widening, zero-call replay measured (98% of repeats) | Several trigger phrasings, embedding index on the CPU |
 | C3 Tool Forge | AST static safety check with tests | Drafting, sandboxed dry run with undo test, approval, adoption |
-| C4 One core for two systems | One OS-neutral core; Windows, Linux and sandbox adapters; real-adapter tests on both systems in CI; OS tags on skills | Full benchmark on both laptops; cross-OS replay rate |
+| C4 One core for two systems | One OS-neutral core; Windows, Linux and sandbox adapters; real-adapter tests on both systems in CI; OS tags on skills | Full benchmark on Windows and Ubuntu (real machine and VM); cross-OS replay rate |
 | C5 Undo and risk tiers | Tiers, request guard, run-time Shield, injection boundary, undo journal, kill switch; safety pilot 13/13 | Full 20-task safety suite with ambiguous requests |
 | C6 Open benchmark and timing data | 15-task dev split, 13-task safety suite, per-stage timing for every run, published with the code | 35-task frozen test split, 8-task forge suite, 840 runs |
 

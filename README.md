@@ -271,10 +271,11 @@ Pilot timing on the 15-task development split, sandbox, offline planner, with ev
 | **Real model** (Gemini 3.1 Flash-Lite, free tier, two runs): first-run median | **0.99 s** (0.86 calls) | 4.40 s (2.57 calls) |
 | Real model: repeat median | **1.7 ms**, 93% at R0 | 3.7 s |
 | Real model, third run from a laptop in Bangladesh: first-run median | **1.37 s** (71% lower) | 4.66 s |
+| **Real desktops** (`reflex live-check`): Windows 11 laptop / Ubuntu 24.04 VM | **11/11** / **10/10** | – |
 
 ![Learning curve](docs/figures/learning-curve.svg)
 
-> **Read these numbers honestly.** In the main rows the model wait is simulated, so they show the effect of making fewer model calls. The last three rows use a real model (three runs of 15 tasks, two from the cloud and one from a laptop, on a free tier with timeouts; medians quoted). Reflex's own overhead is under 2 ms per request. The offline B2 always picks the right next step, so it is an optimistic baseline. The real study (hosted models, both laptops, the B1 screenshot baseline, 840 runs) is CSE499B work, as Section 6 of the proposal describes. The limits are listed in [`docs/results/README.md`](docs/results/README.md).
+> **Read these numbers honestly.** In the main rows the model wait is simulated, so they show the effect of making fewer model calls. The last three rows use a real model (three runs of 15 tasks, two from the cloud and one from a laptop, on a free tier with timeouts; medians quoted). Reflex's own overhead is under 2 ms per request. The offline B2 always picks the right next step, so it is an optimistic baseline. The real study (hosted models, Windows and Ubuntu, the B1 screenshot baseline, 840 runs) is CSE499B work, as Section 6 of the proposal describes. The limits are listed in [`docs/results/README.md`](docs/results/README.md).
 
 The six acceptance tests from Appendix A.5 are in [`tests/test_acceptance.py`](tests/test_acceptance.py).
 
@@ -287,8 +288,10 @@ The six acceptance tests from Appendix A.5 are in [`tests/test_acceptance.py`](t
 - [x] Working core: 33 tools, R0 + R1, plan batching, verifier, risk tiers, undo journal, Reflex Compiler v1, timing log
 - [x] CLI interface, sandbox demo, benchmark harness, CI on Windows + Ubuntu
 - [x] Pilot timing on 15 development tasks and the first learning curve ([`docs/results/`](docs/results)), B2 baseline, safety suite
-- [x] Drafts: setup guide, report, presentation outline, changelog ([`docs/`](docs))
-- [ ] Live demo on both laptops (3 Dec), final presentation (9 Dec), report + v0.1 tag (17 Dec)
+- [x] Setup guide, report, presentation outline, changelog ([`docs/`](docs))
+- [x] Real-desktop checks: `reflex live-check` 11/11 on the Windows laptop, 10/10 in an Ubuntu 24.04 VM; three real-machine bugs found and fixed
+- [x] Final demo guide (PDF, [`docs/final-demo/`](docs/final-demo)) and release tag `v0.1.0`
+- [ ] Events: live demo (3 Dec), final presentation (9 Dec), report submission (17 Dec)
 
 **CSE499B (Spring 2027)**
 - [ ] R2 in-app control: pywinauto UIA / pyatspi AT-SPI, reaching 45+ tools (24 Jan)

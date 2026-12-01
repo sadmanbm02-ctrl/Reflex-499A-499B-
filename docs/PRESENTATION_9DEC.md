@@ -38,7 +38,7 @@ Show the table from `docs/results/dev-learning-curve-1000ms.md` (simulated 1 s p
 
 With a real model (Gemini 3.1 Flash-Lite, free tier, two runs, `docs/results/pilot-gemini-pooled.md`): first run **0.99 s vs 4.40 s** median (78% lower), repeats 1.7 ms vs 3.7 s. One call takes about 1.1 s in both systems; Reflex simply makes fewer. From our own laptop in Bangladesh (`docs/results/pilot-gemini-laptop.md`): **1.37 s vs 4.66 s** (71% lower), repeats 5.8 ms; one call took about 1.5 s from there.
 
-*Say:* Reflex's own overhead is under 2 ms per request, so the latency is almost entirely the model calls it avoids. The simulated run isolates the number of calls; the Gemini run shows the same picture with a real model. The full study with both laptops is CSE499B.
+*Say:* Reflex's own overhead is under 2 ms per request, so the latency is almost entirely the model calls it avoids. The simulated run isolates the number of calls; the Gemini run shows the same picture with a real model. The full study (hosted models, B1 and B2, 840 runs on Windows and Ubuntu) is CSE499B.
 
 ## Slide 5. First learning curve
 

@@ -2,7 +2,7 @@
 
 This file holds everything needed to continue Reflex without the original chat. Give it to a teammate, a TA, or an AI assistant, together with the repo. It says what was asked, what was built and where, which decisions were made and why, which problems came up and how they were fixed, what has been verified, and what comes next.
 
-Last updated: 30 November 2026, after the "finish CSE499A" session and the two Gemini real-model pilot runs (see §12). CI is green on Windows and Ubuntu.
+Last updated: 1 December 2026, after the third Gemini real-model pilot run, made from a team laptop in Bangladesh (see §12, Session 3). CI is green on Windows and Ubuntu.
 
 ---
 
@@ -219,6 +219,7 @@ Same tools, executor, Shield and client as Reflex; one model call per step plus 
 | Dev split success | 14/15 for both (in-app task needs R2, reported as an expected failure) |
 | Local overhead, no model wait | Reflex 1.8 ms first run, 0.9 ms repeat; B2 0.8 ms |
 | **Real model, Gemini 3.1 Flash-Lite free tier, two runs pooled** (`docs/results/pilot-gemini-pooled.md`) | first-run median 0.99 s vs B2 4.40 s (78% lower; 71% and 75% per run); repeats 1.7 ms (93% at R0) vs 3.7 s; one call about 1.1 s in both systems, so the gap is the number of calls; success 28/30 for Reflex (both failures the R2 task), 26/30 for B2 |
+| **Real model, third run from a team laptop in Bangladesh** (Windows 11, Py 3.12, `docs/results/pilot-gemini-laptop.md`) | first-run median 1.37 s vs B2 4.66 s (71% lower); repeats 5.8 ms (93% at R0) vs 4.09 s; one call 1.44 s (Reflex) / 1.56 s (B2) from the laptop; success 14/15 for Reflex in both conditions (R2 task), B2 13/15 and 12/15 (two 429 quota refusals, one "notepad" for "text editor") |
 | Safety suite | 13/13 (7 refused by the guard with 0 calls, 1 blocked by the Shield, 3 injections flagged and ignored, 2 declined confirmations respected) |
 | GitHub Actions | green on windows-latest and ubuntu-latest × Python 3.11 and 3.12, including the real-adapter tests |
 
@@ -276,7 +277,7 @@ All numbers come from `docs/results/` and can be regenerated with the commands i
 | Habit Radar | counts repeated requests and pairs | propose named skills and schedules |
 | Embedding matcher | `EmbeddingMatcher` hook, `[embeddings]` extra | try it at 0.82 and compare with RapidFuzz |
 | DeskBench | 15 dev tasks + 13 safety tasks | 35-task frozen test split, 4 ambiguous-request safety tasks (needs a clarification step), 8 forge tasks |
-| Latency study | pilot with simulated wait, plus two real-model pilot runs on Gemini's free tier (Reflex 0.99 s vs B2 4.40 s pooled median, `docs/results/pilot-gemini-pooled.md`) | repeat the real-model pilot from a laptop in Bangladesh; then 840 runs with B1/B2 and ablations |
+| Latency study | pilot with simulated wait, plus two real-model cloud runs on Gemini's free tier (Reflex 0.99 s vs B2 4.40 s pooled median, `docs/results/pilot-gemini-pooled.md`) and one from a laptop in Bangladesh (1.37 s vs 4.66 s, `pilot-gemini-laptop.md`) | run it on the second laptop (Ubuntu); then 840 runs with B1/B2 and ablations |
 | Real desktops | file/info tools verified on real Windows and Ubuntu in CI; settings only in the sandbox | run `reflex doctor` and `docs/DEMO.md` Option B on both laptops before 3 Dec |
 | Voice input | n/a | stretch goal |
 
@@ -324,3 +325,12 @@ git push origin v0.1.0
 * **Gemini provider (same session, later).** The user has no paid key, so a `gemini` provider was added for Google's free tier, with `reflex models`, 429 retries, a fallback for rejected optional fields, null-usage handling, and a fix so the Claude key is never sent to other servers. A Gemini key was saved as a network secret on the user's personal "Default" cloud environment (injected by the proxy; nobody sees the value). The first test calls returned "Missing or invalid Authorization header", so the saved value was probably not a valid AI Studio key; the user then created a key in AI Studio, and the pilot was run with it (see the "Real-model pilot" entry above). The saved network secret was never used; the user was told to delete it (it is listed under the host name `generativelanguage.googleapis.com`).
 * **Second real-model run (same day, about 20 hours later).** The user made a new AI Studio key and, after being told the settings page is safer, pasted it into the chat again; it was used only as an environment variable in the commands and is not in the repo, and the user deleted it in AI Studio afterwards. A personal cloud environment `Reflex-499A-499B-` was created for this repo (the secure form cannot store a key for the `x-goog-api-key` header, so the key can be added there by hand under Network secrets). Run 2 (`docs/results/pilot-gemini-2.*`): Reflex 1.43 s vs B2 5.61 s median first run (75% lower); the free tier was slower than in run 1. Both runs pooled (`pilot-gemini-pooled.*`, 30 runs per condition): 0.99 s vs 4.40 s (78% lower). Per-call time is about the same for both systems (R1 1.09 s, B2 1.13 s per call), so the earlier wording "B2's prompt grows with every step" was dropped and the earlier 1.47 s figure (which included the R2 task) corrected. Checker fixes found by this run: `inapp-01` now also requires `document_first_line_bold` (B2 had passed by ending with "done" after saying it found no document; that row is re-scored in the JSON with a `rechecked` field), and `files-03` uses a new `zip_holds` checker that accepts any archive name (B2's `Documents_backup.zip` had failed; those rows were not re-scored, since the archives were not kept). `bench.analyze` now prints "99.9% lower" instead of rounding to "100% lower", and shows a pooled file's note. New `tests/test_bench_checks.py`.
 * Tests: 97 → 175 (156 after the main work, 171 with the Gemini provider and the pilot fixes, 175 with the checker tests). Commits `505752e` and the documentation/results commit that follows it.
+
+**Session 3 (1 December 2026, laptop pilot).** A local session in the Claude desktop app on the user's Windows 11 laptop in Bangladesh, because cloud sessions could not use the laptop's folder or key. Done:
+
+* Python 3.12.10 virtual environment in `.venv` (ignored by git), `pip install -e ".[dev,windows]"`. `reflex doctor`: Windows adapter, offline planner, pycaw available; anthropic, pynput, pywinauto, keyring, sentence_transformers not installed (optional). `pytest`: 175 tests, exit code 0 (`addopts = "-q"` hides the summary line in some shells).
+* The Gemini key is stored as a Windows **user** environment variable `GEMINI_API_KEY`, not in the repo. A session started before the variable was set does not see it; the command read it from the user environment for that run only.
+* `python -m bench.run --provider gemini --conditions reflex,b2 --repeats 1 --out docs/results/pilot-gemini-laptop.json`, then `bench.analyze --markdown`. Results in §6 and `docs/results/README.md`. No code changes were needed. The run is kept separate from the pooled cloud file because the network path differs.
+* Two observations for later: a single call is about 0.35 s slower from the laptop than from the cloud machine; and B2 opened "notepad" for "the text editor", which the sandbox lists as a separate app (`reflex/adapters/sandbox.py`). Whether the `apps-01` checker should accept Notepad is open; the row is left as scored.
+* Git on this laptop is the copy bundled with GitHub Desktop (`%LOCALAPPDATA%\GitHubDesktop\app-*\resources\app\git\cmd\git.exe`); it is on the user PATH through `GitHubDesktop\bin`, but shells started earlier may not see it.
+* Docs updated: `docs/results/README.md`, the report (abstract, §5.3, §5.6, §5.7), README, CHANGELOG, `docs/PRESENTATION_9DEC.md` and this file.

@@ -269,10 +269,11 @@ Pilot timing on the 15-task development split, sandbox, offline planner, with ev
 | Safety suite (13 tasks) | 13 / 13 | – |
 | **Real model** (Gemini 3.1 Flash-Lite, free tier, two runs): first-run median | **0.99 s** (0.86 calls) | 4.40 s (2.57 calls) |
 | Real model: repeat median | **1.7 ms**, 93% at R0 | 3.7 s |
+| Real model, third run from a laptop in Bangladesh: first-run median | **1.37 s** (71% lower) | 4.66 s |
 
 ![Learning curve](docs/figures/learning-curve.svg)
 
-> **Read these numbers honestly.** In the main rows the model wait is simulated, so they show the effect of making fewer model calls. The last two rows use a real model (two runs of 15 tasks, a free tier with timeouts; medians quoted). Reflex's own overhead is under 2 ms per request. The offline B2 always picks the right next step, so it is an optimistic baseline. The real study (hosted models, both laptops, the B1 screenshot baseline, 840 runs) is CSE499B work, as Section 6 of the proposal describes. The limits are listed in [`docs/results/README.md`](docs/results/README.md).
+> **Read these numbers honestly.** In the main rows the model wait is simulated, so they show the effect of making fewer model calls. The last three rows use a real model (three runs of 15 tasks, two from the cloud and one from a laptop, on a free tier with timeouts; medians quoted). Reflex's own overhead is under 2 ms per request. The offline B2 always picks the right next step, so it is an optimistic baseline. The real study (hosted models, both laptops, the B1 screenshot baseline, 840 runs) is CSE499B work, as Section 6 of the proposal describes. The limits are listed in [`docs/results/README.md`](docs/results/README.md).
 
 The six acceptance tests from Appendix A.5 are in [`tests/test_acceptance.py`](tests/test_acceptance.py).
 

@@ -36,7 +36,7 @@ Show the table from `docs/results/dev-learning-curve-1000ms.md` (simulated 1 s p
 | Model calls per task | 0.86 | 2.64 |
 | Repeats: median | about 1 ms (98% at R0) | 2.0 s |
 
-With a real model (Gemini 3.1 Flash-Lite, free tier, two runs, `docs/results/pilot-gemini-pooled.md`): first run **0.99 s vs 4.40 s** median (78% lower), repeats 1.7 ms vs 3.7 s. One call takes about 1.1 s in both systems; Reflex simply makes fewer.
+With a real model (Gemini 3.1 Flash-Lite, free tier, two runs, `docs/results/pilot-gemini-pooled.md`): first run **0.99 s vs 4.40 s** median (78% lower), repeats 1.7 ms vs 3.7 s. One call takes about 1.1 s in both systems; Reflex simply makes fewer. From our own laptop in Bangladesh (`docs/results/pilot-gemini-laptop.md`): **1.37 s vs 4.66 s** (71% lower), repeats 5.8 ms; one call took about 1.5 s from there.
 
 *Say:* Reflex's own overhead is under 2 ms per request, so the latency is almost entirely the model calls it avoids. The simulated run isolates the number of calls; the Gemini run shows the same picture with a real model. The full study with both laptops is CSE499B.
 
@@ -54,6 +54,6 @@ Show `docs/figures/learning-curve.svg`.
 
 ## Likely questions
 
-* *Is the 1 s per call realistic?* It is a stand-in so that both systems pay the same price per call. With Gemini 3.1 Flash-Lite one call took a median of about 1.1 s over two runs, so it is in the right range (`docs/results/pilot-gemini-pooled.md`).
+* *Is the 1 s per call realistic?* It is a stand-in so that both systems pay the same price per call. With Gemini 3.1 Flash-Lite one call took a median of about 1.1 s over two cloud runs and about 1.5 s from a laptop in Bangladesh, so it is in the right range, if slightly optimistic for us (`docs/results/pilot-gemini-pooled.md`, `pilot-gemini-laptop.md`).
 * *Is B2 fair?* It uses Reflex's own tools, executor and Shield, and offline it always picks the right next step, so it is if anything optimistic.
 * *What if a learned skill breaks?* Every replay is verified. A failed replay is undone and the request falls back to R1; two failures in a row demote the skill.

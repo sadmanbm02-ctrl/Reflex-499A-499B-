@@ -32,7 +32,7 @@ First release: the working core promised for CSE499A (proposal Section 7.1).
 - DeskBench: 15-task development split and 13-task safety suite with executable checkers; B2 Tool-ReAct baseline; five-run learning curve, bootstrap confidence intervals and an SVG figure. Pilot results in `docs/results/`.
 - 190 tests, including the Appendix A.5 acceptance tests and real-adapter tests; CI on Windows (with the Windows extras) and Ubuntu with Python 3.11 and 3.12.
 - `reflex live-check`: the demo on the real computer (`docs/DEMO.md`, Option B) with 11 checks; volume and dark mode are changed, read back, undone and restored, and the file requests run on the real adapter in a test folder laid out like the computer's own folders. 11/11 on a Windows 11 laptop (`docs/results/live-check-windows.md`). CI runs its file part on both systems.
-- `scripts/ubuntu_live_check.sh` and `docs/SETUP.md` section 7: the same check in an Ubuntu 24.04 virtual machine, in one command.
+- `scripts/ubuntu_live_check.sh` and `docs/SETUP.md` section 7: the same check in an Ubuntu 24.04 virtual machine, in one command. In an Ubuntu 24.04.5 VirtualBox VM: `live-check` 10/10, `demo` 14/14, `pytest` 187 passed (`docs/results/live-check-ubuntu.md`).
 
 **Fixed**
 - Standard folders that Windows keeps in OneDrive (or elsewhere) are found through the known-folder API, and through `user-dirs.dirs` on Ubuntu, so "the Desktop" is the Desktop the user sees. `reflex doctor` lists them.

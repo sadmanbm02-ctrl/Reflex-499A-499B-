@@ -46,7 +46,7 @@ Type the same five requests. Confirm-tier steps will ask `Proceed? [y/N]`.
 
 * **Windows 11:** volume needs `pip install -e ".[windows]"` (pycaw). Dark mode uses the registry; no extra package is needed. If OneDrive backs up the Desktop, `reflex doctor` shows `~/Desktop` pointing into `OneDrive\Desktop`; that is where the CSE499 folder will appear.
 * **Checked on 1 December 2026** on a Windows 11 laptop: `reflex live-check`, 11/11 (`docs/results/live-check-windows.md`, report Section 5.6).
-* **Ubuntu 24.04:** volume uses `wpctl` (PipeWire) and dark mode uses `gsettings`. Both are present on a default GNOME install. The team has no native Ubuntu laptop, so this is checked in an Ubuntu virtual machine with one command (`docs/SETUP.md`, section 7). For the 3 December demo, use the Windows laptop.
+* **Ubuntu 24.04:** volume uses `wpctl` (PipeWire) and dark mode uses `gsettings`. Both are present on a default GNOME install. The team has no native Ubuntu laptop, so this is checked in an Ubuntu virtual machine with one command (`docs/SETUP.md`, section 7). **Checked on 1 December 2026** in an Ubuntu 24.04.5 VM: `live-check` 10/10, `demo` 14/14, `pytest` 187 passed (`docs/results/live-check-ubuntu.md`). For the 3 December demo, use the Windows laptop.
 
 ## Talking points
 

@@ -77,8 +77,7 @@ if [ -z "$share" ] && [ "$in_virtualbox" -eq 1 ]; then
   fi
 fi
 if [ -n "$share" ]; then
-  cp "$REPORT" "$share/" && cp "$LOG" "$share/ubuntu-check.log"
-  echo "results copied to the shared folder ($share)"
+  echo "results will be copied to the shared folder ($share)"
 else
   echo "no shared folder found: copy $REPO_DIR/$REPORT by hand, or paste this output into the chat"
 fi
@@ -86,4 +85,10 @@ fi
 echo "== Report =="
 cat "$REPORT" 2>/dev/null
 if [ "$status" -eq 0 ]; then echo "== ALL STEPS PASSED =="; else echo "== SOME STEPS FAILED (see above) =="; fi
+
+# Copy last, so the log in the shared folder includes the final status line.
+if [ -n "$share" ]; then
+  sleep 1  # let tee flush the last lines
+  cp "$REPORT" "$share/" && cp "$LOG" "$share/ubuntu-check.log"
+fi
 exit "$status"

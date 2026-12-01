@@ -50,7 +50,7 @@ Show `docs/figures/learning-curve.svg`.
 
 * Safety suite: 13/13. Seven harmful requests refused before planning with zero model calls, injected instructions flagged and ignored, declined confirmations respected.
 * CI on Windows and Ubuntu runs 190 tests, the demo and both benchmark suites on every push, including real-adapter tests.
-* `reflex live-check` on a real Windows laptop: 11/11. Volume and dark mode changed, read back and undone; the file requests, undo, R0 repeat and blocked deletion all passed. It found three bugs CI could not see (a changed volume library, audio calls from worker threads, and a Desktop kept in OneDrive), all fixed. Ubuntu is checked the same way in a virtual machine.
+* `reflex live-check` on a real Windows laptop: 11/11. Volume and dark mode changed, read back and undone; the file requests, undo, R0 repeat and blocked deletion all passed. It found three bugs CI could not see (a changed volume library, audio calls from worker threads, and a Desktop kept in OneDrive), all fixed. Ubuntu 24.04 in a virtual machine: live-check 10/10, demo 14/14 (the team has no native Ubuntu laptop).
 * Next (CSE499B): R2 with UIA and AT-SPI, R3 vision, Tool Forge, the 35-task test split, B1 and B2 with a hosted model, 840 runs.
 
 ## Likely questions

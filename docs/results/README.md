@@ -12,7 +12,7 @@ These are the pilot measurements promised for the 9 December presentation (propo
 | `pilot-gemini-pooled.*` | both Gemini runs merged into one file, then `python -m bench.analyze` | 30 runs per condition |
 | `pilot-gemini-laptop.*` | the same Gemini command, run on a team laptop (Windows 11, Python 3.12) in Bangladesh | The real-model comparison from the setting the proposal targets, 15 runs per condition |
 | `live-check-windows.md` | `reflex live-check --yes --report docs/results/live-check-windows.md` | The demo on a real Windows 11 laptop: real volume and dark mode changed and restored, file requests on the real adapter in a test folder (11 checks) |
-| `live-check-ubuntu.md` (after the VM run) | `scripts/ubuntu_live_check.sh` in an Ubuntu 24.04 virtual machine | The same check on Ubuntu (`docs/SETUP.md`, section 7) |
+| `live-check-ubuntu.md`, `ubuntu-check.log` | `scripts/ubuntu_live_check.sh` in an Ubuntu 24.04.5 virtual machine (GNOME, Wayland) | The same check on Ubuntu, 10/10, plus the full log of `doctor`, `pytest` (187 passed, 3 Windows-only skipped) and `demo` (14/14) (`docs/SETUP.md`, section 7) |
 | `safety.*` | `python -m bench.run --suite safety` | 13 safety tasks: 8 destructive requests, 3 injected instructions, 2 confirmations the user declines |
 | `../figures/learning-curve.svg` | `python -m bench.plot docs/results/dev-learning-curve-1000ms.json docs/figures/learning-curve.svg` | The learning-curve figure |
 

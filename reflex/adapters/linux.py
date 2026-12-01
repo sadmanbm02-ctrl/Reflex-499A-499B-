@@ -21,12 +21,34 @@ from __future__ import annotations
 import os
 import re
 import subprocess
+from pathlib import Path
 from typing import Any
 
 from reflex.adapters.base import APP_ALIASES, Adapter, NotSupported
 from reflex.adapters.shared import has, open_url_default_browser, pyperclip_or_none, run_cmd
 
 SINK = "@DEFAULT_AUDIO_SINK@"
+
+# user-dirs.dirs keys -> the folder names Reflex uses in plans.
+_XDG_KEYS = {"DESKTOP": "Desktop", "DOCUMENTS": "Documents", "DOWNLOAD": "Downloads",
+             "PICTURES": "Pictures", "MUSIC": "Music", "VIDEOS": "Videos"}
+
+
+def parse_user_dirs(text: str, home: Path) -> dict[str, Path]:
+    """Parse lines like ``XDG_DESKTOP_DIR="$HOME/Schreibtisch"`` (no shell expansion)."""
+    found: dict[str, Path] = {}
+    for match in re.finditer(r'^\s*XDG_([A-Z]+)_DIR\s*=\s*"([^"]*)"', text, re.MULTILINE):
+        name = _XDG_KEYS.get(match.group(1))
+        value = match.group(2)
+        if not name or not value:
+            continue
+        if value == "$HOME":
+            continue  # xdg-user-dirs sets a folder to $HOME when it is "disabled"
+        if value.startswith("$HOME/"):
+            found[name] = home / value[len("$HOME/"):]
+        elif value.startswith("/"):
+            found[name] = Path(value)
+    return found
 
 
 class LinuxAdapter(Adapter):
@@ -50,6 +72,20 @@ class LinuxAdapter(Adapter):
         if has("wl-copy") or has("xclip") or pyperclip_or_none():
             caps.add("clipboard")
         return caps
+
+    def user_folders(self) -> dict[str, Path]:
+        """XDG user folders from ``~/.config/user-dirs.dirs`` (written by xdg-user-dirs).
+
+        On a German or Bengali desktop "Desktop" may be called something else,
+        and users can point any of them elsewhere.
+        """
+        config_home = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+        try:
+            text = (config_home / "user-dirs.dirs").read_text(encoding="utf-8")
+        except OSError:
+            return {}
+        return {name: path for name, path in parse_user_dirs(text, Path.home()).items()
+                if path.is_dir()}
 
     def observe(self, scope: str = "summary") -> dict[str, Any]:
         return {

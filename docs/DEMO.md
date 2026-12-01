@@ -36,7 +36,8 @@ reflex shell
 
 Type the same five requests. Confirm-tier steps will ask `Proceed? [y/N]`.
 
-* **Windows 11:** volume needs `pip install -e ".[windows]"` (pycaw). Dark mode uses the registry; no extra package is needed.
+* **Windows 11:** volume needs `pip install -e ".[windows]"` (pycaw). Dark mode uses the registry; no extra package is needed. If OneDrive backs up the Desktop, `reflex doctor` shows `~/Desktop` pointing into `OneDrive\Desktop`; that is where the CSE499 folder will appear.
+* **Checked on 1 December 2026** on a Windows 11 laptop: settings on the real desktop (volume 50% → 30% → undone; the repeat served at R0), and the five file requests on the real adapter in a test folder, 11/11 checks (report Section 5.6). Moving real PDFs is optional; "Undo that" moves them back.
 * **Ubuntu 24.04:** volume uses `wpctl` (PipeWire) and dark mode uses `gsettings`. Both are present on a default GNOME install.
 
 ## Talking points

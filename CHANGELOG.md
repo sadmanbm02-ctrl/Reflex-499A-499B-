@@ -30,9 +30,13 @@ First release: the working core promised for CSE499A (proposal Section 7.1).
 - `reflex demo`: the 3 December demo script with 14 automatic checks.
 - Real-model pilot with Gemini 3.1 Flash-Lite (free tier), two runs: first-run median 0.99 s against 4.40 s for B2 (78% lower), repeats 1.7 ms (`docs/results/pilot-gemini-pooled.md`). A third run from a laptop in Bangladesh: 1.37 s against 4.66 s (71% lower), repeats 5.8 ms (`docs/results/pilot-gemini-laptop.md`).
 - DeskBench: 15-task development split and 13-task safety suite with executable checkers; B2 Tool-ReAct baseline; five-run learning curve, bootstrap confidence intervals and an SVG figure. Pilot results in `docs/results/`.
-- 175 tests, including the Appendix A.5 acceptance tests and real-adapter tests; CI on Windows and Ubuntu with Python 3.11 and 3.12.
+- 186 tests, including the Appendix A.5 acceptance tests and real-adapter tests; CI on Windows and Ubuntu with Python 3.11 and 3.12.
+- Live check on a Windows 11 laptop (`docs/DEMO.md`, Option B): real volume and dark mode, file requests on the real adapter in a test folder, undo, R0 repeat and the blocked deletion.
 
 **Fixed**
+- Standard folders that Windows keeps in OneDrive (or elsewhere) are found through the known-folder API, and through `user-dirs.dirs` on Ubuntu, so "the Desktop" is the Desktop the user sees. `reflex doctor` lists them.
+- Volume control works with current `pycaw` releases, which replaced the device call Reflex used.
+- The package license uses the SPDX form (`license = "MIT"`), which removes a setuptools deprecation warning.
 - Benchmark checkers: the in-app task no longer passes on a "done" status alone, and the zip task accepts any archive that holds the folder's files.
 - A race between parallel steps on the sandbox state file that could fail verification.
 - "… and open it" now opens the folder made earlier instead of looking for an app called "it".

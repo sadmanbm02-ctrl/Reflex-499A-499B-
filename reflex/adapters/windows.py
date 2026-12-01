@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import os
 import subprocess
+from pathlib import Path
 from typing import Any
 
 from reflex.adapters.base import APP_ALIASES, Adapter, NotSupported
@@ -25,6 +26,16 @@ from reflex.adapters.shared import open_url_default_browser, pyperclip_or_none, 
 
 # Registry location of the light/dark theme switches.
 _THEME_KEY = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"
+
+# KNOWNFOLDERID values (KnownFolders.h) for the folders Reflex names in plans.
+_KNOWN_FOLDERS = {
+    "Desktop": "B4BFCC3A-DB2C-424C-B029-7FE99A87C641",
+    "Documents": "FDD39AD0-238F-46AF-ADB4-6C85480369C7",
+    "Downloads": "374DE290-123F-4565-9164-39C4925E467B",
+    "Pictures": "33E28130-4E1E-4676-835A-98395C3BC3BB",
+    "Music": "4BD8D571-6D19-48D3-BE97-422220080E43",
+    "Videos": "18989B1D-99B5-455B-841C-AB7C74E4DDFC",
+}
 
 
 def _powershell(script: str, timeout: float = 15.0) -> str:
@@ -48,6 +59,32 @@ class WindowsAdapter(Adapter):
             pass
         return caps
 
+    def user_folders(self) -> dict[str, Path]:
+        """Known folders from the shell (SHGetKnownFolderPath).
+
+        Windows can move Desktop, Documents and Pictures into OneDrive, or the
+        user can move them to another drive, so ``~/Desktop`` is not reliable.
+        """
+        import ctypes
+        import uuid
+        from ctypes import wintypes
+
+        shell32 = ctypes.windll.shell32  # type: ignore[attr-defined]
+        ole32 = ctypes.windll.ole32  # type: ignore[attr-defined]
+        found: dict[str, Path] = {}
+        for name, guid in _KNOWN_FOLDERS.items():
+            rfid = ctypes.create_string_buffer(uuid.UUID(guid).bytes_le, 16)
+            out = wintypes.LPWSTR()
+            if shell32.SHGetKnownFolderPath(rfid, 0, None, ctypes.byref(out)) != 0:
+                continue  # S_OK is 0; anything else means the folder is not set up
+            try:
+                value = out.value  # copy the string before the buffer is freed
+            finally:
+                ole32.CoTaskMemFree(out)
+            if value and Path(value).is_dir():
+                found[name] = Path(value)
+        return found
+
     def observe(self, scope: str = "summary") -> dict[str, Any]:
         state: dict[str, Any] = {}
         try:
@@ -66,6 +103,13 @@ class WindowsAdapter(Adapter):
         except ImportError as exc:
             raise NotSupported("Volume control needs: pip install pycaw comtypes") from exc
         speakers = AudioUtilities.GetSpeakers()
+        if speakers is None:
+            raise NotSupported("No audio output device was found")
+        # pycaw 2025+ wraps the device and exposes the volume interface directly;
+        # older releases return the raw IMMDevice, which must be activated.
+        endpoint = getattr(speakers, "EndpointVolume", None)
+        if endpoint is not None:
+            return endpoint
         interface = speakers.Activate(IAudioEndpointVolume._iid_, CLSCTX_ALL, None)
         return interface.QueryInterface(IAudioEndpointVolume)
 

@@ -361,6 +361,8 @@ def _doctor(ui: Display, agent) -> int:
     simulated = "  (simulated machine)" if ctx.sandbox else ""
     ui.print(f"  Adapter      {ctx.adapter.name}{simulated}")
     ui.print(f"  Home (~)     {ctx.home}")
+    for name, path in ctx.folders.items():
+        ui.print(f"  ~/{name:<11}{path}  (moved by the OS, e.g. OneDrive backup)")
     ui.print(f"  Database     {ctx.config.db_path}")
     ui.print(f"  Planner      {agent.llm.describe()}")
     caps = sorted(ctx.adapter.capabilities())

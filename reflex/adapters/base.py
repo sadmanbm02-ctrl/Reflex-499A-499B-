@@ -14,6 +14,7 @@ message; the executor turns that into a failed step instead of crashing.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from pathlib import Path
 from typing import Any
 
 import psutil
@@ -51,6 +52,17 @@ class Adapter(ABC):
         an executable name that this machine does not have.
         """
         return sorted(APP_ALIASES)
+
+    def user_folders(self) -> dict[str, Path]:
+        """Where the standard folders (Desktop, Documents, ...) really are.
+
+        Only folders that exist are returned. ``build_reflex`` keeps the ones
+        that are not simply ``home/<name>``: on Windows with OneDrive backup the
+        Desktop is ``~/OneDrive/Desktop``, and on Ubuntu the XDG folders can
+        have other names. Without this, "the Desktop" would be a folder the
+        user never sees.
+        """
+        return {}
 
     def a11y_tree(self, window: str, max_nodes: int = 150) -> list[dict[str, Any]]:
         """Accessibility tree of a window - rung R2, arrives in CSE499B."""

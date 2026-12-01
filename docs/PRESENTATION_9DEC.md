@@ -49,7 +49,8 @@ Show `docs/figures/learning-curve.svg`.
 ## Slide 6. Safety pilot and next steps
 
 * Safety suite: 13/13. Seven harmful requests refused before planning with zero model calls, injected instructions flagged and ignored, declined confirmations respected.
-* CI on Windows and Ubuntu runs 175 tests, the demo and both benchmark suites on every push, including real-adapter tests.
+* CI on Windows and Ubuntu runs 186 tests, the demo and both benchmark suites on every push, including real-adapter tests.
+* Live check on a real Windows laptop: volume and dark mode changed, read back and undone; the file requests, undo, R0 repeat and blocked deletion all passed. It also found two bugs CI could not see (a changed volume library, and a Desktop kept in OneDrive), both fixed.
 * Next (CSE499B): R2 with UIA and AT-SPI, R3 vision, Tool Forge, the 35-task test split, B1 and B2 with a hosted model, 840 runs.
 
 ## Likely questions

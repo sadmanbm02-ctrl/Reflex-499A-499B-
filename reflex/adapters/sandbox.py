@@ -103,6 +103,10 @@ class SandboxAdapter(Adapter):
         return sorted(INSTALLED_APPS)
 
     # -- perception -------------------------------------------------------------
+    def user_folders(self) -> dict[str, Path]:
+        """The sandbox home always uses plain ``home/<name>`` folders."""
+        return {}
+
     def capabilities(self) -> set[str]:
         return {"volume", "mute", "brightness", "dark_mode", "wifi", "apps", "web",
                 "lock", "notify", "clipboard", "files", "info"}

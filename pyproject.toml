@@ -3,7 +3,7 @@
 # Then the `reflex` command is available (or use `python -m reflex`).
 
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77", "wheel"]   # 77+ reads the SPDX `license` string below
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -14,7 +14,7 @@ version = "0.1.0"
 description = "Reflex: a self-learning, low-latency desktop autopilot for Windows and Linux (CLI)"
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "MIT" }
+license = "MIT"
 authors = [
     { name = "Md. Sadman Bin Murtoza" },
     { name = "Md. Naeem Mia" },

@@ -121,10 +121,8 @@ def out_of_scope_reason(tool_name: str, args: dict[str, Any], request: str, ctx,
                     return f"'{raw}' was not mentioned in your request"
                 continue
             path = ctx.resolve(raw)
-            try:
-                parts = path.resolve().relative_to(ctx.home.resolve()).parts
-            except ValueError:
-                parts = Path(raw).parts
+            # ("Desktop", "x") even when the Desktop really lives in ~/OneDrive/Desktop
+            parts = ctx.home_parts(path) or Path(raw).parts
             candidates: set[str] = set()
             for part in parts:
                 candidates |= _words(part)

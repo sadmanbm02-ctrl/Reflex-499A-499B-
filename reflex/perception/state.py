@@ -16,7 +16,7 @@ STANDARD_FOLDERS = ["Desktop", "Documents", "Downloads", "Pictures", "Music", "V
 
 def collect_state(ctx) -> dict[str, Any]:
     """Return a small JSON-able summary of the machine for the planner."""
-    folders = [name for name in STANDARD_FOLDERS if (ctx.home / name).is_dir()]
+    folders = [name for name in STANDARD_FOLDERS if ctx.resolve(f"~/{name}").is_dir()]
     try:
         adapter_view = ctx.adapter.observe("summary")
     except Exception:  # perception must never block planning

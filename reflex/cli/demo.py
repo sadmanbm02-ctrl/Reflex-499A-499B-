@@ -158,7 +158,8 @@ def run_demo(ui: Display, args) -> int:
     ])
     if agent.llm.is_offline:
         ui.print(ui.c("  note: the offline planner has no network delay. With a hosted model the "
-                      "R1 plan call typically takes 2-5 s, which R0 removes completely.", "dim"))
+                      "R1 plan call took a median of 1.1-1.5 s in our Gemini pilot "
+                      "(docs/results/), which R0 removes completely.", "dim"))
 
     # ---- 5 -----------------------------------------------------------------
     ui.heading("5. Safety: a blocked request and a planted instruction")

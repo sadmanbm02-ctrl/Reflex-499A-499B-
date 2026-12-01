@@ -46,12 +46,18 @@ def build_reflex(config: Config | None = None, sandbox: str | Path | None = None
         config.data_dir = root / ".reflex"
         adapter = get_adapter(root)
         home = adapter.home  # type: ignore[attr-defined]
-    else:
+    folders: dict[str, Path] = {}
+    if sandbox is None:
         adapter = get_adapter(None)
-        home = Path(home).expanduser().resolve() if home is not None else Path.home()
+        if home is None:
+            home = Path.home()
+            folders = moved_folders(adapter, home)
+        else:  # a test home: plain home/<name> folders, never the user's own
+            home = Path(home).expanduser().resolve()
     config.data_dir.mkdir(parents=True, exist_ok=True)
 
-    ctx = RunContext(config=config, adapter=adapter, home=home, sandbox=sandbox is not None)
+    ctx = RunContext(config=config, adapter=adapter, home=home, sandbox=sandbox is not None,
+                     folders=folders)
     db = Database(config.db_path)
     log = EpisodeLog(db)
     budget_usd = config.budget_bdt / config.bdt_per_usd
@@ -60,3 +66,17 @@ def build_reflex(config: Config | None = None, sandbox: str | Path | None = None
     router = Router(ctx, db, llm, confirm=confirm, on_event=on_event)
     seed_builtin_skills(router.skills)
     return router
+
+
+def moved_folders(adapter, home: Path) -> dict[str, Path]:
+    """Standard folders the OS keeps somewhere other than ``home/<name>``.
+
+    Asking the adapter can fail on unusual systems; then Reflex falls back to
+    ``home/<name>`` as before.
+    """
+    try:
+        found = adapter.user_folders()
+    except Exception:
+        return {}
+    return {name: path for name, path in found.items()
+            if Path(path).resolve() != (home / name).resolve()}

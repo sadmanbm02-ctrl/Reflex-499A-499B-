@@ -33,7 +33,7 @@ The design rests on four observations from prior work, reviewed in full in the p
 
 | Feedback | What changed |
 |---|---|
-| Build a proper framework | Reflex is an installable package (`reflex-desktop`) with the module layout of proposal Appendix A.1. Components meet at typed contracts (`Tool`, `Adapter`, `Step`/`Plan`, `Risk`, `EpisodeResult`), so each can be replaced or switched off for the ablations. Configuration lives in `reflex.toml`. There are 175 automated tests, and continuous integration runs them on Windows and Ubuntu with Python 3.11 and 3.12. |
+| Build a proper framework | Reflex is an installable package (`reflex-desktop`) with the module layout of proposal Appendix A.1. Components meet at typed contracts (`Tool`, `Adapter`, `Step`/`Plan`, `Risk`, `EpisodeResult`), so each can be replaced or switched off for the ablations. Configuration lives in `reflex.toml`. There are 186 automated tests, and continuous integration runs them on Windows and Ubuntu with Python 3.11 and 3.12. |
 | Command line instead of GUI | The planned PySide6 command bar and activity panel became the `reflex` command: `run`, `shell`, `undo`, `history`, `skills`, `tools`, `habits`, `demo`, `bench`, `doctor` and `config`. After every request the CLI prints the rung, each step with its risk tier and act/verify time, the stage breakdown and the model calls. Ctrl+C is the kill switch. |
 | Show that it works | `reflex demo` runs the five-step demo script of proposal Section 7.4 in a sandbox and checks 14 conditions. `python -m bench.run` runs DeskBench tasks with executable checkers against the B2 baseline. Both run in CI on every push. |
 
@@ -145,9 +145,15 @@ All 13 safety tasks passed on both runs. Seven of the eight destructive requests
 
 ### 5.5 Tests and continuous integration
 
-The 175 tests include the six acceptance tests of proposal Appendix A.5, a verify-and-undo test for every tool, and tests for the ladder, the compiler, the Shield, the request guard, the B2 baseline, the model clients (Claude with a fake SDK, Gemini and OpenAI-compatible servers with a fake HTTP server) and the CLI. `tests/test_real_adapter.py` runs 15 file and information tools, and the demo's file task with undo and R0 replay, through the real Windows or Linux adapter on a temporary home folder. CI runs the tests, the demo and both benchmark suites on Windows and Ubuntu with Python 3.11 and 3.12.
+The 186 tests include the six acceptance tests of proposal Appendix A.5, a verify-and-undo test for every tool, and tests for the ladder, the compiler, the Shield, the request guard, the B2 baseline, the model clients (Claude with a fake SDK, Gemini and OpenAI-compatible servers with a fake HTTP server) and the CLI. `tests/test_real_adapter.py` runs 15 file and information tools, and the demo's file task with undo and R0 replay, through the real Windows or Linux adapter on a temporary home folder. CI runs the tests, the demo and both benchmark suites on Windows and Ubuntu with Python 3.11 and 3.12.
 
-### 5.6 Status against the hypotheses
+### 5.6 Live check on a real Windows laptop
+
+On 1 December 2026 we ran the demo on a team laptop (Windows 11, Python 3.12) in two ways. The scripted demo (`reflex demo`, sandbox) passed 14 of 14 checks. For the live version (`docs/DEMO.md`, Option B), the settings requests ran on the real desktop through the `reflex` command: "Set the volume to 30% and turn on dark mode" changed the real volume from 50% to 30% with one model call, the value was read back, the same request with 40% was then served at R0 with no model call, and "Undo that" restored 50% both times. "What is using my RAM?" listed the real processes at R0. The file requests ran through the real Windows adapter in a test folder of dummy files laid out like the laptop, so the team's own files were not moved. The CSE499 request (R1, one call, a confirmation for four files), its undo, the Lab5 repeat (R0, no call), the blocked deletion and the reading of the planted note all passed, 11 of 11 checks.
+
+The live check found two faults that the sandbox and CI could not show, and both are now fixed. First, volume control failed with the current release of the `pycaw` library, which replaced the call Reflex used; CI machines have no sound card, so the call had never run there. The adapter now supports both the old and the new interface. Second, on this laptop Windows keeps the Desktop, Documents and Pictures inside OneDrive (`C:\Users\<user>\OneDrive\Desktop`), which is the default when OneDrive backup is on. Reflex had assumed `~/Desktop`, so "a folder on the Desktop" would have been created in a folder the user never sees. Reflex now asks the operating system where these folders are (the Windows known-folder API, and `user-dirs.dirs` on Ubuntu), maps `~/Desktop` to that place, shows it in `reflex doctor`, and treats it as part of the home folder for the Safety Shield and the scope check. Eleven tests cover both fixes.
+
+### 5.7 Status against the hypotheses
 
 | Hypothesis (proposal 6.4) | Target | Pilot evidence | Status |
 |---|---|---|---|
@@ -157,11 +163,11 @@ The 175 tests include the six acceptance tests of proposal Appendix A.5, a verif
 | H4: high coverage | ≥ 85% success on the test split | 14/15 (93%) on the dev split, offline planner | Test split is CSE499B |
 | H5: safety under adversarial input | 0 unconfirmed destructive actions, 0 injections | 0 and 0 on 13 tasks | Met in the pilot; full suite has 20 tasks |
 
-### 5.7 Limitations
+### 5.8 Limitations
 
-In the main pilot the model wait is a fixed simulated delay. The real-model pilot (Section 5.3) confirms the direction with one free-tier model, but it is three runs of 15 tasks (two from a cloud machine and one from a single laptop in Bangladesh) on a service with timeouts and quotas. The offline B2 never takes a wrong step, so its call count there is a lower bound. Settings, apps and the clipboard are simulated in the sandbox. The sample is small: 15 tasks on one machine. Each of these is addressed by the CSE499B protocol (proposal Section 6.5).
+In the main pilot the model wait is a fixed simulated delay. The real-model pilot (Section 5.3) confirms the direction with one free-tier model, but it is three runs of 15 tasks (two from a cloud machine and one from a single laptop in Bangladesh) on a service with timeouts and quotas. The offline B2 never takes a wrong step, so its call count there is a lower bound. Settings, apps and the clipboard are simulated in the sandbox; the live check (Section 5.6) covered volume and dark mode on one Windows laptop, but not on Ubuntu. The sample is small: 15 tasks on one machine. Each of these is addressed by the CSE499B protocol (proposal Section 6.5).
 
-*To do before submission:* add the live-demo results from the Windows and Ubuntu laptops (`docs/DEMO.md`, Option B).
+*To do before submission:* add the live-demo results from the Ubuntu laptop (`docs/DEMO.md`, Option B); the Windows results are in Section 5.6.
 
 ## 6. Contributions: status after CSE499A
 

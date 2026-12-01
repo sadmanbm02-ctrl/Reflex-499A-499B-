@@ -5,7 +5,8 @@ repeat_request: "Open the terminal and the file explorer"
 setup: {}
 check:
   - {type: state_contains, key: running_apps, value: calculator}
-  - {type: state_contains, key: running_apps, value: text editor}
+  # Notepad is the text editor on Windows (B2 opened "notepad" in the laptop pilot).
+  - {type: state_contains, key: running_apps, any_of: [text editor, notepad]}
 repeat_check:
   - {type: state_contains, key: running_apps, value: terminal}
   - {type: state_contains, key: running_apps, value: file explorer}

@@ -63,6 +63,10 @@ Requests (or pairs of consecutive requests) you repeated three or more times. Su
 
 The self-checking 3 December demo in a fresh sandbox. Exits `1` if any check fails.
 
+### `reflex live-check [--yes] [--no-settings] [--report FILE.md]`
+
+The demo on the real computer (`docs/DEMO.md`, Option B), with 11 PASS/FAIL checks. It asks first (unless `--yes`), changes the volume and flips dark mode through Reflex, reads them back, undoes them, repeats at R0, and finally sets both back to their starting values even if a step failed. The file requests (CSE499 move, undo, Lab5 at R0, blocked deletion, planted instruction) run through the real adapter in a temporary test folder laid out like this computer's own folders, so your files are never touched. It uses a temporary database. `--no-settings` skips the settings part (CI runs it this way), and `--report` writes a markdown record such as `docs/results/live-check-windows.md`. Exits `1` if any check fails and `2` if you decline.
+
 ### `reflex bench [--suite dev|safety] [--repeats N] [--call-ms MS] [--conditions reflex,b2]`
 
 Runs `bench/run.py` (needs a clone of the repository). Same as `python -m bench.run`. `--repeats 4` gives five runs per task (the learning curve), `--call-ms 1000` makes each offline model call wait 1 s, and `--conditions` picks Reflex, the B2 Tool-ReAct baseline or both. The global `--provider` option also applies. See `docs/results/README.md`.

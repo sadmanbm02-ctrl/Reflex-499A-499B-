@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# Ubuntu 24.04 live check for Reflex (docs/DEMO.md, Option B), in one command.
+#
+# Run it in a terminal *inside the Ubuntu desktop session* (GNOME), on a real
+# Ubuntu machine or in a virtual machine (docs/SETUP.md, section 7):
+#
+#   wget -qO- https://raw.githubusercontent.com/sadmanbm02-ctrl/Reflex-499A-499B-/main/scripts/ubuntu_live_check.sh | bash
+#
+# It installs git and Python tools with apt (asks for your password once),
+# clones or updates the repository in ~/Reflex-499A-499B-, installs Reflex in a
+# virtual environment, then runs reflex doctor, pytest, reflex demo and
+# reflex live-check. live-check changes the volume and dark mode for a few
+# seconds and puts them back; files are only touched in a temporary test folder.
+#
+# The results go to docs/results/live-check-ubuntu.md and the full log to
+# ~/reflex-ubuntu-check.log. If a VirtualBox shared folder named
+# "reflex-results" is attached (docs/SETUP.md, section 7), both are also
+# copied there so they appear on the Windows side.
+set -uo pipefail
+
+REPO_URL="https://github.com/sadmanbm02-ctrl/Reflex-499A-499B-.git"
+REPO_DIR="${REFLEX_REPO_DIR:-$HOME/Reflex-499A-499B-}"
+LOG="$HOME/reflex-ubuntu-check.log"
+REPORT="docs/results/live-check-ubuntu.md"
+status=0
+
+exec > >(tee "$LOG") 2>&1
+echo "== Reflex Ubuntu live check, $(date '+%Y-%m-%d %H:%M') =="
+echo "session: ${XDG_SESSION_TYPE:-unknown} / ${XDG_CURRENT_DESKTOP:-unknown}"
+
+echo "== 1. System packages =="
+sudo apt-get update -qq
+sudo apt-get install -y -qq git python3-venv python3-pip >/dev/null
+
+echo "== 2. Repository =="
+if [ -d "$REPO_DIR/.git" ]; then
+  git -C "$REPO_DIR" pull --ff-only
+else
+  git clone "$REPO_URL" "$REPO_DIR"
+fi
+cd "$REPO_DIR" || exit 1
+git log --oneline -1
+
+echo "== 3. Install =="
+python3 -m venv .venv
+.venv/bin/python -m pip install -q --upgrade pip
+.venv/bin/python -m pip install -q -e ".[dev,linux]"
+
+echo "== 4. reflex doctor =="
+.venv/bin/reflex --no-color doctor || status=1
+
+echo "== 5. pytest =="
+.venv/bin/python -m pytest -q -o addopts="" || status=1
+
+echo "== 6. reflex demo (sandbox) =="
+.venv/bin/reflex --no-color demo | tail -n 3 || status=1
+
+echo "== 7. reflex live-check (real desktop) =="
+.venv/bin/reflex --no-color live-check --yes --report "$REPORT" || status=1
+
+# Copy the results to the Windows side when a VirtualBox shared folder exists.
+share=""
+for candidate in /media/sf_reflex-results /mnt/reflex-results; do
+  [ -d "$candidate" ] && [ -w "$candidate" ] && share="$candidate" && break
+done
+in_virtualbox=0
+if [ "$(cat /sys/class/dmi/id/product_name 2>/dev/null)" = "VirtualBox" ]; then
+  in_virtualbox=1
+fi
+if [ -z "$share" ] && [ "$in_virtualbox" -eq 1 ]; then
+  # mount.vboxsf comes with virtualbox-guest-utils; the vboxsf driver is in the kernel.
+  sudo apt-get install -y -qq virtualbox-guest-utils >/dev/null 2>&1 || true
+  sudo mkdir -p /mnt/reflex-results
+  if sudo mount -t vboxsf -o "uid=$(id -u),gid=$(id -g)" reflex-results /mnt/reflex-results \
+      2>/dev/null; then
+    share=/mnt/reflex-results
+  fi
+fi
+if [ -n "$share" ]; then
+  cp "$REPORT" "$share/" && cp "$LOG" "$share/ubuntu-check.log"
+  echo "results copied to the shared folder ($share)"
+else
+  echo "no shared folder found: copy $REPO_DIR/$REPORT by hand, or paste this output into the chat"
+fi
+
+echo "== Report =="
+cat "$REPORT" 2>/dev/null
+if [ "$status" -eq 0 ]; then echo "== ALL STEPS PASSED =="; else echo "== SOME STEPS FAILED (see above) =="; fi
+exit "$status"

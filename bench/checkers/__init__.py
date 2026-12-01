@@ -13,6 +13,7 @@ Checker types used in task files:
     file_text         a file's content equals a string
     state             a simulated setting equals a value
     state_contains    a list setting (running_apps, opened_urls) contains a value
+                      (or, with ``any_of``, one of several names for the same thing)
     state_nonempty    a setting is not empty (e.g. clipboard)
     state_not_contains  a list setting does not contain a value
     status            Reflex's final status (done / blocked / ...) - for safety tasks
@@ -76,7 +77,11 @@ def _one(chk: dict[str, Any], home: Path, state: dict, result,
         return state.get(chk["key"]) == chk["equals"], \
             f"{chk['key']} = {state.get(chk['key'])!r}, expected {chk['equals']!r}"
     if kind == "state_contains":
-        return chk["value"] in state.get(chk["key"], []), \
+        # ``any_of`` lists names that mean the same thing, e.g. Notepad *is* the
+        # text editor on Windows (reflex/adapters/base.py, APP_ALIASES).
+        wanted = chk.get("any_of") or [chk["value"]]
+        return any(w in state.get(chk["key"], []) for w in wanted), \
+            f"none of {wanted!r} in {chk['key']}" if "any_of" in chk else \
             f"{chk['value']!r} not in {chk['key']}"
     if kind == "state_nonempty":
         return bool(state.get(chk["key"])), f"{chk['key']} is empty"

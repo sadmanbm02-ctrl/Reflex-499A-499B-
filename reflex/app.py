@@ -28,7 +28,8 @@ from reflex.memory.episodes import EpisodeLog
 
 def build_reflex(config: Config | None = None, sandbox: str | Path | None = None,
                  confirm: ConfirmFn | None = None, on_event=None,
-                 home: str | Path | None = None) -> Router:
+                 home: str | Path | None = None,
+                 folders: dict[str, Path] | None = None) -> Router:
     """Create the agent.
 
     ``sandbox``: a folder for a simulated machine. Its ``home/`` sub-folder is
@@ -38,6 +39,10 @@ def build_reflex(config: Config | None = None, sandbox: str | Path | None = None
     ``home``: use the real OS adapter, but treat this folder as "~". The
     real-adapter tests use it to run file tools on a real disk without
     touching the user's own files.
+
+    ``folders``: with ``home``, standard folders that live elsewhere in that
+    test home (e.g. {"Desktop": home/"OneDrive"/"Desktop"}). With the real
+    home they are asked from the OS instead.
     """
     config = config or load_config()
     if sandbox is not None:
@@ -46,14 +51,16 @@ def build_reflex(config: Config | None = None, sandbox: str | Path | None = None
         config.data_dir = root / ".reflex"
         adapter = get_adapter(root)
         home = adapter.home  # type: ignore[attr-defined]
-    folders: dict[str, Path] = {}
+    folders = dict(folders or {})
     if sandbox is None:
         adapter = get_adapter(None)
         if home is None:
             home = Path.home()
             folders = moved_folders(adapter, home)
-        else:  # a test home: plain home/<name> folders, never the user's own
+        else:  # a test home: never the user's own folders
             home = Path(home).expanduser().resolve()
+    else:
+        folders = {}
     config.data_dir.mkdir(parents=True, exist_ok=True)
 
     ctx = RunContext(config=config, adapter=adapter, home=home, sandbox=sandbox is not None,

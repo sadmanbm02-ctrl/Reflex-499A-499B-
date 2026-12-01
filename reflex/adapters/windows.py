@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import os
 import subprocess
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -26,6 +27,9 @@ from reflex.adapters.shared import open_url_default_browser, pyperclip_or_none, 
 
 # Registry location of the light/dark theme switches.
 _THEME_KEY = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"
+
+# Which threads have called CoInitialize (needed by pycaw's Core Audio calls).
+_COM_THREAD = threading.local()
 
 # KNOWNFOLDERID values (KnownFolders.h) for the folders Reflex names in plans.
 _KNOWN_FOLDERS = {
@@ -98,10 +102,17 @@ class WindowsAdapter(Adapter):
     # -- audio (pycaw) ----------------------------------------------------------
     def _endpoint(self):
         try:
+            import comtypes  # type: ignore
             from comtypes import CLSCTX_ALL  # type: ignore
             from pycaw.pycaw import AudioUtilities, IAudioEndpointVolume  # type: ignore
         except ImportError as exc:
             raise NotSupported("Volume control needs: pip install pycaw comtypes") from exc
+        # COM must be initialised once in every thread that uses it. Steps run on
+        # the executor's worker threads, and comtypes only initialises the thread
+        # that first imports it ("CoInitialize has not been called" otherwise).
+        if not getattr(_COM_THREAD, "ready", False):
+            comtypes.CoInitialize()
+            _COM_THREAD.ready = True
         speakers = AudioUtilities.GetSpeakers()
         if speakers is None:
             raise NotSupported("No audio output device was found")

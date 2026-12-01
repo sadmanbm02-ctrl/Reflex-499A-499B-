@@ -22,9 +22,17 @@ Optional extra after the script: `reflex --sandbox run "Format the C drive"` is 
 
 `reflex demo --dir demo-sandbox --keep` keeps the sandbox folder afterwards, so you can open it and show the files.
 
-## Option B: live, on the real desktop (both laptops)
+## Option B: live, on the real desktop
 
-Prepare a test account with a few PDFs in Downloads. Then:
+**Self-checking version (recommended before the demo):**
+
+```bash
+reflex live-check
+```
+
+It asks first, then changes the volume and dark mode on the real desktop, reads them back, undoes them, repeats at R0 and restores the starting values; the file requests run on the real adapter in a temporary test folder. It must end with `11/11 checks passed`.
+
+**By hand, in front of the audience:** prepare a test account (or accept that your own PDFs will move and come back with "Undo that"), then:
 
 ```bash
 reflex doctor
@@ -37,8 +45,8 @@ reflex shell
 Type the same five requests. Confirm-tier steps will ask `Proceed? [y/N]`.
 
 * **Windows 11:** volume needs `pip install -e ".[windows]"` (pycaw). Dark mode uses the registry; no extra package is needed. If OneDrive backs up the Desktop, `reflex doctor` shows `~/Desktop` pointing into `OneDrive\Desktop`; that is where the CSE499 folder will appear.
-* **Checked on 1 December 2026** on a Windows 11 laptop: settings on the real desktop (volume 50% → 30% → undone; the repeat served at R0), and the five file requests on the real adapter in a test folder, 11/11 checks (report Section 5.6). Moving real PDFs is optional; "Undo that" moves them back.
-* **Ubuntu 24.04:** volume uses `wpctl` (PipeWire) and dark mode uses `gsettings`. Both are present on a default GNOME install.
+* **Checked on 1 December 2026** on a Windows 11 laptop: `reflex live-check`, 11/11 (`docs/results/live-check-windows.md`, report Section 5.6).
+* **Ubuntu 24.04:** volume uses `wpctl` (PipeWire) and dark mode uses `gsettings`. Both are present on a default GNOME install. The team has no native Ubuntu laptop, so this is checked in an Ubuntu virtual machine with one command (`docs/SETUP.md`, section 7). For the 3 December demo, use the Windows laptop.
 
 ## Talking points
 
@@ -47,4 +55,4 @@ Type the same five requests. Confirm-tier steps will ask `Proceed? [y/N]`.
 * Learning is verified: only checked successes become skills, and a skill that stops working demotes itself.
 * The user is the pilot: tiers, confirmations, undo and the kill switch.
 * The offline planner shows the pipeline without network delay. The hosted-model latency study is CSE499B.
-* Before the demo, run `reflex doctor` on both laptops and try Option B once on a test account. The real file and information tools already pass in CI on Windows and Ubuntu, but settings (volume, dark mode) can only be checked on a real desktop.
+* Before the demo, run `reflex doctor` and `reflex live-check` on the projector laptop. The real file and information tools pass in CI on Windows and Ubuntu, but settings (volume, dark mode) can only be checked on a real desktop.

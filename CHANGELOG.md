@@ -30,12 +30,14 @@ First release: the working core promised for CSE499A (proposal Section 7.1).
 - `reflex demo`: the 3 December demo script with 14 automatic checks.
 - Real-model pilot with Gemini 3.1 Flash-Lite (free tier), two runs: first-run median 0.99 s against 4.40 s for B2 (78% lower), repeats 1.7 ms (`docs/results/pilot-gemini-pooled.md`). A third run from a laptop in Bangladesh: 1.37 s against 4.66 s (71% lower), repeats 5.8 ms (`docs/results/pilot-gemini-laptop.md`).
 - DeskBench: 15-task development split and 13-task safety suite with executable checkers; B2 Tool-ReAct baseline; five-run learning curve, bootstrap confidence intervals and an SVG figure. Pilot results in `docs/results/`.
-- 186 tests, including the Appendix A.5 acceptance tests and real-adapter tests; CI on Windows and Ubuntu with Python 3.11 and 3.12.
-- Live check on a Windows 11 laptop (`docs/DEMO.md`, Option B): real volume and dark mode, file requests on the real adapter in a test folder, undo, R0 repeat and the blocked deletion.
+- 190 tests, including the Appendix A.5 acceptance tests and real-adapter tests; CI on Windows (with the Windows extras) and Ubuntu with Python 3.11 and 3.12.
+- `reflex live-check`: the demo on the real computer (`docs/DEMO.md`, Option B) with 11 checks; volume and dark mode are changed, read back, undone and restored, and the file requests run on the real adapter in a test folder laid out like the computer's own folders. 11/11 on a Windows 11 laptop (`docs/results/live-check-windows.md`). CI runs its file part on both systems.
+- `scripts/ubuntu_live_check.sh` and `docs/SETUP.md` section 7: the same check in an Ubuntu 24.04 virtual machine, in one command.
 
 **Fixed**
 - Standard folders that Windows keeps in OneDrive (or elsewhere) are found through the known-folder API, and through `user-dirs.dirs` on Ubuntu, so "the Desktop" is the Desktop the user sees. `reflex doctor` lists them.
-- Volume control works with current `pycaw` releases, which replaced the device call Reflex used.
+- Volume control works with current `pycaw` releases, which replaced the device call Reflex used, and from the executor's worker threads, which now initialise COM themselves ("CoInitialize has not been called").
+- The `apps-01` checker accepts Notepad as the text editor (`state_contains` with `any_of`).
 - The package license uses the SPDX form (`license = "MIT"`), which removes a setuptools deprecation warning.
 - Benchmark checkers: the in-app task no longer passes on a "done" status alone, and the zip task accepts any archive that holds the folder's files.
 - A race between parallel steps on the sandbox state file that could fail verification.

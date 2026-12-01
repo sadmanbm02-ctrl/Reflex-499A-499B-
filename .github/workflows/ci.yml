@@ -2,9 +2,11 @@
 # Actions on Windows and Ubuntu runners). Runs on every push and pull request.
 #
 # Most checks run in Reflex's sandbox (simulated machine), so the runners need
-# no audio device, display or desktop session. tests/test_real_adapter.py runs
-# the file and information tools through the real Windows or Linux adapter,
-# on a temporary home folder.
+# no audio device, display or desktop session. tests/test_real_adapter.py and
+# `reflex live-check --no-settings` run the file and information tools through
+# the real Windows or Linux adapter, on a temporary home folder. Volume and
+# dark mode on a real desktop are checked with `reflex live-check` on the
+# team's laptop and in an Ubuntu virtual machine (docs/SETUP.md, section 7).
 name: CI
 
 on:
@@ -32,6 +34,13 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e ".[dev]"
 
+      # The Windows extras (pycaw, comtypes, pywin32) are what a real laptop
+      # uses; without them the volume tests were skipped and two volume bugs
+      # went unnoticed until the live check on 1 December 2026.
+      - name: Windows extras (pycaw, comtypes, pywin32)
+        if: runner.os == 'Windows'
+        run: pip install -e ".[dev,windows]"
+
       - name: Lint (ruff)
         run: ruff check .
 
@@ -40,6 +49,17 @@ jobs:
 
       - name: Demo script (3 December demo, self-checking)
         run: reflex --no-color demo
+
+      # Runners have no sound card or desktop, so only the file part runs here
+      # (real adapter, temporary test folder). Settings are checked on laptops.
+      - name: Live check, file part (real adapter)
+        run: reflex --no-color live-check --no-settings
+
+      - name: Ubuntu check script (syntax)
+        if: runner.os == 'Linux'
+        run: |
+          bash -n scripts/ubuntu_live_check.sh
+          shellcheck -S error scripts/ubuntu_live_check.sh
 
       - name: Benchmark dev suite (Reflex vs B2 Tool-ReAct, cold + warm)
         run: python -m bench.run --no-color

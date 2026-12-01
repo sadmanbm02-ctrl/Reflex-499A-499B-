@@ -13,7 +13,7 @@ At the project update (26 November 2026), our supervisor asked for three changes
 * **Adapters** for Windows 11, Ubuntu 24.04, and a **sandbox**: a simulated machine used for the demo, tests and CI.
 * **A provider-agnostic model layer**: offline rule planner (default), Claude through the Anthropic SDK, or any OpenAI-compatible server such as Ollama.
 * **Configuration** in `reflex.toml`, with the Appendix A.4 defaults.
-* **Quality:** 186 pytest tests (including the six acceptance tests from A.5 and tests that run the real Windows or Linux adapter), ruff, and GitHub Actions on Windows and Ubuntu with Python 3.11 and 3.12.
+* **Quality:** 190 pytest tests (including the six acceptance tests from A.5 and tests that run the real Windows or Linux adapter), ruff, and GitHub Actions on Windows and Ubuntu with Python 3.11 and 3.12.
 
 ## 2. "Command line instead of GUI"
 
@@ -36,7 +36,8 @@ PySide6 was removed from the technology stack. Everything else in Section 4.9 is
 * `reflex demo` is the 3 December demo script (Section 7.4). It sets up a sandbox and runs the five steps through the real pipeline. It prints **PASS/FAIL for 14 checks** and exits non-zero if any check fails.
 * `python -m bench.run` runs the 15-task DeskBench **development split** in OSWorld style (setup, request, executable checker) for Reflex and for the B2 Tool-ReAct baseline. `--repeats 4` gives the five-run learning curve, and `--suite safety` runs a 13-task safety suite. It reports success, median / p90 latency with bootstrap confidence intervals, model calls and the share of runs served at R0. The pilot results for the 9 December presentation are in `docs/results/`.
 * `pytest` holds the Appendix A.5 acceptance tests plus unit tests for every tool, the ladder, the compiler, the Shield and the CLI.
-* CI runs all three on every push.
+* `reflex live-check` runs the same demo on the real computer: settings changed, read back and restored, file requests through the real adapter in a test folder (11 checks; `docs/results/live-check-windows.md`).
+* CI runs all of these on every push (`live-check` without the settings part, since the runners have no sound card or desktop).
 
 ## What did *not* change
 
@@ -53,4 +54,6 @@ The research idea, the Reflex Ladder, the five-step request flow, the Safety Shi
 * **The B2 baseline exists already.** Section 6.2 schedules baselines for CSE499B. B2 Tool-ReAct (`reflex/baselines/tool_react.py`) was built now, because it shares Reflex's tools and needs no new perception. With a real provider it asks the model for one step at a time; offline it is emulated by handing out the correct next step, which makes it an optimistic baseline. B1 Vision-ReAct needs R3 and stays in CSE499B.
 * **Simulated model wait for pilot timing.** Without a paid model in CI, `--call-ms` makes each offline planning call wait a fixed time, the same for Reflex and B2. The pilot therefore measures the effect of the number of model calls; the hosted-model study in CSE499B measures real response times.
 * **Development split categories.** The 15 development tasks follow Table 8's categories: apps 2, files 4, settings 2, information 2, web 1, text 2, in-app 1, multi-step 1. The in-app task needs R2 and is kept as a reported failure. The safety suite starts with 13 of its planned 20 tasks; the 4 ambiguous-request tasks need a clarification step that comes with CSE499B.
+* **Ubuntu is checked in a virtual machine and in CI.** The proposal plans one Windows 11 laptop and one Ubuntu 24.04 laptop. Neither team member has a laptop that runs Ubuntu natively, so the Linux adapter is checked on every push in CI (`ubuntu-latest`: tests, real-adapter file tools, `live-check --no-settings`) and with `reflex live-check` in an Ubuntu 24.04 desktop virtual machine, which has a real GNOME session for dark mode, volume and the XDG folders (`docs/SETUP.md`, section 7; `scripts/ubuntu_live_check.sh`). The adapter code is the same either way.
+* **Standard folders come from the OS.** `~/Desktop` in a plan means the Desktop the user sees. Windows often keeps it in OneDrive, and Ubuntu's XDG folders can have other names, so the adapters ask the OS (`Adapter.user_folders()`), and `reflex doctor` lists any folder that is not `home/<name>`.
 * **RapidFuzz is a core dependency.** Fuzzy skill matching uses RapidFuzz on every machine, so matching gives the same scores everywhere and stays fast as the skill library grows.

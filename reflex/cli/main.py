@@ -12,6 +12,7 @@ command bar and activity panel did is available here:
     reflex tools                                               the tool catalogue
     reflex habits                                              repeated-request suggestions
     reflex demo                                                the 3-December demo script
+    reflex live-check                                          the demo on the real computer
     reflex bench                                               run the benchmark (from the repo)
     reflex --provider gemini models                            list the models your key can use
     reflex doctor                                              check this machine
@@ -94,6 +95,15 @@ def build_parser() -> argparse.ArgumentParser:
     demo.add_argument("--dir", help="sandbox folder for the demo (default: a fresh temp folder)")
     demo.add_argument("--keep", action="store_true", help="keep the sandbox folder afterwards")
 
+    live = sub.add_parser("live-check",
+                          help="the demo on the real computer: settings changed and restored, "
+                               "files in a test folder")
+    live.add_argument("-y", "--yes", action="store_true",
+                      help="do not ask before changing the volume and dark mode")
+    live.add_argument("--no-settings", action="store_true",
+                      help="leave volume and dark mode alone; check only the file part")
+    live.add_argument("--report", metavar="FILE.md", help="also write the results as markdown")
+
     bench = sub.add_parser("bench", help="run the benchmark harness (needs the repository)")
     bench.add_argument("--suite", default="dev", help="task suite folder under bench/tasks")
     bench.add_argument("--repeats", type=int, default=1,
@@ -130,6 +140,10 @@ def main(argv: list[str] | None = None) -> int:
         from reflex.cli.demo import run_demo
 
         return run_demo(ui, args)
+    if args.command == "live-check":
+        from reflex.cli.livecheck import run_live_check
+
+        return run_live_check(ui, args)
     if args.command == "bench":
         return _bench(ui, args)
 

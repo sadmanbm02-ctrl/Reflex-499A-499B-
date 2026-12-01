@@ -43,6 +43,15 @@ def test_zip_holds_rejects_an_incomplete_archive(tmp_path):
     assert not ok and "no zip" in why
 
 
+def test_notepad_counts_as_the_text_editor(tmp_path):
+    chk = [{"type": "state_contains", "key": "running_apps", "any_of": ["text editor", "notepad"]}]
+    ok, _ = run_checks(chk, tmp_path, _State({"running_apps": ["calculator", "notepad"]}),
+                       _result())
+    assert ok
+    ok, why = run_checks(chk, tmp_path, _State({"running_apps": ["calculator"]}), _result())
+    assert not ok and "none of" in why
+
+
 def test_saying_done_is_not_enough_for_the_in_app_task(tmp_path):
     # In the pilot, B2 ended with "done" after reporting it found no document.
     checks = [{"type": "status", "equals": "done"},

@@ -127,6 +127,27 @@ def test_moved_folders_keeps_only_real_moves(tmp_path):
     assert moved_folders(FakeAdapter(OSError("no shell")), home) == {}
 
 
+def test_live_check_file_part_passes_on_the_real_adapter(tmp_path, capsys):
+    """``reflex live-check --no-settings`` never touches settings or the user's files."""
+    from reflex.cli.main import main
+
+    report = tmp_path / "live.md"
+    assert main(["--no-color", "live-check", "--no-settings", "--report", str(report)]) == 0
+    text = report.read_text(encoding="utf-8")
+    assert "FAIL" not in text and "checks passed" in text
+
+
+def test_live_check_copies_this_computers_layout(tmp_path):
+    from reflex.cli.livecheck import _test_layout
+
+    real_home = tmp_path / "real"
+    moved = {"Desktop": real_home / "OneDrive" / "Desktop", "Documents": tmp_path / "D" / "Docs"}
+    folders = _test_layout(tmp_path / "work" / "home", real_home, moved)
+    assert folders["Desktop"] == tmp_path / "work" / "home" / "OneDrive" / "Desktop"
+    assert folders["Documents"] == tmp_path / "work" / "elsewhere" / "Documents"
+    assert "Downloads" not in folders and (tmp_path / "work" / "home" / "Downloads").is_dir()
+
+
 def test_parse_xdg_user_dirs(tmp_path):
     text = """
 # This file is written by xdg-user-dirs-update
@@ -168,6 +189,36 @@ def test_volume_endpoint_works_with_old_and_new_pycaw(monkeypatch):
     for device in (NewDevice(), OldDevice()):
         monkeypatch.setattr(pycaw.AudioUtilities, "GetSpeakers", staticmethod(lambda d=device: d))
         assert WindowsAdapter()._endpoint() is marker
+
+
+@pytest.mark.skipif(platform.system() != "Windows", reason="Core Audio is Windows-only")
+def test_volume_works_from_a_worker_thread():
+    """Steps run on worker threads, which must initialise COM themselves.
+
+    Found by ``reflex live-check`` on 1 December 2026: "CoInitialize has not
+    been called" when the first audio call happened on another thread. Only
+    reads the volume. CI machines have no sound card, so any error other than
+    the COM one is accepted there.
+    """
+    pytest.importorskip("pycaw.pycaw")
+    import threading
+
+    from reflex.adapters.windows import WindowsAdapter
+
+    WindowsAdapter()._endpoint  # noqa: B018  (main thread imports comtypes first)
+    errors: list[BaseException] = []
+
+    def read_volume():
+        try:
+            WindowsAdapter().get_volume()
+        except BaseException as exc:  # noqa: BLE001
+            errors.append(exc)
+
+    for _ in range(2):
+        worker = threading.Thread(target=read_volume)
+        worker.start()
+        worker.join()
+    assert not any("CoInitialize" in str(exc) for exc in errors), errors
 
 
 @pytest.mark.skipif(platform.system() != "Windows", reason="Windows shell known folders")

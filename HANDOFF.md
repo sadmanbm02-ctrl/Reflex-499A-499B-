@@ -275,6 +275,7 @@ All numbers come from `docs/results/` and can be regenerated with the commands i
 | Wait loop ended early because ruff output made the log non-empty | wait for a specific final line instead |
 | Volume failed on a real laptop: "'AudioDevice' object has no attribute 'Activate'" (pycaw 2025+ wraps the device) | `_endpoint()` uses `EndpointVolume` when present, else the old `Activate()`; test with fakes (CI has no sound card) |
 | Volume failed on worker threads: "CoInitialize has not been called" (comtypes only initialises the importing thread) | `_endpoint()` calls `comtypes.CoInitialize()` once per thread (`threading.local`); test reads the volume from fresh threads. CI now installs `.[dev,windows]` on Windows so these tests run |
+| CI on Ubuntu failed after the folder fix: `~\desktop\x.txt` was one name on Linux (pathlib does not split on `\`) | `RunContext._under_home` splits on both `/` and `\` before looking up a moved folder |
 | B2 opened "notepad" for "the text editor"; checker said fail | `state_contains` takes `any_of`; `apps-01` accepts `[text editor, notepad]`; laptop row not re-scored (no final state kept) |
 | With OneDrive backup, the Desktop is `~/OneDrive/Desktop`; "on the Desktop" went to a hidden `~/Desktop` | `Adapter.user_folders()` (Windows known-folder API, Ubuntu `user-dirs.dirs`), `RunContext.folders` used by `resolve`, `pretty`, `home_parts`, `is_inside_home` and the scope check; shown in `reflex doctor`; `tests/test_user_folders.py` |
 

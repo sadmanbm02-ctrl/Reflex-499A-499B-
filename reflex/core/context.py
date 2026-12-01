@@ -11,6 +11,7 @@ during demos and tests.
 from __future__ import annotations
 
 import platform
+import re
 import threading
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -52,7 +53,9 @@ class RunContext:
         return None
 
     def _under_home(self, rest: str) -> Path:
-        parts = Path(rest).parts
+        # Split on both separators: a model may write "~\\Desktop\\x" on any OS,
+        # and on Linux pathlib would treat the backslashes as part of a name.
+        parts = [p for p in re.split(r"[\\/]+", rest) if p]
         if parts:
             moved = self._folder(parts[0])
             if moved is not None:

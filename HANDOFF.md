@@ -115,7 +115,9 @@ docs/CLI.md                 command reference
 docs/DEMO.md                3 December demo guide + talking points
 docs/final-demo/            CSE499A_Final_Demo_Guide.pdf (13 pages: project explained for beginners,
                             results, timed demo script, checklist, Q&A, troubleshooting);
-                            guide.html is the source, build_pdf.ps1 rebuilds it with Edge
+                            CSE499A_Demo_Commands.pdf (3 pages: every demo command in order with
+                            expected output, copy-paste checked); guide.html / commands.html are
+                            the sources, build_pdf.ps1 rebuilds both with Edge
 docs/PRESENTATION_9DEC.md   6-slide outline with speaker notes and likely questions
 docs/report/CSE499A_Report.md  report draft (17 Dec), research-paper structure
 docs/results/               pilot results: JSON per run, markdown tables, README explaining limits

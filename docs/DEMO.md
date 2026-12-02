@@ -1,6 +1,6 @@
 # Demo guide: 3 December 2026 (CSE499A)
 
-> **Full illustrated guide (13 pages, beginner-friendly):** [`docs/final-demo/CSE499A_Final_Demo_Guide.pdf`](final-demo/CSE499A_Final_Demo_Guide.pdf). It explains the project, the results and a timed nine-minute demo script with who says what, the day-before checklist, likely questions and fixes. Source: `docs/final-demo/guide.html`; rebuild with `powershell -NoProfile -ExecutionPolicy Bypass -File docs\final-demo\build_pdf.ps1`.
+> **Full illustrated guide (13 pages, beginner-friendly):** [`docs/final-demo/CSE499A_Final_Demo_Guide.pdf`](final-demo/CSE499A_Final_Demo_Guide.pdf). It explains the project, the results and a timed nine-minute demo script with who says what, the day-before checklist, likely questions and fixes. **Just the commands, in order, with expected output (3 pages, copy-paste ready):** [`docs/final-demo/CSE499A_Demo_Commands.pdf`](final-demo/CSE499A_Demo_Commands.pdf). Sources: `docs/final-demo/guide.html` and `commands.html`; rebuild both with `powershell -NoProfile -ExecutionPolicy Bypass -File docs\final-demo\build_pdf.ps1`.
 
 ## Option A: the self-checking script (recommended for the projector)
 

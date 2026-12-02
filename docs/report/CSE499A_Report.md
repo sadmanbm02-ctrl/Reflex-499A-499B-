@@ -4,7 +4,7 @@
 
 Md. Sadman Bin Murtoza (2232901642) · Md. Naeem Mia (2311614043) · Supervisor: Dr. Mohammad Ashrafuzzaman Khan (AzK)
 
-> Prepared for the 17 December submission (release `v0.1.0`). Every number comes from `docs/results/` and can be regenerated with the commands listed there. A short, illustrated companion for the demo and the viva is in `docs/final-demo/CSE499A_Final_Demo_Guide.pdf`.
+> Prepared for the 17 December submission (release `v0.1.1`). Every number comes from `docs/results/` and can be regenerated with the commands listed there. A short, illustrated companion for the demo and the viva is in `docs/final-demo/CSE499A_Final_Demo_Guide.pdf`.
 
 ## Abstract
 

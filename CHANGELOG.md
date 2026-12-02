@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.1.1 (2 December 2026, final demo release)
+
+Changes found while rehearsing the 3 December demo.
+
+**Fixed**
+- `reflex --sandbox run "..."` (and `skills`, `history`, `shell`) failed with "invalid choice": `--sandbox` takes an optional folder, so the command name was read as that folder. A command name after `--sandbox` now means the default sandbox; regression test in `tests/test_cli.py` (191 tests).
+
+**Documentation**
+- `docs/final-demo/CSE499A_Demo_Commands.pdf`: every demo command in order with the expected output and a one-line explanation (3 pages), checked to copy out of the PDF exactly. `build_pdf.ps1` builds both demo PDFs.
+- The demo guide gives the right test count and notes that the first command can take a few milliseconds.
+
 ## v0.1.0 (CSE499A, December 2026)
 
 First release: the working core promised for CSE499A (proposal Section 7.1).

@@ -19,4 +19,4 @@ of the proposal:
 Start reading at ``reflex/core/router.py`` - it is the heart of the system.
 """
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"

@@ -290,7 +290,7 @@ The six acceptance tests from Appendix A.5 are in [`tests/test_acceptance.py`](t
 - [x] Pilot timing on 15 development tasks and the first learning curve ([`docs/results/`](docs/results)), B2 baseline, safety suite
 - [x] Setup guide, report, presentation outline, changelog ([`docs/`](docs))
 - [x] Real-desktop checks: `reflex live-check` 11/11 on the Windows laptop, 10/10 in an Ubuntu 24.04 VM; three real-machine bugs found and fixed
-- [x] Final demo guide (PDF, [`docs/final-demo/`](docs/final-demo)) and release tag `v0.1.0`
+- [x] Final demo guide and demo commands sheet (PDFs, [`docs/final-demo/`](docs/final-demo)); releases `v0.1.0` and `v0.1.1` (final demo release)
 - [ ] Events: live demo (3 Dec), final presentation (9 Dec), report submission (17 Dec)
 
 **CSE499B (Spring 2027)**

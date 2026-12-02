@@ -10,7 +10,7 @@ build-backend = "setuptools.build_meta"
 # The import package is `reflex`; the distribution has a different name because
 # "reflex" on PyPI is an unrelated web framework.
 name = "reflex-desktop"
-version = "0.1.0"
+version = "0.1.1"
 description = "Reflex: a self-learning, low-latency desktop autopilot for Windows and Linux (CLI)"
 readme = "README.md"
 requires-python = ">=3.11"

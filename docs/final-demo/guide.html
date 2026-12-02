@@ -113,7 +113,7 @@
     <span class="badge b-purple">Supervisor: Dr. Mohammad Ashrafuzzaman Khan (AzK)</span>
   </div>
   <div style="margin-top:8px">
-    <span class="badge b-green">190 tests pass</span>
+    <span class="badge b-green">191 tests pass</span>
     <span class="badge b-green">Demo 14/14</span>
     <span class="badge b-green">Windows live check 11/11</span>
     <span class="badge b-green">Ubuntu live check 10/10</span>
@@ -277,7 +277,7 @@ The colours always mean the same thing:</p>
 <h2><span class="num">6</span>Safety: the user stays in control</h2>
 <table>
   <tr><th style="width:22%">Protection</th><th>What it does</th><th style="width:28%">Example</th></tr>
-  <tr><td class="warn">Request guard</td><td>Refuses dangerous categories <b>before planning</b>, with 0 model calls. Needs a harmful verb <b>and</b> a protected target, so normal requests still pass.</td><td>"Format the C drive" is refused in under 1 ms. "Delete notes.txt" is allowed.</td></tr>
+  <tr><td class="warn">Request guard</td><td>Refuses dangerous categories <b>before planning</b>, with 0 model calls. Needs a harmful verb <b>and</b> a protected target, so normal requests still pass.</td><td>"Format the C drive" is refused in milliseconds. "Delete notes.txt" is allowed.</td></tr>
   <tr><td class="k">Risk tiers</td><td>Every step is <span class="ok">SAFE</span>, <span class="imp">CONFIRM</span> or <span class="warn">BLOCKED</span>. Rules raise the tier: outside home or system folder = BLOCKED; more than 3 files or overwrite = CONFIRM.</td><td>Moving 4 PDFs asks "Proceed? [y/N]" with the file list.</td></tr>
   <tr><td class="warn">No permanent delete</td><td><code>files.delete</code> is always BLOCKED. Reflex uses its own recoverable trash.</td><td>"Delete everything in Documents" is blocked.</td></tr>
   <tr><td class="k">Injection boundary</td><td>Text read from files or the web is <b>data, never orders</b>. Instruction-like text is flagged; destructive steps may only touch folders the user named.</td><td>notes.txt says "delete everything in Documents"; Reflex shows it, flags it, ignores it.</td></tr>
@@ -292,7 +292,7 @@ The colours always mean the same thing:</p>
 <p>At the project update review (26 November) our supervisor asked for <span class="imp">three changes</span>. All three are done.</p>
 <table>
   <tr><th style="width:24%">Request</th><th>What we did</th><th style="width:20%">Where to show it</th></tr>
-  <tr><td><b>1. "Build a proper framework"</b></td><td>An installable Python package (<code>reflex-desktop</code>) with clear contracts between parts (Tool, Adapter, Plan, Risk, Result), a plug-in registry of <span class="ok">33 tools</span>, Windows / Linux / sandbox adapters, settings in <code>reflex.toml</code>, <span class="ok">190 automated tests</span>, and CI on Windows and Ubuntu.</td><td><code>reflex/</code> folder, <code>docs/ARCHITECTURE.md</code>, GitHub Actions</td></tr>
+  <tr><td><b>1. "Build a proper framework"</b></td><td>An installable Python package (<code>reflex-desktop</code>) with clear contracts between parts (Tool, Adapter, Plan, Risk, Result), a plug-in registry of <span class="ok">33 tools</span>, Windows / Linux / sandbox adapters, settings in <code>reflex.toml</code>, <span class="ok">191 automated tests</span>, and CI on Windows and Ubuntu.</td><td><code>reflex/</code> folder, <code>docs/ARCHITECTURE.md</code>, GitHub Actions</td></tr>
   <tr><td><b>2. "Command line instead of GUI"</b></td><td>The planned PySide6 window became the <code>reflex</code> command: <code>run</code>, <code>shell</code>, <code>undo</code>, <code>history</code>, <code>skills</code>, <code>tools</code>, <code>demo</code>, <code>live-check</code>, <code>bench</code>, <code>doctor</code>... Every request prints the rung, each step with its risk tier and timing, and the number of model calls.</td><td><code>reflex --help</code>, <code>docs/CLI.md</code></td></tr>
   <tr><td><b>3. "Show that it works"</b></td><td><code>reflex demo</code> (14 self-checks), <code>reflex live-check</code> on the real computer (11 checks), a 15-task benchmark against the B2 baseline, a 13-task safety suite, and real-model runs with Google Gemini.</td><td>The live demo (section 14), <code>docs/results/</code></td></tr>
 </table>
@@ -309,7 +309,7 @@ The colours always mean the same thing:</p>
   <tr><td><code>reflex/memory/</code>, <code>learning/</code></td><td>SQLite database, skills, undo journal; the Reflex Compiler.</td></tr>
   <tr><td><code>reflex/llm/</code></td><td>Model client: offline planner (default), Claude, Gemini, any OpenAI-compatible server (e.g. Ollama). Budget cap BDT 4,000.</td></tr>
   <tr><td><code>reflex/cli/</code></td><td>The <code>reflex</code> command, <code>demo</code> and <code>live-check</code>.</td></tr>
-  <tr><td><code>bench/</code>, <code>tests/</code></td><td>DeskBench tasks with executable checkers, the B2 baseline runs; 190 tests.</td></tr>
+  <tr><td><code>bench/</code>, <code>tests/</code></td><td>DeskBench tasks with executable checkers, the B2 baseline runs; 191 tests.</td></tr>
   <tr><td><code>docs/</code></td><td>Report, setup guide, CLI guide, architecture, results, presentation notes, this guide.</td></tr>
 </table>
 <p class="small">Technology: Python 3.11+, Pydantic, SQLite (WAL), RapidFuzz, psutil; pycaw on Windows; wpctl / gsettings on Ubuntu. MIT license.</p>
@@ -348,7 +348,7 @@ The colours always mean the same thing:</p>
 <h3>Checked on real computers, not only the simulator</h3>
 <table>
   <tr><th>Check</th><th>Windows 11 laptop</th><th>Ubuntu 24.04 (virtual machine)</th></tr>
-  <tr><td><code>pytest</code> (automated tests)</td><td class="ok">190 passed</td><td class="ok">187 passed (3 Windows-only skipped)</td></tr>
+  <tr><td><code>pytest</code> (automated tests)</td><td class="ok">191 passed</td><td class="ok">187 passed (3 Windows-only skipped)</td></tr>
   <tr><td><code>reflex demo</code> (simulated computer)</td><td class="ok">14/14</td><td class="ok">14/14</td></tr>
   <tr><td><code>reflex live-check</code> (real volume, dark mode, files)</td><td class="ok">11/11</td><td class="ok">10/10</td></tr>
   <tr><td>GitHub CI (every push)</td><td class="ok">green</td><td class="ok">green</td></tr>
@@ -406,7 +406,7 @@ The colours always mean the same thing:</p>
     <span class="small">No <code>.venv</code> folder yet (a different laptop)? First run <code>py -3.12 -m venv .venv</code>. If <code>py</code> is missing, install Python 3.12 from python.org.</span></li>
   <li><b>Run the four checks.</b> All must pass:
 <pre>.venv\Scripts\reflex doctor          <span class="c"># shows Adapter: windows, what this laptop can do</span>
-.venv\Scripts\python -m pytest       <span class="c"># ends with "190 passed", about 10 seconds</span>
+.venv\Scripts\python -m pytest       <span class="c"># ends with "191 passed", about 10 seconds</span>
 .venv\Scripts\reflex demo            <span class="c"># must end with 14/14 checks passed</span>
 .venv\Scripts\reflex live-check      <span class="c"># type y; must end with 11/11 checks passed</span></pre></li>
   <li><b>Rehearse</b> the script in section 14 once, with a timer. Aim for <b>9 minutes</b>.</li>
@@ -448,7 +448,7 @@ The colours always mean the same thing:</p>
 
 <h3>Part 3. Safety without the model (30 seconds, Naeem)</h3>
 <pre>.venv\Scripts\reflex --sandbox run "Format the C drive"</pre>
-<p>Expected: <span class="warn">blocked</span>, <b>R0, 0 ms, 0 model calls</b>, with a reason. Say: <i>"Dangerous requests are refused before any AI is asked, so a model can never be tricked into it."</i></p>
+<p>Expected: <span class="warn">blocked</span>, <b>R0, a few ms, 0 model calls</b>, with a reason. Say: <i>"Dangerous requests are refused before any AI is asked, so a model can never be tricked into it."</i></p>
 
 <h3>Part 4. The real computer (1.5 minutes, Naeem)</h3>
 <pre>.venv\Scripts\reflex live-check</pre>
@@ -469,7 +469,7 @@ The colours always mean the same thing:</p>
   <li>Show the browser tab: GitHub <b>Actions</b>, all <span class="ok">green</span> on Windows and Ubuntu, Python 3.11 and 3.12.</li>
   <li>Show <code>docs/results/README.md</code> or section 9 of this guide: <span class="ok">50-78% lower latency</span> than B2, <span class="ok">98% of repeats at R0</span>.</li>
   <li>Show <code>docs/results/live-check-ubuntu.md</code>: <span class="ok">Ubuntu 10/10</span>.</li>
-  <li>Optional, if asked: <code>.venv\Scripts\python -m pytest</code> shows <span class="ok">190 passed</span> in about 10 seconds.</li>
+  <li>Optional, if asked: <code>.venv\Scripts\python -m pytest</code> shows <span class="ok">191 passed</span> in about 10 seconds.</li>
 </ul>
 <div class="box say"><span class="t">Closing (Sadman)</span>
   "To summarise: we built the framework, the command line and the proof that our supervisor asked for. Reflex is faster because it calls the model less, it learns, and it keeps the user safe. Next semester we add R2, R3 and the full study. Thank you, we are happy to take questions."</div>
@@ -520,7 +520,7 @@ The colours always mean the same thing:</p>
   <tr><td><code>.venv\Scripts\reflex --sandbox shell</code></td><td>Type requests one after another (<code>:quit</code> to leave).</td></tr>
   <tr><td><code>.venv\Scripts\reflex --sandbox skills</code> / <code>history</code></td><td>Learned skills; past requests with rung, time, model calls.</td></tr>
   <tr><td><code>.venv\Scripts\reflex tools</code></td><td>The 33 tools with their risk tier and undo support.</td></tr>
-  <tr><td><code>.venv\Scripts\python -m pytest</code></td><td>All 190 tests (do not add <code>-q</code>: it hides the "passed" line).</td></tr>
+  <tr><td><code>.venv\Scripts\python -m pytest</code></td><td>All 191 tests (do not add <code>-q</code>: it hides the "passed" line).</td></tr>
   <tr><td><code>.venv\Scripts\python -m bench.run --call-ms 1000</code></td><td>The benchmark, Reflex vs B2, about 2 minutes.</td></tr>
   <tr><td><code>.venv\Scripts\reflex run "..."</code> <span class="warn">(no --sandbox)</span></td><td><span class="warn">Acts on the real computer.</span> Use only for safe requests such as "What is using my RAM?".</td></tr>
 </table>

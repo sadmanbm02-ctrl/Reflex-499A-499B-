@@ -118,6 +118,28 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
+def _command_names(parser: argparse.ArgumentParser) -> set[str]:
+    for action in parser._actions:
+        if isinstance(action, argparse._SubParsersAction):
+            return set(action.choices)
+    return set()
+
+
+def _sandbox_before_command(argv: list[str], commands: set[str]) -> list[str]:
+    """``--sandbox run "..."`` means the default sandbox, not a sandbox folder named "run".
+
+    ``--sandbox`` takes an optional folder, so argparse would otherwise read the
+    command name as that folder (found while rehearsing the demo, 2 Dec 2026).
+    A folder that happens to share a command's name can still be given as
+    ``--sandbox ./run`` or ``--sandbox=run``.
+    """
+    fixed = list(argv)
+    for i, token in enumerate(fixed[:-1]):
+        if token == "--sandbox" and fixed[i + 1] in commands:
+            fixed[i] = "--sandbox=__default__"
+    return fixed
+
+
 # --------------------------------------------------------------------------- #
 # Entry point
 # --------------------------------------------------------------------------- #
@@ -130,7 +152,8 @@ def main(argv: list[str] | None = None) -> int:
             except (ValueError, OSError):
                 pass
     parser = build_parser()
-    args = parser.parse_args(argv)
+    args = parser.parse_args(_sandbox_before_command(
+        list(sys.argv[1:] if argv is None else argv), _command_names(parser)))
     ui = Display(color=False if args.no_color else None, verbose=args.verbose)
 
     if args.command is None:

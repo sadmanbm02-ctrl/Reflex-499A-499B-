@@ -27,7 +27,7 @@ Original proposal and slides: `docs/proposal/`. They include student IDs; the te
 
 | # | Request | What was done | Where |
 |---|---|---|---|
-| 1 | "Building a proper Framework" | An installable Python package (`reflex-desktop`, import name `reflex`) with typed contracts: Tool, Adapter, Step/Plan, Risk, EpisodeResult. Plug-in tool registry (33 tools), Windows/Linux/sandbox adapters, a provider-agnostic LLM layer, TOML config, 190 tests, ruff and CI | `reflex/`, `docs/ARCHITECTURE.md` |
+| 1 | "Building a proper Framework" | An installable Python package (`reflex-desktop`, import name `reflex`) with typed contracts: Tool, Adapter, Step/Plan, Risk, EpisodeResult. Plug-in tool registry (33 tools), Windows/Linux/sandbox adapters, a provider-agnostic LLM layer, TOML config, 191 tests, ruff and CI | `reflex/`, `docs/ARCHITECTURE.md` |
 | 2 | "Command line instead of GUI" | PySide6 was replaced by the `reflex` CLI: `run`, `shell`, `undo`, `history`, `skills`, `tools`, `habits`, `demo`, `bench`, `doctor`, `config`. Ctrl+C is the kill switch. It has confirm prompts, `--json` output, and exit codes 0/1/2 | `reflex/cli/`, `docs/CLI.md` |
 | 3 | "Implementation showing the project is working" | `reflex demo` (14 self-checking PASS/FAIL checks), `python -m bench.run` (15-task dev split, Reflex vs the B2 Tool-ReAct baseline, five-run learning curve), a 13-task safety suite, pytest acceptance and real-adapter tests. All run in CI. Pilot results in `docs/results/` | `reflex/cli/demo.py`, `bench/`, `tests/`, `docs/results/` |
 
@@ -152,7 +152,7 @@ bench/           run.py (conditions, --repeats, --call-ms, --provider), analyze.
                  comparison, curve, --markdown), plot.py (SVG), setup/, checkers/,
                  tasks/dev/*.yaml (15), tasks/safety/*.yaml (13)
 scripts/         ubuntu_live_check.sh (one-command check inside an Ubuntu VM)
-tests/           190 tests: tools, acceptance (A.5), ladder, safety, guard, compiler, planner,
+tests/           191 tests: tools, acceptance (A.5), ladder, safety, guard, compiler, planner,
                  baseline, LLM client (fake SDK), real adapter, CLI
 ```
 
@@ -223,7 +223,7 @@ Same tools, executor, Shield and client as Reflex; one model call per step plus 
 | Check | Result |
 |---|---|
 | `ruff check .` | clean |
-| `pytest` | **190 passed** (Windows 11, Python 3.12, team laptop) |
+| `pytest` | **191 passed** (Windows 11, Python 3.12, team laptop) |
 | `reflex live-check`, Windows laptop (`docs/DEMO.md` Option B) | **11/11** (`docs/results/live-check-windows.md`): real volume 50% → 30% and dark mode flipped (R1, 1 call), undone; 40% at R0 (0 calls), undone; RAM at R0; file requests on the real adapter in a test folder with a OneDrive-style Desktop; settings restored, user files untouched. Report §5.6 |
 | Ubuntu live check (VM) | **10/10** in an Ubuntu 24.04.5 VirtualBox VM (GNOME, Wayland), plus `pytest` 187 passed / 3 Windows-only skipped and `demo` 14/14 (`docs/results/live-check-ubuntu.md`, `ubuntu-check.log`). Report §5.6 |
 | `reflex demo` | **14/14 checks passed** |
@@ -279,6 +279,7 @@ All numbers come from `docs/results/` and can be regenerated with the commands i
 | Volume failed on a real laptop: "'AudioDevice' object has no attribute 'Activate'" (pycaw 2025+ wraps the device) | `_endpoint()` uses `EndpointVolume` when present, else the old `Activate()`; test with fakes (CI has no sound card) |
 | Volume failed on worker threads: "CoInitialize has not been called" (comtypes only initialises the importing thread) | `_endpoint()` calls `comtypes.CoInitialize()` once per thread (`threading.local`); test reads the volume from fresh threads. CI now installs `.[dev,windows]` on Windows so these tests run |
 | CI on Ubuntu failed after the folder fix: `~\desktop\x.txt` was one name on Linux (pathlib does not split on `\`) | `RunContext._under_home` splits on both `/` and `\` before looking up a moved folder |
+| `reflex --sandbox run "..."` failed ("invalid choice"): `--sandbox` takes an optional folder, so argparse read `run` as the folder (found rehearsing the demo, 2 Dec) | `main._sandbox_before_command()` rewrites `--sandbox <command>` to the default sandbox; `tests/test_cli.py::test_sandbox_without_a_folder_before_the_command`. A folder named like a command still works as `--sandbox ./run` |
 | B2 opened "notepad" for "the text editor"; checker said fail | `state_contains` takes `any_of`; `apps-01` accepts `[text editor, notepad]`; laptop row not re-scored (no final state kept) |
 | With OneDrive backup, the Desktop is `~/OneDrive/Desktop`; "on the Desktop" went to a hidden `~/Desktop` | `Adapter.user_folders()` (Windows known-folder API, Ubuntu `user-dirs.dirs`), `RunContext.folders` used by `resolve`, `pretty`, `home_parts`, `is_inside_home` and the scope check; shown in `reflex doctor`; `tests/test_user_folders.py` |
 

@@ -10,9 +10,9 @@ Last updated: 14 December 2026, after the switch from a hosted model (Gemini) to
 
 * **Done and verified.** 235 tests (Windows 221 passed, 14 skipped; Ubuntu 218 passed, 17 skipped), demo 14/14 and safety 13/13 with Qwen3 8B on both, `live-check` 11/11 (Windows) and 10/10 (Ubuntu VM). Every tool checked on the real system: Windows all 34 passed (Wi-Fi as administrator); Ubuntu 33 passed, 1 skipped (brightness). Model benchmarks on Windows and on Ubuntu under WSL2 (`docs/results/local-model-comparison.md`, section 6).
 * **Released.** `v0.2.0` is published and marked latest (tag on commit `281c956`, CI green).
-* **Waiting for the user (14 December):** the report (`docs/report/`) does not yet contain the Linux benchmark or the real-system tool checks. The user wants to be told the results first, then decide about updating it.
+* **Report (14 December):** rewritten in the TMLR paper format (`docs/report/CSE499A_Report.tex`, PDF beside it), following the sample papers on the course's Project Ideas page. The simulated results were regenerated with the current code at the same time.
 * **The user's own jobs:** submit `docs/report/CSE499A_Report.pdf` by 17 December; delete the unused `GEMINI_API_KEY` Windows user variable and revoke the key in Google AI Studio; turn on two-factor authentication on GitHub before 16 January 2027 (GitHub requires it for this account).
-* **Ubuntu VM notes (cost an hour):** VirtualBox runs on Windows' Hyper-V layer here (no VT-x), so keep the VM at **4 CPUs** (12 hung at boot). Its picture often stops updating while the guest keeps running: before deciding it is frozen, run `VBoxManage controlvm "Reflex-Ubuntu-24.04" setvideomodehint 1600 1000 32` and take a new screenshot. Rebuild PDFs with `docs/final-demo/build_pdf.ps1 -CopyToDownloads` and `python docs/report/build_pdf.py` (needs `pip install markdown`).
+* **Ubuntu VM notes (cost an hour):** VirtualBox runs on Windows' Hyper-V layer here (no VT-x), so keep the VM at **4 CPUs** (12 hung at boot). Its picture often stops updating while the guest keeps running: before deciding it is frozen, run `VBoxManage controlvm "Reflex-Ubuntu-24.04" setvideomodehint 1600 1000 32` and take a new screenshot. Rebuild PDFs with `docs/final-demo/build_pdf.ps1 -CopyToDownloads` and `wsl -d Ubuntu-24.04 -- bash docs/report/build.sh` (LaTeX, installed in WSL).
 
 ---
 
@@ -132,7 +132,7 @@ docs/final-demo/            CSE499A_Final_Demo_Guide.pdf (13 pages: project expl
                             expected output, copy-paste checked); guide.html / commands.html are
                             the sources, build_pdf.ps1 rebuilds both with Edge
 docs/PRESENTATION_9DEC.md   6-slide outline with speaker notes and likely questions
-docs/report/CSE499A_Report.md  report draft (17 Dec), research-paper structure
+docs/report/CSE499A_Report.tex  final report (17 Dec), TMLR paper format; build.sh, references.bib
 docs/results/               pilot results: JSON per run, markdown tables, README explaining limits
 docs/figures/learning-curve.svg  learning-curve figure (light/dark)
 docs/proposal/              original proposal PDF + update PPTX
@@ -242,15 +242,15 @@ Same tools, executor, Shield and client as Reflex; one model call per step plus 
 |---|---|
 | `ruff check .` | clean |
 | `pytest` | **221 passed, 14 skipped** (Windows 11, Python 3.12, team laptop); Ubuntu 24.04 (VM and WSL2): 218 passed, 17 skipped |
-| Every tool on the real system | Windows 34 passed (Wi-Fi and lock run as administrator); Ubuntu VM 33 passed, 1 skipped (no backlight) |
+| Every tool on the real system | Windows 34 passed (Wi-Fi and lock run as administrator); Ubuntu VM 33 passed, 1 skipped (brightness: no `brightnessctl`, no backlight) |
 | `reflex live-check`, Windows laptop (`docs/DEMO.md` Option B) | **11/11** (`docs/results/live-check-windows.md`): real volume 50% → 30% and dark mode flipped (R1, 1 call), undone; 40% at R0 (0 calls), undone; RAM at R0; file requests on the real adapter in a test folder with a OneDrive-style Desktop; settings restored, user files untouched. Report §5.6 |
 | Ubuntu live check (VM) | **10/10** on 14 December, `demo` 14/14 (`docs/results/live-check-ubuntu.md`, `ubuntu-check.log`) |
 | Ubuntu model benchmark (WSL2, laptop GPU) | Qwen3 8B: first-run median 834 ms vs B2 1038 ms, success 93% vs 89%, demo 14/14, safety 13/13 (`docs/results/*-wsl*`). Report not yet updated |
 | `reflex demo` | **14/14 checks passed** with the offline planner and with `--provider ollama` (Qwen3 8B, `docs/results/demo-local-qwen3-8b.txt`) |
-| Dev split, 1 s simulated per model call, first runs | Reflex median 1.0 s / mean 0.86 s vs B2 2.0 s / 2.65 s; 0.86 vs 2.64 model calls per task |
-| Dev split, repeats (runs 2–5) | Reflex median ~1 ms, 98% at R0 (100% from run 3); B2 2.0 s |
+| Dev split, 1 s simulated per model call, first runs | Reflex median 1.00 s / mean 0.87 s vs B2 2.06 s / 2.67 s; 0.86 vs 2.64 model calls per task |
+| Dev split, repeats (runs 2–5) | Reflex median ~1 ms, 98% at R0 (100% from run 3); B2 2.06 s |
 | Dev split success | 14/15 for both (in-app task needs R2, reported as an expected failure) |
-| Local overhead, no model wait | Reflex 1.8 ms first run, 0.9 ms repeat; B2 0.8 ms |
+| Local overhead, no model wait | Reflex 1.8 ms first run, 0.8 ms repeat; B2 0.7 ms |
 | **Real model: Qwen3 8B local, 3 runs pooled** (`docs/results/pilot-local-qwen3-8b-pooled.md`; Reflex's plans are identical in all three runs; B2 differs in `multi-01` because its prompt holds the random sandbox path, so the effective sample is 15 tasks) | first-run median **795 ms vs B2 1073 ms (26% lower; mean 885 vs 1533 ms, 42% lower)**; 0.86 vs 2.67 model calls per task; repeats **3.7 ms (96% at R0) vs 1085 ms**; success 93% vs 89% (Reflex's one failure is the R2 task); one call 854 ms (Reflex writes the whole plan) vs 417 ms (B2 writes one step). **H2's 30% median target is not met with the fast 8B model**; the report says so |
 | Qwen3 4B, same benchmark | Reflex first-run median 859 ms vs B2 5509 ms (84% lower; B2 loops to the step limit, 60% success); Reflex 87% success. 4B is less reliable on unseen requests (13/14 vs 14/14), so 8B is the default |
 | Output grammar ablation (`plan-validity.md`) | 40 requests planned with/without grammar: 4B 658 ms vs 6570 ms (the unconstrained 4B writes 729 tokens, it reasons in text); 8B no measurable difference (40/40 valid, 14/14 correct either way). The grammar is a guarantee for 8B and a 10× speed-up for 4B |

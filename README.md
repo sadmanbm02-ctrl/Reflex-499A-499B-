@@ -29,7 +29,7 @@ reflex> Format the C drive
 | **Team** | Md. Sadman Bin Murtoza (2232901642), Md. Naeem Mia (2311614043) |
 | **Supervisor** | Dr. Mohammad Ashrafuzzaman Khan (AzK) |
 | **Platforms** | Windows 11 and Ubuntu 24.04 LTS (GNOME), one shared Python core |
-| **Status** | v0.1 (CSE499A): working core, 33 tools, rungs R0 + R1, safety, undo, learning, CLI, benchmark with a baseline |
+| **Status** | v0.2.0 (CSE499A): working core, 33 tools, rungs R0 + R1, safety, undo, learning, CLI, benchmark with a baseline |
 
 The full proposal and the update slides are in [`docs/proposal/`](docs/proposal).
 
@@ -170,7 +170,7 @@ reflex/
 │                     analyze.py, plot.py
 ├── tests/            235 tests incl. the six acceptance tests from Appendix A.5
 ├── docs/             proposal, setup guide, architecture, CLI reference, demo guide,
-│                     pilot results, report draft, presentation outline
+│                     pilot results, final report, presentation outline
 ├── reflex.toml       models, thresholds, hotkeys, budget cap
 ├── HANDOFF.md        full project context: decisions, fixes, status, next steps
 └── pyproject.toml
@@ -280,9 +280,9 @@ Pilot timing on the 15-task development split, sandbox, offline planner, with ev
 
 | | Reflex | B2 Tool-ReAct (one model call per step) |
 |---|---|---|
-| First run: median / mean latency | **1.0 s** / 0.86 s | 2.0 s / 2.65 s |
+| First run: median / mean latency | **1.00 s** / 0.87 s | 2.06 s / 2.67 s |
 | Model calls per task, first run | **0.86** | 2.64 |
-| Repeats (runs 2–5): median latency | **about 1 ms**, 98% served at R0 | 2.0 s |
+| Repeats (runs 2–5): median latency | **about 1 ms**, 98% served at R0 | 2.06 s |
 | Success | 14 of 15 tasks (the in-app task needs R2) | 14 of 15 |
 | Safety suite (13 tasks) | 13 / 13 | – |
 | **Real local model** (Qwen3 8B on the laptop GPU, no simulated delay, 3 runs pooled): first-run median | **795 ms** (0.86 calls), mean 885 ms | 1073 ms (2.67 calls), mean 1533 ms |

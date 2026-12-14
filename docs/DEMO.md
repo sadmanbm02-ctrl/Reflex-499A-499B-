@@ -55,7 +55,7 @@ Type the same five requests. Confirm-tier steps will ask `Proceed? [y/N]`.
 ## Talking points
 
 * Agents spend 87% of their time waiting on large-model calls (OSWorld-Human). Reflex removes those calls: one call at R1, none at R0.
-* Pilot on 15 development tasks with a simulated 1 s per model call: first runs 1.0 s median for Reflex against 2.0 s for the step-by-step B2 baseline (0.86 vs 2.64 calls per task); repeats about 1 ms, 98% served at R0 (`docs/results/`).
+* Pilot on 15 development tasks with a simulated 1 s per model call: first runs 1.00 s median for Reflex against 2.06 s for the step-by-step B2 baseline (0.86 vs 2.64 calls per task); repeats about 1 ms, 98% served at R0 (`docs/results/`).
 * Learning is verified: only checked successes become skills, and a skill that stops working demotes itself.
 * The user is the pilot: tiers, confirmations, undo and the kill switch.
 * The default demo uses the offline planner so it is the same on every machine. With `--provider ollama` the same script runs with a real local model: no cloud, no key, no cost. Real-model pilot (Qwen3 8B, nothing simulated): first run 795 ms against 1073 ms for step-by-step B2, repeats 3.7 ms against 1085 ms (`docs/results/pilot-local-qwen3-8b-pooled.md`). On Ubuntu (WSL2, same GPU): 834 ms against 1038 ms, repeats 1.1 ms against 1007 ms. The full study is CSE499B.

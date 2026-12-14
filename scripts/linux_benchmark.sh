@@ -41,7 +41,9 @@ ollama ps | grep -q "100% GPU" || [ "${ALLOW_CPU:-0}" = "1" ] || {
 bench() {  # bench NAME [bench.run options]
   local name=$1
   shift
-  $PY -m bench.run --provider ollama --no-color "$@" --out "$R/$name.json"
+  # bench.run exits 1 when a task fails: that is a result to record, not a reason to stop.
+  # (If no results were written at all, bench.analyze below fails and stops the script.)
+  $PY -m bench.run --provider ollama --no-color "$@" --out "$R/$name.json" || true
   $PY -m bench.analyze "$R/$name.json" --markdown "$R/$name.md" >/dev/null
 }
 

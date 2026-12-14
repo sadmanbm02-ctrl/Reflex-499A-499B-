@@ -104,6 +104,8 @@ The "Local model" line must show a tick. `reflex models` lists the downloaded mo
 
 **Ubuntu 24.04.** `curl -fsSL https://ollama.com/install.sh | sh`, then `ollama pull qwen3:8b`. Without a GPU the model runs on the CPU, which works but is several times slower; choose `qwen3:4b` there.
 
+**Linux benchmarks on a Windows laptop (WSL2).** WSL2 can use the NVIDIA GPU, which VirtualBox cannot. In PowerShell run `wsl --install --no-distribution`, restart, then `wsl --install -d Ubuntu-24.04` (if the download hangs, add `--web-download`). Inside Ubuntu install `git`, `python3-venv` and Ollama, clone the repository and run `bash scripts/linux_benchmark.sh`.
+
 Try it, forcing the local model:
 
 ```bash

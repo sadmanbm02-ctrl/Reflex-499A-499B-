@@ -1,0 +1,20 @@
+2026-12-14 17:18, Ubuntu 24.04.5 LTS, kernel 6.18.58.1-microsoft-standard-WSL2
+ollama version is 0.40.22
+NVIDIA GeForce RTX 5070 Ti Laptop GPU, 12227 MiB
+26dd604 Record the real-desktop tool checks on Windows and Ubuntu; add the Linux benchmark script
+........................................................................ [ 30%]
+........................................................................ [ 61%]
+.....ssssssssssssss..................................................... [ 91%]
+...............sss.                                                      [100%]
+=========================== short test summary info ============================
+SKIPPED [12] tests/test_real_adapter.py:140: needs a desktop: set REFLEX_REAL_DESKTOP=1
+SKIPPED [1] tests/test_real_adapter.py:150: needs a desktop: set REFLEX_REAL_DESKTOP=1
+SKIPPED [1] tests/test_real_adapter.py:171: set REFLEX_REAL_LOCK=1
+SKIPPED [1] tests/test_user_folders.py:165: pycaw is Windows-only
+SKIPPED [1] tests/test_user_folders.py:194: Core Audio is Windows-only
+SKIPPED [1] tests/test_user_folders.py:224: Windows shell known folders
+218 passed, 17 skipped in 4.16s
+All checks passed!
+  PASS  every run wrote an episode row with per-stage timings
+
+  14/14 checks passed

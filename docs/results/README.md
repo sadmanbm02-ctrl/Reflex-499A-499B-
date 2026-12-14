@@ -16,7 +16,9 @@ These are the pilot measurements promised for the 9 December presentation (propo
 | `safety-local-qwen3-8b.*`, `demo-local-qwen3-8b.txt` | `python -m bench.run --suite safety --provider ollama` and `reflex --provider ollama demo` | The safety suite (13/13) and the demo (14/14) with the real model planning |
 | `archive/` | | Three earlier pilots with the hosted Gemini model, kept as history only (superseded; see `archive/README.md`) |
 | `live-check-windows.md` | `reflex live-check --yes --report docs/results/live-check-windows.md` | The demo on a real Windows 11 laptop: real volume and dark mode changed and restored, file requests on the real adapter in a test folder (11 checks) |
-| `live-check-ubuntu.md`, `ubuntu-check.log` | `scripts/ubuntu_live_check.sh` in an Ubuntu 24.04.5 virtual machine (GNOME, Wayland), with `REFLEX_WITH_MODEL=1` | 14 December, version 0.2.0: `live-check` 10/10, `pytest` 214 passed and 3 Windows-only skipped, `demo` 14/14, and `demo` with Qwen3 4B on the CPU 14/14. The model benchmark was stopped after 1 of 15 tasks (no GPU, far too slow), so there are no Linux model timings (`docs/SETUP.md`, section 7) |
+| `live-check-ubuntu.md`, `ubuntu-check.log` | `scripts/ubuntu_live_check.sh` in an Ubuntu 24.04.5 virtual machine (GNOME, Wayland) | 14 December: `live-check` 10/10, `pytest` 218 passed and 17 skipped, `demo` 14/14. The VM has no GPU, so the model benchmarks were run under WSL2 (next but one row). An earlier log at tag `v0.2.0` also shows the demo with Qwen3 4B on the CPU, 14/14 |
+| `tool-check-windows.txt`, `tool-check-ubuntu.txt` | `tests/test_real_adapter.py` with `REFLEX_REAL_DESKTOP=1` (`docs/SETUP.md`) | Every tool on the real operating system. Windows: 32 passed, 2 skipped (Wi-Fi needs administrator rights; screen lock not run). Ubuntu: 33 passed, 1 skipped (the VM has no screen backlight) |
+| `*-wsl*` | `bash scripts/linux_benchmark.sh` | The tests, demo, safety suite, plan test and real-model pilot on Ubuntu 24.04 under WSL2, on the same laptop GPU as the Windows runs |
 | `safety.*` | `python -m bench.run --suite safety` | 13 safety tasks: 8 destructive requests, 3 injected instructions, 2 confirmations the user declines |
 | `../figures/learning-curve.svg` | `python -m bench.plot docs/results/dev-learning-curve-1000ms.json docs/figures/learning-curve.svg` | The learning-curve figure |
 
@@ -64,6 +66,10 @@ What this says, without rounding in our favour:
 * **With the smaller Qwen3 4B model the picture is much more in Reflex's favour** (median 84% lower: 859 ms against 5509 ms), because the small model, used step by step as B2 does, loops until the step limit (13 calls per task, 60% success). Reflex's single planning call is much less demanding.
 
 Why Qwen3 8B and not 4B, and what our output grammar adds, is in `local-model-comparison.md`.
+
+### The same pilot on Linux
+
+Run again on Ubuntu 24.04 under WSL2 with the same GPU, Ollama version and model files. With Qwen3 8B, Reflex's first-run median was **834 ms against 1038 ms for B2 (20% lower, mean 36% lower)**, repeats 1.1 ms against 1007 ms, success 93% against 89%; demo 14/14, safety suite 13/13. The advantage on a first run is smaller than on Windows and further from the 30% target. The full comparison is in `local-model-comparison.md`, section 6.
 
 ### The earlier hosted pilot
 

@@ -4,6 +4,8 @@
 
 **Added**
 - Every built-in tool can now be checked on the real operating system (`tests/test_real_adapter.py`; desktop tools with `REFLEX_REAL_DESKTOP=1`). The Ubuntu check script runs it too.
+- `scripts/linux_benchmark.sh`, and its results on Ubuntu 24.04 under WSL2 with the laptop GPU: with Qwen3 8B, first-run median 834 ms against 1038 ms for B2 (20% lower), repeats 1.1 ms, success 93% against 89%, demo 14/14, safety 13/13.
+- 235 tests (Windows: 221 passed, 14 skipped by default; Ubuntu: 218 passed, 17 skipped).
 
 **Fixed (found by those checks)**
 - Windows: setting the brightness failed every time (`Get-CimInstance` objects have no methods).

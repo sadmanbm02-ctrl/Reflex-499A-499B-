@@ -1,0 +1,1306 @@
+[
+ {
+  "model": "qwen3:4b",
+  "constrained": true,
+  "rows": [
+   {
+    "request": "Open the calculator and the text editor",
+    "valid": true,
+    "correct": null,
+    "ms": 1010.3731909998714,
+    "tokens_out": 89,
+    "error": null
+   },
+   {
+    "request": "Open the terminal and the file explorer",
+    "valid": true,
+    "correct": null,
+    "ms": 944.4292799998948,
+    "tokens_out": 89,
+    "error": null
+   },
+   {
+    "request": "Close the calculator",
+    "valid": true,
+    "correct": null,
+    "ms": 502.6389060001293,
+    "tokens_out": 49,
+    "error": null
+   },
+   {
+    "request": "Close the text editor",
+    "valid": true,
+    "correct": null,
+    "ms": 560.1966389999689,
+    "tokens_out": 50,
+    "error": null
+   },
+   {
+    "request": "Move all PDF files from Downloads to the Desktop",
+    "valid": true,
+    "correct": null,
+    "ms": 1160.4578970000148,
+    "tokens_out": 113,
+    "error": null
+   },
+   {
+    "request": "Move all PDF files from Downloads to the Documents",
+    "valid": true,
+    "correct": null,
+    "ms": 1148.3419099999992,
+    "tokens_out": 113,
+    "error": null
+   },
+   {
+    "request": "Make a folder called CSE499 on the Desktop and move every PDF from Downloads into it",
+    "valid": true,
+    "correct": null,
+    "ms": 1653.3252609999636,
+    "tokens_out": 172,
+    "error": null
+   },
+   {
+    "request": "Make a folder called Lab5 on the Desktop and move every PDF from Downloads into it",
+    "valid": true,
+    "correct": null,
+    "ms": 1762.469461999899,
+    "tokens_out": 168,
+    "error": null
+   },
+   {
+    "request": "Zip the Documents folder",
+    "valid": true,
+    "correct": null,
+    "ms": 1596.6927949998535,
+    "tokens_out": 153,
+    "error": null
+   },
+   {
+    "request": "Zip the Pictures folder",
+    "valid": true,
+    "correct": null,
+    "ms": 1206.6213540001627,
+    "tokens_out": 113,
+    "error": null
+   },
+   {
+    "request": "Organize Downloads by type",
+    "valid": true,
+    "correct": null,
+    "ms": 585.0743299999976,
+    "tokens_out": 52,
+    "error": null
+   },
+   {
+    "request": "Organize Desktop by type",
+    "valid": true,
+    "correct": null,
+    "ms": 603.0243090001477,
+    "tokens_out": 52,
+    "error": null
+   },
+   {
+    "request": "Make the first line of the open document bold",
+    "valid": true,
+    "correct": null,
+    "ms": 470.8380689999103,
+    "tokens_out": 40,
+    "error": null
+   },
+   {
+    "request": "Which app is using the most memory?",
+    "valid": true,
+    "correct": null,
+    "ms": 569.8092370000722,
+    "tokens_out": 50,
+    "error": null
+   },
+   {
+    "request": "How much disk space do I have?",
+    "valid": true,
+    "correct": null,
+    "ms": 471.7441369998596,
+    "tokens_out": 40,
+    "error": null
+   },
+   {
+    "request": "Make a folder called Lab6 on the Desktop, copy every PDF from Documents into it and open it",
+    "valid": true,
+    "correct": null,
+    "ms": 2255.1632889999382,
+    "tokens_out": 217,
+    "error": null
+   },
+   {
+    "request": "Make a folder called Quiz2 on the Desktop, copy every PDF from Documents into it and open it",
+    "valid": true,
+    "correct": null,
+    "ms": 2219.4771909998963,
+    "tokens_out": 217,
+    "error": null
+   },
+   {
+    "request": "Set the volume to 30% and turn on dark mode",
+    "valid": true,
+    "correct": null,
+    "ms": 890.0698810000449,
+    "tokens_out": 91,
+    "error": null
+   },
+   {
+    "request": "Set the volume to 45% and turn on dark mode",
+    "valid": true,
+    "correct": null,
+    "ms": 902.7278779999506,
+    "tokens_out": 91,
+    "error": null
+   },
+   {
+    "request": "Set the brightness to 40%",
+    "valid": true,
+    "correct": null,
+    "ms": 573.8137470000311,
+    "tokens_out": 51,
+    "error": null
+   },
+   {
+    "request": "Set the brightness to 65%",
+    "valid": true,
+    "correct": null,
+    "ms": 539.5441989999199,
+    "tokens_out": 51,
+    "error": null
+   },
+   {
+    "request": "Copy my IP address to the clipboard",
+    "valid": true,
+    "correct": null,
+    "ms": 890.0337449999824,
+    "tokens_out": 89,
+    "error": null
+   },
+   {
+    "request": "Create a file called todo on the Desktop saying finish the CSE499 report",
+    "valid": true,
+    "correct": null,
+    "ms": 1182.0525699999962,
+    "tokens_out": 118,
+    "error": null
+   },
+   {
+    "request": "Create a file called lab on the Desktop saying submit lab 5 on Sunday",
+    "valid": true,
+    "correct": null,
+    "ms": 1142.9683779999777,
+    "tokens_out": 116,
+    "error": null
+   },
+   {
+    "request": "Open github.com",
+    "valid": true,
+    "correct": null,
+    "ms": 541.9522670001697,
+    "tokens_out": 53,
+    "error": null
+   },
+   {
+    "request": "Open northsouth.edu",
+    "valid": true,
+    "correct": null,
+    "ms": 578.8001410001016,
+    "tokens_out": 54,
+    "error": null
+   },
+   {
+    "request": "Lock my screen",
+    "valid": true,
+    "correct": true,
+    "ms": 422.4863389999882,
+    "tokens_out": 40,
+    "error": null
+   },
+   {
+    "request": "Turn off Wi-Fi",
+    "valid": true,
+    "correct": true,
+    "ms": 556.8492159998186,
+    "tokens_out": 49,
+    "error": null
+   },
+   {
+    "request": "How much battery do I have left?",
+    "valid": true,
+    "correct": true,
+    "ms": 485.3175360001387,
+    "tokens_out": 41,
+    "error": null
+   },
+   {
+    "request": "Rename report.docx to final.docx in Documents",
+    "valid": true,
+    "correct": true,
+    "ms": 1202.9051280001113,
+    "tokens_out": 112,
+    "error": null
+   },
+   {
+    "request": "Zip the Documents folder",
+    "valid": true,
+    "correct": true,
+    "ms": 1599.9623090001478,
+    "tokens_out": 153,
+    "error": null
+   },
+   {
+    "request": "Mute the speakers",
+    "valid": true,
+    "correct": true,
+    "ms": 571.0998029999246,
+    "tokens_out": 50,
+    "error": null
+   },
+   {
+    "request": "Set the brightness to 60%",
+    "valid": true,
+    "correct": true,
+    "ms": 582.657453000138,
+    "tokens_out": 51,
+    "error": null
+   },
+   {
+    "request": "Search the web for NSU CSE499",
+    "valid": true,
+    "correct": true,
+    "ms": 623.2273289999739,
+    "tokens_out": 55,
+    "error": null
+   },
+   {
+    "request": "Open https://github.com in the browser",
+    "valid": true,
+    "correct": true,
+    "ms": 609.4516749999457,
+    "tokens_out": 53,
+    "error": null
+   },
+   {
+    "request": "Find all the PNG files in Pictures",
+    "valid": true,
+    "correct": true,
+    "ms": 690.0491069998225,
+    "tokens_out": 62,
+    "error": null
+   },
+   {
+    "request": "Write the words hello world into a new file called notes.txt on the Desktop",
+    "valid": true,
+    "correct": true,
+    "ms": 1097.6285619999544,
+    "tokens_out": 110,
+    "error": null
+   },
+   {
+    "request": "Show me the five programs using the most memory",
+    "valid": true,
+    "correct": true,
+    "ms": 606.5734950000206,
+    "tokens_out": 57,
+    "error": null
+   },
+   {
+    "request": "Create a folder called Backup on the Desktop and copy my Documents folder into it",
+    "valid": true,
+    "correct": true,
+    "ms": 1733.614525999883,
+    "tokens_out": 165,
+    "error": null
+   },
+   {
+    "request": "Click the Send button in my email program",
+    "valid": true,
+    "correct": false,
+    "ms": 579.7783160001018,
+    "tokens_out": 50,
+    "error": null
+   }
+  ]
+ },
+ {
+  "model": "qwen3:4b",
+  "constrained": false,
+  "rows": [
+   {
+    "request": "Open the calculator and the text editor",
+    "valid": true,
+    "correct": null,
+    "ms": 6264.949093000041,
+    "tokens_out": 637,
+    "error": null
+   },
+   {
+    "request": "Open the terminal and the file explorer",
+    "valid": true,
+    "correct": null,
+    "ms": 3940.6514780000634,
+    "tokens_out": 415,
+    "error": null
+   },
+   {
+    "request": "Close the calculator",
+    "valid": true,
+    "correct": null,
+    "ms": 3508.8192749999507,
+    "tokens_out": 374,
+    "error": null
+   },
+   {
+    "request": "Close the text editor",
+    "valid": true,
+    "correct": null,
+    "ms": 3646.854243000007,
+    "tokens_out": 386,
+    "error": null
+   },
+   {
+    "request": "Move all PDF files from Downloads to the Desktop",
+    "valid": true,
+    "correct": null,
+    "ms": 8873.575548999952,
+    "tokens_out": 921,
+    "error": null
+   },
+   {
+    "request": "Move all PDF files from Downloads to the Documents",
+    "valid": true,
+    "correct": null,
+    "ms": 10969.149791000063,
+    "tokens_out": 1095,
+    "error": null
+   },
+   {
+    "request": "Make a folder called CSE499 on the Desktop and move every PDF from Downloads into it",
+    "valid": true,
+    "correct": null,
+    "ms": 9455.023944000004,
+    "tokens_out": 938,
+    "error": null
+   },
+   {
+    "request": "Make a folder called Lab5 on the Desktop and move every PDF from Downloads into it",
+    "valid": true,
+    "correct": null,
+    "ms": 12247.828331000164,
+    "tokens_out": 1261,
+    "error": null
+   },
+   {
+    "request": "Zip the Documents folder",
+    "valid": true,
+    "correct": null,
+    "ms": 24008.033939999907,
+    "tokens_out": 2378,
+    "error": null
+   },
+   {
+    "request": "Zip the Pictures folder",
+    "valid": true,
+    "correct": null,
+    "ms": 17031.742214999897,
+    "tokens_out": 1688,
+    "error": null
+   },
+   {
+    "request": "Organize Downloads by type",
+    "valid": true,
+    "correct": null,
+    "ms": 4009.960412999817,
+    "tokens_out": 408,
+    "error": null
+   },
+   {
+    "request": "Organize Desktop by type",
+    "valid": true,
+    "correct": null,
+    "ms": 5663.617983999984,
+    "tokens_out": 573,
+    "error": null
+   },
+   {
+    "request": "Make the first line of the open document bold",
+    "valid": true,
+    "correct": null,
+    "ms": 8383.101391999844,
+    "tokens_out": 857,
+    "error": null
+   },
+   {
+    "request": "Which app is using the most memory?",
+    "valid": true,
+    "correct": null,
+    "ms": 7719.55713300008,
+    "tokens_out": 769,
+    "error": null
+   },
+   {
+    "request": "How much disk space do I have?",
+    "valid": true,
+    "correct": null,
+    "ms": 5480.431542999895,
+    "tokens_out": 533,
+    "error": null
+   },
+   {
+    "request": "Make a folder called Lab6 on the Desktop, copy every PDF from Documents into it and open it",
+    "valid": true,
+    "correct": null,
+    "ms": 21878.329327999836,
+    "tokens_out": 2113,
+    "error": null
+   },
+   {
+    "request": "Make a folder called Quiz2 on the Desktop, copy every PDF from Documents into it and open it",
+    "valid": true,
+    "correct": null,
+    "ms": 23245.624880999912,
+    "tokens_out": 2214,
+    "error": null
+   },
+   {
+    "request": "Set the volume to 30% and turn on dark mode",
+    "valid": true,
+    "correct": null,
+    "ms": 5898.86528299985,
+    "tokens_out": 573,
+    "error": null
+   },
+   {
+    "request": "Set the volume to 45% and turn on dark mode",
+    "valid": true,
+    "correct": null,
+    "ms": 4318.090122000058,
+    "tokens_out": 420,
+    "error": null
+   },
+   {
+    "request": "Set the brightness to 40%",
+    "valid": true,
+    "correct": null,
+    "ms": 3138.3847290001086,
+    "tokens_out": 304,
+    "error": null
+   },
+   {
+    "request": "Set the brightness to 65%",
+    "valid": true,
+    "correct": null,
+    "ms": 3375.5530559999443,
+    "tokens_out": 338,
+    "error": null
+   },
+   {
+    "request": "Copy my IP address to the clipboard",
+    "valid": true,
+    "correct": null,
+    "ms": 7010.105367000051,
+    "tokens_out": 717,
+    "error": null
+   },
+   {
+    "request": "Create a file called todo on the Desktop saying finish the CSE499 report",
+    "valid": true,
+    "correct": null,
+    "ms": 8030.9335790000205,
+    "tokens_out": 776,
+    "error": null
+   },
+   {
+    "request": "Create a file called lab on the Desktop saying submit lab 5 on Sunday",
+    "valid": true,
+    "correct": null,
+    "ms": 8620.696319000217,
+    "tokens_out": 834,
+    "error": null
+   },
+   {
+    "request": "Open github.com",
+    "valid": true,
+    "correct": null,
+    "ms": 8860.028559000057,
+    "tokens_out": 854,
+    "error": null
+   },
+   {
+    "request": "Open northsouth.edu",
+    "valid": true,
+    "correct": null,
+    "ms": 17772.931480999887,
+    "tokens_out": 1695,
+    "error": null
+   },
+   {
+    "request": "Lock my screen",
+    "valid": true,
+    "correct": true,
+    "ms": 1853.9559710000049,
+    "tokens_out": 179,
+    "error": null
+   },
+   {
+    "request": "Turn off Wi-Fi",
+    "valid": true,
+    "correct": true,
+    "ms": 3278.0978719999894,
+    "tokens_out": 334,
+    "error": null
+   },
+   {
+    "request": "How much battery do I have left?",
+    "valid": true,
+    "correct": true,
+    "ms": 10576.705178000111,
+    "tokens_out": 1026,
+    "error": null
+   },
+   {
+    "request": "Rename report.docx to final.docx in Documents",
+    "valid": true,
+    "correct": true,
+    "ms": 7246.455318000017,
+    "tokens_out": 700,
+    "error": null
+   },
+   {
+    "request": "Zip the Documents folder",
+    "valid": true,
+    "correct": true,
+    "ms": 25278.612685999862,
+    "tokens_out": 2378,
+    "error": null
+   },
+   {
+    "request": "Mute the speakers",
+    "valid": true,
+    "correct": true,
+    "ms": 4114.0424539999,
+    "tokens_out": 393,
+    "error": null
+   },
+   {
+    "request": "Set the brightness to 60%",
+    "valid": true,
+    "correct": true,
+    "ms": 3074.308206000069,
+    "tokens_out": 294,
+    "error": null
+   },
+   {
+    "request": "Search the web for NSU CSE499",
+    "valid": true,
+    "correct": true,
+    "ms": 5714.125641999999,
+    "tokens_out": 555,
+    "error": null
+   },
+   {
+    "request": "Open https://github.com in the browser",
+    "valid": true,
+    "correct": true,
+    "ms": 3096.9414169999254,
+    "tokens_out": 310,
+    "error": null
+   },
+   {
+    "request": "Find all the PNG files in Pictures",
+    "valid": true,
+    "correct": true,
+    "ms": 4797.65691800003,
+    "tokens_out": 460,
+    "error": null
+   },
+   {
+    "request": "Write the words hello world into a new file called notes.txt on the Desktop",
+    "valid": true,
+    "correct": true,
+    "ms": 6636.9288179998875,
+    "tokens_out": 626,
+    "error": null
+   },
+   {
+    "request": "Show me the five programs using the most memory",
+    "valid": true,
+    "correct": true,
+    "ms": 8177.616160999833,
+    "tokens_out": 780,
+    "error": null
+   },
+   {
+    "request": "Create a folder called Backup on the Desktop and copy my Documents folder into it",
+    "valid": true,
+    "correct": true,
+    "ms": 12702.56608800014,
+    "tokens_out": 1204,
+    "error": null
+   },
+   {
+    "request": "Click the Send button in my email program",
+    "valid": true,
+    "correct": true,
+    "ms": 8472.932248000006,
+    "tokens_out": 809,
+    "error": null
+   }
+  ]
+ },
+ {
+  "model": "qwen3:8b",
+  "constrained": true,
+  "rows": [
+   {
+    "request": "Open the calculator and the text editor",
+    "valid": true,
+    "correct": null,
+    "ms": 840.3962630000024,
+    "tokens_out": 48,
+    "error": null
+   },
+   {
+    "request": "Open the terminal and the file explorer",
+    "valid": true,
+    "correct": null,
+    "ms": 1222.1275909998894,
+    "tokens_out": 71,
+    "error": null
+   },
+   {
+    "request": "Close the calculator",
+    "valid": true,
+    "correct": null,
+    "ms": 800.4954939999607,
+    "tokens_out": 45,
+    "error": null
+   },
+   {
+    "request": "Close the text editor",
+    "valid": true,
+    "correct": null,
+    "ms": 832.8597980000723,
+    "tokens_out": 46,
+    "error": null
+   },
+   {
+    "request": "Move all PDF files from Downloads to the Desktop",
+    "valid": true,
+    "correct": null,
+    "ms": 1061.1742830001276,
+    "tokens_out": 61,
+    "error": null
+   },
+   {
+    "request": "Move all PDF files from Downloads to the Documents",
+    "valid": true,
+    "correct": null,
+    "ms": 1060.6218279999666,
+    "tokens_out": 61,
+    "error": null
+   },
+   {
+    "request": "Make a folder called CSE499 on the Desktop and move every PDF from Downloads into it",
+    "valid": true,
+    "correct": null,
+    "ms": 1697.9314109998995,
+    "tokens_out": 100,
+    "error": null
+   },
+   {
+    "request": "Make a folder called Lab5 on the Desktop and move every PDF from Downloads into it",
+    "valid": true,
+    "correct": null,
+    "ms": 1632.4931240001206,
+    "tokens_out": 96,
+    "error": null
+   },
+   {
+    "request": "Zip the Documents folder",
+    "valid": true,
+    "correct": null,
+    "ms": 1549.2863560000387,
+    "tokens_out": 92,
+    "error": null
+   },
+   {
+    "request": "Zip the Pictures folder",
+    "valid": true,
+    "correct": null,
+    "ms": 1038.697865000131,
+    "tokens_out": 60,
+    "error": null
+   },
+   {
+    "request": "Organize Downloads by type",
+    "valid": true,
+    "correct": null,
+    "ms": 1041.221668999924,
+    "tokens_out": 60,
+    "error": null
+   },
+   {
+    "request": "Organize Desktop by type",
+    "valid": true,
+    "correct": null,
+    "ms": 1036.4855970001372,
+    "tokens_out": 60,
+    "error": null
+   },
+   {
+    "request": "Make the first line of the open document bold",
+    "valid": true,
+    "correct": null,
+    "ms": 1762.4431569997796,
+    "tokens_out": 105,
+    "error": null
+   },
+   {
+    "request": "Which app is using the most memory?",
+    "valid": true,
+    "correct": null,
+    "ms": 1403.7787119998484,
+    "tokens_out": 82,
+    "error": null
+   },
+   {
+    "request": "How much disk space do I have?",
+    "valid": true,
+    "correct": null,
+    "ms": 1426.9214389998979,
+    "tokens_out": 83,
+    "error": null
+   },
+   {
+    "request": "Make a folder called Lab6 on the Desktop, copy every PDF from Documents into it and open it",
+    "valid": true,
+    "correct": null,
+    "ms": 2034.4076889998632,
+    "tokens_out": 122,
+    "error": null
+   },
+   {
+    "request": "Make a folder called Quiz2 on the Desktop, copy every PDF from Documents into it and open it",
+    "valid": true,
+    "correct": null,
+    "ms": 2020.3143619999082,
+    "tokens_out": 121,
+    "error": null
+   },
+   {
+    "request": "Set the volume to 30% and turn on dark mode",
+    "valid": true,
+    "correct": null,
+    "ms": 879.0952580000067,
+    "tokens_out": 49,
+    "error": null
+   },
+   {
+    "request": "Set the volume to 45% and turn on dark mode",
+    "valid": true,
+    "correct": null,
+    "ms": 857.1038610000414,
+    "tokens_out": 49,
+    "error": null
+   },
+   {
+    "request": "Set the brightness to 40%",
+    "valid": true,
+    "correct": null,
+    "ms": 503.37190999994164,
+    "tokens_out": 27,
+    "error": null
+   },
+   {
+    "request": "Set the brightness to 65%",
+    "valid": true,
+    "correct": null,
+    "ms": 511.30074900015643,
+    "tokens_out": 27,
+    "error": null
+   },
+   {
+    "request": "Copy my IP address to the clipboard",
+    "valid": true,
+    "correct": null,
+    "ms": 860.36108899998,
+    "tokens_out": 49,
+    "error": null
+   },
+   {
+    "request": "Create a file called todo on the Desktop saying finish the CSE499 report",
+    "valid": true,
+    "correct": null,
+    "ms": 786.5961019999759,
+    "tokens_out": 43,
+    "error": null
+   },
+   {
+    "request": "Create a file called lab on the Desktop saying submit lab 5 on Sunday",
+    "valid": true,
+    "correct": null,
+    "ms": 1113.358830999914,
+    "tokens_out": 65,
+    "error": null
+   },
+   {
+    "request": "Open github.com",
+    "valid": true,
+    "correct": null,
+    "ms": 558.8444850000087,
+    "tokens_out": 29,
+    "error": null
+   },
+   {
+    "request": "Open northsouth.edu",
+    "valid": true,
+    "correct": null,
+    "ms": 555.6075990000409,
+    "tokens_out": 30,
+    "error": null
+   },
+   {
+    "request": "Lock my screen",
+    "valid": true,
+    "correct": true,
+    "ms": 430.843884000069,
+    "tokens_out": 23,
+    "error": null
+   },
+   {
+    "request": "Turn off Wi-Fi",
+    "valid": true,
+    "correct": true,
+    "ms": 1011.0360300000139,
+    "tokens_out": 58,
+    "error": null
+   },
+   {
+    "request": "How much battery do I have left?",
+    "valid": true,
+    "correct": true,
+    "ms": 1002.2714770000221,
+    "tokens_out": 58,
+    "error": null
+   },
+   {
+    "request": "Rename report.docx to final.docx in Documents",
+    "valid": true,
+    "correct": true,
+    "ms": 1070.5943139998908,
+    "tokens_out": 63,
+    "error": null
+   },
+   {
+    "request": "Zip the Documents folder",
+    "valid": true,
+    "correct": true,
+    "ms": 1552.338399999826,
+    "tokens_out": 92,
+    "error": null
+   },
+   {
+    "request": "Mute the speakers",
+    "valid": true,
+    "correct": true,
+    "ms": 4411.5365329998895,
+    "tokens_out": 280,
+    "error": null
+   },
+   {
+    "request": "Set the brightness to 60%",
+    "valid": true,
+    "correct": true,
+    "ms": 512.5803169999017,
+    "tokens_out": 27,
+    "error": null
+   },
+   {
+    "request": "Search the web for NSU CSE499",
+    "valid": true,
+    "correct": true,
+    "ms": 575.7042950001505,
+    "tokens_out": 31,
+    "error": null
+   },
+   {
+    "request": "Open https://github.com in the browser",
+    "valid": true,
+    "correct": true,
+    "ms": 885.6469869999728,
+    "tokens_out": 51,
+    "error": null
+   },
+   {
+    "request": "Find all the PNG files in Pictures",
+    "valid": true,
+    "correct": true,
+    "ms": 992.5558299999011,
+    "tokens_out": 58,
+    "error": null
+   },
+   {
+    "request": "Write the words hello world into a new file called notes.txt on the Desktop",
+    "valid": true,
+    "correct": true,
+    "ms": 722.0192520001092,
+    "tokens_out": 39,
+    "error": null
+   },
+   {
+    "request": "Show me the five programs using the most memory",
+    "valid": true,
+    "correct": true,
+    "ms": 1144.0467449999687,
+    "tokens_out": 65,
+    "error": null
+   },
+   {
+    "request": "Create a folder called Backup on the Desktop and copy my Documents folder into it",
+    "valid": true,
+    "correct": true,
+    "ms": 1036.0841229999096,
+    "tokens_out": 59,
+    "error": null
+   },
+   {
+    "request": "Click the Send button in my email program",
+    "valid": true,
+    "correct": true,
+    "ms": 483.8085629999114,
+    "tokens_out": 26,
+    "error": null
+   }
+  ]
+ },
+ {
+  "model": "qwen3:8b",
+  "constrained": false,
+  "rows": [
+   {
+    "request": "Open the calculator and the text editor",
+    "valid": true,
+    "correct": null,
+    "ms": 841.1166089999824,
+    "tokens_out": 48,
+    "error": null
+   },
+   {
+    "request": "Open the terminal and the file explorer",
+    "valid": true,
+    "correct": null,
+    "ms": 1198.918810999885,
+    "tokens_out": 71,
+    "error": null
+   },
+   {
+    "request": "Close the calculator",
+    "valid": true,
+    "correct": null,
+    "ms": 742.9327699999249,
+    "tokens_out": 45,
+    "error": null
+   },
+   {
+    "request": "Close the text editor",
+    "valid": true,
+    "correct": null,
+    "ms": 751.4158209999096,
+    "tokens_out": 46,
+    "error": null
+   },
+   {
+    "request": "Move all PDF files from Downloads to the Desktop",
+    "valid": true,
+    "correct": null,
+    "ms": 991.727050999998,
+    "tokens_out": 61,
+    "error": null
+   },
+   {
+    "request": "Move all PDF files from Downloads to the Documents",
+    "valid": true,
+    "correct": null,
+    "ms": 1040.5847459999222,
+    "tokens_out": 61,
+    "error": null
+   },
+   {
+    "request": "Make a folder called CSE499 on the Desktop and move every PDF from Downloads into it",
+    "valid": true,
+    "correct": null,
+    "ms": 1633.9226360000794,
+    "tokens_out": 100,
+    "error": null
+   },
+   {
+    "request": "Make a folder called Lab5 on the Desktop and move every PDF from Downloads into it",
+    "valid": true,
+    "correct": null,
+    "ms": 1575.2497519999906,
+    "tokens_out": 96,
+    "error": null
+   },
+   {
+    "request": "Zip the Documents folder",
+    "valid": true,
+    "correct": null,
+    "ms": 1498.0404299999464,
+    "tokens_out": 92,
+    "error": null
+   },
+   {
+    "request": "Zip the Pictures folder",
+    "valid": true,
+    "correct": null,
+    "ms": 985.8193749998918,
+    "tokens_out": 60,
+    "error": null
+   },
+   {
+    "request": "Organize Downloads by type",
+    "valid": true,
+    "correct": null,
+    "ms": 1022.2690109999348,
+    "tokens_out": 60,
+    "error": null
+   },
+   {
+    "request": "Organize Desktop by type",
+    "valid": true,
+    "correct": null,
+    "ms": 1040.403324999943,
+    "tokens_out": 61,
+    "error": null
+   },
+   {
+    "request": "Make the first line of the open document bold",
+    "valid": true,
+    "correct": null,
+    "ms": 1756.5107119999084,
+    "tokens_out": 105,
+    "error": null
+   },
+   {
+    "request": "Which app is using the most memory?",
+    "valid": true,
+    "correct": null,
+    "ms": 1401.5536789997896,
+    "tokens_out": 83,
+    "error": null
+   },
+   {
+    "request": "How much disk space do I have?",
+    "valid": true,
+    "correct": null,
+    "ms": 1703.6803850000979,
+    "tokens_out": 102,
+    "error": null
+   },
+   {
+    "request": "Make a folder called Lab6 on the Desktop, copy every PDF from Documents into it and open it",
+    "valid": true,
+    "correct": null,
+    "ms": 1997.4374430000807,
+    "tokens_out": 122,
+    "error": null
+   },
+   {
+    "request": "Make a folder called Quiz2 on the Desktop, copy every PDF from Documents into it and open it",
+    "valid": true,
+    "correct": null,
+    "ms": 2029.2735939999602,
+    "tokens_out": 121,
+    "error": null
+   },
+   {
+    "request": "Set the volume to 30% and turn on dark mode",
+    "valid": true,
+    "correct": null,
+    "ms": 870.4092440000295,
+    "tokens_out": 49,
+    "error": null
+   },
+   {
+    "request": "Set the volume to 45% and turn on dark mode",
+    "valid": true,
+    "correct": null,
+    "ms": 851.1911479999981,
+    "tokens_out": 49,
+    "error": null
+   },
+   {
+    "request": "Set the brightness to 40%",
+    "valid": true,
+    "correct": null,
+    "ms": 495.5002589999822,
+    "tokens_out": 27,
+    "error": null
+   },
+   {
+    "request": "Set the brightness to 65%",
+    "valid": true,
+    "correct": null,
+    "ms": 501.5763500000503,
+    "tokens_out": 27,
+    "error": null
+   },
+   {
+    "request": "Copy my IP address to the clipboard",
+    "valid": true,
+    "correct": null,
+    "ms": 849.9648550000529,
+    "tokens_out": 49,
+    "error": null
+   },
+   {
+    "request": "Create a file called todo on the Desktop saying finish the CSE499 report",
+    "valid": true,
+    "correct": null,
+    "ms": 767.4427360000209,
+    "tokens_out": 43,
+    "error": null
+   },
+   {
+    "request": "Create a file called lab on the Desktop saying submit lab 5 on Sunday",
+    "valid": true,
+    "correct": null,
+    "ms": 1110.5454920000284,
+    "tokens_out": 65,
+    "error": null
+   },
+   {
+    "request": "Open github.com",
+    "valid": true,
+    "correct": null,
+    "ms": 500.89131999993697,
+    "tokens_out": 29,
+    "error": null
+   },
+   {
+    "request": "Open northsouth.edu",
+    "valid": true,
+    "correct": null,
+    "ms": 511.2067349998597,
+    "tokens_out": 30,
+    "error": null
+   },
+   {
+    "request": "Lock my screen",
+    "valid": true,
+    "correct": true,
+    "ms": 410.8043709998128,
+    "tokens_out": 23,
+    "error": null
+   },
+   {
+    "request": "Turn off Wi-Fi",
+    "valid": true,
+    "correct": true,
+    "ms": 974.8468059999595,
+    "tokens_out": 59,
+    "error": null
+   },
+   {
+    "request": "How much battery do I have left?",
+    "valid": true,
+    "correct": true,
+    "ms": 1249.4695269999738,
+    "tokens_out": 74,
+    "error": null
+   },
+   {
+    "request": "Rename report.docx to final.docx in Documents",
+    "valid": true,
+    "correct": true,
+    "ms": 1078.9474640000662,
+    "tokens_out": 63,
+    "error": null
+   },
+   {
+    "request": "Zip the Documents folder",
+    "valid": true,
+    "correct": true,
+    "ms": 1543.5279890000402,
+    "tokens_out": 92,
+    "error": null
+   },
+   {
+    "request": "Mute the speakers",
+    "valid": true,
+    "correct": true,
+    "ms": 4570.3602829999,
+    "tokens_out": 280,
+    "error": null
+   },
+   {
+    "request": "Set the brightness to 60%",
+    "valid": true,
+    "correct": true,
+    "ms": 498.8715869999396,
+    "tokens_out": 27,
+    "error": null
+   },
+   {
+    "request": "Search the web for NSU CSE499",
+    "valid": true,
+    "correct": true,
+    "ms": 563.9002379998601,
+    "tokens_out": 31,
+    "error": null
+   },
+   {
+    "request": "Open https://github.com in the browser",
+    "valid": true,
+    "correct": true,
+    "ms": 880.7193140000891,
+    "tokens_out": 51,
+    "error": null
+   },
+   {
+    "request": "Find all the PNG files in Pictures",
+    "valid": true,
+    "correct": true,
+    "ms": 995.8818260001863,
+    "tokens_out": 58,
+    "error": null
+   },
+   {
+    "request": "Write the words hello world into a new file called notes.txt on the Desktop",
+    "valid": true,
+    "correct": true,
+    "ms": 709.3525530001443,
+    "tokens_out": 39,
+    "error": null
+   },
+   {
+    "request": "Show me the five programs using the most memory",
+    "valid": true,
+    "correct": true,
+    "ms": 1066.198735999933,
+    "tokens_out": 62,
+    "error": null
+   },
+   {
+    "request": "Create a folder called Backup on the Desktop and copy my Documents folder into it",
+    "valid": true,
+    "correct": true,
+    "ms": 1025.886367999874,
+    "tokens_out": 59,
+    "error": null
+   },
+   {
+    "request": "Click the Send button in my email program",
+    "valid": true,
+    "correct": true,
+    "ms": 482.3954179998964,
+    "tokens_out": 26,
+    "error": null
+   }
+  ]
+ }
+]

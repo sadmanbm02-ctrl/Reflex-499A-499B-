@@ -6,6 +6,16 @@ Last updated: 14 December 2026, after the switch from a hosted model (Gemini) to
 
 ---
 
+## 0. Where things stand right now (14 December 2026, read this first)
+
+* **Pushed:** `main` at `62661fa` (0.2.0 local-model work, the Ubuntu-script and demo-model fixes, `docs/report/CSE499A_Report.pdf`). Windows fully re-verified on it: ruff clean, 216 tests, demo 14/14 offline and with Qwen3 8B, safety 13/13 with Qwen3, `live-check` 11/11.
+* **Running:** an Ubuntu 24.04 VM check of 0.2.0 with the local model (VirtualBox VM `Reflex-Ubuntu-24.04`, started by typing the `REFLEX_WITH_MODEL=1` command into its terminal; the user types the passwords). It uses the script of `22c9aa5`, so its real-model **demo step is expected to fail** (asks for 8B); rerun with the current script (same command, `docs/SETUP.md` section 7) once it ends. The results land in `docs/results/` through the shared folder: `ubuntu-check.log`, `live-check-ubuntu.md`, `pilot-local-ubuntu-cpu-qwen3-4b.json/.md`. Check the log says `Reflex       0.2.0`: a first attempt silently tested 0.1.0 (the pull was blocked) and was discarded.
+* **Then:** record the Ubuntu results (report section 5.6 and limitations, section 6 here, `docs/results/README.md`, `local-model-comparison.md` limits, the "187 passed at v0.1.1" row in `docs/final-demo/guide.html`), rebuild the PDFs (`docs/final-demo/build_pdf.ps1 -CopyToDownloads`; `python docs/report/build_pdf.py`, needs `pip install markdown`), commit, user pushes with GitHub Desktop, wait for green CI.
+* **Release `v0.2.0`:** publish on the GitHub website after that. Claude in Chrome is connected and signed in (`.../releases/new`).
+* **The user's own jobs:** submit the report by 17 December; delete the unused `GEMINI_API_KEY` Windows user variable and revoke the key in Google AI Studio.
+
+---
+
 ## 1. Project in one paragraph
 
 **Reflex** is a desktop agent for **NSU CSE499A/B** (Section 11, Group 7). The team is Sadman and Naeem (see the README for roles). The idea comes from OSWorld-Human, which found that agents spend most of their time waiting on large-model calls. Reflex cuts those calls with the **Reflex Ladder**:

@@ -16,7 +16,12 @@ Reflex now plans with an open-weight model that runs on the user's own computer,
 **Changed**
 - Default planner: `provider = "auto"` in `reflex.toml` (code default stays `offline`, so tests and CI never need a model); the benchmark uses the offline planner unless `--provider` is given; `localhost` replaced by `127.0.0.1` (on Windows it cost 2 s per call).
 - Local calls are never budget-limited and cost $0; the hosted Claude provider stays as an optional comparison.
-- 215 tests (was 191).
+- 217 tests (was 191).
+
+**Fixed (found by the Ubuntu run)**
+- `reflex --provider ollama demo` uses the model set in `reflex.toml` and reports FAIL, not a crash, when a plan fails; the benchmark names a missing model in one line.
+- `scripts/ubuntu_live_check.sh` stops if the repository cannot be updated, installs `curl` and `zstd`, waits for the new Ollama service, and can test the local model (`REFLEX_WITH_MODEL=1`).
+- Ubuntu 24.04 VM: `live-check` 10/10, demo 14/14 (also with `qwen3:4b` on the CPU), `pytest` 214 passed, 3 skipped.
 
 **Removed**
 - The Gemini provider, its configuration keys and the `GEMINI_API_KEY` setup. The three Gemini pilots moved to `docs/results/archive/`; no number in the report comes from them.

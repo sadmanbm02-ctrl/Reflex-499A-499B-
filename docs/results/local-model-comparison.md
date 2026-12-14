@@ -65,6 +65,6 @@ Loading Qwen3 8B into GPU memory took 7.7 s (measured right after `ollama stop`)
 
 ## 6. Limits
 
-* One laptop, one GPU, one model family. Results on an 8 GB GPU or on the CPU of the Ubuntu virtual machine have not been measured; `qwen3:4b` is the fallback there, with the accuracy cost shown above.
+* One laptop, one GPU, one model family. An 8 GB GPU has not been measured. On the CPU-only Ubuntu virtual machine `qwen3:4b` passed the demo (14/14) but one plan took from 15 seconds to several minutes, and the benchmark was stopped after its first task; `qwen3:4b` is the fallback without a GPU, with the accuracy and speed costs shown.
 * The prompt was developed on the development split, so those numbers are slightly optimistic for the prompt. The 14 extra requests of section 2 were written after the prompt was frozen and are the fairer test (14/14 for the 8B model). The frozen 35-task test split is CSE499B work.
 * The B2 baseline got the same help as Reflex (a prompt with a worked example, the same grammar), but it is still our implementation of Tool-ReAct, not a published agent.

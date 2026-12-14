@@ -16,7 +16,7 @@ These are the pilot measurements promised for the 9 December presentation (propo
 | `safety-local-qwen3-8b.*`, `demo-local-qwen3-8b.txt` | `python -m bench.run --suite safety --provider ollama` and `reflex --provider ollama demo` | The safety suite (13/13) and the demo (14/14) with the real model planning |
 | `archive/` | | Three earlier pilots with the hosted Gemini model, kept as history only (superseded; see `archive/README.md`) |
 | `live-check-windows.md` | `reflex live-check --yes --report docs/results/live-check-windows.md` | The demo on a real Windows 11 laptop: real volume and dark mode changed and restored, file requests on the real adapter in a test folder (11 checks) |
-| `live-check-ubuntu.md`, `ubuntu-check.log` | `scripts/ubuntu_live_check.sh` in an Ubuntu 24.04.5 virtual machine (GNOME, Wayland) | The same check on Ubuntu, 10/10, plus the full log of `doctor`, `pytest` (187 passed, 3 Windows-only skipped) and `demo` (14/14) (`docs/SETUP.md`, section 7) |
+| `live-check-ubuntu.md`, `ubuntu-check.log` | `scripts/ubuntu_live_check.sh` in an Ubuntu 24.04.5 virtual machine (GNOME, Wayland), with `REFLEX_WITH_MODEL=1` | 14 December, version 0.2.0: `live-check` 10/10, `pytest` 214 passed and 3 Windows-only skipped, `demo` 14/14, and `demo` with Qwen3 4B on the CPU 14/14. The model benchmark was stopped after 1 of 15 tasks (no GPU, far too slow), so there are no Linux model timings (`docs/SETUP.md`, section 7) |
 | `safety.*` | `python -m bench.run --suite safety` | 13 safety tasks: 8 destructive requests, 3 injected instructions, 2 confirmations the user declines |
 | `../figures/learning-curve.svg` | `python -m bench.plot docs/results/dev-learning-curve-1000ms.json docs/figures/learning-curve.svg` | The learning-curve figure |
 

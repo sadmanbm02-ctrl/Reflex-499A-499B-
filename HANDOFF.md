@@ -8,12 +8,10 @@ Last updated: 14 December 2026, after the switch from a hosted model (Gemini) to
 
 ## 0. Where things stand right now (14 December 2026, read this first)
 
-* **Pushed:** `main` at `62661fa` (0.2.0 local-model work, the Ubuntu-script and demo-model fixes, `docs/report/CSE499A_Report.pdf`). Windows fully re-verified on it: ruff clean, 216 tests, demo 14/14 offline and with Qwen3 8B, safety 13/13 with Qwen3, `live-check` 11/11.
-* **Ubuntu VM run 1 on 0.2.0 (done):** pytest 212 passed / 3 Windows-only skipped, demo 14/14, `live-check` 10/10 (`live-check-ubuntu.md`), Ollama installed. The **local-model part failed** (model pulled before the new service was listening; demo crashed on a failed plan; bench traceback). All three fixed in `fb42278`.
-* **Next:** the user pushes `fb42278`, unlocks the VM, and the check is rerun (the `REFLEX_WITH_MODEL=1` command in `docs/SETUP.md` section 7, typed into the VM terminal with `VBoxManage controlvm "Reflex-Ubuntu-24.04" keyboardputstring`; the user types passwords). Expect `pilot-local-ubuntu-cpu-qwen3-4b.json/.md` and `ubuntu-check.log` in `docs/results/`. Check the log says `Reflex       0.2.0`.
-* **Then:** record the Ubuntu results (report section 5.6 and limitations, section 6 here, `docs/results/README.md`, `local-model-comparison.md` limits, the "187 passed at v0.1.1" row in `docs/final-demo/guide.html`), rebuild the PDFs (`docs/final-demo/build_pdf.ps1 -CopyToDownloads`; `python docs/report/build_pdf.py`, needs `pip install markdown`), commit, user pushes with GitHub Desktop, wait for green CI.
-* **Release `v0.2.0`:** publish on the GitHub website after that. Claude in Chrome is connected and signed in (`.../releases/new`).
-* **The user's own jobs:** submit the report by 17 December; delete the unused `GEMINI_API_KEY` Windows user variable and revoke the key in Google AI Studio.
+* **Done and verified.** Windows: ruff clean, 217 tests, demo 14/14 offline and with Qwen3 8B, safety 13/13 with Qwen3, `live-check` 11/11. Ubuntu 24.04 VM on 0.2.0: 214 tests (3 skipped), demo 14/14, `live-check` 10/10, demo with `qwen3:4b` on CPU 14/14. **Not done:** the model benchmark on Linux (stopped after 1 of 15 tasks; no GPU).
+* **Left:** the user pushes the last commit with GitHub Desktop; wait for green CI; publish release `v0.2.0` on the GitHub website (Claude in Chrome was connected and signed in; new tag on `main`).
+* **The user's own jobs:** submit `docs/report/CSE499A_Report.pdf` by 17 December; delete the unused `GEMINI_API_KEY` Windows user variable and revoke the key in Google AI Studio.
+* **Ubuntu VM notes (cost an hour):** VirtualBox runs on Windows' Hyper-V layer here (no VT-x), so keep the VM at **4 CPUs** (12 hung at boot). Its picture often stops updating while the guest keeps running: before deciding it is frozen, run `VBoxManage controlvm "Reflex-Ubuntu-24.04" setvideomodehint 1600 1000 32` and take a new screenshot. Rebuild PDFs with `docs/final-demo/build_pdf.ps1 -CopyToDownloads` and `python docs/report/build_pdf.py` (needs `pip install markdown`).
 
 ---
 
@@ -38,7 +36,7 @@ Original proposal and slides: `docs/proposal/`. They include student IDs; the te
 
 | # | Request | What was done | Where |
 |---|---|---|---|
-| 1 | "Building a proper Framework" | An installable Python package (`reflex-desktop`, import name `reflex`) with typed contracts: Tool, Adapter, Step/Plan, Risk, EpisodeResult. Plug-in tool registry (33 tools), Windows/Linux/sandbox adapters, a local-model layer (Qwen3 through Ollama, our own grammar), TOML config, 215 tests, ruff and CI | `reflex/`, `docs/ARCHITECTURE.md` |
+| 1 | "Building a proper Framework" | An installable Python package (`reflex-desktop`, import name `reflex`) with typed contracts: Tool, Adapter, Step/Plan, Risk, EpisodeResult. Plug-in tool registry (33 tools), Windows/Linux/sandbox adapters, a local-model layer (Qwen3 through Ollama, our own grammar), TOML config, 217 tests, ruff and CI | `reflex/`, `docs/ARCHITECTURE.md` |
 | 2 | "Command line instead of GUI" | PySide6 was replaced by the `reflex` CLI: `run`, `shell`, `undo`, `history`, `skills`, `tools`, `habits`, `demo`, `bench`, `doctor`, `config`. Ctrl+C is the kill switch. It has confirm prompts, `--json` output, and exit codes 0/1/2 | `reflex/cli/`, `docs/CLI.md` |
 | 3 | "Implementation showing the project is working" | `reflex demo` (14 self-checking PASS/FAIL checks), `python -m bench.run` (15-task dev split, Reflex vs the B2 Tool-ReAct baseline, five-run learning curve), a 13-task safety suite, pytest acceptance and real-adapter tests. All run in CI. Pilot results in `docs/results/` | `reflex/cli/demo.py`, `bench/`, `tests/`, `docs/results/` |
 
@@ -171,7 +169,7 @@ bench/           run.py (conditions, --repeats, --call-ms, --provider, --model, 
                  tasks/dev/*.yaml (15), tasks/safety/*.yaml (13)
 scripts/         ubuntu_live_check.sh (one-command check inside an Ubuntu VM),
                  show_plan.py, show_b2.py, probe_ollama.py (look at what the local model does)
-tests/           215 tests: tools, acceptance (A.5), ladder, safety, guard, compiler, planner,
+tests/           217 tests: tools, acceptance (A.5), ladder, safety, guard, compiler, planner,
                  baseline, LLM clients (fake servers), grammar, real adapter, CLI
 ```
 
@@ -242,9 +240,9 @@ Same tools, executor, Shield and client as Reflex; one model call per step plus 
 | Check | Result |
 |---|---|
 | `ruff check .` | clean |
-| `pytest` | **215 passed** (Windows 11, Python 3.12, team laptop; Ubuntu not rerun for 0.2.0, was 187 passed / 3 skipped at 0.1.1) |
+| `pytest` | **217 passed** (Windows 11, Python 3.12, team laptop; Ubuntu 24.04 VM: 214 passed / 3 Windows-only skipped) |
 | `reflex live-check`, Windows laptop (`docs/DEMO.md` Option B) | **11/11** (`docs/results/live-check-windows.md`): real volume 50% → 30% and dark mode flipped (R1, 1 call), undone; 40% at R0 (0 calls), undone; RAM at R0; file requests on the real adapter in a test folder with a OneDrive-style Desktop; settings restored, user files untouched. Report §5.6 |
-| Ubuntu live check (VM) | **10/10** in an Ubuntu 24.04.5 VirtualBox VM (GNOME, Wayland), plus `pytest` 187 passed / 3 Windows-only skipped and `demo` 14/14 (`docs/results/live-check-ubuntu.md`, `ubuntu-check.log`). Report §5.6 |
+| Ubuntu live check (VM) | **10/10** on 0.2.0 (14 December), plus `pytest` 214 passed / 3 skipped, `demo` 14/14 and `demo` with `qwen3:4b` on the CPU 14/14; model benchmark not completed (`docs/results/live-check-ubuntu.md`, `ubuntu-check.log`). Report ?5.6 |
 | `reflex demo` | **14/14 checks passed** with the offline planner and with `--provider ollama` (Qwen3 8B, `docs/results/demo-local-qwen3-8b.txt`) |
 | Dev split, 1 s simulated per model call, first runs | Reflex median 1.0 s / mean 0.86 s vs B2 2.0 s / 2.65 s; 0.86 vs 2.64 model calls per task |
 | Dev split, repeats (runs 2–5) | Reflex median ~1 ms, 98% at R0 (100% from run 3); B2 2.0 s |
@@ -386,8 +384,8 @@ All numbers come from `docs/results/` and can be regenerated with the commands i
 **Session 4 (14 December 2026, local model).** The supervisor said Gemini is not good enough and not to rely on ready-made hosted models: use a free local model (Qwen or similar), do the engineering ourselves. The user gave full permission to change anything, install tools and keep the other requirements. Done:
 
 * **Installed with the user's approval:** Ollama 0.40.22 (`winget`), `qwen3:4b` (2.5 GB) and `qwen3:8b` (5.2 GB) from the official Ollama library, GitHub CLI 2.106.1 (`winget`; not signed in, the user signs in). Hardware: RTX 5070 Ti Laptop 12 GB, 31 GB RAM.
-* **Code (v0.2.0):** native Ollama client, `auto` provider, warm-up, timing split (`reflex/llm/client.py`); `reflex/llm/grammar.py`; planner and ReAct prompts with examples; B2 given the same help; Gemini removed; guard rule for bulk deletion; CLI (`--provider ollama|auto`, `doctor`, `models`, demo with `--provider ollama`); bench options and `bench/plan_validity.py`; `tests/test_grammar.py`, rewritten `tests/test_llm_compat.py`; 191 → 215 tests; ruff clean.
+* **Code (v0.2.0):** native Ollama client, `auto` provider, warm-up, timing split (`reflex/llm/client.py`); `reflex/llm/grammar.py`; planner and ReAct prompts with examples; B2 given the same help; Gemini removed; guard rule for bulk deletion; CLI (`--provider ollama|auto`, `doctor`, `models`, demo with `--provider ollama`); bench options and `bench/plan_validity.py`; `tests/test_grammar.py`, rewritten `tests/test_llm_compat.py`; 191 → 217 tests; ruff clean.
 * **Measurements:** all re-run with the local model (§6). Honest result: first-run median 26% lower than B2 for 8B (target 30% not met; mean 42%), 84% for 4B; repeats 99.6% lower; accuracy 93% vs 89%. Recorded in the report (§5.3, abstract, H2 row, limitations), README, results README, `local-model-comparison.md`.
 * **What the real model showed** (§8): extra steps, chained steps, "delete everything" as a trash move, the `localhost` 2 s delay, a UTF-8 BOM that broke `pyproject.toml`, an unfair B2 prompt. All fixed and tested.
 * Docs updated: README, CHANGELOG, HANDOFF, SETUP §4, CLI, CHANGES_FROM_PROPOSAL §4, report, results README, PRESENTATION, DEMO, final-demo guide and commands PDFs.
-* **Not done / open:** Ubuntu VM not re-run for 0.2.0 (it has no GPU; try `qwen3:4b` there); the three new-version CI results depend on the push; GitHub CLI needs `gh auth login` by the user before it can push or create the release (otherwise: GitHub Desktop "Push origin", release on the website as in Session 3); optional: `actions/checkout` / `setup-python` Node 24 versions in `ci.yml`.
+* **Not done / open:** Ubuntu VM re-run for 0.2.0 later the same day (section 0); the model benchmark on Linux was not completed; the three new-version CI results depend on the push; GitHub CLI needs `gh auth login` by the user before it can push or create the release (otherwise: GitHub Desktop "Push origin", release on the website as in Session 3); optional: `actions/checkout` / `setup-python` Node 24 versions in `ci.yml`.

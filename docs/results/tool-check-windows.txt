@@ -44,3 +44,17 @@ tests/test_real_adapter.py::test_r1_then_r0_and_undo_on_the_real_disk PASSED [10
 SKIPPED [1] tests\test_real_adapter.py:147: not on this computer: Turning Wi-Fi on or off needs administrator rights: run Reflex as administrator, or use Windows Settings.
 SKIPPED [1] tests\test_real_adapter.py:171: set REFLEX_REAL_LOCK=1
 ======================= 32 passed, 2 skipped in 10.61s ========================
+
+# The two checks skipped above, run afterwards from an administrator prompt with
+# REFLEX_REAL_LOCK=1 (-k "set_wifi or lock"):
+
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0 -- ~\Reflex-499A-499B-\.venv\Scripts\python.exe
+rootdir: ~\Reflex-499A-499B-
+configfile: pyproject.toml
+collecting ... collected 34 items / 32 deselected / 2 selected
+
+tests/test_real_adapter.py::test_desktop_tool_verifies_on_the_real_os[settings.set_wifi] PASSED [ 50%]
+tests/test_real_adapter.py::test_lock_verifies_on_the_real_os PASSED     [100%]
+
+====================== 2 passed, 32 deselected in 1.19s =======================

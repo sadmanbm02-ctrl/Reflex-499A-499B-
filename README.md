@@ -288,11 +288,12 @@ Pilot timing on the 15-task development split, sandbox, offline planner, with ev
 | **Real local model** (Qwen3 8B on the laptop GPU, no simulated delay, 3 runs pooled): first-run median | **795 ms** (0.86 calls), mean 885 ms | 1073 ms (2.67 calls), mean 1533 ms |
 | Real local model: repeat median | **3.7 ms**, 96% at R0 | 1085 ms |
 | Real local model: success | 93% | 89% |
+| Same model on Ubuntu 24.04 (WSL2, same GPU): first-run median / repeat median / success | **834 ms** / **1.1 ms** / 93% | 1038 ms / 1007 ms / 89% |
 | **Real desktops** (`reflex live-check`): Windows 11 laptop / Ubuntu 24.04 VM | **11/11** / **10/10** | – |
 
 ![Learning curve](docs/figures/learning-curve.svg)
 
-> **Read these numbers honestly.** In the first rows the model wait is simulated, so they show the effect of making fewer model calls. The real-model rows use Qwen3 8B on a laptop GPU with nothing simulated (three repeats of the same 15 tasks, so the effective sample is 15 tasks; Reflex's plans were identical in all three, B2's differed in one task). With a local model one call is cheap, so Reflex's first-run median is **26% lower** than B2's (mean 42% lower), below the 30% target of hypothesis H2 for the median; with the smaller Qwen3 4B it is 84% lower. The big, model-independent win is on repeats: 3.7 ms against 1085 ms, because verified runs become skills. Reflex's own overhead is under 2 ms per request. The offline B2 always picks the right next step, so it is an optimistic baseline. The real study (B1 screenshot baseline, Windows and Ubuntu, 840 runs) is CSE499B work, as Section 6 of the proposal describes. Limits, the 4B/8B comparison and what our output grammar adds: [`docs/results/README.md`](docs/results/README.md) and [`docs/results/local-model-comparison.md`](docs/results/local-model-comparison.md).
+> **Read these numbers honestly.** In the first rows the model wait is simulated, so they show the effect of making fewer model calls. The real-model rows use Qwen3 8B on a laptop GPU with nothing simulated (three repeats of the same 15 tasks, so the effective sample is 15 tasks; Reflex's plans were identical in all three, B2's differed in one task). With a local model one call is cheap, so Reflex's first-run median is **26% lower** than B2's (mean 42% lower; on Ubuntu 20% and 36%), below the 30% target of hypothesis H2 for the median; with the smaller Qwen3 4B it is 84% lower. The big, model-independent win is on repeats: 3.7 ms against 1085 ms, because verified runs become skills. Reflex's own overhead is under 2 ms per request. The offline B2 always picks the right next step, so it is an optimistic baseline. The real study (B1 screenshot baseline, Windows and Ubuntu, 840 runs) is CSE499B work, as Section 6 of the proposal describes. Limits, the 4B/8B comparison and what our output grammar adds: [`docs/results/README.md`](docs/results/README.md) and [`docs/results/local-model-comparison.md`](docs/results/local-model-comparison.md).
 
 The six acceptance tests from Appendix A.5 are in [`tests/test_acceptance.py`](tests/test_acceptance.py).
 
@@ -306,7 +307,7 @@ The six acceptance tests from Appendix A.5 are in [`tests/test_acceptance.py`](t
 - [x] CLI interface, sandbox demo, benchmark harness, CI on Windows + Ubuntu
 - [x] Pilot timing on 15 development tasks and the first learning curve ([`docs/results/`](docs/results)), B2 baseline, safety suite
 - [x] Setup guide, report, presentation outline, changelog ([`docs/`](docs))
-- [x] Real-desktop checks: `reflex live-check` 11/11 on the Windows laptop, 10/10 in an Ubuntu 24.04 VM; three real-machine bugs found and fixed
+- [x] Real-desktop checks: `reflex live-check` 11/11 on the Windows laptop, 10/10 in an Ubuntu 24.04 VM; every tool checked on both real systems; four real-machine bugs found and fixed
 - [x] Final demo guide and demo commands sheet (PDFs, [`docs/final-demo/`](docs/final-demo)); releases `v0.1.0`, `v0.1.1` (final demo release) and `v0.2.0` (local model, latest)
 - [x] Local model instead of a hosted one (supervisor feedback, December 2026): Qwen3 8B through Ollama, our own output grammar, real-model pilot on Windows and Linux and release `v0.2.0`
 - [ ] Events: live demo (3 Dec), final presentation (9 Dec), report submission (17 Dec)

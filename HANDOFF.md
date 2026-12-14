@@ -8,7 +8,7 @@ Last updated: 14 December 2026, after the switch from a hosted model (Gemini) to
 
 ## 0. Where things stand right now (14 December 2026, read this first)
 
-* **Done and verified.** 235 tests (Windows 221 passed, 14 skipped; Ubuntu 218 passed, 17 skipped), demo 14/14 and safety 13/13 with Qwen3 8B on both, `live-check` 11/11 (Windows) and 10/10 (Ubuntu VM). Every tool checked on the real system: Windows 32 passed, 2 skipped; Ubuntu 33 passed, 1 skipped. Model benchmarks on Windows and on Ubuntu under WSL2 (`docs/results/local-model-comparison.md`, section 6).
+* **Done and verified.** 235 tests (Windows 221 passed, 14 skipped; Ubuntu 218 passed, 17 skipped), demo 14/14 and safety 13/13 with Qwen3 8B on both, `live-check` 11/11 (Windows) and 10/10 (Ubuntu VM). Every tool checked on the real system: Windows all 34 passed (Wi-Fi as administrator); Ubuntu 33 passed, 1 skipped (brightness). Model benchmarks on Windows and on Ubuntu under WSL2 (`docs/results/local-model-comparison.md`, section 6).
 * **Released.** `v0.2.0` is published and marked latest (tag on commit `281c956`, CI green).
 * **Waiting for the user (14 December):** the report (`docs/report/`) does not yet contain the Linux benchmark or the real-system tool checks. The user wants to be told the results first, then decide about updating it.
 * **The user's own jobs:** submit `docs/report/CSE499A_Report.pdf` by 17 December; delete the unused `GEMINI_API_KEY` Windows user variable and revoke the key in Google AI Studio; turn on two-factor authentication on GitHub before 16 January 2027 (GitHub requires it for this account).
@@ -242,7 +242,7 @@ Same tools, executor, Shield and client as Reflex; one model call per step plus 
 |---|---|
 | `ruff check .` | clean |
 | `pytest` | **221 passed, 14 skipped** (Windows 11, Python 3.12, team laptop); Ubuntu 24.04 (VM and WSL2): 218 passed, 17 skipped |
-| Every tool on the real system | Windows 32 passed, 2 skipped (Wi-Fi needs administrator; lock not run); Ubuntu VM 33 passed, 1 skipped (no backlight) |
+| Every tool on the real system | Windows 34 passed (Wi-Fi and lock run as administrator); Ubuntu VM 33 passed, 1 skipped (no backlight) |
 | `reflex live-check`, Windows laptop (`docs/DEMO.md` Option B) | **11/11** (`docs/results/live-check-windows.md`): real volume 50% → 30% and dark mode flipped (R1, 1 call), undone; 40% at R0 (0 calls), undone; RAM at R0; file requests on the real adapter in a test folder with a OneDrive-style Desktop; settings restored, user files untouched. Report §5.6 |
 | Ubuntu live check (VM) | **10/10** on 14 December, `demo` 14/14 (`docs/results/live-check-ubuntu.md`, `ubuntu-check.log`) |
 | Ubuntu model benchmark (WSL2, laptop GPU) | Qwen3 8B: first-run median 834 ms vs B2 1038 ms, success 93% vs 89%, demo 14/14, safety 13/13 (`docs/results/*-wsl*`). Report not yet updated |

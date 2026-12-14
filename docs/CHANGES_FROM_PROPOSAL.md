@@ -13,7 +13,7 @@ At the project update (26 November 2026), our supervisor asked for three changes
 * **Adapters** for Windows 11, Ubuntu 24.04, and a **sandbox**: a simulated machine used for the demo, tests and CI.
 * **A model layer built around a local model**: Qwen3 on the user's own computer through Ollama, with our own output grammar (see section 4); the offline rule planner for tests and CI; other local OpenAI-compatible servers; hosted Claude only as an optional comparison.
 * **Configuration** in `reflex.toml`, with the Appendix A.4 defaults.
-* **Quality:** 191 pytest tests (including the six acceptance tests from A.5 and tests that run the real Windows or Linux adapter), ruff, and GitHub Actions on Windows and Ubuntu with Python 3.11 and 3.12.
+* **Quality:** 235 pytest tests (including the six acceptance tests from A.5 and tests that run the real Windows or Linux adapter), ruff, and GitHub Actions on Windows and Ubuntu with Python 3.11 and 3.12.
 
 ## 2. "Command line instead of GUI"
 

@@ -1,0 +1,23 @@
+\begin{tikzpicture}[font=\footnotesize]
+  \foreach \i/\x/\t in {1/0/{1. Request\\guard},2/3.3/{2. Whole plan\\check},
+      3/6.6/{3. Tier of\\each step},4/9.9/{4. Verify by\\reading back},
+      5/13.2/{5. Undo journal\\and kill switch}}
+    \node[box,minimum width=27mm,minimum height=12mm] (l\i) at (\x,0) {\t};
+  \foreach \a/\b in {1/2,2/3,3/4,4/5} \draw[arr] (l\a) -- (l\b);
+  \node[tag,align=flush center,text width=31mm,anchor=north] at (0,-0.75)
+    {refused from the text alone; no model call};
+  \node[tag,align=flush center,text width=31mm,anchor=north] at (3.3,-0.75)
+    {one Blocked step stops the plan};
+  \node[tag,align=flush center,text width=31mm,anchor=north] at (9.9,-0.75)
+    {a failed replay is undone};
+  \node[tag,align=flush center,text width=31mm,anchor=north] at (13.2,-0.75)
+    {``undo that''; Ctrl+C stops between steps};
+  \node[okbox,minimum width=25mm] (safe) at (3.3,-3.05) {\textbf{Safe}\\runs};
+  \node[askbox,minimum width=25mm] (conf) at (6.6,-3.05) {\textbf{Confirm}\\asks the user};
+  \node[stopbox,minimum width=25mm] (blk) at (9.9,-3.05) {\textbf{Blocked}\\never runs};
+  \draw[arr] (l3.south) -- (conf.north);
+  \draw[arr] (l3.south) -- ++(0,-1.25) -| (safe.north);
+  \draw[arr] (l3.south) -- ++(0,-1.25) -| (blk.north);
+  \node[tag,align=center,anchor=north] at (6.6,-3.65)
+    {Injection boundary: tool output is data, and destructive steps may only touch what the request names};
+\end{tikzpicture}

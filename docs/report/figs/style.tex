@@ -1,0 +1,33 @@
+% Shared colours and TikZ styles for every diagram and chart of the report.
+\definecolor{rflx}{HTML}{1F5FAD}
+\definecolor{base}{HTML}{D9822B}
+\definecolor{soft}{HTML}{EAF1FA}
+\definecolor{later}{HTML}{F3F3F3}
+\definecolor{good}{HTML}{23744A}
+\definecolor{goodbg}{HTML}{E8F4ED}
+\definecolor{warn}{HTML}{9A6212}
+\definecolor{warnbg}{HTML}{FCF1DF}
+\definecolor{bad}{HTML}{A93434}
+\definecolor{badbg}{HTML}{FBEAEA}
+\definecolor{ink}{HTML}{333A45}
+% stages of one run (colour-blind checked in this order)
+\definecolor{stOwn}{HTML}{EB6834}
+\definecolor{stRead}{HTML}{1BAF7A}
+\definecolor{stWrite}{HTML}{4A3AA7}
+\definecolor{stOther}{HTML}{EDA100}
+\definecolor{stTool}{HTML}{2A78D6}
+
+\tikzset{
+  box/.style={draw=rflx,line width=0.6pt,fill=soft,rounded corners=2.5pt,align=center,
+    inner sep=4pt,minimum height=8.5mm,text=ink},
+  grey/.style={box,draw=gray!70,fill=later},
+  okbox/.style={box,draw=good,fill=goodbg},
+  askbox/.style={box,draw=warn,fill=warnbg},
+  stopbox/.style={box,draw=bad,fill=badbg},
+  test/.style={diamond,draw=warn,line width=0.6pt,fill=warnbg,aspect=2.4,align=center,
+    inner sep=0.5pt,text=ink},
+  arr/.style={-{Stealth[length=2mm,width=1.6mm]},line width=0.7pt,draw=ink!75},
+  back/.style={arr,dashed,draw=rflx},
+  tag/.style={font=\scriptsize,text=ink!80,inner sep=1.5pt},
+  head/.style={font=\footnotesize\bfseries,text=rflx,anchor=west},
+}

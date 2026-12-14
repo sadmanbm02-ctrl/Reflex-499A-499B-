@@ -10,7 +10,7 @@ Last updated: 14 December 2026, after the switch from a hosted model (Gemini) to
 
 * **Done and verified.** 235 tests (Windows 221 passed, 14 skipped; Ubuntu 218 passed, 17 skipped), demo 14/14 and safety 13/13 with Qwen3 8B on both, `live-check` 11/11 (Windows) and 10/10 (Ubuntu VM). Every tool checked on the real system: Windows all 34 passed (Wi-Fi as administrator); Ubuntu 33 passed, 1 skipped (brightness). Model benchmarks on Windows and on Ubuntu under WSL2 (`docs/results/local-model-comparison.md`, section 6).
 * **Released.** `v0.2.1` (final report, tool checks, Linux results, two Windows fixes) is the latest release; `v0.2.0` (tag on commit `281c956`) was the local-model release.
-* **Report (14 December):** rewritten in the TMLR paper format (`docs/report/CSE499A_Report.tex`, PDF beside it), following the sample papers on the course's Project Ideas page. The simulated results were regenerated with the current code at the same time.
+* **Report (14 December):** rewritten in the TMLR paper format (`docs/report/CSE499A_Report.tex`, PDF beside it), following the sample papers on the course's Project Ideas page; later the same day extended to 32 pages with TikZ diagrams (`figs/`), charts written from the result files (`make_data.py` -> `data/`) and screenshots of real runs (`screenshots/`, never showing the Windows account name). The copy attached to release v0.2.1 is the earlier 15-page one.
 * **The user's own jobs:** submit `docs/report/CSE499A_Report.pdf` by 17 December; delete the unused `GEMINI_API_KEY` Windows user variable and revoke the key in Google AI Studio; turn on two-factor authentication on GitHub before 16 January 2027 (GitHub requires it for this account).
 * **Ubuntu VM notes (cost an hour):** VirtualBox runs on Windows' Hyper-V layer here (no VT-x), so keep the VM at **4 CPUs** (12 hung at boot). Its picture often stops updating while the guest keeps running: before deciding it is frozen, run `VBoxManage controlvm "Reflex-Ubuntu-24.04" setvideomodehint 1600 1000 32` and take a new screenshot. Rebuild PDFs with `docs/final-demo/build_pdf.ps1 -CopyToDownloads` and `wsl -d Ubuntu-24.04 -- bash docs/report/build.sh` (LaTeX, installed in WSL).
 
@@ -331,7 +331,7 @@ All numbers come from `docs/results/` and can be regenerated with the commands i
 | Real desktops | file/info tools verified on real Windows and Ubuntu in CI (also `live-check --no-settings`); `reflex live-check` 11/11 on the Windows laptop on 1 Dec | done for CSE499A: Ubuntu checked in a VM, 10/10 (no native Ubuntu laptop). For CSE499B, rerun `scripts/ubuntu_live_check.sh` in the VM after Linux adapter changes |
 | Voice input | n/a | stretch goal |
 
-**Before 17 December:** read the report once more (`docs/report/CSE499A_Report.md`, local-model pilot in §5.3) and submit; then publish the release **on the GitHub website** (Releases → Draft a new release → new tag `v0.2.0` on `main`), as in Session 3: the laptop's command-line git has no GitHub login and GitHub Desktop does not push tags made on the command line. Alternatively, after the user has signed in with `gh auth login` (device code, done by the user), `gh release create v0.2.0 --target main --title "..." --notes-file ...` does it from the terminal.
+**Before 17 December:** read `docs/report/CSE499A_Report.pdf` once more and submit it on Canvas.
 
 ---
 

@@ -1,0 +1,20 @@
+% "Make a folder ... and move every PDF into it" (task files-02): 1 call against 4.
+\begin{tikzpicture}[font=\footnotesize]
+  \tikzset{think/.style={box,draw=stWrite,fill=stWrite!12,minimum height=9mm,inner sep=2pt},
+    tool/.style={box,draw=stTool,fill=soft,minimum height=9mm,inner sep=2pt}}
+  \node[head] at (0,0.9) {Reflex: one model call, then the steps in waves (median 1505\,ms)};
+  \node[think,minimum width=34mm,anchor=west] (p) at (0,0) {model writes\\the whole plan};
+  \node[tool,minimum width=20mm,anchor=west] (a) at (3.9,0.02) {make\_dir\\$\parallel$ find};
+  \node[tool,minimum width=16mm,anchor=west] (b) at (6.4,0) {move};
+  \node[okbox,minimum width=14mm,anchor=west] (c) at (8.5,0) {done};
+  \draw[arr] (p) -- (a); \draw[arr] (a) -- (b); \draw[arr] (b) -- (c);
+
+  \node[head] at (0,-1.15) {B2 Tool-ReAct: one model call for every step (median 4535\,ms)};
+  \foreach \i/\x/\w/\t/\s in {1/0/1.95/model\\step 1/think,2/2.2/1.45/make\_dir/tool,
+      3/3.9/1.95/model\\step 2/think,4/6.1/1.15/find/tool,5/7.5/1.95/model\\step 3/think,
+      6/9.7/1.15/move/tool,7/11.1/1.95/model\\``done''/think}
+    \node[\s,minimum width=\w cm,anchor=west,align=center] (n\i) at (\x,-2.05) {\t};
+  \foreach \a/\b in {1/2,2/3,3/4,4/5,5/6,6/7} \draw[arr] (n\a) -- (n\b);
+  \node[okbox,minimum width=14mm,anchor=west] (n8) at (13.35,-2.05) {done};
+  \draw[arr] (n7) -- (n8);
+\end{tikzpicture}

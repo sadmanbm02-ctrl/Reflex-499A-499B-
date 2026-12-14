@@ -1,0 +1,14 @@
+\begin{tikzpicture}[font=\footnotesize]
+  \node[grey,minimum width=25mm] (run) at (0,0) {Verified\\R1 run};
+  \node[askbox,minimum width=25mm] (cand) at (4.3,0) {\textbf{Candidate}\\may replay, verified};
+  \node[okbox,minimum width=25mm] (act) at (9.4,0) {\textbf{Active}\\replays at R0};
+  \node[stopbox,minimum width=25mm] (dem) at (6.85,-2.7) {\textbf{Demoted}\\skipped by R0};
+  \draw[arr] (run) -- node[tag,above]{compiled} (cand);
+  \draw[arr] (cand) -- node[tag,above]{first verified replay} node[tag,below]{or user pin} (act);
+  \draw[arr] (act.south) |- node[tag,pos=0.25,right]{2 failed replays in a row} (dem.east);
+  \draw[arr] (cand.south) |- node[tag,pos=0.25,left]{2 failed replays in a row} (dem.west);
+  \draw[back] (dem.south) -- ++(0,-0.45) -| node[tag,pos=0.25,below]
+    {next verified R1 run compiles it again} (run.south);
+  \draw[arr] (act.north) to[out=60,in=120,looseness=5]
+    node[tag,above]{verified replay} ([xshift=-6mm]act.north);
+\end{tikzpicture}

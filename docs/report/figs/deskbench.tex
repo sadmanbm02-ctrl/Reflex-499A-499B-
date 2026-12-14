@@ -1,0 +1,13 @@
+\begin{tikzpicture}[font=\footnotesize]
+  \node[grey,minimum width=30mm] (task) at (0,0) {Task file\\setup, request,\\checker};
+  \node[box,minimum width=30mm] (setup) at (4.1,0) {Fresh simulated\\machine, setup\\applied};
+  \node[box,minimum width=30mm] (agent) at (8.2,0) {Agent under test\\Reflex or B2};
+  \node[askbox,minimum width=30mm] (check) at (12.3,0) {Checker reads\\the final state};
+  \node[grey,minimum width=30mm] (row) at (12.3,-2.0) {One row per run\\success, time, calls,\\time per stage};
+  \node[grey,minimum width=30mm] (json) at (8.2,-2.0) {JSON file in\\\texttt{docs/results/}};
+  \node[grey,minimum width=30mm] (an) at (4.1,-2.0) {\texttt{bench.analyze}\\medians, bootstrap\\intervals};
+  \node[okbox,minimum width=30mm] (out) at (0,-2.0) {Tables and\\figures of this\\report};
+  \draw[arr] (task) -- (setup); \draw[arr] (setup) -- (agent); \draw[arr] (agent) -- (check);
+  \draw[arr] (check) -- (row); \draw[arr] (row) -- (json); \draw[arr] (json) -- (an);
+  \draw[arr] (an) -- (out);
+\end{tikzpicture}

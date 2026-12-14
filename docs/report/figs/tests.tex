@@ -1,0 +1,11 @@
+% Test counts per file from "pytest --collect-only" at release v0.2.1 (235 in total).
+\begin{tikzpicture}
+\begin{axis}[xbar,bar width=9pt,width=0.68\linewidth,height=46mm,xmin=0,xmax=115,
+  ytick={0,1,2,3,4},yticklabels={{Command line and benchmark},{Ladder, compiler, acceptance},
+  {Safety Shield and request guard},{Planner, grammar, model client},{Tools and OS adapters}},
+  nodes near coords,every node near coord/.append style={font=\footnotesize,text=ink},
+  enlarge y limits=0.14,axis x line*=bottom,axis y line*=left,xlabel={Automated tests},
+  tick label style={font=\footnotesize},label style={font=\footnotesize}]
+  \addplot[fill=rflx,draw=rflx] coordinates {(19,0) (24,1) (38,2) (54,3) (100,4)};
+\end{axis}
+\end{tikzpicture}

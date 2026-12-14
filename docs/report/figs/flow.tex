@@ -1,0 +1,40 @@
+\begin{tikzpicture}[font=\footnotesize,x=1cm,y=1cm]
+  \node[box,rounded corners=4.2mm,minimum width=34mm] (req) at (0,0) {Request in plain English};
+  \node[test] (guard) at (0,-1.5) {Refused by the\\request guard?};
+  \node[stopbox,minimum width=33mm] (g) at (-5.6,-1.5) {Blocked\\no model call};
+  \node[test] (match) at (0,-3.55) {Skill matches, all\\slots filled and\\pre-conditions true?};
+  % R0 column
+  \node[box,minimum width=38mm] (r0s) at (5.7,-3.55) {\textbf{R0}: Shield checks the\\replayed plan};
+  \node[box,minimum width=38mm] (r0a) at (5.7,-5.05) {Act and verify each step};
+  \node[test] (r0v) at (5.7,-6.75) {Verified?};
+  \node[okbox,minimum width=38mm] (r0ok) at (5.7,-8.45) {Done at R0\\no model call};
+  % R1 column
+  \node[box,minimum width=44mm] (plan) at (0,-5.95) {\textbf{R1}: one model call returns\\the whole plan as a graph};
+  \node[test] (need) at (0,-7.65) {Needs a button\\or menu?};
+  \node[stopbox,minimum width=33mm] (n) at (-5.6,-7.65) {Explain and stop\\(R2/R3 are CSE499B)};
+  \node[test] (blk) at (0,-9.65) {Any step\\Blocked?};
+  \node[stopbox,minimum width=33mm] (b) at (-5.6,-9.65) {Refuse the whole plan\\before anything runs};
+  \node[box,minimum width=56mm] (act) at (0,-11.45)
+    {Act in parallel waves: confirm, run,\\journal for undo, verify (one repair)};
+  \node[okbox,minimum width=38mm] (done) at (0,-12.95) {Done at R1\\one model call};
+  \node[grey,minimum width=42mm] (comp) at (5.7,-12.95) {Compile the verified run\\into a skill (background)};
+
+  \draw[arr] (req) -- (guard);
+  \draw[arr] (guard) -- node[tag,above]{yes} (g);
+  \draw[arr] (guard) -- node[tag,right]{no} (match);
+  \draw[arr] (match) -- node[tag,above]{yes} (r0s);
+  \draw[arr] (match) -- node[tag,right]{no} (plan);
+  \draw[arr] (r0s) -- (r0a);
+  \draw[arr] (r0a) -- (r0v);
+  \draw[arr] (r0v) -- node[tag,right]{yes} (r0ok);
+  \draw[arr] (r0v.west) -- node[tag,above]{no: undo} (3.0,-6.75) |- ([yshift=-2mm]plan.east);
+  \draw[arr] (plan) -- (need);
+  \draw[arr] (need) -- node[tag,above]{yes} (n);
+  \draw[arr] (need) -- node[tag,right]{no} (blk);
+  \draw[arr] (blk) -- node[tag,above]{yes} (b);
+  \draw[arr] (blk) -- node[tag,right]{no} (act);
+  \draw[arr] (act) -- (done);
+  \draw[arr] (done) -- (comp);
+  \draw[back] (comp.east) -- (8.6,-12.95) |- node[tag,pos=0.25,rotate=90,above]
+    {next time this task starts at R0} (2.2,-2.25) -- ([xshift=4mm,yshift=-1mm]match.north);
+\end{tikzpicture}

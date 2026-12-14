@@ -1,0 +1,40 @@
+% Day 0 is 1 November 2026. Planned bars follow Figure 5 and Table 9 of the proposal;
+% the filled bars and marks follow the commit history of the repository.
+\begin{tikzpicture}[font=\footnotesize,x=0.071cm,y=0.62cm]
+  \tikzset{plan/.style={draw=ink!55,line width=0.6pt,fill=white},
+    did/.style={draw=rflx,fill=rflx},next/.style={draw=rflx,fill=soft},
+    mile/.style={diamond,draw=base,fill=base,inner sep=1.5pt}}
+  % month grid
+  \foreach \d/\m in {0/Nov,30/Dec,61/Jan 2027,92/Feb,120/Mar,151/}{
+    \draw[gray!35] (\d,0.6) -- (\d,-11.6);
+    \node[anchor=south west,tag] at (\d,0.6) {\m};
+  }
+  \fill[gray!14] (48,0.6) rectangle (64,-11.6);
+  \node[tag,rotate=90,anchor=center] at (56,-9.3) {semester break};
+  \draw[bad,dashed,line width=0.6pt] (43,0.6) -- (43,-11.6);
+  \node[tag,text=bad,anchor=north] at (43,-11.65) {this report: 14 Dec};
+
+  \foreach \r/\name in {0/Design and proposal,1/Core: R0 R1 and tools,2/Compiler and pilot timing,
+      3/Live demonstration,4/{Local model, Linux timings},5/Real-desktop tool checks,
+      6/{Report, release, setup guide},7/R2 in-app control,8/R3 vision and Tool Forge,
+      9/Full evaluation,10/{Final report, version 1.0}}
+    \node[anchor=east,text=ink] at (-2,-\r) {\name};
+
+  % planned (hollow) above, actual (filled) below
+  \draw[plan] (0,0.05) rectangle (25,0.35);   \node[mile] at (25,-0.2) {};
+  \draw[plan] (26,-0.95) rectangle (32,-0.65); \draw[did] (29,-1.35) rectangle (31,-1.05);
+  \draw[plan] (32,-1.95) rectangle (39,-1.65); \draw[did] (29,-2.35) rectangle (44,-2.05);
+  \node[mile] at (32,-3) {};
+  \draw[did] (43,-4.15) rectangle (44,-3.85);
+  \draw[plan] (31,-4.95) rectangle (39,-4.65); \draw[did] (43,-5.35) rectangle (44,-5.05);
+  \draw[plan] (39,-5.95) rectangle (47,-5.65); \draw[did] (43,-6.35) rectangle (44,-6.05);
+  \draw[next] (64,-7.2) rectangle (84,-6.8);
+  \draw[next] (85,-8.2) rectangle (112,-7.8);
+  \draw[next] (113,-9.2) rectangle (126,-8.8);
+  \draw[next] (127,-10.2) rectangle (140,-9.8);
+  % legend
+  \draw[plan] (0,-11.25) rectangle (5,-10.95);  \node[tag,anchor=west] at (6,-11.1) {planned};
+  \draw[did] (22,-11.25) rectangle (27,-10.95); \node[tag,anchor=west] at (28,-11.1) {done};
+  \draw[next] (64,-11.3) rectangle (69,-10.9);  \node[tag,anchor=west] at (70,-11.1) {CSE499B plan};
+  \node[mile] at (103,-11.1) {};                \node[tag,anchor=west] at (105,-11.1) {milestone};
+\end{tikzpicture}

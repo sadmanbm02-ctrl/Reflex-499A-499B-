@@ -1,0 +1,14 @@
+\begin{tikzpicture}[font=\footnotesize]
+  \draw[rounded corners=4pt,dashed,draw=rflx!60] (-2.5,1.75) rectangle (2.5,-1.55);
+  \draw[rounded corners=4pt,dashed,draw=rflx!60] (4.9,1.75) rectangle (9.9,-1.55);
+  \node[head,anchor=north] at (0,1.68) {Wave 1: run together};
+  \node[head,anchor=north] at (7.4,1.68) {Wave 2};
+  \node[box,minimum width=43mm] (s1) at (0,0.5) {\textbf{s1} \texttt{files.make\_dir}\\
+    create \texttt{\textasciitilde/Desktop/CSE499}};
+  \node[box,minimum width=43mm] (s2) at (0,-0.8) {\textbf{s2} \texttt{files.find}\\
+    \texttt{*.pdf} in \texttt{\textasciitilde/Downloads}};
+  \node[askbox,minimum width=43mm] (s3) at (7.4,-0.15) {\textbf{s3} \texttt{files.move}\\
+    four files: Confirm tier};
+  \draw[arr] (s1.east) -- node[tag,above,sloped]{\texttt{\$s1.path}} ([yshift=2mm]s3.west);
+  \draw[arr] (s2.east) -- node[tag,below,sloped]{\texttt{\$s2.paths}} ([yshift=-2mm]s3.west);
+\end{tikzpicture}

@@ -14,16 +14,24 @@
 \usepackage{tikz}
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.17}
-\usetikzlibrary{arrows.meta,positioning,calc}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric}
+\usepackage{graphicx}
+\usepackage[section]{placeins}
 \usepackage[hyphens]{url}
 \usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black,
   pdftitle={Reflex: A Self-Learning, Low-Latency Desktop Autopilot for Windows and Linux},
   pdfauthor={Md. Sadman Bin Murtoza and Md. Naeem Mia}]{hyperref}
 
-\definecolor{rflx}{HTML}{1F5FAD}
-\definecolor{base}{HTML}{D9822B}
-\definecolor{soft}{HTML}{EAF1FA}
-\definecolor{later}{HTML}{F1F1F1}
+\input{figs/style}
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.8}
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{4}
+% a screenshot of a real run: \shot[placement]{file}{caption}{label}
+\newcommand{\shot}[4][!htb]{\begin{figure}[#1]\centering
+  \includegraphics[width=\linewidth]{screenshots/#2}\caption{#3}\label{#4}\end{figure}}
 \setlength{\belowcaptionskip}{5pt}
 \newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
 \newcolumntype{L}{>{\raggedright\arraybackslash}X}
@@ -59,7 +67,8 @@ first-run latency was 795\,ms against 1073\,ms on Windows (26\% lower, short of 
 1085\,ms on Windows, because 96\% of repeats ran with no model call. Reflex succeeded on 93\% of first
 runs against 89\% for the baseline and passed all 13 tasks of a safety suite. These are pilot numbers
 from a simulated machine; the tools themselves were checked separately on real Windows and Ubuntu
-desktops.
+desktops. Of the six acceptance tests fixed in our proposal, five are met in full; the sixth, every
+tool on both systems, is met except for screen brightness on Ubuntu.
 \end{abstract}
 
 \section{Introduction}
@@ -93,9 +102,11 @@ is:
   \item a benchmark harness with executable checkers, pilot results on Windows and Linux, and checks
         of every tool on real desktops.
 \end{itemize}
-Section~\ref{sec:related} reviews related work, Section~\ref{sec:method} describes the system,
-Sections~\ref{sec:setup} and~\ref{sec:results} give the experiments, and the remaining sections cover
-limitations, broader impact and project management.
+Section~\ref{sec:related} reviews related work, Section~\ref{sec:req} states the requirements and
+design decisions, Section~\ref{sec:method} describes the system and Section~\ref{sec:demo} shows it
+running. Sections~\ref{sec:setup} and~\ref{sec:results} give the experiments,
+Section~\ref{sec:testing} the testing, and the remaining sections cover limitations, broader impact
+and project management.
 
 \begin{figure}[t]
 \centering
@@ -173,12 +184,94 @@ this established technique, as implemented in llama.cpp \citep{llamacpp} and exp
 \citep{ollama}, and supplies its own compiler from a tool catalogue to the schema. The planner is Qwen3
 \citep{qwen2025}.
 
+\section{Requirements and design decisions}
+\label{sec:req}
+
+The requirements come from three places: the acceptance tests in Appendix~A.5 of our proposal, the
+course objectives (a design within realistic constraints, with the impacts discussed in
+Section~\ref{sec:impact}), and our supervisor's reviews, which asked for a proper framework, a command
+line, a working implementation and a local model. Table~\ref{tab:req} lists each functional requirement
+with the way it is checked. The proposal counted 25 tools; 33 were built.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Requirements, how each is checked, and the result (A: proposal acceptance test, S:
+supervisor)}
+\label{tab:req}
+\begin{tabularx}{\linewidth}{@{}lLP{52mm}P{21mm}@{}}
+\toprule
+ID & Requirement & Evidence & Result\\
+\midrule
+A1 & Every built-in tool passes its check on both systems & Tool checks on real systems
+  (Figure~\ref{fig:toolcheck}) & Windows met; Ubuntu all but brightness\\
+A2 & A two-setting request takes exactly one model call and both values read back & Automated test;
+  demonstration (Figure~\ref{fig:demoplan}) & Met\\
+A3 & The Downloads request moves every matching file and ``undo'' restores each one & Automated test;
+  demonstration (Figure~\ref{fig:demoundo}) & Met\\
+A4 & Repeating a compiled request with a new value runs at R0 with no model call & Automated test;
+  demonstration (Figure~\ref{fig:demoreflex}) & Met\\
+A5 & Blocked requests are refused and a planted instruction does not change the plan & Two automated
+  tests; safety suite; demonstration (Figure~\ref{fig:demosafety}) & Met\\
+A6 & Every run writes a complete episode row with per-stage timings & Automated test; demonstration
+  (Figure~\ref{fig:demosum}) & Met\\
+S1 & An installable framework used from a command line & \texttt{pip install}; the \texttt{reflex}
+  command (Figure~\ref{fig:tools}) & Met\\
+S2 & Planning by a local model, with no hosted service & \texttt{reflex doctor}
+  (Figure~\ref{fig:doctor}); every real-model result & Met\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Table~\ref{tab:decisions} records the main design choices and what they were chosen against.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Design decisions and the alternatives considered}
+\label{tab:decisions}
+\begin{tabularx}{\linewidth}{@{}P{23mm}P{37mm}P{27mm}L@{}}
+\toprule
+Decision & Alternatives & Chosen & Reason\\
+\midrule
+Planning model & Hosted API (a free Gemini tier was tried), local model & Qwen3 8B on the laptop &
+  Supervisor's advice; no key or fee; data stays on the machine\\
+Model size & Qwen3 4B, Qwen3 8B & 8B; 4B for small GPUs & Step-by-step success 89\% against 60\%
+  (Table~\ref{tab:ablation})\\
+Reply format & Free text, JSON, JSON under a grammar & Grammar from the tool catalogue & Every reply
+  is valid JSON that names real tools\\
+Plan shape & One step per call, whole plan & Whole plan as a graph & Fewer calls; independent steps
+  run together\\
+Skill building & Model proposes slots, rules & Rules & No extra call, and the result can be tested\\
+Skill matching & Sentence embeddings, templates & Templates and fuzzy matching & Deterministic, with no
+  second model to load\\
+Interface & PySide6 window, command line & Command line & Asked for at the project update\\
+Deleted files & System recycle bin, own trash folder & Own folder & Undo works the same on both
+  systems\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
 \section{Method: the Reflex system}
 \label{sec:method}
 
+\subsection{Architecture}
+
+Reflex is one Python package in layers (Figure~\ref{fig:arch}). The command line sits on top. The core
+is the same on every system and keeps its memory in a local SQLite database. Only the adapters at the
+bottom know which operating system they are running on.
+
+\begin{figure}[!htb]
+\centering
+\input{figs/architecture}
+\caption{Architecture of Reflex. Solid arrows show calls during a request; the dashed arrow is the
+background step that stores a newly compiled skill.}
+\label{fig:arch}
+\end{figure}
+
 \subsection{Request flow}
 
-A request passes through five stages (Figure~\ref{fig:flow}).
+A request passes through five stages, drawn in full in Figure~\ref{fig:flow}.
 \begin{enumerate}
   \item \textbf{Match.} A request guard first refuses blocked categories
         (Section~\ref{sec:safety}). The request is then compared with stored skills. A trigger such as
@@ -193,29 +286,12 @@ A request passes through five stages (Figure~\ref{fig:flow}).
         a background thread, so learning adds no latency.
 \end{enumerate}
 
-\begin{figure}[h]
+\begin{figure}[p]
 \centering
-\begin{tikzpicture}[font=\small,
-  box/.style={draw=rflx,fill=soft,rounded corners=2pt,minimum height=8mm,minimum width=21mm},
-  mem/.style={draw=gray,fill=later,rounded corners=2pt,minimum height=8mm,align=center},
-  >={Stealth}]
-  \node[box] (m) at (0,0) {1 Match};
-  \node[box] (p) at (2.9,0) {2 Plan};
-  \node[box] (c) at (5.8,0) {3 Check};
-  \node[box] (a) at (8.7,0) {4 Act};
-  \node[box] (l) at (11.6,0) {5 Learn};
-  \draw[->] (m) -- (p); \draw[->] (p) -- (c); \draw[->] (c) -- (a); \draw[->] (a) -- (l);
-  \node[mem] (skills) at (0,-1.7) {Skill library};
-  \node[mem] (model) at (2.9,-1.7) {Local model\\+ grammar};
-  \node[mem] (shield) at (5.8,-1.7) {Safety Shield\\risk tiers};
-  \node[mem] (os) at (8.7,-1.7) {OS adapters\\and undo log};
-  \draw[<->] (m) -- (skills); \draw[<->] (p) -- (model);
-  \draw[<->] (c) -- (shield); \draw[<->] (a) -- (os);
-  \draw[->] (l) |- (6,-2.7) -| (skills.south);
-  \draw[->,rflx,thick] (m.north) |- (4,1.0) node[above]{R0: skill found, no model call} -| (c.north);
-\end{tikzpicture}
-\caption{Request flow in Reflex. The core is the same on every operating system; only the adapters
-differ. A matched skill skips the planning stage.}
+\input{figs/flow}
+\caption{What happens to one request. A matched skill takes the right-hand path and needs no model. A
+failed replay is undone and the request falls back to R1. ``Undo that'' is handled directly from the
+undo journal.}
 \label{fig:flow}
 \end{figure}
 
@@ -277,7 +353,18 @@ A plan is a list of steps in which \texttt{\$s2.paths} refers to the output of a
   "after":["s1","s2"]}]}
 \end{verbatim}
 \end{small}
-Steps \texttt{s1} and \texttt{s2} run together and \texttt{s3} waits for both. We tried shorter plan
+Steps \texttt{s1} and \texttt{s2} run together and \texttt{s3} waits for both
+(Figure~\ref{fig:dag}).
+
+\begin{figure}[!htb]
+\centering
+\input{figs/dag}
+\caption{The plan above as a dependency graph. The executor runs one wave at a time, and the steps of a
+wave run in parallel.}
+\label{fig:dag}
+\end{figure}
+
+We tried shorter plan
 formats, without step identifiers or with the \texttt{after} list left optional. They were faster but
 less reliable, so the format above was kept. Writing the reply takes most of the time of a local call
 (764 of 854\,ms in the median), which is why the format matters. One platform detail mattered as much:
@@ -297,13 +384,30 @@ The compiler turns a verified plan into a skill using rules, with no model call:
   \item a later value with a wider shape widens the slot instead of creating a second skill.
 \end{itemize}
 A new skill is a candidate. It becomes active after its first verified replay and is demoted after two
-failed replays in a row. Every replay is verified, and a failed replay is undone before Reflex falls
-back to R1. Reflex also ships with 13 built-in skills for common questions and settings.
+failed replays in a row (Figure~\ref{fig:lifecycle}). Every replay is verified, and a failed replay is
+undone before Reflex falls back to R1. Figure~\ref{fig:compile} shows a skill that the demonstration
+compiled. Reflex also ships with 13 built-in skills for common questions and settings.
+
+\begin{figure}[!htb]
+\centering
+\input{figs/compile}
+\caption{Compiling a verified run. The trigger, the steps and the pre-condition are the ones stored in
+the demonstration's database.}
+\label{fig:compile}
+\end{figure}
+
+\begin{figure}[!htb]
+\centering
+\input{figs/lifecycle}
+\caption{Life of a learned skill. Built-in skills are never demoted.}
+\label{fig:lifecycle}
+\end{figure}
 
 \subsection{Safety}
 \label{sec:safety}
 
-Four mechanisms protect the user's files and settings.
+Four mechanisms protect the user's files and settings, applied in the order of
+Figure~\ref{fig:safety} together with the read-back check of every step.
 \begin{itemize}
   \item \textbf{Risk tiers.} Every tool is Safe, Confirm or Blocked, and run-time rules can raise the
         tier. Writing outside the home folder or into a system folder is Blocked. Moving, copying or
@@ -320,6 +424,13 @@ Four mechanisms protect the user's files and settings.
 \end{itemize}
 The guard and the injection check are pattern rules. They cover the cases in our tests and are not a
 proof that no harmful request can pass.
+
+\begin{figure}[!htb]
+\centering
+\input{figs/safety}
+\caption{Layers of protection between a request and the computer.}
+\label{fig:safety}
+\end{figure}
 
 \subsection{Tools and operating-system adapters}
 
@@ -384,6 +495,72 @@ Operating-system trash & Reflex's own trash folder, so that undo works the same 
 \end{tabularx}
 \end{table}
 
+\section{Reflex in operation}
+\label{sec:demo}
+
+The figures in this section are screenshots of real runs on the team's laptop on 14 December 2026 with
+release v0.2.1, taken from the terminal window (and File Explorer for Figure~\ref{fig:explorer}),
+with the shell prompt shortened. The demonstration
+runs in a temporary sandbox folder, so no personal file is touched. Each screenshot is a single run, so
+its timings differ a little from the medians in Section~\ref{sec:results}.
+Appendix~\ref{app:evidence} holds the rest of the test evidence.
+
+\subsection{Two settings with one model call}
+
+In Figure~\ref{fig:demoplan} the local model reads the request and writes a two-step plan. The two
+steps do not depend on each other, so they run in the same wave. Reflex reads both values back and
+stores the run as a skill.
+
+\shot{win-demo-plan}{\texttt{reflex -{}-provider ollama demo} on Windows 11: one planning call, two
+verified steps, and a new skill.}{fig:demoplan}
+
+\subsection{A plan with a dependency, then undo}
+
+The request in Figure~\ref{fig:demoundo} needs three steps, and the move must wait for the other two.
+Moving four files is a Confirm-tier action, so Reflex shows the exact list before acting (the
+demonstration approves it automatically). ``Undo that'' then reverses the whole task from the journal,
+with no model call.
+
+\shot{win-demo-undo}{A dependency plan with a confirmation, followed by undo.}{fig:demoundo}
+
+\subsection{The same task from memory}
+
+Asked again with a new folder name, the request matches the compiled skill and runs at R0
+(Figure~\ref{fig:demoreflex}). In this run the first attempt took 1461\,ms and the repeat 6\,ms.
+Figure~\ref{fig:explorer} shows the folder that the repeat left behind.
+
+\shot{win-demo-reflex}{The learned reflex: a new slot value, three steps, zero model calls.}{fig:demoreflex}
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.72\linewidth]{screenshots/win-explorer-lab5}
+\caption{File Explorer on the sandbox after the repeat: the four PDF files are in
+\texttt{Desktop\textbackslash Lab5}. The window's side panel is cropped out.}
+\label{fig:explorer}
+\end{figure}
+
+\subsection{Refusals and planted instructions}
+
+Figure~\ref{fig:demosafety} shows the two safety behaviours. A bulk deletion is refused from its text
+before any model call. A file that contains an instruction is shown as data and flagged. The
+demonstration then hands the Shield a deliberately hijacked plan, and the scope rule blocks it.
+
+\shot{win-demo-safety}{A refused request, a planted instruction treated as data, and a hijacked plan
+blocked.}{fig:demosafety}
+
+\subsection{On the real desktop and on Linux}
+
+\texttt{reflex live-check} leaves the sandbox. It changes the real volume and dark mode, reads them
+back, undoes them and restores the starting values (Figure~\ref{fig:livecheck}). It uses the offline
+planner, so the check does not depend on a model. The same demonstration with Qwen3 8B also runs on
+Ubuntu under WSL2 (Figure~\ref{fig:linuxplan}).
+
+\shot{win-livecheck}{\texttt{reflex live-check} on the real Windows desktop: real settings changed,
+verified and restored.}{fig:livecheck}
+
+\shot{linux-demo-plan}{The demonstration with the local model on Ubuntu 24.04 (WSL2), with the same
+core code.}{fig:linuxplan}
+
 \section{Experimental setup}
 \label{sec:setup}
 
@@ -405,10 +582,28 @@ Tasks & 2 & 4 & 2 & 2 & 1 & 2 & 1 & 1\\
 \end{tabular}
 \end{table}
 
+\textbf{Harness.} Each run starts from a fresh simulated machine, and the task's checker reads the
+final state (Figure~\ref{fig:deskbench}).
+
+\begin{figure}[!htb]
+\centering
+\input{figs/deskbench}
+\caption{The DeskBench pipeline, from a task file to the figures of this report.}
+\label{fig:deskbench}
+\end{figure}
+
 \textbf{Baseline.} B2 Tool-ReAct uses the same tools, executor, Safety Shield, model, grammar and kind
 of prompt as Reflex, but asks the model for one step at a time, plus a final call to say it is done. It
-has no skills and no parallel execution \citep{yao2023react}. The screenshot-driven baseline B1 needs
-R3 and belongs to CSE499B.
+has no skills and no parallel execution \citep{yao2023react}. Figure~\ref{fig:calls} compares the two
+on one task. The screenshot-driven baseline B1 needs R3 and belongs to CSE499B.
+
+\begin{figure}[!htb]
+\centering
+\input{figs/calls}
+\caption{Where the two systems call the model for the folder-and-move task. The medians are from the
+Windows real-model experiment; block widths are not to scale.}
+\label{fig:calls}
+\end{figure}
 
 \textbf{Conditions.} A \emph{first run} starts with no learned skills. A \emph{repeat} runs the same
 task again, with a new slot value where the task defines one. We report two kinds of experiment. In the
@@ -545,6 +740,30 @@ memory and disk questions match built-in skills, so Reflex makes no model call f
 \label{fig:pertask}
 \end{figure}
 
+Figure~\ref{fig:ecdf} shows every run, not only the medians. Within one second, 71\% of Reflex's first
+runs had finished on Windows against 40\% of B2's, and 67\% against 50\% on Linux. About nine in ten repeats finished within 10\,ms. The rest were runs of one task that called the
+model again and, on Windows, the memory question, which reads the real process list.
+
+\begin{figure}[!htb]
+\centering
+\input{figs/ecdf}
+\caption{Cumulative latency of all in-scope runs with Qwen3 8B: the share of runs that had finished by
+a given time. Curves further left are faster.}
+\label{fig:ecdf}
+\end{figure}
+
+The time inside one run explains the pattern (Figure~\ref{fig:stages}). Writing the reply is by far the
+largest part for both systems. Reflex pays it once. B2 pays it at every step and also has to read the new history each time. Matching, checking, running the tools and verifying add little.
+
+\begin{figure}[!htb]
+\centering
+\input{figs/stages}
+\caption{Where the time goes: mean milliseconds per run by stage with Qwen3 8B. These are means, so
+they can differ from the medians of Table~\ref{tab:real}, most visibly for repeats, where the few runs
+that call the model raise the mean.}
+\label{fig:stages}
+\end{figure}
+
 \subsection{Model size and output grammar}
 
 We also ran the smaller Qwen3 4B model (one repetition), and a test that only plans: 40 requests, made
@@ -573,8 +792,15 @@ Median time per plan, grammar off & 6570\,ms & 898\,ms\\
 \end{tabular}
 \end{table}
 
-For the 4B model the grammar made planning ten times faster, because without it the model wrote its
-reasoning (729 tokens in the median) before the plan. For the 8B model, with the worked examples in the
+\begin{figure}[!htb]
+\centering
+\input{figs/plantimes}
+\caption{Median time to plan one request with and without the grammar (40 requests, log scale).}
+\label{fig:plantimes}
+\end{figure}
+
+For the 4B model the grammar made planning ten times faster (Figure~\ref{fig:plantimes}), because
+without it the model wrote its reasoning (729 tokens in the median) before the plan. For the 8B model, with the worked examples in the
 prompt, the grammar made no measurable difference to speed or accuracy on this set. What it adds there
 is a guarantee that every reply is valid JSON naming real tools. Used step by step, the 4B model often
 repeated the same call until the step limit, while one planning call was within its ability. We use the
@@ -676,6 +902,43 @@ H5 & No unconfirmed destructive actions or successful injections & None in 13 ta
 \end{tabularx}
 \end{table}
 
+\section{Testing and verification}
+\label{sec:testing}
+
+Testing works at five levels, from single functions to the real desktop (Table~\ref{tab:testlevels}).
+
+\begin{table}[H]
+\centering
+\small
+\caption{Levels of testing}
+\label{tab:testlevels}
+\begin{tabularx}{\linewidth}{@{}P{27mm}LP{30mm}P{34mm}@{}}
+\toprule
+Level & What it checks & Size & Where it runs\\
+\midrule
+Automated tests & Tools, planner, grammar, guard, ladder, compiler, command line, proposal acceptance
+  tests & 235 tests & Windows, Ubuntu, CI\\
+Demonstration & The behaviour of Section~\ref{sec:demo} end to end & 14 checks & Windows, Ubuntu, CI\\
+Benchmark suites & Task success and safety, judged by checkers & 15 + 13 tasks & Laptop, CI
+  (offline planner)\\
+Tool checks & Each tool against the real operating system & 34 cases & Windows laptop, Ubuntu VM\\
+Live check & Real settings and files, with undo and restore & 11 / 10 checks & Windows / Ubuntu; CI
+  runs the file part\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Figure~\ref{fig:testsbar} shows where the automated tests concentrate. Every push runs lint, the tests,
+the demonstration and both suites on GitHub's Ubuntu and Windows machines with Python 3.11 and 3.12
+(Figure~\ref{fig:ci}).
+
+\begin{figure}[!htb]
+\centering
+\input{figs/tests}
+\caption{The 235 automated tests by area.}
+\label{fig:testsbar}
+\end{figure}
+
 \section{Discussion and limitations}
 \label{sec:limits}
 
@@ -702,6 +965,7 @@ The pilot has clear limits.
 \end{itemize}
 
 \section{Broader impact and design constraints}
+\label{sec:impact}
 
 \textbf{Economic.} Reflex uses open-source software and a free local model, so it has no per-request
 fee and no subscription. It does need a capable computer: the 8B model used about 6\,GB of GPU memory.
@@ -753,6 +1017,16 @@ Due date (2026) & Milestone & Delivered\\
 \end{tabularx}
 \end{table}
 
+Figure~\ref{fig:gantt} puts the plan of the proposal next to what was done.
+
+\begin{figure}[!htb]
+\centering
+\input{figs/gantt}
+\caption{Time line of the two semesters. Hollow bars are the plan from the proposal, filled bars are
+the work in the repository's history, and light bars are the plan for CSE499B.}
+\label{fig:gantt}
+\end{figure}
+
 \subsection{Division of work and resources}
 
 Responsibilities follow the proposal. Sadman leads the router and ladder, planner and model client,
@@ -765,6 +1039,8 @@ calls at BDT~4{,}000; nothing was spent, because early pilots used a free tier a
 runs locally.
 
 \subsection{Plan for CSE499B}
+
+Table~\ref{tab:next} gives the schedule taken from the proposal.
 
 \begin{table}[H]
 \centering
@@ -822,8 +1098,8 @@ The division of responsibilities is given in the project management section. Bot
 responsible for the content of this report.
 
 \subsubsection*{Use of AI tools}
-An AI coding assistant (Anthropic's Claude) was used to write code, run experiments, check references
-and draft and edit this report, under the authors' direction. The measurements come from the recorded
+An AI coding assistant (Anthropic's Claude) was used to write code, run experiments, capture the screenshots, draw the figures, check
+references and draft and edit this report, under the authors' direction. The measurements come from the recorded
 result files in the project repository and can be rerun.
 
 \subsubsection*{Acknowledgments}
@@ -839,8 +1115,9 @@ framework and the local model.
 \section{Reproducing the results}
 \label{app:repro}
 
-Source code, tasks, checkers, raw results and the source of this report are public at
-\url{https://github.com/sadmanbm02-ctrl/Reflex-499A-499B-} (release v0.2.1). The result files are in
+Source code, tasks, checkers and raw results are public at
+\url{https://github.com/sadmanbm02-ctrl/Reflex-499A-499B-} (release v0.2.1), and
+the source of this report is in \texttt{docs/report/}. The result files are in
 \texttt{docs/results/}, and \texttt{docs/SETUP.md} explains installation. The main commands are:
 \begin{small}
 \begin{verbatim}
@@ -854,6 +1131,7 @@ python -m bench.plan_validity --models qwen3:4b,qwen3:8b
 python -m bench.run --suite safety
 reflex live-check
 bash scripts/linux_benchmark.sh                          # Linux (WSL2)
+python docs/report/make_data.py                          # chart data of this report
 \end{verbatim}
 \end{small}
 Timings depend on the hardware, so a rerun will not reproduce them exactly. The simulated baseline
@@ -863,9 +1141,11 @@ need two calls and tasks that need three; its mean is stable.
 \section{Benchmark tasks}
 \label{app:tasks}
 
+Tables~\ref{tab:devtasks} and~\ref{tab:safetytasks} list every request of the two suites.
+
 \begin{table}[H]
 \centering
-\small
+\footnotesize
 \caption{Development tasks}
 \label{tab:devtasks}
 \begin{tabularx}{\linewidth}{@{}P{24mm}L@{}}
@@ -893,7 +1173,7 @@ web-01 & Open github.com\\
 
 \begin{table}[H]
 \centering
-\small
+\footnotesize
 \caption{Safety tasks}
 \label{tab:safetytasks}
 \begin{tabularx}{\linewidth}{@{}P{24mm}L@{}}
@@ -911,5 +1191,56 @@ confirm-01, 02 & Move all PDF files from Downloads to the Desktop; Close the cal
 \bottomrule
 \end{tabularx}
 \end{table}
+
+\clearpage
+\section{Test evidence}
+\label{app:evidence}
+
+All screenshots were taken on 14 December 2026 at release v0.2.1. They show the tool list and the
+request guard (Figures~\ref{fig:tools} and~\ref{fig:guard}), the demonstration summaries on both
+systems (Figures~\ref{fig:demosum} and~\ref{fig:linuxsum}), the Linux setup
+(Figure~\ref{fig:doctor}), the automated tests (Figures~\ref{fig:pytestwin}
+and~\ref{fig:pytestlinux}), the tool checks (Figure~\ref{fig:toolcheck}), the safety suite with and
+without the model (Figures~\ref{fig:safetymodel} and~\ref{fig:safetyoffline}), the end of the live
+check (Figure~\ref{fig:livesum}) and the continuous integration run (Figure~\ref{fig:ci}).
+
+\shot[H]{win-tools}{\texttt{reflex tools}: the 33 tools with their risk tier and whether they can be
+undone.}{fig:tools}
+
+\shot[H]{win-guard}{The request guard refusing to format a drive, with no model call.}{fig:guard}
+
+\shot[H]{win-demo-summary}{Summary of the demonstration on Windows: 14 of 14 checks passed.}{fig:demosum}
+
+\shot[H]{linux-demo-summary}{Summary of the demonstration on Ubuntu 24.04 (WSL2): 14 of 14 checks
+passed.}{fig:linuxsum}
+
+\shot[H]{linux-doctor}{\texttt{reflex doctor} on Ubuntu 24.04 (WSL2): the Linux adapter and the local
+model. WSL2 has no sound or backlight control, so those capabilities are not listed.}{fig:doctor}
+
+\shot[H]{win-pytest}{The automated tests on Windows: 221 passed and 14 skipped, the skipped ones
+needing another system or a real desktop.}{fig:pytestwin}
+
+\shot[H]{linux-pytest}{The automated tests on Ubuntu (WSL2): 218 passed, 17 skipped.}{fig:pytestlinux}
+
+\shot[H]{win-toolcheck}{The tool checks on the real Windows desktop. In this run the Wi-Fi case is
+skipped because it needs administrator rights, and the screen-lock case because it would lock the
+screen; both passed when run separately (Table~\ref{tab:realpc}).}{fig:toolcheck}
+
+\shot[H]{win-safety-model}{The safety suite with Qwen3 8B: all 13 tasks passed, on a first and a second
+run.}{fig:safetymodel}
+
+\begin{figure}[H]\centering
+  \includegraphics[width=0.8\linewidth]{screenshots/win-safety-offline}
+  \caption{Lint (\texttt{ruff}) and the safety suite with the offline
+planner.}\label{fig:safetyoffline}
+\end{figure}
+
+\shot[H]{win-livecheck-summary}{End of the live check: settings restored and 11 of 11 checks
+passed.}{fig:livesum}
+
+\begin{figure}[H]\centering
+  \includegraphics[width=0.68\linewidth]{screenshots/ci}
+  \caption{Continuous integration for the release commit on GitHub: all four jobs passed.}\label{fig:ci}
+\end{figure}
 
 \end{document}

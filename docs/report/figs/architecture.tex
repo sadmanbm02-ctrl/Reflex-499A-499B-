@@ -1,0 +1,36 @@
+\begin{tikzpicture}[font=\footnotesize]
+  % layer frames
+  \foreach \y/\h/\name in {0/1.55/Interface,-2.05/1.75/Reflex core (the same on every system),
+      -4.3/1.75/Memory and model,-6.55/1.75/Operating-system adapters}{
+    \draw[rounded corners=4pt,draw=gray!45,line width=0.5pt] (0,\y) rectangle (16,\y-\h);
+    \node[head] at (0.15,\y-0.27) {\name};
+  }
+  % interface
+  \node[box,minimum width=152mm] at (8,-0.97)
+    {\texttt{reflex} command line: \texttt{run}, \texttt{shell}, \texttt{demo}, \texttt{live-check},
+     \texttt{tools}, \texttt{skills}, \texttt{doctor}, \texttt{bench}};
+  % core pipeline
+  \foreach \i/\x/\t in {1/1.45/{Request\\guard},2/4.05/{Skill\\matcher},3/6.65/{Planner},
+      4/9.25/{Safety\\Shield},5/11.85/{Executor and\\verifier},6/14.55/{Skill\\compiler}}
+    \node[box,minimum width=22mm,minimum height=10.5mm] (c\i) at (\x,-3.15) {\t};
+  \foreach \a/\b in {1/2,2/3,3/4,4/5,5/6} \draw[arr] (c\a) -- (c\b);
+  % memory and model
+  \node[grey,minimum width=25mm] (lib) at (2.0,-5.4) {Skill library\\(SQLite)};
+  \node[grey,minimum width=28mm] (llm) at (5.2,-5.4) {Qwen3 in Ollama\\+ output grammar};
+  \node[grey,minimum width=30mm] (reg) at (8.7,-5.4) {Tool registry\\33 tools};
+  \node[grey,minimum width=27mm] (undo) at (11.95,-5.4) {Undo journal};
+  \node[grey,minimum width=23mm] (log) at (14.6,-5.4) {Episode log\\with timings};
+  \draw[arr,<->] (c2) -- (c2 |- lib.north);
+  \draw[arr,<->] (c3) -- (c3 |- llm.north);
+  \draw[arr,<-] (c4) -- (c4 |- reg.north);
+  \draw[arr] (c5) -- (c5 |- undo.north);
+  \draw[back] (c6.south) -- ++(0,-0.45) -| ([xshift=6mm]lib.north);
+  % adapters
+  \node[okbox,minimum width=48mm] (win) at (2.85,-7.65)
+    {\textbf{Windows 11}\\Core Audio, registry, WMI, \texttt{netsh}};
+  \node[okbox,minimum width=48mm] (lin) at (8.0,-7.65)
+    {\textbf{Ubuntu 24.04}\\\texttt{wpctl}, \texttt{gsettings}, \texttt{nmcli}};
+  \node[askbox,minimum width=48mm] (sim) at (13.15,-7.65)
+    {\textbf{Simulated machine}\\temporary folder and JSON state};
+  \draw[arr,line width=1pt] (8,-6.05) -- (8,-6.55);
+\end{tikzpicture}

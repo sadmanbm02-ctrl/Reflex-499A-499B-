@@ -1,5 +1,9 @@
 # Changelog
 
+## After v0.2.1 (14 December 2026, illustrated report)
+
+- Final report extended to 32 pages with diagrams, charts drawn from the result files (`docs/report/make_data.py`) and screenshots of real runs of the demonstration and tests. No code change.
+
 ## v0.2.1 (14 December 2026, final report release)
 
 **Added**

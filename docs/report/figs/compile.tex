@@ -1,0 +1,19 @@
+% The skill shown is the row that the demonstration run stored in its database.
+\begin{tikzpicture}[font=\footnotesize]
+  \node[grey,text width=148mm] (req) at (0,0)
+    {\textbf{Request (planned once at R1)}\\
+     ``Make a folder called CSE499 on the Desktop and move every PDF from Downloads into it''};
+  \node[box,text width=148mm,align=left] (skill) at (0,-2.45)
+    {\textbf{Compiled skill} \texttt{make\_dir\_find\_move}\\[1pt]
+     Trigger: Make a folder called \textbf{\{folder\}} on the \textbf{\{location\}} and move every
+     \textbf{\{ext\}} from \textbf{\{location\_2\}} into it\\[2pt]
+     \texttt{s1 files.make\_dir\ \ path = \textasciitilde/\{location\}/\{folder\}}\\
+     \texttt{s2 files.find\ \ \ \ \ \ root = \textasciitilde/\{location\_2\},\ \ pattern = *.\{ext|lower\}}\\
+     \texttt{s3 files.move\ \ \ \ \ \ sources = \$s2.paths,\ \ dest = \textasciitilde/\{location\}/\{folder\}}\\[2pt]
+     Pre-condition: the folder \texttt{\textasciitilde/\{location\_2\}} exists};
+  \node[okbox,text width=148mm] (again) at (0,-4.95)
+    {\textbf{Later request (replayed at R0, no model call)}\\
+     ``Make a folder called \textbf{Lab5} on the Desktop and move every PDF from Downloads into it''};
+  \draw[arr] (req) -- node[tag,right]{compiled by rules after verification} (skill);
+  \draw[arr] (skill) -- node[tag,right]{matched; slot \texttt{folder} = Lab5} (again);
+\end{tikzpicture}

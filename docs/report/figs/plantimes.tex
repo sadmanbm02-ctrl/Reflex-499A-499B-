@@ -1,0 +1,14 @@
+\begin{tikzpicture}
+\begin{axis}[ybar,bar width=16pt,width=0.7\linewidth,height=52mm,ymode=log,ymin=100,ymax=20000,
+  log origin=infty,symbolic x coords={Qwen3 4B,Qwen3 8B},xtick=data,enlarge x limits=0.55,
+  ylabel={Median time per plan (ms)},ytick={100,1000,10000},yticklabels={100,1000,10000},
+  nodes near coords={\pgfmathprintnumber{\pgfplotspointmeta}},
+  point meta=rawy,every node near coord/.append style={font=\footnotesize,text=ink,
+  /pgf/number format/fixed,/pgf/number format/precision=0,/pgf/number format/1000 sep={}},
+  ymajorgrids,grid style={gray!20},axis x line*=bottom,axis y line*=left,
+  tick label style={font=\footnotesize},label style={font=\footnotesize},
+  legend style={font=\footnotesize,at={(0.98,0.97)},anchor=north east,draw=none}]
+  \input{data/plan-times}
+  \legend{grammar on,grammar off}
+\end{axis}
+\end{tikzpicture}

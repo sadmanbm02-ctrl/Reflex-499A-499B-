@@ -12,6 +12,9 @@
 # reflex live-check. live-check changes the volume and dark mode for a few
 # seconds and puts them back; files are only touched in a temporary test folder.
 #
+# Set REFLEX_WITH_MODEL=1 to also install Ollama and qwen3:4b and test the local model
+# (CPU only in a VM; about 4 GB of downloads).
+#
 # The results go to docs/results/live-check-ubuntu.md and the full log to
 # ~/reflex-ubuntu-check.log. If a VirtualBox shared folder named
 # "reflex-results" is attached (docs/SETUP.md, section 7), both are also
@@ -58,6 +61,25 @@ echo "== 6. reflex demo (sandbox) =="
 echo "== 7. reflex live-check (real desktop) =="
 .venv/bin/reflex --no-color live-check --yes --report "$REPORT" || status=1
 
+# Optional: the local model on this machine (REFLEX_WITH_MODEL=1). Installs Ollama and
+# the small Qwen3 4B model (about 4 GB in all), then runs the demo with the real model and
+# the benchmark's Reflex condition. A VM has no GPU, so this runs on the CPU and is slow.
+extra=""
+if [ "${REFLEX_WITH_MODEL:-0}" = "1" ]; then
+  echo "== 8. Local model (Ollama + qwen3:4b, CPU) =="
+  if ! command -v ollama >/dev/null 2>&1; then
+    curl -fsSL https://ollama.com/install.sh | sh || status=1
+  fi
+  ollama pull qwen3:4b || status=1
+  .venv/bin/reflex --no-color --provider ollama doctor | grep -E "Planner|Local model" || status=1
+  .venv/bin/reflex --no-color --provider ollama demo | tail -n 12 || status=1
+  .venv/bin/python -m bench.run --provider ollama --model qwen3:4b --conditions reflex \
+    --repeats 1 --out docs/results/pilot-local-ubuntu-cpu-qwen3-4b.json --no-color || status=1
+  .venv/bin/python -m bench.analyze docs/results/pilot-local-ubuntu-cpu-qwen3-4b.json \
+    --markdown docs/results/pilot-local-ubuntu-cpu-qwen3-4b.md || status=1
+  extra="docs/results/pilot-local-ubuntu-cpu-qwen3-4b.json docs/results/pilot-local-ubuntu-cpu-qwen3-4b.md"
+fi
+
 # Copy the results to the Windows side when a VirtualBox shared folder exists.
 share=""
 for candidate in /media/sf_reflex-results /mnt/reflex-results; do
@@ -90,5 +112,6 @@ if [ "$status" -eq 0 ]; then echo "== ALL STEPS PASSED =="; else echo "== SOME S
 if [ -n "$share" ]; then
   sleep 1  # let tee flush the last lines
   cp "$REPORT" "$share/" && cp "$LOG" "$share/ubuntu-check.log"
+  for f in $extra; do cp "$f" "$share/"; done
 fi
 exit "$status"

@@ -151,3 +151,11 @@ wget -qO- https://raw.githubusercontent.com/sadmanbm02-ctrl/Reflex-499A-499B-/ma
 ```
 
 The script installs the system packages it needs, clones the repository, installs Reflex, and runs `reflex doctor`, `pytest`, `reflex demo` and `reflex live-check`. It writes `docs/results/live-check-ubuntu.md` and a log to `~/reflex-ubuntu-check.log`, and copies both to the shared folder if there is one. Otherwise, copy the report out by hand or paste the terminal output to a teammate.
+
+To test the local model in the VM as well (Ollama and the small `qwen3:4b`, about 4 GB of downloads; the VM has no GPU, so it runs on the CPU and is slow), set a variable before `bash`:
+
+```bash
+wget -qO- https://raw.githubusercontent.com/sadmanbm02-ctrl/Reflex-499A-499B-/main/scripts/ubuntu_live_check.sh | REFLEX_WITH_MODEL=1 bash
+```
+
+It then also runs `reflex --provider ollama demo` and the benchmark's Reflex condition with the real model, and copies `pilot-local-ubuntu-cpu-qwen3-4b.*` to the shared folder.

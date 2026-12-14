@@ -33,11 +33,15 @@ echo "session: ${XDG_SESSION_TYPE:-unknown} / ${XDG_CURRENT_DESKTOP:-unknown}"
 
 echo "== 1. System packages =="
 sudo apt-get update -qq
-sudo apt-get install -y -qq git python3-venv python3-pip >/dev/null
+sudo apt-get install -y -qq git python3-venv python3-pip curl zstd >/dev/null  # curl, zstd: Ollama's installer
 
 echo "== 2. Repository =="
 if [ -d "$REPO_DIR/.git" ]; then
-  git -C "$REPO_DIR" pull --ff-only
+  # A report left by an earlier run blocks the pull once the repository tracks that file.
+  [ -f "$REPO_DIR/$REPORT" ] && mv "$REPO_DIR/$REPORT" "$HOME/live-check-ubuntu.previous.md"
+  git -C "$REPO_DIR" checkout -q -- docs/results 2>/dev/null || true
+  # Never test old code by accident: stop if the update fails.
+  git -C "$REPO_DIR" pull --ff-only || { echo "== could not update the repository =="; exit 1; }
 else
   git clone "$REPO_URL" "$REPO_DIR"
 fi
@@ -71,9 +75,12 @@ if [ "${REFLEX_WITH_MODEL:-0}" = "1" ]; then
     curl -fsSL https://ollama.com/install.sh | sh || status=1
   fi
   ollama pull qwen3:4b || status=1
-  .venv/bin/reflex --no-color --provider ollama doctor | grep -E "Planner|Local model" || status=1
-  .venv/bin/reflex --no-color --provider ollama demo | tail -n 12 || status=1
-  .venv/bin/python -m bench.run --provider ollama --model qwen3:4b --conditions reflex \
+  # reflex.toml names the 8B model; point this run at 4B and allow for a slow CPU.
+  cfg="$HOME/reflex-4b.toml"
+  printf '[llm]\nprovider = "ollama"\nollama_model = "qwen3:4b"\ntimeout_s = 300\n' >"$cfg"
+  .venv/bin/reflex --no-color --config "$cfg" doctor | grep -E "Planner|Local model" || status=1
+  .venv/bin/reflex --no-color --config "$cfg" --provider ollama demo | tail -n 14 || status=1
+  .venv/bin/python -m bench.run --config "$cfg" --provider ollama --conditions reflex \
     --repeats 1 --out docs/results/pilot-local-ubuntu-cpu-qwen3-4b.json --no-color || status=1
   .venv/bin/python -m bench.analyze docs/results/pilot-local-ubuntu-cpu-qwen3-4b.json \
     --markdown docs/results/pilot-local-ubuntu-cpu-qwen3-4b.md || status=1

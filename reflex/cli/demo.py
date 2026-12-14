@@ -29,7 +29,7 @@ from pathlib import Path
 
 from reflex.app import build_reflex
 from reflex.cli.display import Display
-from reflex.config import Config
+from reflex.config import Config, load_config
 
 PDFS = ["lecture01.pdf", "lecture02.pdf", "assignment1.pdf", "syllabus.pdf"]
 OTHERS = ["photo.jpg", "setup.exe", "notes-draft.txt"]
@@ -80,6 +80,8 @@ def run_demo(ui: Display, args) -> int:
         shutil.rmtree(root)  # always start from a clean machine
     config = Config()  # the demo uses the offline planner unless --provider ollama is given
     if getattr(args, "provider", None):
+        # A real model was asked for: use the model set up in reflex.toml (e.g. qwen3:4b).
+        config.llm = load_config(getattr(args, "config", None)).llm
         config.llm.provider = args.provider
 
     def confirm(step, decision) -> bool:

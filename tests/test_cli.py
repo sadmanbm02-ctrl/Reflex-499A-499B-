@@ -71,3 +71,23 @@ def test_demo_passes():
     out = reflex("demo")
     assert out.returncode == 0, out.stdout[-2000:]
     assert "checks passed" in out.stdout
+
+
+def test_demo_with_a_real_model_uses_the_configured_one(monkeypatch, tmp_path):
+    from reflex.cli import demo
+    from reflex.cli.main import main
+
+    cfg = tmp_path / "small.toml"
+    cfg.write_text('[llm]\nollama_model = "qwen3:4b"\n', encoding="utf-8")
+    seen = {}
+
+    def stop(config, **kwargs):
+        seen["llm"] = config.llm
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(demo, "build_reflex", stop)
+    try:
+        main(["--config", str(cfg), "--provider", "ollama", "demo", "--dir", str(tmp_path / "d")])
+    except KeyboardInterrupt:
+        pass
+    assert (seen["llm"].provider, seen["llm"].ollama_model) == ("ollama", "qwen3:4b")

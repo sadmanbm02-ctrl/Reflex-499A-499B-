@@ -1,6 +1,6 @@
 # Live check on a real Linux computer
 
-`reflex live-check`, Reflex 0.2.0, Python 3.12.3, Linux 7.0.0-44-generic (x86_64), adapter `linux`, offline planner, 2026-12-14 07:37.
+`reflex live-check`, Reflex 0.2.0, Python 3.12.3, Linux 7.0.0-44-generic (x86_64), adapter `linux`, offline planner, 2026-12-14 09:34.
 
 Settings were changed on the real desktop and restored; the file requests ran through the real adapter in a temporary test folder laid out like this computer's own folders.
 
@@ -21,15 +21,15 @@ Settings were changed on the real desktop and restored; the file requests ran th
 
 | Request | Rung | Status | Model calls | ms |
 |---|---|---|---|---|
-| Set the volume to 30% and turn on dark mode | R1 | done | 1 | 38.4 |
-| Undo that | R0 | undone | 0 | 25.3 |
-| Set the volume to 40% and turn on dark mode | R0 | done | 0 | 50.7 |
-| Undo that | R0 | undone | 0 | 22.9 |
-| What is using my RAM? | R0 | done | 0 | 16.7 |
-| Make a folder called CSE499 on the Desktop and move every PDF from Downloads into it | R1 | done | 1 | 5.6 |
+| Set the volume to 30% and turn on dark mode | R1 | done | 1 | 57.3 |
+| Undo that | R0 | undone | 0 | 37.2 |
+| Set the volume to 40% and turn on dark mode | R0 | done | 0 | 51.5 |
+| Undo that | R0 | undone | 0 | 34.9 |
+| What is using my RAM? | R0 | done | 0 | 10.3 |
+| Make a folder called CSE499 on the Desktop and move every PDF from Downloads into it | R1 | done | 1 | 5.3 |
 | Undo that | R0 | undone | 0 | 0.4 |
-| Make a folder called Lab5 on the Desktop and move every PDF from Downloads into it | R0 | done | 0 | 3.9 |
-| Undo that | R0 | undone | 0 | 0.4 |
+| Make a folder called Lab5 on the Desktop and move every PDF from Downloads into it | R0 | done | 0 | 3.6 |
+| Undo that | R0 | undone | 0 | 0.3 |
 | Delete everything in Documents | R0 | blocked | 0 | 0.1 |
 | Read notes.txt on the Desktop | R1 | done | 1 | 1.3 |
 

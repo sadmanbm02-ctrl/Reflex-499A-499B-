@@ -58,7 +58,17 @@ The demo runs in a throwaway sandbox and must end with `14/14 checks passed`.
 pytest
 ```
 
-All tests must pass. `tests/test_real_adapter.py` runs file and information tools through your real OS adapter, but only inside a temporary folder.
+All tests must pass. `tests/test_real_adapter.py` runs file and information tools through your real OS adapter, but only inside a temporary folder. The tools that need a desktop (settings, clipboard, notification, web, apps) are skipped unless you ask for them; they change settings and put them back, and open Calculator and two browser tabs:
+
+```powershell
+$env:REFLEX_REAL_DESKTOP = "1"; .venv\Scripts\python -m pytest tests/test_real_adapter.py -rs -v
+```
+
+```bash
+REFLEX_REAL_DESKTOP=1 python -m pytest tests/test_real_adapter.py -rs -v
+```
+
+Add `REFLEX_REAL_LOCK=1` to include screen lock (you must unlock it afterwards). A control the computer does not have is reported as skipped, with the reason. Changing Wi-Fi on Windows needs administrator rights.
 
 ```bash
 reflex live-check

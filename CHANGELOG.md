@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+**Added**
+- Every built-in tool can now be checked on the real operating system (`tests/test_real_adapter.py`; desktop tools with `REFLEX_REAL_DESKTOP=1`). The Ubuntu check script runs it too.
+
+**Fixed (found by those checks)**
+- Windows: setting the brightness failed every time (`Get-CimInstance` objects have no methods).
+- Windows: turning Wi-Fi on or off without administrator rights now says so instead of printing a raw `netsh` error.
+
 ## v0.2.0 (14 December 2026, local model release)
 
 Reflex now plans with an open-weight model that runs on the user's own computer, as our supervisor asked: Qwen3 8B through Ollama. No API key, no cloud, no cost.

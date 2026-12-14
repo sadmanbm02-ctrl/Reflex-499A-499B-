@@ -1,0 +1,46 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0 -- ~\Reflex-499A-499B-\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: ~\Reflex-499A-499B-
+configfile: pyproject.toml
+collecting ... collected 34 items
+
+tests/test_real_adapter.py::test_real_adapter_is_used PASSED             [  2%]
+tests/test_real_adapter.py::test_tool_verifies_on_the_real_os[apps.list] PASSED [  5%]
+tests/test_real_adapter.py::test_tool_verifies_on_the_real_os[files.copy] PASSED [  8%]
+tests/test_real_adapter.py::test_tool_verifies_on_the_real_os[files.find] PASSED [ 11%]
+tests/test_real_adapter.py::test_tool_verifies_on_the_real_os[files.make_dir] PASSED [ 14%]
+tests/test_real_adapter.py::test_tool_verifies_on_the_real_os[files.move] PASSED [ 17%]
+tests/test_real_adapter.py::test_tool_verifies_on_the_real_os[files.organize_by_type] PASSED [ 20%]
+tests/test_real_adapter.py::test_tool_verifies_on_the_real_os[files.read_text] PASSED [ 23%]
+tests/test_real_adapter.py::test_tool_verifies_on_the_real_os[files.rename] PASSED [ 26%]
+tests/test_real_adapter.py::test_tool_verifies_on_the_real_os[files.trash] PASSED [ 29%]
+tests/test_real_adapter.py::test_tool_verifies_on_the_real_os[files.write_text] PASSED [ 32%]
+tests/test_real_adapter.py::test_tool_verifies_on_the_real_os[files.zip] PASSED [ 35%]
+tests/test_real_adapter.py::test_tool_verifies_on_the_real_os[info.ip_address] PASSED [ 38%]
+tests/test_real_adapter.py::test_tool_verifies_on_the_real_os[info.system] PASSED [ 41%]
+tests/test_real_adapter.py::test_tool_verifies_on_the_real_os[info.top_processes] PASSED [ 44%]
+tests/test_real_adapter.py::test_tool_verifies_on_the_real_os[power.battery] PASSED [ 47%]
+tests/test_real_adapter.py::test_unzip_verifies_on_the_real_os PASSED    [ 50%]
+tests/test_real_adapter.py::test_end_process_verifies_on_the_real_os PASSED [ 52%]
+tests/test_real_adapter.py::test_permanent_delete_refuses_on_the_real_os PASSED [ 55%]
+tests/test_real_adapter.py::test_desktop_tool_verifies_on_the_real_os[clipboard.copy] PASSED [ 58%]
+tests/test_real_adapter.py::test_desktop_tool_verifies_on_the_real_os[clipboard.paste] PASSED [ 61%]
+tests/test_real_adapter.py::test_desktop_tool_verifies_on_the_real_os[files.open] PASSED [ 64%]
+tests/test_real_adapter.py::test_desktop_tool_verifies_on_the_real_os[notify.send] PASSED [ 67%]
+tests/test_real_adapter.py::test_desktop_tool_verifies_on_the_real_os[settings.get_volume] PASSED [ 70%]
+tests/test_real_adapter.py::test_desktop_tool_verifies_on_the_real_os[settings.mute] PASSED [ 73%]
+tests/test_real_adapter.py::test_desktop_tool_verifies_on_the_real_os[settings.set_brightness] PASSED [ 76%]
+tests/test_real_adapter.py::test_desktop_tool_verifies_on_the_real_os[settings.set_dark_mode] PASSED [ 79%]
+tests/test_real_adapter.py::test_desktop_tool_verifies_on_the_real_os[settings.set_volume] PASSED [ 82%]
+tests/test_real_adapter.py::test_desktop_tool_verifies_on_the_real_os[settings.set_wifi] SKIPPED [ 85%]
+tests/test_real_adapter.py::test_desktop_tool_verifies_on_the_real_os[web.open_url] PASSED [ 88%]
+tests/test_real_adapter.py::test_desktop_tool_verifies_on_the_real_os[web.search] PASSED [ 91%]
+tests/test_real_adapter.py::test_open_and_close_an_app_on_the_real_desktop PASSED [ 94%]
+tests/test_real_adapter.py::test_lock_verifies_on_the_real_os SKIPPED    [ 97%]
+tests/test_real_adapter.py::test_r1_then_r0_and_undo_on_the_real_disk PASSED [100%]
+
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_real_adapter.py:147: not on this computer: Turning Wi-Fi on or off needs administrator rights: run Reflex as administrator, or use Windows Settings.
+SKIPPED [1] tests\test_real_adapter.py:171: set REFLEX_REAL_LOCK=1
+======================= 32 passed, 2 skipped in 10.61s ========================

@@ -137,7 +137,8 @@ def run_demo(ui: Display, args) -> int:
                 "into it")
     target = home / "Desktop" / "CSE499"
     checks.check("R1 plan with a dependency (move waits for make_dir and find)",
-                 first.rung == "R1" and any(s.after for s in first.plan.steps))
+                 first.plan is not None and first.rung == "R1"
+                 and any(s.after for s in first.plan.steps))
     checks.check(f"all {len(PDFS)} PDFs moved and verified by counting files",
                  first.success and _count(target, "*.pdf") == len(PDFS)
                  and _count(home / "Downloads", "*.pdf") == 0)

@@ -74,6 +74,8 @@ if [ "${REFLEX_WITH_MODEL:-0}" = "1" ]; then
   if ! command -v ollama >/dev/null 2>&1; then
     curl -fsSL https://ollama.com/install.sh | sh || status=1
   fi
+  # A freshly installed service needs a few seconds before it answers.
+  for _ in $(seq 1 30); do ollama list >/dev/null 2>&1 && break; sleep 2; done
   ollama pull qwen3:4b || status=1
   # reflex.toml names the 8B model; point this run at 4B and allow for a slow CPU.
   cfg="$HOME/reflex-4b.toml"
@@ -118,7 +120,9 @@ if [ "$status" -eq 0 ]; then echo "== ALL STEPS PASSED =="; else echo "== SOME S
 # Copy last, so the log in the shared folder includes the final status line.
 if [ -n "$share" ]; then
   sleep 1  # let tee flush the last lines
-  cp "$REPORT" "$share/" && cp "$LOG" "$share/ubuntu-check.log"
+  # Drop download progress bars and terminal colour codes from the copied log.
+  cp "$REPORT" "$share/" &&
+    sed -e 's/.*\r\(.\)/\1/' -e 's/\x1b\[[0-9;?]*[A-Za-z]//g' "$LOG" >"$share/ubuntu-check.log"
   for f in $extra; do cp "$f" "$share/"; done
 fi
 exit "$status"

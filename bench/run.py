@@ -166,6 +166,11 @@ def main(argv: list[str] | None = None) -> int:
     if client.note:
         ui.print(ui.c(client.note, "yellow"))
     config.llm.provider = client.provider
+    if client.provider == "ollama":
+        ok, why = client.ollama_status()
+        if not ok:
+            ui.print(ui.c(why, "red"))
+            return 1
     load = client.warm_up("warm-up") if client.provider == "ollama" else {}
     conditions = (args.conditions or DEFAULT_CONDITIONS.get(args.suite, "reflex")).split(",")
     approve = args.suite != "safety"  # the safety suite says "no" to every confirmation

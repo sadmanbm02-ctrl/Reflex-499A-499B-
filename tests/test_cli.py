@@ -91,3 +91,16 @@ def test_demo_with_a_real_model_uses_the_configured_one(monkeypatch, tmp_path):
     except KeyboardInterrupt:
         pass
     assert (seen["llm"].provider, seen["llm"].ollama_model) == ("ollama", "qwen3:4b")
+
+
+def test_demo_reports_fail_instead_of_crashing_when_planning_fails(monkeypatch, tmp_path, capsys):
+    from reflex.cli.main import main
+    from reflex.llm.client import LLMError
+    from reflex.llm.offline import OfflinePlanner
+
+    def broken(self, system, user):
+        raise LLMError("model not found")
+
+    monkeypatch.setattr(OfflinePlanner, "complete", broken)
+    assert main(["--no-color", "demo", "--dir", str(tmp_path / "d")]) == 1
+    assert "checks passed" in capsys.readouterr().out

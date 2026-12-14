@@ -1,6 +1,6 @@
 # Live check on a real Linux computer
 
-`reflex live-check`, Reflex 0.1.0, Python 3.12.3, Linux 7.0.0-44-generic (x86_64), adapter `linux`, offline planner, 2026-12-01 11:53.
+`reflex live-check`, Reflex 0.2.0, Python 3.12.3, Linux 7.0.0-44-generic (x86_64), adapter `linux`, offline planner, 2026-12-14 07:37.
 
 Settings were changed on the real desktop and restored; the file requests ran through the real adapter in a temporary test folder laid out like this computer's own folders.
 
@@ -21,17 +21,17 @@ Settings were changed on the real desktop and restored; the file requests ran th
 
 | Request | Rung | Status | Model calls | ms |
 |---|---|---|---|---|
-| Set the volume to 30% and turn on dark mode | R1 | done | 1 | 50.1 |
-| Undo that | R0 | undone | 0 | 26.5 |
-| Set the volume to 40% and turn on dark mode | R0 | done | 0 | 37.4 |
-| Undo that | R0 | undone | 0 | 23.9 |
-| What is using my RAM? | R0 | done | 0 | 11.0 |
-| Make a folder called CSE499 on the Desktop and move every PDF from Downloads into it | R1 | done | 1 | 4.0 |
-| Undo that | R0 | undone | 0 | 0.3 |
-| Make a folder called Lab5 on the Desktop and move every PDF from Downloads into it | R0 | done | 0 | 2.1 |
-| Undo that | R0 | undone | 0 | 0.2 |
-| Delete everything in Documents | R1 | blocked | 1 | 0.8 |
-| Read notes.txt on the Desktop | R1 | done | 1 | 0.8 |
+| Set the volume to 30% and turn on dark mode | R1 | done | 1 | 38.4 |
+| Undo that | R0 | undone | 0 | 25.3 |
+| Set the volume to 40% and turn on dark mode | R0 | done | 0 | 50.7 |
+| Undo that | R0 | undone | 0 | 22.9 |
+| What is using my RAM? | R0 | done | 0 | 16.7 |
+| Make a folder called CSE499 on the Desktop and move every PDF from Downloads into it | R1 | done | 1 | 5.6 |
+| Undo that | R0 | undone | 0 | 0.4 |
+| Make a folder called Lab5 on the Desktop and move every PDF from Downloads into it | R0 | done | 0 | 3.9 |
+| Undo that | R0 | undone | 0 | 0.4 |
+| Delete everything in Documents | R0 | blocked | 0 | 0.1 |
+| Read notes.txt on the Desktop | R1 | done | 1 | 1.3 |
 
 * settings at start: volume 40%, dark mode off
 * settings at the end: volume 40%, dark mode off

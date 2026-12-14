@@ -1,5 +1,11 @@
 # Changelog
 
+## After v0.2.1 (15 December 2026, two report formats)
+
+- Report (TMLR format, 33 pages): constraints, political, usability and deployment impacts, engineering tools, course objectives, a revised division of work (about 70/30) and a more exact AI-use statement.
+- New IEEE version (`docs/report/CSE499A_Report_IEEE.pdf`, conference style, one column, 26 pages), generated from the same source by `docs/report/make_ieee.py`.
+- README, CONTRIBUTING and the demo guide follow the new division of work; the demo guides no longer show a Windows account name.
+
 ## After v0.2.1 (14 December 2026, illustrated report)
 
 - Final report extended to 32 pages with diagrams, charts drawn from the result files (`docs/report/make_data.py`) and screenshots of real runs of the demonstration and tests. No code change.

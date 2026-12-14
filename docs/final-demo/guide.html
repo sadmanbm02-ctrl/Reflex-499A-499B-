@@ -402,7 +402,7 @@ The colours always mean the same thing:</p>
 <p>Do this on the laptop you will use for the demo (the projector laptop). It takes about <b>10 minutes</b>.</p>
 <ul class="check">
   <li><b>Get the latest code.</b> Open <b>GitHub Desktop</b>, choose the <code>Reflex-499A-499B-</code> repository, click <b>Fetch origin</b>, then <b>Pull origin</b> if it appears.</li>
-  <li><b>Open PowerShell in the project folder:</b> <code>cd C:\Users\sadma\dev\Reflex-499A-499B-</code></li>
+  <li><b>Open PowerShell in the project folder:</b> <code>cd $HOME\dev\Reflex-499A-499B-</code></li>
   <li><b>Make sure Reflex is installed</b> (only needed once, or after a pull that changes dependencies):
 <pre>.venv\Scripts\python -m pip install -e ".[dev,windows]"</pre>
     <span class="small">No <code>.venv</code> folder yet (a different laptop)? First run <code>py -3.12 -m venv .venv</code>. If <code>py</code> is missing, install Python 3.12 from python.org.</span></li>
@@ -422,7 +422,7 @@ The colours always mean the same thing:</p>
 <div class="step"><div class="n">1</div><div class="b"><b>Connect the projector.</b> Press <b>Win + P</b>, choose <b>Duplicate</b>, so you see what the audience sees.</div></div>
 <div class="step"><div class="n">2</div><div class="b"><b>Quiet the laptop.</b> Turn on <b>Do not disturb</b> (click the clock, bell icon). Close WhatsApp, email and browser tabs with private content.</div></div>
 <div class="step"><div class="n">3</div><div class="b"><b>Open one big terminal.</b> Open <b>Windows Terminal</b> or <b>PowerShell</b>, maximise it, and press <b>Ctrl and +</b> three or four times so the back row can read it.</div></div>
-<div class="step"><div class="n">4</div><div class="b"><b>Go to the project folder:</b> <code>cd C:\Users\sadma\dev\Reflex-499A-499B-</code></div></div>
+<div class="step"><div class="n">4</div><div class="b"><b>Go to the project folder:</b> <code>cd $HOME\dev\Reflex-499A-499B-</code></div></div>
 <div class="step"><div class="n">5</div><div class="b"><b>Warm up</b> (not shown to the audience): run <code>.venv\Scripts\reflex doctor</code>, then type <code>cls</code> to clear the screen.</div></div>
 <div class="step"><div class="n">6</div><div class="b"><b>Second window ready:</b> this PDF, and a browser tab with the GitHub repository's <b>Actions</b> page (green ticks), for Part 6.</div></div>
 
@@ -491,7 +491,7 @@ The colours always mean the same thing:</p>
   <tr><td>Why a virtual machine for Ubuntu?</td><td>Neither of us has Ubuntu installed natively. The VM has a real GNOME desktop, so volume, dark mode and folders behave as on a real install.</td></tr>
   <tr><td>What is new compared to other agents?</td><td>Verified skills replayed as <b>code with no model call</b>, one-call whole-plan batching over native tools, and safety (guard, tiers, undo, injection boundary) built in from the start.</td></tr>
   <tr><td>What is still missing?</td><td>R2 (in-app control), R3 (vision), Tool Forge and the 840-run study: all planned for CSE499B.</td></tr>
-  <tr><td>Who did what?</td><td><b>Sadman:</b> router and ladder, planner and model client, compiler, Windows adapter, Safety Shield. <b>Naeem:</b> Linux adapter, CLI, undo journal, benchmark and checkers. <b>Both:</b> reviews, testing, documents.</td></tr>
+  <tr><td>Who did what?</td><td><b>Sadman (about 70%):</b> ladder, planner, compiler, safety, tools and adapters, command line, benchmarks, report. <b>Naeem (about 30%):</b> safety-suite cases, hands-on testing, demonstration and presentation, with support on the tools, checkers and report.</td></tr>
   <tr><td>How much does it cost to run?</td><td>Nothing: the local model runs on our own laptop (about 6 GB of GPU memory), so there is no key, no fee and no network. A budget guard exists only for the optional hosted Claude provider.</td></tr>
 </table>
 
@@ -499,7 +499,7 @@ The colours always mean the same thing:</p>
 <h2><span class="num">16</span>If something goes wrong</h2>
 <table class="long">
   <tr><th style="width:36%">Problem</th><th>Fix</th></tr>
-  <tr><td><span class="warn">"reflex is not recognized"</span></td><td>You are not in the project folder or forgot the path. Type <code>cd C:\Users\sadma\dev\Reflex-499A-499B-</code>, then use <code>.venv\Scripts\reflex ...</code>.</td></tr>
+  <tr><td><span class="warn">"reflex is not recognized"</span></td><td>You are not in the project folder or forgot the path. Type <code>cd $HOME\dev\Reflex-499A-499B-</code>, then use <code>.venv\Scripts\reflex ...</code>.</td></tr>
   <tr><td><span class="warn">"running scripts is disabled"</span></td><td>You typed <code>Activate.ps1</code>. You do not need it; use <code>.venv\Scripts\reflex ...</code>.</td></tr>
   <tr><td><span class="warn">"No module named ..."</span></td><td>Run <code>.venv\Scripts\python -m pip install -e ".[dev,windows]"</code>.</td></tr>
   <tr><td>A demo check says <span class="warn">FAIL</span></td><td>Run <code>.venv\Scripts\reflex demo</code> again (it always starts from a clean sandbox). If it still fails, show the screenshots and explain what the check tests.</td></tr>
@@ -512,7 +512,7 @@ The colours always mean the same thing:</p>
 <!-- ============================ 17 ============================ -->
 <div class="page"></div>
 <h2><span class="num">17</span>Command card and where everything is</h2>
-<p>All commands are typed in PowerShell inside <code>C:\Users\sadma\dev\Reflex-499A-499B-</code>.</p>
+<p>All commands are typed in PowerShell inside <code>$HOME\dev\Reflex-499A-499B-</code>.</p>
 <table class="compact">
   <tr><th style="width:52%">Command</th><th>What it does</th></tr>
   <tr><td><code>.venv\Scripts\reflex doctor</code></td><td>What works on this computer; where Desktop and Documents really are.</td></tr>

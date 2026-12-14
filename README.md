@@ -324,9 +324,10 @@ The six acceptance tests from Appendix A.5 are in [`tests/test_acceptance.py`](t
 
 | Member | Leads | Supports |
 |---|---|---|
-| **Md. Sadman Bin Murtoza** | Router and Reflex Ladder, planner and model client, Reflex Compiler, Windows adapter, Safety Shield | Tool Forge, evaluation analysis |
-| **Md. Naeem Mia** | Linux adapter, CLI (formerly command bar and activity panel), undo journal, benchmark harness, checkers and timing | Tool catalogue, safety suite |
-| **Both** | Code review of each other's pull requests, testing on both systems, documentation, report and presentations | |
+| **Md. Sadman Bin Murtoza** (about 70%) | Reflex Ladder, planner and grammar, Reflex Compiler, Safety Shield and undo journal, tools and both adapters, command line, benchmark harness, experiments and report | Safety suite, testing, presentation |
+| **Md. Naeem Mia** (about 30%) | Safety-suite cases, hands-on testing on the laptop, demonstration and presentation | Tool catalogue and adapters, command line, benchmark checkers, report |
+
+The split changed from the one in the proposal: the core of the system became Sadman's responsibility.
 
 How we work together: [`CONTRIBUTING.md`](CONTRIBUTING.md).
 

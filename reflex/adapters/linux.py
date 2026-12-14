@@ -13,7 +13,7 @@ Ubuntu 24.04 (GNOME) adapter - native routes from proposal Table 5.
 All of these work under Wayland, which is why the proposal prefers command
 line and D-Bus routes on Linux (Section 1.4).
 
-Owner: Naeem (Linux adapter).
+Owner: Sadman (Linux adapter); Naeem supports.
 """
 
 from __future__ import annotations

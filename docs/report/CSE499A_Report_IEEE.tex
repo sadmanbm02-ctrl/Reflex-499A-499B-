@@ -148,7 +148,7 @@ CSE499A; dashed rungs are CSE499B work.}
 \section{Related Work}
 \label{sec:related}
 
-\subsubsection{Benchmarks for computer-use agents}
+\subsubsection{Benchmarks for Computer-Use Agents}
 OSWorld provides 369 tasks on real computers with
 execution-based checkers; people completed 72.36\% of them while the best model at the time completed
 12.24\% \cite{xie2024osworld}. Windows Agent Arena brings the same idea to Windows with more than
@@ -157,14 +157,14 @@ execution-based checkers; people completed 72.36\% of them while the best model 
 agents spend \cite{abhyankar2026osworldhuman}. Our benchmark follows the OSWorld pattern of a setup
 block, a request and a checker that reads the final state.
 
-\subsubsection{Desktop agents}
+\subsubsection{Desktop Agents}
 UFO operates Windows applications through two cooperating agents
 \cite{zhang2025ufo}. UFO$^2$ combines native APIs with UI Automation and vision and plans several
 actions per model call \cite{zhang2026ufo2}. Agent~S retrieves past experience to support
 hierarchical planning \cite{agashe2025agents}. Hu et al.~\cite{hu2025osagents} survey agents for computers,
 phones and browsers and list personalization and self-evolution among the open problems.
 
-\subsubsection{Making agents cheaper and faster}
+\subsubsection{Making Agents Cheaper and Faster}
 AXIS preferred application APIs over the user interface in
 Microsoft Word and cut task completion time by 65--70\% compared with people \cite{lu2025axis}.
 ReAct interleaves one reasoning step and one action per call \cite{yao2023react}, while LLMCompiler
@@ -173,7 +173,7 @@ latency than ReAct \cite{kim2024llmcompiler}. FrugalGPT routes queries through a
 save cost \cite{chen2024frugalgpt}. Reflex applies the cascade idea to execution routes, uses
 plan-once batching on R1, and takes ReAct as its baseline.
 
-\subsubsection{Learning from experience}
+\subsubsection{Learning From Experience}
 Voyager keeps a library of executable code skills in Minecraft
 \cite{wang2024voyager}. Agent Workflow Memory induces reusable workflows from past trajectories and
 raised relative success by 24.6\% and 51.1\% on two web benchmarks \cite{wang2025awm}. AutoDroid uses
@@ -193,7 +193,7 @@ AgentDojo measures how well agents resist instructions injected into tool output
 and model misbehavior \cite{kuntz2025osharm}. Our safety suite covers destructive requests, injected
 text and declined confirmations.
 
-\subsubsection{Constrained decoding and local models}
+\subsubsection{Constrained Decoding and Local Models}
 Output can be forced to follow a regular expression or
 grammar by masking tokens during sampling \cite{willard2023guided,geng2023grammar}. Reflex relies on
 this established technique, as implemented in llama.cpp \cite{llamacpp} and exposed by Ollama
@@ -355,7 +355,7 @@ R3 See & The application exposes no usable controls & 1 per step & 6--15\,s & CS
 \end{tabularx}
 \end{table}
 
-\subsection{Planning with a Local Model}
+\subsection{Planning With a Local Model}
 \label{sec:planning}
 
 Our supervisor advised us not to depend on a ready-made hosted model. Reflex therefore plans with
@@ -364,18 +364,18 @@ with llama.cpp \cite{llamacpp}. No account or API key is needed, a call costs no
 do not leave the machine. A small local model is less reliable than a large hosted one: it can invent
 a tool name, drop an argument or break the JSON. Four parts of our code deal with this.
 
-\subsubsection{Grammar from the tool catalogue}
+\subsubsection{Grammar From the Tool Catalogue}
 Reflex compiles its catalogue into a JSON Schema in which
 each tool is one allowed step shape: the tool name is fixed and only that tool's arguments may appear.
 The server turns the schema into a grammar, so the model can only produce valid JSON that names
 existing tools and arguments. The same catalogue feeds the prompt, the validator and the grammar, so
 the three cannot drift apart.
 
-\subsubsection{A prompt for a small model}
+\subsubsection{A Prompt for a Small Model}
 The planner prompt has nine short rules and six worked examples.
 A test checks that every example plan is valid for the current catalogue.
 
-\subsubsection{Warm start}
+\subsubsection{Warm Start}
 Loading the model into GPU memory took 7.7\,s on our laptop. Reflex loads it, and
 lets it read the long system prompt, in a background thread as soon as the command starts. The model
 then stays loaded for 30 minutes, and reading the prompt costs about 50\,ms per call.
@@ -502,7 +502,7 @@ Web & 2 & \multicolumn{2}{l}{the default browser}\\
 \end{tabularx}
 \end{table}
 
-\subsection{Framework, Interface and Changes from the Proposal}
+\subsection{Framework, Interface and Changes From the Proposal}
 
 At the project update on 26 November our supervisor asked for a proper framework, a command line
 instead of a graphical interface, and an implementation that shows the project working, and later for
@@ -543,7 +543,7 @@ runs in a temporary sandbox folder, so no personal file is touched. Each screens
 its timings differ a little from the medians in Section~\ref{sec:results}.
 Appendix~\ref{app:evidence} holds the rest of the test evidence.
 
-\subsection{Two Settings with One Model Call}
+\subsection{Two Settings With One Model Call}
 
 In Fig.~\ref{fig:demoplan} the local model reads the request and writes a two-step plan. The two
 steps do not depend on each other, so they run in the same wave. Reflex reads both values back and
@@ -552,7 +552,7 @@ stores the run as a skill.
 \shot{win-demo-plan}{\texttt{reflex -{}-provider ollama demo} on Windows 11: one planning call, two
 verified steps, and a new skill.}{fig:demoplan}
 
-\subsection{A Plan with a Dependency, Then Undo}
+\subsection{A Plan With a Dependency, Then Undo}
 
 The request in Fig.~\ref{fig:demoundo} needs three steps, and the move must wait for the other two.
 Moving four files is a Confirm-tier action, so Reflex shows the exact list before acting (the
@@ -561,7 +561,7 @@ with no model call.
 
 \shot{win-demo-undo}{Dependency plan with a confirmation, followed by undo.}{fig:demoundo}
 
-\subsection{The Same Task from Memory}
+\subsection{The Same Task From Memory}
 
 Asked again with a new folder name, the request matches the compiled skill and runs at R0
 (Fig.~\ref{fig:demoreflex}). In this run the first attempt took 1461\,ms and the repeat 6\,ms.
@@ -659,7 +659,7 @@ Success is decided only by the task's checker. Latency is measured from the requ
 to the verified result with a monotonic clock. We also report model calls per task and the share of
 runs served at R0.
 
-\subsubsection{Hardware and software}
+\subsubsection{Hardware and Software}
 All measurements used one laptop with an Intel Core Ultra~9 275HX
 processor, 31\,GB of memory and an NVIDIA RTX~5070~Ti Laptop GPU with 12\,GB, running Ollama 0.40.22
 and Reflex 0.2.0. Windows runs used Windows~11 with Python 3.12; Linux runs used Ubuntu~24.04 with
@@ -678,7 +678,7 @@ which widened the slot of the skill learned from ``Close the calculator''.
 
 \begin{table}[!tb]
 \centering
-\caption{Development Split with a Simulated 1\,{\upshape s} per Model Call (15 First Runs, 60 Repeats per System)}
+\caption{Development Split With a Simulated 1\,{\upshape s} per Model Call (15 First Runs, 60 Repeats per System)}
 \label{tab:sim}
 \begin{tabular}{@{}lcccccc@{}}
 \toprule
@@ -1027,27 +1027,27 @@ Requests are written in plain English, the command line lists every step with it
 risk tier and time, and ``undo that'' reverses a change. A terminal suits technical users better than
 beginners, and we ran no user study.
 
-\subsubsection{Manufacturability and deployment}
+\subsubsection{Manufacturability and Deployment}
 Reflex is software, so producing another copy means
 installing it. It is one Python package (Python 3.11 or later), installed with \texttt{pip} and set up
 with a TOML file and a written guide. Planning needs Ollama and a one-time model download of 5.2\,GB
 (2.5\,GB for the 4B model). Continuous integration tests every push on Windows and Ubuntu with Python
 3.11 and 3.12. We have not published a package to a public index or built an installer.
 
-\subsubsection{Privacy and ethics}
+\subsubsection{Privacy and Ethics}
 With the local model, requests, file names and file contents stay on the
 machine, and Reflex takes no screenshots. All benchmark runs use synthetic files. An agent that acts for
 a user must ask before it destroys anything, which is the purpose of the risk tiers. As professional
 practice we report the target we missed, name the tasks where Reflex was slower, state how AI tools
 were used, and keep the laptop's account name out of the published screenshots and result files.
 
-\subsubsection{Health and safety}
+\subsubsection{Health and Safety}
 The system controls software only. The main risk is loss of data or an
 unwanted change, addressed by blocking permanent deletion, asking for confirmation and keeping an undo
 journal. Undo cannot reverse everything: a closed application's unsaved work is lost, which is why
 closing needs confirmation.
 
-\subsubsection{Sustainability and maintenance}
+\subsubsection{Sustainability and Maintenance}
 Operating systems and libraries change, as the audio library
 did during this semester. Typed interfaces, one adapter per system, automated tests on both systems and
 verification of every replay are meant to make such breakage visible and local.

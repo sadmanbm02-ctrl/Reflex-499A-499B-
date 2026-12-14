@@ -120,8 +120,9 @@ WORDING = [
     (r"\section{Related works}", r"\section{Related Work}"),
 ]
 
-SMALL_WORDS = {"a", "an", "and", "as", "at", "but", "by", "for", "from", "in", "of", "on", "or",
-               "per", "the", "to", "vs", "with", "without"}
+# IEEE style manual: prepositions of more than three letters ("With", "From") are capitalized
+SMALL_WORDS = {"a", "an", "and", "as", "at", "but", "by", "for", "in", "nor", "of", "off",
+               "on", "or", "per", "the", "to", "via", "vs"}
 
 
 def swap(text: str, old: str, new: str, count: int | None = 1) -> str:
@@ -180,7 +181,8 @@ def convert(body: str) -> str:
     body = body.replace(r"\citep{", r"\cite{")
     body = body.replace("Figures~", "Figs.~").replace("Figure~", "Fig.~")
     # run-in paragraph heads become IEEE third-level headings
-    body = re.sub(r"(?m)^\\textbf\{([^{}]+)\.\} ", r"\\subsubsection{\1}" + "\n", body)
+    body = re.sub(r"(?m)^\\textbf\{([^{}]+)\.\} ",
+                  lambda m: rf"\subsubsection{{{title_case(m[1])}}}" + "\n", body)
     body = re.sub(r"(?m)^\\((?:sub)?section)\{(.*)\}$",
                   lambda m: rf"\{m[1]}{{{title_case(m[2])}}}", body)
     body = re.sub(r"\\begin\{table\}.*?\\end\{table\}", lambda m: table(m[0]), body, flags=re.S)

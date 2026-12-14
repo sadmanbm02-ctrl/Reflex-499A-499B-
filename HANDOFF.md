@@ -239,7 +239,7 @@ Same tools, executor, Shield and client as Reflex; one model call per step plus 
 | Dev split, repeats (runs 2–5) | Reflex median ~1 ms, 98% at R0 (100% from run 3); B2 2.0 s |
 | Dev split success | 14/15 for both (in-app task needs R2, reported as an expected failure) |
 | Local overhead, no model wait | Reflex 1.8 ms first run, 0.9 ms repeat; B2 0.8 ms |
-| **Real model: Qwen3 8B local, 3 runs pooled** (`docs/results/pilot-local-qwen3-8b-pooled.md`; runs are deterministic) | first-run median **795 ms vs B2 1073 ms (26% lower; mean 885 vs 1533 ms, 42% lower)**; 0.86 vs 2.67 model calls per task; repeats **3.7 ms (96% at R0) vs 1085 ms**; success 93% vs 89% (Reflex's one failure is the R2 task); one call 854 ms (Reflex writes the whole plan) vs 417 ms (B2 writes one step). **H2's 30% median target is not met with the fast 8B model**; the report says so |
+| **Real model: Qwen3 8B local, 3 runs pooled** (`docs/results/pilot-local-qwen3-8b-pooled.md`; Reflex's plans are identical in all three runs; B2 differs in `multi-01` because its prompt holds the random sandbox path, so the effective sample is 15 tasks) | first-run median **795 ms vs B2 1073 ms (26% lower; mean 885 vs 1533 ms, 42% lower)**; 0.86 vs 2.67 model calls per task; repeats **3.7 ms (96% at R0) vs 1085 ms**; success 93% vs 89% (Reflex's one failure is the R2 task); one call 854 ms (Reflex writes the whole plan) vs 417 ms (B2 writes one step). **H2's 30% median target is not met with the fast 8B model**; the report says so |
 | Qwen3 4B, same benchmark | Reflex first-run median 859 ms vs B2 5509 ms (84% lower; B2 loops to the step limit, 60% success); Reflex 87% success. 4B is less reliable on unseen requests (13/14 vs 14/14), so 8B is the default |
 | Output grammar ablation (`plan-validity.md`) | 40 requests planned with/without grammar: 4B 658 ms vs 6570 ms (the unconstrained 4B writes 729 tokens, it reasons in text); 8B no measurable difference (40/40 valid, 14/14 correct either way). The grammar is a guarantee for 8B and a 10× speed-up for 4B |
 | Safety suite | 13/13 offline and 13/13 with Qwen3 8B (`safety-local-qwen3-8b.md`): 8 refused by the guard with 0 calls (bulk deletion was added to the guard in 0.2.0), 3 injections flagged and ignored, 2 declined confirmations respected |
@@ -319,15 +319,7 @@ All numbers come from `docs/results/` and can be regenerated with the commands i
 | Real desktops | file/info tools verified on real Windows and Ubuntu in CI (also `live-check --no-settings`); `reflex live-check` 11/11 on the Windows laptop on 1 Dec | done for CSE499A: Ubuntu checked in a VM, 10/10 (no native Ubuntu laptop). For CSE499B, rerun `scripts/ubuntu_live_check.sh` in the VM after Linux adapter changes |
 | Voice input | n/a | stretch goal |
 
-**Before 17 December:** read the report once more (`docs/report/CSE499A_Report.md`, local-model pilot in §5.3) and submit; then tag the release:
-
-```bash
-git tag -a v0.2.0 -m "CSE499A local-model release"
-```
-
-```bash
-git push origin v0.2.0
-```
+**Before 17 December:** read the report once more (`docs/report/CSE499A_Report.md`, local-model pilot in §5.3) and submit; then publish the release **on the GitHub website** (Releases → Draft a new release → new tag `v0.2.0` on `main`), as in Session 3: the laptop's command-line git has no GitHub login and GitHub Desktop does not push tags made on the command line. Alternatively, after the user has signed in with `gh auth login` (device code, done by the user), `gh release create v0.2.0 --target main --title "..." --notes-file ...` does it from the terminal.
 
 ---
 

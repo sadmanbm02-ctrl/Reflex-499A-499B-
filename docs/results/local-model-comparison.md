@@ -1,6 +1,6 @@
 # Why Qwen3 8B, and what our own grammar adds
 
-All numbers on this page were measured on one team laptop (Windows 11, NVIDIA GeForce RTX 5070 Ti Laptop GPU with 12 GB, 31 GB RAM, Ollama 0.40.22, Reflex 0.2.0, 14 December 2026) with the model on the GPU (`ollama ps`: 100% GPU) and **no network involved**. Temperature is 0 and the seed is fixed, so three repeated runs of the benchmark gave the same plans and the same success rates (only the milliseconds differ by a few percent).
+All numbers on this page were measured on one team laptop (Windows 11, NVIDIA GeForce RTX 5070 Ti Laptop GPU with 12 GB, 31 GB RAM, Ollama 0.40.22, Reflex 0.2.0, 14 December 2026) with the model on the GPU (`ollama ps`: 100% GPU) and **no network involved**. Temperature is 0 and the seed is fixed. Three repeats of the benchmark gave Reflex exactly the same plans and success rate each time; B2 differed in one task (`multi-01`), probably because its prompt contains the sandbox's random temporary folder name. The repeats are not independent: the effective sample is the 15 tasks.
 
 The tables are produced by `python -m bench.run --provider ollama --model <name>` (files `pilot-local-*.json` and `.md`) and `python -m bench.plan_validity` (`plan-validity.json` and `.md`).
 
@@ -32,7 +32,7 @@ Plan-only test of 40 requests (the 26 development-task requests, plus 14 extra r
 Two honest conclusions:
 
 * **For the 4B model the grammar makes planning 10 times faster** (0.66 s against 6.6 s), because without it the model writes about 730 tokens (it reasons in text before the plan) instead of 60.
-* **For the 8B model, with the worked examples in our prompt, the grammar makes no measurable difference** on this request set: the model already writes a valid, correct plan, in the same time. What the grammar adds there is a **guarantee**: whatever the model samples, the reply is valid JSON that names a real tool with real arguments. In earlier versions of the prompt, before we added examples, unconstrained models produced one broken JSON in 40 requests; that is the failure the grammar rules out by construction.
+* **For the 8B model, with the worked examples in our prompt, the grammar makes no measurable difference** on this request set: the model already writes a valid, correct plan, in the same time. What the grammar adds there is a **guarantee**: whatever the model samples, the reply is valid JSON that names a real tool with real arguments. With an earlier version of the prompt, unconstrained models produced one broken JSON in 40 requests; that is the failure the grammar rules out by construction.
 
 On the full development benchmark the 8B results with and without the grammar agree: 93% success, first-run median 806 ms without it and 795 ms with it (`pilot-local-qwen3-8b-unconstrained.md`).
 
@@ -61,7 +61,7 @@ With these fixes `reflex --provider ollama demo` passes **14/14** and the safety
 
 ## 5. Startup cost
 
-Loading Qwen3 8B from disk into GPU memory took 7.7 s (measured after `ollama stop`, with the file cache cold). Reflex does this in a background thread when `reflex run` or `reflex shell` starts and keeps the model loaded for 30 minutes; the benchmark loads it before the first task, so no task includes it. Reading the 3,000-token system prompt costs about 50 ms per call, because Ollama keeps the processed prompt between calls.
+Loading Qwen3 8B into GPU memory took 7.7 s (measured right after `ollama stop`). Reflex does this in a background thread when `reflex run` or `reflex shell` starts and keeps the model loaded for 30 minutes; the benchmark loads it before the first task, so no task includes it. Reading the 3,000-token system prompt costs about 50 ms per call, because Ollama keeps the processed prompt between calls.
 
 ## 6. Limits
 

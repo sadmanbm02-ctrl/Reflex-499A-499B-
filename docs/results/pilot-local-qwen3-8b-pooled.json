@@ -16,7 +16,7 @@
   "os": "Windows",
   "created": "2026-12-14 10:28:44",
   "tasks": 15,
-  "note": "three independent runs of the same command pooled (45 first runs and 90 repeats per system), qwen3:8b on an RTX 5070 Ti laptop GPU"
+  "note": "three repeats of the same command pooled (45 first runs and 90 repeats per system, but only 15 distinct tasks: the confidence intervals are narrower than the evidence supports), qwen3:8b on an RTX 5070 Ti laptop GPU"
  },
  "rows": [
   {

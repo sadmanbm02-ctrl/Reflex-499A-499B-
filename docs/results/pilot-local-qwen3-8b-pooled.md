@@ -1,6 +1,6 @@
 Suite `dev`, 15 tasks, provider `ollama`, simulated wait per model call 0 ms, Reflex 0.2.0, Python 3.12.10 on Windows, 2026-12-14 10:28:44.
 
-Note: three independent runs of the same command pooled (45 first runs and 90 repeats per system), qwen3:8b on an RTX 5070 Ti laptop GPU.
+Note: three repeats of the same command pooled (45 first runs and 90 repeats per system, but only 15 distinct tasks: the confidence intervals are narrower than the evidence supports), qwen3:8b on an RTX 5070 Ti laptop GPU.
 
 | Condition | Runs | Success | Median ms (95% CI) | p90 ms | Median ms, successful runs only | Model calls / task | At R0 |
 |---|---|---|---|---|---|---|---|

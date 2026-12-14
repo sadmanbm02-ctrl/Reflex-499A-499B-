@@ -1,10 +1,11 @@
 """
-Schema-constrained decoding: our own planner-to-grammar compiler.
+Schema-constrained decoding: our compiler from the tool catalogue to an output schema.
 
 A small local model (Qwen) sometimes invents a tool name, drops an argument or
 breaks the JSON. Instead of hoping, Reflex compiles its own tool catalogue into
-a JSON Schema and hands it to the local inference server. The server turns the
-schema into a grammar and only lets the model sample tokens that fit it, so the
+a JSON Schema and hands it to the local inference server (Ollama / llama.cpp). The server
+turns the schema into a grammar and only lets the model sample tokens that fit it
+(guided generation, Willard & Louf 2023; Geng et al. 2023), so the
 reply *cannot* name a tool that does not exist, use an argument the tool does
 not have, or be anything but valid JSON.
 

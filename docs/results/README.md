@@ -8,7 +8,7 @@ These are the pilot measurements promised for the 9 December presentation (propo
 |---|---|---|
 | `dev-learning-curve-1000ms.*` | `python -m bench.run --repeats 4 --call-ms 1000` | Reflex against the B2 Tool-ReAct baseline on the 15-task development split, five runs per task, with every model call costing a simulated 1 s |
 | `dev-overhead-0ms.*` | `python -m bench.run --repeats 4` | The same runs with no model wait: the time Reflex itself adds (matching, checking, executing, verifying, logging) |
-| `pilot-local-qwen3-8b-run1/2/3.*` | `python -m bench.run --provider ollama --model qwen3:8b --conditions reflex,b2 --repeats 2` | The real-model comparison with the local Qwen3 8B model (no simulated delay, no network), three identical runs of 15 tasks, first run plus two repeats |
+| `pilot-local-qwen3-8b-run1/2/3.*` | `python -m bench.run --provider ollama --model qwen3:8b --conditions reflex,b2 --repeats 2` | The real-model comparison with the local Qwen3 8B model (no simulated delay, no network), three repeats of the same 15 tasks, first run plus two repeats each |
 | `pilot-local-qwen3-8b-pooled.*` | the three runs merged, then `python -m bench.analyze` | 45 first runs and 90 repeats per system: **the headline real-model result** |
 | `pilot-local-qwen3-4b.*`, `pilot-local-qwen3-8b-unconstrained.*` | the same command with `--model qwen3:4b`, and with `--no-constrain` | Model comparison and the grammar ablation, explained in `local-model-comparison.md` |
 | `plan-validity.*` | `python -m bench.plan_validity --models qwen3:4b,qwen3:8b` | Plan-only test of 40 requests, with and without our output grammar |
@@ -44,7 +44,7 @@ The second run of `apps-02` went to R1 because "Close the text editor" needed a 
 
 ## Real-model pilot: local Qwen3 8B
 
-The same 15 development tasks, with a real model planning and **nothing simulated**: Qwen3 8B running on this laptop's GPU through Ollama (NVIDIA RTX 5070 Ti Laptop, 12 GB; model 5.2 GB; `ollama ps` shows 100% GPU). No network, no key, no cost. Reflex and the B2 Tool-ReAct baseline use the same model, the same tools, the same kind of prompt (with a worked example) and the same output grammar. Temperature is 0 and the seed is fixed, so the three runs made the same plans; only the milliseconds differ by a few percent. The files are `pilot-local-qwen3-8b-run1.*` to `run3.*`, pooled in `pilot-local-qwen3-8b-pooled.*` (45 first runs and 90 repeats per system).
+The same 15 development tasks, with a real model planning and **nothing simulated**: Qwen3 8B running on this laptop's GPU through Ollama (NVIDIA RTX 5070 Ti Laptop, 12 GB; model 5.2 GB; `ollama ps` shows 100% GPU). No network, no key, no cost. Reflex and the B2 Tool-ReAct baseline use the same model, the same tools, the same kind of prompt (with a worked example) and the same output grammar. Temperature is 0 and the seed is fixed. Reflex made exactly the same plans in all three runs (0.86 calls per task, 93% every time); B2 differed in one task, `multi-01` (success 93%, 87%, 87%), probably because its history contains the sandbox's random temporary folder name, so its prompts differ. The effective sample is therefore 15 tasks, not 45: the confidence intervals resample the 45 first runs and are narrower than that evidence supports. The files are `pilot-local-qwen3-8b-run1.*` to `run3.*`, pooled in `pilot-local-qwen3-8b-pooled.*` (45 first runs and 90 repeats per system).
 
 | | Reflex | B2 Tool-ReAct |
 |---|---|---|
@@ -85,7 +85,7 @@ All 13 tasks passed on both runs:
 
 Read them as a pilot, not as the study in proposal Section 6.
 
-1. **The simulated rows use a made-up model wait.** Each offline planning call waits a fixed 1 s. The local-model pilot above uses a real model, but it is one model family on one laptop GPU (three identical runs, so it is repeatable, not independent). Other hardware, other models and the full study are CSE499B work.
+1. **The simulated rows use a made-up model wait.** Each offline planning call waits a fixed 1 s. The local-model pilot above uses a real model, but it is one model family on one laptop GPU (three repeats of the same tasks: repeatable, not independent; effective sample 15 tasks). Other hardware, other models and the full study are CSE499B work.
 2. **B2 is an optimistic emulation offline.** The offline B2 hands out the correct next step every time, so its call count is a lower bound. A real step-by-step model can take wrong steps.
 3. **The sandbox is not a real desktop.** Settings, apps and the clipboard are simulated. The file and information tools also pass on the real Windows and Ubuntu adapters in CI (`tests/test_real_adapter.py`), but the timing figures above come from the sandbox.
 4. **No B1 yet.** The screenshot-driven baseline (B1 Vision-ReAct) needs R3 and a multimodal model. It is part of the CSE499B study, so hypothesis H1 is not tested here.

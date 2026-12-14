@@ -371,7 +371,7 @@ The colours always mean the same thing:</p>
 <h2><span class="num">10</span>Limits (be honest) and next semester</h2>
 <table>
   <tr><th style="width:45%">Limit in CSE499A</th><th>Plan in CSE499B</th></tr>
-  <tr><td>Main timing uses a <b>simulated</b> 1 s per model call (same for both systems). The real-model pilot uses one local model (Qwen3) on one laptop GPU, three identical runs.</td><td>Full study with local models: B1 and B2 baselines, <b>840 runs</b>, hypotheses H1-H5.</td></tr>
+  <tr><td>Main timing uses a <b>simulated</b> 1 s per model call (same for both systems). The real-model pilot uses one local model (Qwen3) on one laptop GPU, three repeats of the same 15 tasks.</td><td>Full study with local models: B1 and B2 baselines, <b>840 runs</b>, hypotheses H1-H5.</td></tr>
   <tr><td>Offline B2 always picks the right next step, so it is an <b>optimistic</b> (best-case) baseline.</td><td>Done with the local model (B2 gets the same help); the full study adds B1.</td></tr>
   <tr><td>One task (make text bold inside a document) needs <b>R2</b>, so it fails in both systems (14/15).</td><td>R2 with Windows UIA and Linux AT-SPI; R3 vision; screenshot baseline B1.</td></tr>
   <tr><td>15 development tasks and 13 safety tasks.</td><td>DeskBench-50: 35-task test split, 20 safety tasks, 8 Tool Forge tasks.</td></tr>

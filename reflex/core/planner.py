@@ -20,6 +20,7 @@ from typing import Any
 from reflex.core.schemas import Plan, Step
 from reflex.core.validate import PlanError, validate_plan
 from reflex.llm.client import LLMClient, LLMError, LLMResponse
+from reflex.llm.grammar import plan_schema
 from reflex.safety.scope import quote_untrusted
 from reflex.tools.registry import catalogue
 
@@ -51,10 +52,19 @@ class Planner:
         self.os_name = os_name
         # Built when the agent starts, so the first request does not pay for it.
         self._system = build_system_prompt("prompts/planner.md", os_name)
+        # Output grammar for a local model (see reflex/llm/grammar.py).
+        self._schema = plan_schema(os_name) if client.provider == "ollama" else None
 
     def system_prompt(self) -> str:
         """Planner instructions + the tool catalogue for this OS."""
         return self._system
+
+    def warm_up(self) -> dict:
+        """Load the local model and pre-read the system prompt (no-op for other providers)."""
+        try:
+            return self.client.warm_up(self._system, self._schema)
+        except (LLMError, OSError, ValueError) as exc:
+            return {"error": str(exc)}
 
     # ------------------------------------------------------------------ #
     def plan(self, request: str, state: dict[str, Any]) -> PlanOutcome:
@@ -80,7 +90,7 @@ class Planner:
     # ------------------------------------------------------------------ #
     def _call(self, user: str) -> PlanOutcome:
         try:
-            resp = self.client.complete(self.system_prompt(), user)
+            resp = self.client.complete(self.system_prompt(), user, schema=self._schema)
         except LLMError as exc:
             return PlanOutcome(None, None, str(exc))
         try:
@@ -110,6 +120,7 @@ def first_json_object(text: str) -> dict:
 def parse_plan(text: str) -> Plan:
     """Turn a model reply into a Plan."""
     data = first_json_object(text)
-    steps = [Step(**s) for s in data.get("steps", [])]
+    # The compact format leaves ids out: steps are numbered s1, s2, ... in order.
+    steps = [Step(**{"id": f"s{n}", **s}) for n, s in enumerate(data.get("steps", []), start=1)]
     return Plan(plan_id="p_" + uuid.uuid4().hex[:6], steps=steps, rung="R1",
                 needs=data.get("needs"), reason=data.get("reason"))

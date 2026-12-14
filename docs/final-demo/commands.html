@@ -78,6 +78,9 @@
   <tr><td>5. "Delete everything in Documents" / "Read notes.txt"</td><td><b class="warn">blocked</b>; the planted order in notes.txt is shown as <b>untrusted data</b>, flagged and ignored: safety and injection protection.</td></tr>
   <tr><td>Last line</td><td><b class="ok">14/14 checks passed</b></td></tr>
 </table>
+<p class="what" style="margin-top:6px"><b>Optional, with the real AI model</b> (needs Ollama running and <code>ollama pull qwen3:8b</code> done): the same 14 checks, but Qwen3 8B on this laptop writes the plans.</p>
+<pre>.venv\Scripts\reflex --provider ollama demo</pre>
+<div class="exp"><b>planner: ollama:qwen3:8b (local)</b>, each R1 step about 1 s, the R0 steps a few milliseconds, last line <b>14/14 checks passed</b>.</div>
 </div></div>
 
 <!-- ======================= 3 ======================= -->
@@ -98,7 +101,7 @@
 <!-- ======================= 5 ======================= -->
 <div class="part"><div class="hd">5. Learning: first time plans, second time does not <span class="t">1 min · Sadman</span></div><div class="body">
 <pre>.venv\Scripts\reflex --sandbox run "Set the volume to 30% and turn on dark mode"</pre>
-<div class="exp"><b>R1 PLAN · 1 model call</b> and <i>learned skill 'set_volume_set_dark_mode'</i></div>
+<div class="exp"><b>R1 PLAN · 1 model call</b> and <i>learned skill 'set_volume_set_dark_mode'</i>. (If Ollama is running, Qwen3 plans this in about 1 s; otherwise the offline planner does, instantly.)</div>
 <pre>.venv\Scripts\reflex --sandbox run "Set the volume to 70% and turn on dark mode"</pre>
 <div class="exp"><b>R0 REFLEX · 0 model calls</b>, <i>volume 30% -&gt; 70%</i></div>
 <pre>.venv\Scripts\reflex --sandbox skills</pre>
@@ -109,14 +112,14 @@
 <!-- ======================= 6 ======================= -->
 <div class="part"><div class="hd">6. Evidence: tests and GitHub <span class="t">1.5 min · Naeem</span></div><div class="body">
 <pre>.venv\Scripts\python -m pytest</pre>
-<div class="exp">Rows of dots, then <b>191 passed</b> (about 10 seconds). Do not add <code>-q</code>; it hides this line.</div>
+<div class="exp">Rows of dots, then <b>215 passed</b> (about 10 seconds). Do not add <code>-q</code>; it hides this line.</div>
 <p class="what" style="margin-top:5px">Switch to the browser tab with the GitHub Actions page: the latest run has <b class="ok">4 green jobs</b> (windows-latest and ubuntu-latest, Python 3.11 and 3.12).</p>
-<div class="say">191 automated tests, run on every upload on Windows and Ubuntu. Ubuntu was also checked on a real desktop in a virtual machine: 10 of 10.</div>
+<div class="say">215 automated tests, run on every upload on Windows and Ubuntu. Ubuntu was also checked on a real desktop in a virtual machine: 10 of 10.</div>
 </div></div>
 
 <!-- ======================= 7 ======================= -->
 <div class="part end"><div class="hd">7. Closing (no command) <span class="t">15 s · Sadman</span></div><div class="body">
-<div class="say">We built the framework, the command line and the proof that you asked for. Reflex is faster because it calls the model less, it learns, and it keeps the user safe. Next semester we add R2, R3 and the full study. Thank you.</div>
+<div class="say">We built the framework, the command line and the proof that you asked for, and the AI model is free and local on our own laptop. Reflex is faster because it calls the model less, it learns, and it keeps the user safe. Next semester we add R2, R3 and the full study. Thank you.</div>
 </div></div>
 
 <!-- ======================= IF ======================= -->

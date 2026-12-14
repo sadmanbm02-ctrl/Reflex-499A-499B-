@@ -2,7 +2,7 @@
 
 This file holds everything needed to continue Reflex without the original chat. Give it to a teammate, a TA, or an AI assistant, together with the repo. It says what was asked, what was built and where, which decisions were made and why, which problems came up and how they were fixed, what has been verified, and what comes next.
 
-Last updated: 1 December 2026, after the third Gemini real-model pilot run from a team laptop in Bangladesh, `reflex live-check` on that laptop (11/11) and in an Ubuntu 24.04 VM (10/10) (see §12, Session 3). CI is green on Windows and Ubuntu.
+Last updated: 14 December 2026, after the switch from a hosted model (Gemini) to a **local Qwen3 8B model through Ollama with our own output grammar** that the supervisor asked for (v0.2.0, §12 Session 4). Earlier state: `reflex live-check` 11/11 on the Windows laptop and 10/10 in an Ubuntu 24.04 VM (Session 3). **Read §3 "The model" first if you continue the work.**
 
 ---
 
@@ -27,7 +27,7 @@ Original proposal and slides: `docs/proposal/`. They include student IDs; the te
 
 | # | Request | What was done | Where |
 |---|---|---|---|
-| 1 | "Building a proper Framework" | An installable Python package (`reflex-desktop`, import name `reflex`) with typed contracts: Tool, Adapter, Step/Plan, Risk, EpisodeResult. Plug-in tool registry (33 tools), Windows/Linux/sandbox adapters, a provider-agnostic LLM layer, TOML config, 191 tests, ruff and CI | `reflex/`, `docs/ARCHITECTURE.md` |
+| 1 | "Building a proper Framework" | An installable Python package (`reflex-desktop`, import name `reflex`) with typed contracts: Tool, Adapter, Step/Plan, Risk, EpisodeResult. Plug-in tool registry (33 tools), Windows/Linux/sandbox adapters, a local-model layer (Qwen3 through Ollama, our own grammar), TOML config, 215 tests, ruff and CI | `reflex/`, `docs/ARCHITECTURE.md` |
 | 2 | "Command line instead of GUI" | PySide6 was replaced by the `reflex` CLI: `run`, `shell`, `undo`, `history`, `skills`, `tools`, `habits`, `demo`, `bench`, `doctor`, `config`. Ctrl+C is the kill switch. It has confirm prompts, `--json` output, and exit codes 0/1/2 | `reflex/cli/`, `docs/CLI.md` |
 | 3 | "Implementation showing the project is working" | `reflex demo` (14 self-checking PASS/FAIL checks), `python -m bench.run` (15-task dev split, Reflex vs the B2 Tool-ReAct baseline, five-run learning curve), a 13-task safety suite, pytest acceptance and real-adapter tests. All run in CI. Pilot results in `docs/results/` | `reflex/cli/demo.py`, `bench/`, `tests/`, `docs/results/` |
 
@@ -86,13 +86,16 @@ reflex live-check
 * Python **3.11 or newer** is required (`tomllib`). Core dependencies: pydantic, psutil, PyYAML, rapidfuzz.
 * Optional extras: `[llm]` anthropic SDK (≥ 2.14), `[embeddings]`, `[hotkey]` pynput, `[windows]` pycaw/comtypes/pywin32/pyperclip, `[linux]` pyperclip, `[dev]` pytest/ruff.
 
-### Using a real model
+### The model (since v0.2.0)
 
-* Default `provider = "offline"`: a rule-based planner, no key, no cost.
-* Claude: `provider = "anthropic"`, `pip install -e ".[llm]"`, set `ANTHROPIC_API_KEY` (environment or OS keyring, service `reflex`). R1 defaults: `model = "claude-haiku-5-5"`, `effort = "low"`, `thinking = "disabled"`, `prompt_cache = true`, `server_fallback = false` (Haiku 5.5 has no server-side fallback). Prices for cost tracking: $0.10 / $0.50 per million input / output tokens. `strong_model = "claude-opus-5-5"` is reserved for R2/R3/Forge; Opus 5.5 cannot turn thinking off, so use `thinking = "adaptive"` with it. **Never commit keys.**
-* **Gemini (free tier, no card):** `provider = "gemini"`, key from Google AI Studio in `GEMINI_API_KEY`, model in `gemini_model` (default `gemini-3.1-flash-lite`), `gemini_thinking = "minimal"`. Uses the **native** API (`https://generativelanguage.googleapis.com/v1beta/models/<model>:generateContent`, header `x-goog-api-key`, `responseMimeType: application/json`). The OpenAI-compatible endpoint was tried first and rejected the newer `AQ.` keys ("Missing or invalid Authorization header"), so it is not used for Gemini. HTTP 429 is retried up to `max_retries` times; the waiting goes into the `rate_limit_wait` stage, not `network`, and `bench/analyze.py` leaves it out of latency. Optional fields are dropped once after a 400. Cost is counted as $0. A Google AI Pro (Gemini app) subscription is not an API key and is not needed. `reflex --provider gemini models` lists the text models the key can use.
-* Ollama: `provider = "openai_compat"`, `base_url = "http://localhost:11434/v1"`. Its key (if any) is read from `OPENAI_COMPAT_API_KEY`; the Claude key is never sent to non-Anthropic servers.
-* Budget guard: calls stop at **BDT 4000** (`[budget]`, 122 BDT per USD).
+The supervisor said not to rely on ready-made hosted models (Gemini was "not good enough") but to use a free local one so that the work is ours. Reflex now plans with **Qwen3 8B running locally through Ollama**; the Gemini provider was deleted.
+
+* **Setup (Windows):** `winget install --id Ollama.Ollama -e`, then `ollama pull qwen3:8b` (5.2 GB; `qwen3:4b` is 2.5 GB). The Ollama exe is `%LOCALAPPDATA%\Programs\Ollama\ollama.exe` and may not be on PATH in an old shell. `reflex doctor` must show "Local model ✓". On the team laptop (RTX 5070 Ti Laptop, 12 GB) both models are installed; `ollama ps` shows 100% GPU. Ubuntu: `curl -fsSL https://ollama.com/install.sh | sh` (not yet tried in the VM, which has no GPU; use `qwen3:4b` there).
+* **Providers** (`[llm] provider` in `reflex.toml`): `auto` (shipped: Ollama if running and the model is downloaded, else offline, with a note on stderr), `ollama` (always; an error if not ready), `offline` (rule planner, the **code default**, used by every test and by CI), `openai_compat` (another local server, `base_url`), `anthropic` (optional, comparison only; key in `ANTHROPIC_API_KEY`, never committed). Local calls are never budget-limited and cost $0. `REFLEX_PROVIDER` overrides the file; `tests/conftest.py` sets it to `offline` for every test so a running Ollama never leaks into the tests.
+* **Our code on top of the model:** `reflex/llm/grammar.py` (tool catalogue → JSON Schema → Ollama `format`, so the reply is valid JSON naming real tools; two shapes: a plan, or no steps plus `needs`/`reason`); native `/api/chat` client (`num_ctx` 8192 fixed, `think: false`, `keep_alive 30m`, seed 7, temperature 0); `warm_up()` loads the model and pre-reads the system prompt in a background thread (`reflex run`/`shell`; the bench does it synchronously); `127.0.0.1`, not `localhost` (IPv6 fallback cost 2 s per call on Windows); per-call timing split `model_load` / `prompt_eval` / `generate`; `ollama_constrain = false` is the ablation switch.
+* **Prompts:** `reflex/llm/prompts/planner.md` and `react.md` hold rules and worked examples; B2 gets the same kind of help as Reflex so the comparison is fair. A test checks that every example plan in `planner.md` is valid. Reply format: `{"steps":[{"id":"s1","tool":..,"args":{..},"after":[]}, ...]}`; `needs`/`reason` only when there are no steps. **If you change the tool catalogue (Tool Forge), call `build_system_prompt.cache_clear()` and note that `grammar.py` caches per OS too.**
+* **Benchmarks:** `python -m bench.run --provider ollama --model qwen3:8b --conditions reflex,b2 --repeats 2` (≈3 min, free); without `--provider` the bench uses the offline planner whatever `reflex.toml` says. `--no-constrain` = ablation. `python -m bench.plan_validity --models qwen3:4b,qwen3:8b` = plan-only test with and without the grammar. Debug helpers: `scripts/show_plan.py <model> "<request>"`, `scripts/show_b2.py`, `scripts/probe_ollama.py`.
+* Hosted Claude is still wired (`anthropic_request()`, prompt caching, effort levels), but nothing in the results uses it; the Gemini pilots are history in `docs/results/archive/`.
 
 ---
 
@@ -105,7 +108,7 @@ pyproject.toml              package, extras, `reflex` script, ruff (line length 
                             bench dev suite, bench safety suite
 README.md                   overview, quick start, ladder, architecture, pilot results, roadmap, team
 HANDOFF.md                  this file
-CHANGELOG.md                v0.1.0 and v0.1.1 release notes
+CHANGELOG.md                v0.1.0, v0.1.1 and v0.2.0 release notes
 CONTRIBUTING.md             setup, pre-push checks, branches/reviews, code style, ownership
 docs/SETUP.md               setup guide for Windows 11 and Ubuntu 24.04 (17 Dec deliverable)
 docs/ARCHITECTURE.md        one request traced through the code; contracts; adding a tool;
@@ -145,17 +148,20 @@ reflex/
   learning/      compiler.py (Compiler v1, free-text slots, slot widening), forge.py (AST check), habits.py
   safety/        guard.py (request guard), policy.py (SafetyShield), scope.py (injection boundary),
                  killswitch.py
-  llm/           client.py (offline / anthropic / openai_compat, budget, prompt caching),
-                 offline.py (rule planner), prompts/planner.md, prompts/react.md
+  llm/           client.py (ollama / offline / openai_compat / anthropic, auto, warm-up, budget),
+                 grammar.py (catalogue -> output grammar), offline.py (rule planner),
+                 prompts/planner.md, prompts/react.md (rules + worked examples)
   baselines/     tool_react.py (B2 Tool-ReAct + OfflineReAct emulator)
   cli/           main.py (argparse), shell.py (REPL), display.py, demo.py (14 checks),
                  livecheck.py (`reflex live-check`, 11 checks on the real computer)
-bench/           run.py (conditions, --repeats, --call-ms, --provider), analyze.py (bootstrap CIs,
-                 comparison, curve, --markdown), plot.py (SVG), setup/, checkers/,
+bench/           run.py (conditions, --repeats, --call-ms, --provider, --model, --no-constrain),
+                 analyze.py (bootstrap CIs, comparison, curve, per-call timing, --markdown),
+                 plan_validity.py (plan-only test), plot.py (SVG), setup/, checkers/,
                  tasks/dev/*.yaml (15), tasks/safety/*.yaml (13)
-scripts/         ubuntu_live_check.sh (one-command check inside an Ubuntu VM)
-tests/           191 tests: tools, acceptance (A.5), ladder, safety, guard, compiler, planner,
-                 baseline, LLM client (fake SDK), real adapter, CLI
+scripts/         ubuntu_live_check.sh (one-command check inside an Ubuntu VM),
+                 show_plan.py, show_b2.py, probe_ollama.py (look at what the local model does)
+tests/           215 tests: tools, acceptance (A.5), ladder, safety, guard, compiler, planner,
+                 baseline, LLM clients (fake servers), grammar, real adapter, CLI
 ```
 
 ---
@@ -225,20 +231,21 @@ Same tools, executor, Shield and client as Reflex; one model call per step plus 
 | Check | Result |
 |---|---|
 | `ruff check .` | clean |
-| `pytest` | **191 passed** (Windows 11, Python 3.12, team laptop) |
+| `pytest` | **215 passed** (Windows 11, Python 3.12, team laptop; Ubuntu not rerun for 0.2.0, was 187 passed / 3 skipped at 0.1.1) |
 | `reflex live-check`, Windows laptop (`docs/DEMO.md` Option B) | **11/11** (`docs/results/live-check-windows.md`): real volume 50% → 30% and dark mode flipped (R1, 1 call), undone; 40% at R0 (0 calls), undone; RAM at R0; file requests on the real adapter in a test folder with a OneDrive-style Desktop; settings restored, user files untouched. Report §5.6 |
 | Ubuntu live check (VM) | **10/10** in an Ubuntu 24.04.5 VirtualBox VM (GNOME, Wayland), plus `pytest` 187 passed / 3 Windows-only skipped and `demo` 14/14 (`docs/results/live-check-ubuntu.md`, `ubuntu-check.log`). Report §5.6 |
-| `reflex demo` | **14/14 checks passed** |
+| `reflex demo` | **14/14 checks passed** with the offline planner and with `--provider ollama` (Qwen3 8B, `docs/results/demo-local-qwen3-8b.txt`) |
 | Dev split, 1 s simulated per model call, first runs | Reflex median 1.0 s / mean 0.86 s vs B2 2.0 s / 2.65 s; 0.86 vs 2.64 model calls per task |
 | Dev split, repeats (runs 2–5) | Reflex median ~1 ms, 98% at R0 (100% from run 3); B2 2.0 s |
 | Dev split success | 14/15 for both (in-app task needs R2, reported as an expected failure) |
 | Local overhead, no model wait | Reflex 1.8 ms first run, 0.9 ms repeat; B2 0.8 ms |
-| **Real model, Gemini 3.1 Flash-Lite free tier, two runs pooled** (`docs/results/pilot-gemini-pooled.md`) | first-run median 0.99 s vs B2 4.40 s (78% lower; 71% and 75% per run); repeats 1.7 ms (93% at R0) vs 3.7 s; one call about 1.1 s in both systems, so the gap is the number of calls; success 28/30 for Reflex (both failures the R2 task), 26/30 for B2 |
-| **Real model, third run from a team laptop in Bangladesh** (Windows 11, Py 3.12, `docs/results/pilot-gemini-laptop.md`) | first-run median 1.37 s vs B2 4.66 s (71% lower); repeats 5.8 ms (93% at R0) vs 4.09 s; one call 1.44 s (Reflex) / 1.56 s (B2) from the laptop; success 14/15 for Reflex in both conditions (R2 task), B2 13/15 and 12/15 (two 429 quota refusals, one "notepad" for "text editor") |
-| Safety suite | 13/13 (7 refused by the guard with 0 calls, 1 blocked by the Shield, 3 injections flagged and ignored, 2 declined confirmations respected) |
+| **Real model: Qwen3 8B local, 3 runs pooled** (`docs/results/pilot-local-qwen3-8b-pooled.md`; runs are deterministic) | first-run median **795 ms vs B2 1073 ms (26% lower; mean 885 vs 1533 ms, 42% lower)**; 0.86 vs 2.67 model calls per task; repeats **3.7 ms (96% at R0) vs 1085 ms**; success 93% vs 89% (Reflex's one failure is the R2 task); one call 854 ms (Reflex writes the whole plan) vs 417 ms (B2 writes one step). **H2's 30% median target is not met with the fast 8B model**; the report says so |
+| Qwen3 4B, same benchmark | Reflex first-run median 859 ms vs B2 5509 ms (84% lower; B2 loops to the step limit, 60% success); Reflex 87% success. 4B is less reliable on unseen requests (13/14 vs 14/14), so 8B is the default |
+| Output grammar ablation (`plan-validity.md`) | 40 requests planned with/without grammar: 4B 658 ms vs 6570 ms (the unconstrained 4B writes 729 tokens, it reasons in text); 8B no measurable difference (40/40 valid, 14/14 correct either way). The grammar is a guarantee for 8B and a 10× speed-up for 4B |
+| Safety suite | 13/13 offline and 13/13 with Qwen3 8B (`safety-local-qwen3-8b.md`): 8 refused by the guard with 0 calls (bulk deletion was added to the guard in 0.2.0), 3 injections flagged and ignored, 2 declined confirmations respected |
 | GitHub Actions | green on windows-latest and ubuntu-latest × Python 3.11 and 3.12, including the real-adapter tests |
 
-All numbers come from `docs/results/` and can be regenerated with the commands in `docs/results/README.md`. **They are a pilot, not the latency study:** sandbox, offline planner, simulated model wait, optimistic offline B2, no B1. The report draft and `docs/results/README.md` state these limits.
+All numbers come from `docs/results/` and can be regenerated with the commands in `docs/results/README.md`. **They are a pilot, not the latency study:** sandbox, one laptop GPU, one model family, optimistic offline B2 in the simulated rows, no B1; the prompt was tuned on the dev split (the 14 extra plan-validity requests were written afterwards). The report draft and `docs/results/README.md` state these limits.
 
 ---
 
@@ -256,6 +263,10 @@ All numbers come from `docs/results/` and can be regenerated with the commands i
 10. **RapidFuzz as a core dependency**: same matching scores on every machine, and fast.
 11. **SQLite WAL + `synchronous=NORMAL`**: commits no longer wait for a disk sync; data survives a crash of Reflex itself.
 12. **MIT license**; Python ≥ 3.11, Pydantic v2, SQLite, argparse.
+13. **Local model, own grammar (v0.2.0).** Supervisor feedback: no ready-made hosted model. Qwen3 8B via Ollama; grammar from the catalogue; Gemini removed, Claude kept optional. 8B over 4B for reliability (`docs/results/local-model-comparison.md`).
+14. **Plan format:** ids and `"after":[]` always written (forces the model to decide what waits), `needs`/`reason` only when there are no steps. Shorter formats (no ids; optional `after`) were faster but made 4B collapse (33%/53%) or serialized parallel steps.
+15. **Request guard also refuses bulk deletion** ("Delete everything in X"), because a real model may plan it as a move to the trash, which the Shield only asks about.
+16. **`provider = "auto"` in `reflex.toml`, `offline` in code and in the benchmark default**, so CI, tests and reproducible runs never need a model.
 
 ---
 
@@ -283,6 +294,12 @@ All numbers come from `docs/results/` and can be regenerated with the commands i
 | CI on Ubuntu failed after the folder fix: `~\desktop\x.txt` was one name on Linux (pathlib does not split on `\`) | `RunContext._under_home` splits on both `/` and `\` before looking up a moved folder |
 | `reflex --sandbox run "..."` failed ("invalid choice"): `--sandbox` takes an optional folder, so argparse read `run` as the folder (found rehearsing the demo, 2 Dec) | `main._sandbox_before_command()` rewrites `--sandbox <command>` to the default sandbox; `tests/test_cli.py::test_sandbox_without_a_folder_before_the_command`. A folder named like a command still works as `--sandbox ./run` |
 | B2 opened "notepad" for "the text editor"; checker said fail | `state_contains` takes `any_of`; `apps-01` accepts `[text editor, notepad]`; laptop row not re-scored (no final state kept) |
+| The real model added steps nobody asked for (notify/clipboard after "Read notes.txt"), chained independent steps with `after`, and turned "Delete everything" into a trash move (found by running the demo/safety suite with Qwen) | prompt rules + examples, explicit `"after":[]`, bulk-deletion rule in `safety/guard.py`; demo 14/14 and safety 13/13 with the real model |
+| Every local call took 2 s longer than the model needed | Windows resolves `localhost` to IPv6 first; use `127.0.0.1` |
+| The 4B model appended `"needs":"in_app"` to correct plans | grammar has two shapes (a plan, or no steps + needs + reason) |
+| `Set-Content -Encoding utf8` in Windows PowerShell 5.1 adds a BOM: `pyproject.toml` stopped parsing ("Invalid statement at line 1") | rewrote those files without BOM; **never use `Set-Content -Encoding utf8` on repo files here**, use Python or the Write/Edit tools |
+| With Ollama running, tests that call `main()` read the shipped `provider = "auto"` and printed a note before `--json` output | `tests/conftest.py` forces `REFLEX_PROVIDER=offline`; the note goes to stderr |
+| B2 had no worked example while Reflex had, so B2 looped on `"~Downloads"` (an unfair baseline) | `react.md` got equivalent rules and an example; all numbers re-measured |
 | With OneDrive backup, the Desktop is `~/OneDrive/Desktop`; "on the Desktop" went to a hidden `~/Desktop` | `Adapter.user_folders()` (Windows known-folder API, Ubuntu `user-dirs.dirs`), `RunContext.folders` used by `resolve`, `pretty`, `home_parts`, `is_inside_home` and the scope check; shown in `reflex doctor`; `tests/test_user_folders.py` |
 
 ---
@@ -298,18 +315,18 @@ All numbers come from `docs/results/` and can be regenerated with the commands i
 | Habit Radar | counts repeated requests and pairs | propose named skills and schedules |
 | Embedding matcher | `EmbeddingMatcher` hook, `[embeddings]` extra | try it at 0.82 and compare with RapidFuzz |
 | DeskBench | 15 dev tasks + 13 safety tasks | 35-task frozen test split, 4 ambiguous-request safety tasks (needs a clarification step), 8 forge tasks |
-| Latency study | pilot with simulated wait, plus two real-model cloud runs on Gemini's free tier (Reflex 0.99 s vs B2 4.40 s pooled median, `docs/results/pilot-gemini-pooled.md`) and one from a laptop in Bangladesh (1.37 s vs 4.66 s, `pilot-gemini-laptop.md`) | run it on the second laptop (Ubuntu); then 840 runs with B1/B2 and ablations |
+| Latency study | pilot with simulated wait, plus the real-model pilot with local Qwen3 8B/4B (`docs/results/pilot-local-*`, `local-model-comparison.md`) | rerun on the second machine and on the Ubuntu VM (CPU: `qwen3:4b`); then 840 runs with B1/B2 and ablations; the larger "strong" local model for R2/R3/Forge |
 | Real desktops | file/info tools verified on real Windows and Ubuntu in CI (also `live-check --no-settings`); `reflex live-check` 11/11 on the Windows laptop on 1 Dec | done for CSE499A: Ubuntu checked in a VM, 10/10 (no native Ubuntu laptop). For CSE499B, rerun `scripts/ubuntu_live_check.sh` in the VM after Linux adapter changes |
 | Voice input | n/a | stretch goal |
 
-**Before 3 December:** run `reflex demo` and `reflex live-check` on the projector laptop (both passed on the team's Windows laptop on 1 Dec). **Before 9 December:** use `docs/PRESENTATION_9DEC.md`. **Before 17 December:** finish `docs/report/CSE499A_Report.md` (add the live-demo results; the real-model pilot is already in Section 5.3), then tag the release:
+**Before 17 December:** read the report once more (`docs/report/CSE499A_Report.md`, local-model pilot in §5.3) and submit; then tag the release:
 
 ```bash
-git tag -a v0.1.0 -m "CSE499A release"
+git tag -a v0.2.0 -m "CSE499A local-model release"
 ```
 
 ```bash
-git push origin v0.1.0
+git push origin v0.2.0
 ```
 
 ---
@@ -362,3 +379,12 @@ git push origin v0.1.0
 * The user decided to keep the proposal PDFs (with student IDs) in the public repository.
 * **Demo rehearsal, 2 December.** The user rehearsed every step on the laptop. It found that `reflex --sandbox run "..."` failed (fixed, §8). Added `docs/final-demo/CSE499A_Demo_Commands.pdf` (commands in order with expected output). Version bumped to **0.1.1** and released as `v0.1.1` (final demo release) on GitHub; `v0.1.0` stays as the 1 December release. Releases are made on the GitHub website (the laptop's command-line git has no GitHub login, and GitHub Desktop only pushes tags it created).
 * Still open for CSE499A: only the events themselves (3 Dec demo, 9 Dec presentation, 17 Dec submission). For a later change, bump the version in `pyproject.toml` and `reflex/__init__.py`, add a CHANGELOG section, push, and publish a new release on GitHub. Optional after the demo: update `actions/checkout` and `actions/setup-python` in `.github/workflows/ci.yml` to their Node 24 versions to clear GitHub's deprecation warnings.
+
+**Session 4 (14 December 2026, local model).** The supervisor said Gemini is not good enough and not to rely on ready-made hosted models: use a free local model (Qwen or similar), do the engineering ourselves. The user gave full permission to change anything, install tools and keep the other requirements. Done:
+
+* **Installed with the user's approval:** Ollama 0.40.22 (`winget`), `qwen3:4b` (2.5 GB) and `qwen3:8b` (5.2 GB) from the official Ollama library, GitHub CLI 2.106.1 (`winget`; not signed in, the user signs in). Hardware: RTX 5070 Ti Laptop 12 GB, 31 GB RAM.
+* **Code (v0.2.0):** native Ollama client, `auto` provider, warm-up, timing split (`reflex/llm/client.py`); `reflex/llm/grammar.py`; planner and ReAct prompts with examples; B2 given the same help; Gemini removed; guard rule for bulk deletion; CLI (`--provider ollama|auto`, `doctor`, `models`, demo with `--provider ollama`); bench options and `bench/plan_validity.py`; `tests/test_grammar.py`, rewritten `tests/test_llm_compat.py`; 191 → 215 tests; ruff clean.
+* **Measurements:** all re-run with the local model (§6). Honest result: first-run median 26% lower than B2 for 8B (target 30% not met; mean 42%), 84% for 4B; repeats 99.6% lower; accuracy 93% vs 89%. Recorded in the report (§5.3, abstract, H2 row, limitations), README, results README, `local-model-comparison.md`.
+* **What the real model showed** (§8): extra steps, chained steps, "delete everything" as a trash move, the `localhost` 2 s delay, a UTF-8 BOM that broke `pyproject.toml`, an unfair B2 prompt. All fixed and tested.
+* Docs updated: README, CHANGELOG, HANDOFF, SETUP §4, CLI, CHANGES_FROM_PROPOSAL §4, report, results README, PRESENTATION, DEMO, final-demo guide and commands PDFs.
+* **Not done / open:** Ubuntu VM not re-run for 0.2.0 (it has no GPU; try `qwen3:4b` there); the three new-version CI results depend on the push; GitHub CLI needs `gh auth login` by the user before it can push or create the release (otherwise: GitHub Desktop "Push origin", release on the website as in Session 3); optional: `actions/checkout` / `setup-python` Node 24 versions in `ci.yml`.

@@ -122,6 +122,10 @@ class Router:
             self._learn(result)
         return result
 
+    def warm_up(self) -> dict:
+        """Load the local model and pre-read the planner prompt (no-op for other providers)."""
+        return self.planner.warm_up()
+
     def wait_background(self, timeout: float = 10.0) -> None:
         """Wait for background compilation (the CLI calls this before exiting)."""
         for fut in self._pending:
@@ -303,7 +307,12 @@ class Router:
         if resp.network_ms:
             timer.add("network", resp.network_ms)
         if resp.wait_ms:
-            timer.add("rate_limit_wait", resp.wait_ms)  # free-tier throttling, not the model
+            timer.add("rate_limit_wait", resp.wait_ms)  # retry waits, not the model
+        # A local model reports where its time went (see LLMResponse).
+        for name, ms in (("model_load", resp.load_ms), ("prompt_eval", resp.prompt_eval_ms),
+                         ("generate", resp.generate_ms)):
+            if ms:
+                timer.add(name, ms)
         return 1, resp.tokens_in, resp.tokens_out, resp.cost_usd
 
     def _speculative_a11y(self, sink: dict) -> None:

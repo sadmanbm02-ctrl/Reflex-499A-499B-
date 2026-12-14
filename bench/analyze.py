@@ -57,14 +57,21 @@ def load(path: str | Path) -> tuple[dict, list[dict]]:
 
 
 def latency(row: dict) -> float:
-    """End-to-end latency of a run, without free-tier rate-limit waits.
+    """End-to-end latency of a run, without retry waits.
 
-    A free API tier sometimes answers "slow down" (HTTP 429); Reflex then waits
-    and retries. That waiting depends on the account's quota, not on the
-    system, so it is reported separately (``rate_limit_wait``) and left out
-    here. With the offline planner or a paid key it is always 0.
+    A model server that is busy answers "try again later" (HTTP 429 or 5xx);
+    Reflex then waits and retries. That waiting is not the system's own time,
+    so it is reported separately (``rate_limit_wait``) and left out here. With
+    a local model on a free machine it is 0.
     """
     return row["total_ms"] - (row.get("stage_ms") or {}).get("rate_limit_wait", 0.0)
+
+
+def _median_call(rows: list[dict], stage: str) -> float:
+    """Median time of one model call, from a stage total divided by the call count."""
+    per_call = [(r.get("stage_ms") or {}).get(stage, 0.0) / r["model_calls"]
+                for r in rows if r["model_calls"] and (r.get("stage_ms") or {}).get(stage)]
+    return statistics.median(per_call) if per_call else 0.0
 
 
 def summarize(rows: list[dict], ui=None, meta: dict | None = None) -> dict:
@@ -83,6 +90,10 @@ def summarize(rows: list[dict], ui=None, meta: dict | None = None) -> dict:
                                  if scored else 0.0),
             "expected_fail": len(rs) - len(scored),
             "median_ms": statistics.median(ms),
+            # A run that stops early (a wrong tool call, a step limit) can look fast;
+            # the median over successful runs only shows the time of a finished task.
+            "median_ok_ms": statistics.median(
+                [latency(r) for r in scored if r["success"]] or [0.0]),
             "mean_ms": statistics.fmean(ms),
             "median_ci": bootstrap_ci(ms),
             "p90_ms": percentile(ms, 0.9),
@@ -90,6 +101,15 @@ def summarize(rows: list[dict], ui=None, meta: dict | None = None) -> dict:
                                  if scored else 0.0),
             "r0_share": sum(r["rung"] == "R0" for r in scored) / max(len(scored), 1),
             "cost_usd": sum(r["cost_usd"] for r in rs),
+            # Time of one model call, from runs that made calls (local model: the whole
+            # call; prompt reading and generation are its two parts).
+            "call_ms": _median_call(scored, "plan"),
+            "prompt_eval_ms": _median_call(scored, "prompt_eval"),
+            "generate_ms": _median_call(scored, "generate"),
+            # Runs where the model's plan was rejected or the call failed.
+            "planner_errors": sum(1 for r in scored if "Planner error" in r.get("message", "")
+                                  or "invalid reply" in r.get("message", "")
+                                  or "model error" in r.get("message", "")),
         }
     c = out["conditions"]
     for phase in ("cold", "warm"):
@@ -139,7 +159,14 @@ def _print(s: dict, ui, meta: dict) -> None:
                  f"model calls {comp['reflex_calls']:.2f} vs {comp['b2_calls']:.2f} per task")
     if meta.get("provider") == "offline" and not meta.get("call_ms"):
         ui.print("  Note: offline planner with no simulated model delay. These timings show "
-                 "the pipeline's own overhead, not end-to-end latency with a hosted model.")
+                 "the pipeline's own overhead, not end-to-end latency with a real model.")
+    for k, v in s["conditions"].items():
+        if v["call_ms"] >= 20:  # a real model; the offline planner takes < 1 ms
+            ui.print(f"  {k}: one model call takes a median of {v['call_ms']:.0f} ms"
+                     + (f" (reading the prompt {v['prompt_eval_ms']:.0f} ms, writing the plan "
+                        f"{v['generate_ms']:.0f} ms)" if v["generate_ms"] else "")
+                     + (f"; {v['planner_errors']} run(s) had a rejected plan or failed call"
+                        if v["planner_errors"] else ""))
 
 
 def _change(reduction: float) -> str:
@@ -163,13 +190,14 @@ def to_markdown(meta: dict, rows: list[dict]) -> str:
              f"{meta.get('created', '')}.", ""]
     if meta.get("note"):
         lines += [f"Note: {meta['note']}.", ""]
-    lines += ["| Condition | Runs | Success | Median ms (95% CI) | p90 ms | Model calls / task "
-             "| At R0 |", "|---|---|---|---|---|---|---|"]
+    lines += ["| Condition | Runs | Success | Median ms (95% CI) | p90 ms | Median ms, successful "
+              "runs only | Model calls / task | At R0 |", "|---|---|---|---|---|---|---|---|"]
     for k, v in s["conditions"].items():
         lo, hi = v["median_ci"]
         lines.append(f"| {LABELS.get(k, k)} | {v['runs']} | {v['success_rate']:.0%} | "
                      f"{v['median_ms']:.1f} ({lo:.1f}–{hi:.1f}) | {v['p90_ms']:.1f} | "
-                     f"{v['mean_model_calls']:.2f} | {v['r0_share']:.0%} |")
+                     f"{v['median_ok_ms']:.1f} | {v['mean_model_calls']:.2f} | "
+                     f"{v['r0_share']:.0%} |")
     if s["comparisons"]:
         lines += ["", "| Comparison | Median: Reflex vs B2 | Mean: Reflex vs B2 | "
                   "Model calls / task: Reflex vs B2 |", "|---|---|---|---|"]
@@ -191,10 +219,21 @@ def to_markdown(meta: dict, rows: list[dict]) -> str:
                          f"{q['median_ms']:.1f} | {q['mean_calls']:.2f} |" if q else
                          f"| {p['rep']} | {p['median_ms']:.1f} | {p['mean_calls']:.2f} | "
                          f"{p['r0_share']:.0%} | – | – |")
+    calls = [(k, v) for k, v in s["conditions"].items() if v["call_ms"] >= 20]
+    if calls:
+        lines += ["", "| Condition | One model call, median ms | Reading the prompt | "
+                  "Writing the plan | Runs with a rejected plan |", "|---|---|---|---|---|"]
+        for k, v in calls:
+            lines.append(f"| {LABELS.get(k, k)} | {v['call_ms']:.0f} | "
+                         f"{v['prompt_eval_ms']:.0f} | {v['generate_ms']:.0f} | "
+                         f"{v['planner_errors']} |")
+    if meta.get("model_load_ms", 0) > 1000:
+        lines += ["", f"The model took {meta['model_load_ms'] / 1000:.1f} s to load into GPU "
+                  "memory once, before the first run; that time is not part of any task."]
     waited = sum((r.get("stage_ms") or {}).get("rate_limit_wait", 0.0) for r in rows)
     if waited:
-        lines += ["", f"Latency excludes {waited / 1000:.1f} s of free-tier rate-limit waiting "
-                  "(HTTP 429 retries) across all runs; the raw totals are in the JSON file."]
+        lines += ["", f"Latency excludes {waited / 1000:.1f} s of retry waiting (HTTP 429/5xx "
+                  "answers) across all runs; raw totals are in the JSON file."]
     xf = sorted({r["task"] for r in rows if r.get("expected_fail")})
     if xf:
         lines += ["", f"Expected failures (need rung R2, CSE499B): {', '.join(xf)}. They count "

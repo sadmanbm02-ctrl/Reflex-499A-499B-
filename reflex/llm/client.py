@@ -1,23 +1,27 @@
 """
 Provider-agnostic model client (proposal Section 4.9 "Model access").
 
-Reflex can talk to any model provider; which one is chosen in ``reflex.toml``:
+Reflex plans with a model that runs on the user's own computer; which provider
+is chosen in ``reflex.toml``:
 
     [llm]
-    provider = "offline"        # default: built-in rule-based planner, no key, no network
-    provider = "anthropic"      # Claude via the official Anthropic SDK (pip install anthropic)
-    provider = "gemini"         # Google Gemini (native API; the free tier needs no card)
-    provider = "openai_compat"  # any OpenAI-compatible server: Ollama, Groq, OpenRouter...
+    provider = "ollama"         # local Qwen3 through Ollama: no key, no cloud, no cost
+    provider = "auto"           # ollama if it is running, otherwise the offline planner
+    provider = "offline"        # built-in rule-based planner, no model at all (CI, tests)
+    provider = "openai_compat"  # another local OpenAI-compatible server (llama.cpp, LM Studio)
+    provider = "anthropic"      # optional hosted Claude, kept for comparison only
 
-Every call returns an ``LLMResponse`` with token counts, cost and the time
-spent waiting on the network, so the episode log can report them separately
+Every call returns an ``LLMResponse`` with token counts, cost and timing. For a
+local model the time is split into loading the model, reading the prompt and
+generating the plan; a hosted model's network wait is reported separately
 (Section 6.5: "network time logged separately").
 
 Budget cap (Appendix A.4): once the total spend reaches ``budget_bdt``, hosted
-calls are refused with ``BudgetExceeded``.
+calls are refused with ``BudgetExceeded``. Local calls cost nothing.
 
-API keys are read from the OS keyring (``pip install keyring``) or from the
-environment variable named in ``api_key_env`` - never from the repository.
+A hosted provider's API key is read from the OS keyring (``pip install keyring``)
+or from the environment variable named in ``api_key_env`` - never from the
+repository. The default setup needs no key at all.
 """
 
 from __future__ import annotations
@@ -53,9 +57,18 @@ class LLMResponse:
     network_ms: float = 0.0  # time spent waiting on a remote server
     cache_read_tokens: int = 0  # input tokens served from the prompt cache
     wait_ms: float = 0.0  # time spent waiting out rate limits (HTTP 429), not model time
+    # Local model only (Ollama reports these): loading the weights into GPU memory,
+    # reading the prompt, and generating the reply.
+    load_ms: float = 0.0
+    prompt_eval_ms: float = 0.0
+    generate_ms: float = 0.0
 
 
-GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
+def _strip_think(text: str) -> str:
+    """Remove a ``<think>...</think>`` block, so reasoning text can never be mistaken
+    for the plan (a model that thinks may put braces inside it)."""
+    end = text.rfind("</think>")
+    return text[end + len("</think>"):] if end >= 0 else text
 
 
 def cfg_in(config: LLMConfig) -> float:
@@ -70,34 +83,47 @@ class LLMClient:
                  budget_usd: float | None = None):
         self.config = config
         self.provider = config.provider
+        self.note = ""  # why "auto" chose the offline planner
         self._spent_usd = spent_usd or (lambda: 0.0)
         self.budget_usd = budget_usd
         self.calls = 0
         self._sdk = None  # Anthropic SDK client, created on first use and reused
         self._sdk_module = None
         self._compat_plain = False  # True after a server rejected the optional fields
-        self._waited_ms = 0.0  # rate-limit waiting during the current call
+        self._waited_ms = 0.0  # time spent in HTTP 429/5xx retry waits during the current call
+        if self.provider == "auto":
+            ok, why = self.ollama_status()
+            self.provider = "ollama" if ok else "offline"
+            if not ok:
+                self.note = f"local model not available, using the offline planner: {why}"
 
     @property
     def is_offline(self) -> bool:
         return self.provider == "offline"
 
+    @property
+    def is_local(self) -> bool:
+        return self.provider in ("ollama", "openai_compat")
+
     def describe(self) -> str:
         if self.is_offline:
-            return "offline rule-based planner (no API key needed)"
-        if self.provider == "gemini":
-            return f"gemini:{self.config.gemini_model}"
+            return "offline rule-based planner (no model)"
+        if self.provider == "ollama":
+            return f"ollama:{self.config.ollama_model} (local)"
         return f"{self.provider}:{self.config.model}"
 
     # ------------------------------------------------------------------ #
     def complete(self, system: str, user: str,
-                 offline: Callable[[str, str], LLMResponse] | None = None) -> LLMResponse:
+                 offline: Callable[[str, str], LLMResponse] | None = None,
+                 schema: dict | None = None) -> LLMResponse:
         """One model call. Raises LLMError on failure.
 
         ``offline`` replaces the rule-based planner in offline mode; the B2
-        baseline uses it to emulate a step-by-step model.
+        baseline uses it to emulate a step-by-step model. ``schema`` is the JSON
+        Schema the reply must follow (schema-constrained decoding); only the
+        ollama provider can enforce it.
         """
-        if not self.is_offline and self.budget_usd is not None:
+        if self.provider == "anthropic" and self.budget_usd is not None:
             if self._spent_usd() >= self.budget_usd:
                 raise BudgetExceeded("Model budget cap reached; calls are refused (reflex.toml).")
         start = time.perf_counter()
@@ -111,18 +137,18 @@ class LLMClient:
                 # model, so latency comparisons include a realistic model cost.
                 time.sleep(self.config.offline_delay_ms / 1000)
                 resp.network_ms = self.config.offline_delay_ms
+        elif self.provider == "ollama":
+            resp = self._ollama(system, user, schema)
         elif self.provider == "anthropic":
             resp = self._anthropic(system, user)
-        elif self.provider == "gemini":
-            resp = self._gemini(system, user)
-        elif self.provider in ("openai_compat", "ollama", "openai"):
+        elif self.provider == "openai_compat":
             resp = self._openai_compat(system, user)
         else:
             raise LLMError(f"Unknown provider '{self.provider}' in reflex.toml")
         resp.latency_ms = (time.perf_counter() - start) * 1000
         if self._waited_ms:
-            # Rate-limit waits are a property of the free tier, not of the model:
-            # report them separately so they do not inflate network time.
+            # Retry waits are not model time: report them separately so they do
+            # not inflate network time.
             resp.wait_ms = round(self._waited_ms, 2)
             resp.network_ms = max(resp.network_ms - self._waited_ms, 0.0)
         self.calls += 1
@@ -144,9 +170,8 @@ class LLMClient:
 
     def _cost(self, tokens_in: int, tokens_out: int) -> float:
         cfg = self.config
-        if self.provider == "gemini":  # free tier by default, so 0 unless prices are set
-            return (tokens_in * cfg.gemini_usd_per_mtok_in
-                    + tokens_out * cfg.gemini_usd_per_mtok_out) / 1_000_000
+        if self.is_local:  # runs on this computer: no cost
+            return 0.0
         return (tokens_in * cfg.usd_per_mtok_in + tokens_out * cfg.usd_per_mtok_out) / 1_000_000
 
     def _anthropic_sdk(self):
@@ -229,32 +254,35 @@ class LLMClient:
                            cost, network_ms=network_ms, cache_read_tokens=cache_read)
 
     # ------------------------------------------------------------------ #
-    # HTTP helpers shared by Gemini and OpenAI-compatible servers
+    # HTTP helpers shared by Ollama and OpenAI-compatible servers
     # ------------------------------------------------------------------ #
-    def _request_json(self, url: str, headers: dict, body: dict | None = None) -> dict:
-        """GET (no body) or POST JSON. Free tiers limit requests per minute and
-        are sometimes overloaded, so 429 and 5xx answers are retried after the
-        wait the server asks for (or 2, 4, 8 s), and a timed-out call is tried
-        again, at most ``max_retries`` times in all. Other errors are raised."""
+    def _request_json(self, url: str, headers: dict, body: dict | None = None,
+                      timeout: float | None = None, retries: int | None = None) -> dict:
+        """GET (no body) or POST JSON. A busy server answers 429 or 5xx, so those
+        answers are retried after the wait the server asks for (or 2, 4, 8 s), and
+        a timed-out call is tried again, at most ``max_retries`` times in all.
+        Other errors are raised."""
         attempt = 0
+        timeout = self.config.timeout_s if timeout is None else timeout
+        retries = self.config.max_retries if retries is None else retries
         while True:
             data = json.dumps(body).encode() if body is not None else None
             req = urllib.request.Request(url, data=data,
                                          headers={"Content-Type": "application/json", **headers})
             try:
-                with urllib.request.urlopen(req, timeout=self.config.timeout_s) as resp:
+                with urllib.request.urlopen(req, timeout=timeout) as resp:
                     return json.loads(resp.read())
             except TimeoutError:
-                # A free-tier server sometimes stops answering. The time spent is
-                # real latency (it stays in network time); try again if allowed.
-                if attempt < self.config.max_retries:
+                # A server sometimes stops answering. The time spent is real
+                # latency (it stays in the call's time); try again if allowed.
+                if attempt < retries:
                     attempt += 1
                     continue
                 raise
             except urllib.error.HTTPError as exc:
                 # 429 = rate limit; 500/502/503/504 = the server is briefly
-                # overloaded (common on free tiers). Both are worth a retry.
-                if exc.code in (429, 500, 502, 503, 504) and attempt < self.config.max_retries:
+                # overloaded. Both are worth a retry.
+                if exc.code in (429, 500, 502, 503, 504) and attempt < retries:
                     attempt += 1
                     wait = min(_retry_after(exc) or 2.0 ** attempt, 60.0)
                     time.sleep(wait)
@@ -272,68 +300,103 @@ class LLMClient:
                 detail = exc.read().decode("utf-8", "replace")[:300] if exc.fp else ""
                 if exc.code == 400 and not self._compat_plain:
                     self._compat_plain = True  # drop optional fields from now on
+                    self.note = f"{server} rejected the optional fields ({detail[:120]}); " \
+                                "continuing in plain mode"
                     continue
                 raise LLMError(f"{server} answered HTTP {exc.code}: {detail}") from exc
             except (urllib.error.URLError, TimeoutError) as exc:
                 raise LLMError(f"Could not reach {server}: {exc}") from exc
 
     # ------------------------------------------------------------------ #
-    # Google Gemini (native API, free tier)
+    # Local model through Ollama's native API (the main provider)
     # ------------------------------------------------------------------ #
-    def gemini_request(self, system: str, user: str) -> tuple[str, dict]:
-        """URL and body of one Gemini planning call (also used by the tests).
+    def ollama_request(self, system: str, user: str, schema: dict | None = None) -> dict:
+        """The ``/api/chat`` request body of one planning call (also used by the tests).
 
-        The native API is used because Google's newer API keys work there with
-        the ``x-goog-api-key`` header. JSON output mode and minimal thinking keep
-        the single R1 call short.
+        Why the native API and not the OpenAI-style one: only the native API lets
+        Reflex set the context window, switch Qwen3's thinking off, keep the model
+        loaded and pass a schema as the output grammar.
         """
         cfg = self.config
-        base = (cfg.base_url or GEMINI_BASE_URL).rstrip("/")
-        url = f"{base}/models/{cfg.gemini_model}:generateContent"
-        gen: dict = {"maxOutputTokens": cfg.max_tokens}
+        body: dict = {
+            "model": cfg.ollama_model,
+            "stream": False,
+            "messages": [{"role": "system", "content": system},
+                         {"role": "user", "content": user}],
+            "options": {"temperature": 0, "seed": cfg.ollama_seed,
+                        "num_ctx": cfg.ollama_num_ctx, "num_predict": cfg.max_tokens},
+            "keep_alive": cfg.ollama_keep_alive,
+        }
         if not self._compat_plain:
-            gen["responseMimeType"] = "application/json"
-            if cfg.gemini_thinking:
-                gen["thinkingConfig"] = {"thinkingLevel": cfg.gemini_thinking}
-        body = {"systemInstruction": {"parts": [{"text": system}]},
-                "contents": [{"role": "user", "parts": [{"text": user}]}],
-                "generationConfig": gen}
-        return url, body
+            body["think"] = cfg.ollama_think
+            if schema and cfg.ollama_constrain:
+                body["format"] = schema
+            elif cfg.ollama_constrain:
+                body["format"] = "json"  # no schema for this call: at least valid JSON
+        return body
 
-    def _gemini_key(self) -> str:
-        key = self._api_key("GEMINI_API_KEY")
-        if not key:
-            raise LLMError("Set GEMINI_API_KEY (a free key from Google AI Studio).")
-        return key
+    def _ollama_url(self, path: str) -> str:
+        return (self.config.base_url or self.config.ollama_host).rstrip("/") + path
 
-    def _gemini(self, system: str, user: str) -> LLMResponse:
-        headers = {"x-goog-api-key": self._gemini_key()}
+    def _ollama(self, system: str, user: str, schema: dict | None = None) -> LLMResponse:
+        url = self._ollama_url("/api/chat")
         t0 = time.perf_counter()
-        data = self._post_with_fallback(self.gemini_request(system, user)[0], headers,
-                                        lambda: self.gemini_request(system, user)[1], "Gemini")
-        network_ms = (time.perf_counter() - t0) * 1000
-        candidates = data.get("candidates") or []
-        if not candidates:
-            reason = (data.get("promptFeedback") or {}).get("blockReason", "no answer")
-            raise LLMError(f"Gemini returned no plan ({reason}).")
-        cand = candidates[0]
-        finish = cand.get("finishReason", "")
-        if finish == "MAX_TOKENS":
-            raise LLMError("The plan was cut off (MAX_TOKENS); raise [llm] max_tokens.")
-        if finish in ("SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII"):
-            raise LLMError(f"The model declined this request ({finish}).")
-        parts = (cand.get("content") or {}).get("parts") or []
-        # Read text parts only; skip thought summaries and signatures.
-        text = "".join(p.get("text", "") for p in parts if not p.get("thought"))
-        usage = data.get("usageMetadata") or {}
-        tin = usage.get("promptTokenCount", 0) or 0
-        tout = (usage.get("candidatesTokenCount", 0) or 0) + (usage.get("thoughtsTokenCount", 0)
-                                                              or 0)
-        return LLMResponse(text, "gemini", data.get("modelVersion", self.config.gemini_model),
-                           tin, tout, self._cost(tin, tout), network_ms=network_ms)
+        data = self._post_with_fallback(url, {}, lambda: self.ollama_request(system, user, schema),
+                                        "Ollama")
+        server_ms = (time.perf_counter() - t0) * 1000
+        msg = data.get("message") or {}
+        text = _strip_think(msg.get("content") or "")
+        if data.get("done_reason") == "length":
+            raise LLMError("The plan was cut off (length); raise [llm] max_tokens "
+                           "or ollama_num_ctx.")
+        if not text.strip():
+            raise LLMError("Ollama returned an empty reply.")
+        tin, tout = data.get("prompt_eval_count", 0) or 0, data.get("eval_count", 0) or 0
+        # The model runs on this computer: nothing crosses a network, so network_ms
+        # stays 0. Loading the model into GPU memory is reported on its own.
+        return LLMResponse(text, "ollama", data.get("model", self.config.ollama_model), tin, tout,
+                           0.0, latency_ms=server_ms,
+                           load_ms=round((data.get("load_duration", 0) or 0) / 1e6, 2),
+                           prompt_eval_ms=round(
+                               (data.get("prompt_eval_duration", 0) or 0) / 1e6, 2),
+                           generate_ms=round((data.get("eval_duration", 0) or 0) / 1e6, 2))
+
+    def ollama_status(self) -> tuple[bool, str]:
+        """Is the local server up, and has it got the configured model? (ok, explanation)"""
+        model = self.config.ollama_model
+        try:
+            data = self._request_json(self._ollama_url("/api/tags"), {}, timeout=1.5, retries=0)
+        except (urllib.error.URLError, TimeoutError, OSError, ValueError):
+            return False, (f"Ollama is not running at {self.config.ollama_host} "
+                           "(install it from https://ollama.com, then start it)")
+        have = {m.get("name", "") for m in data.get("models", [])}
+        if model in have or f"{model}:latest" in have:
+            return True, f"{model} is ready"
+        return False, f"Ollama is running but '{model}' is not downloaded: ollama pull {model}"
+
+    def warm_up(self, system: str, schema: dict | None = None) -> dict:
+        """Load the model into GPU memory and pre-read the fixed system prompt.
+
+        The first call after a start pays for loading the weights; this pays it
+        once, up front, so planning latency is measured without it. Ollama keeps
+        the processed system prompt, so later requests only read the new part.
+        Returns the timings; it is not counted as a planning call.
+        """
+        if self.provider != "ollama":
+            return {}
+        cfg = self.config
+        body = self.ollama_request(system, 'Request: "warm-up"', schema)
+        body["options"]["num_predict"] = 1
+        t0 = time.perf_counter()
+        data = self._request_json(self._ollama_url("/api/chat"), {}, body,
+                                  timeout=max(cfg.timeout_s, 180.0))
+        return {"model": cfg.ollama_model,
+                "load_ms": round((data.get("load_duration", 0) or 0) / 1e6, 1),
+                "prompt_tokens": data.get("prompt_eval_count", 0) or 0,
+                "total_ms": round((time.perf_counter() - t0) * 1000, 1)}
 
     # ------------------------------------------------------------------ #
-    # OpenAI-compatible servers: Ollama, Groq, OpenRouter...
+    # OpenAI-compatible servers: llama.cpp, LM Studio, vLLM...
     # ------------------------------------------------------------------ #
     def compat_settings(self) -> tuple[str, str, str]:
         """(base URL, model, API-key variable) for the OpenAI-compatible path."""
@@ -343,7 +406,7 @@ class LLMClient:
         # unless api_key_env names something else.
         key_env = cfg.api_key_env if cfg.api_key_env != "ANTHROPIC_API_KEY" \
             else "OPENAI_COMPAT_API_KEY"
-        return (cfg.base_url or "http://localhost:11434/v1").rstrip("/"), cfg.model, key_env
+        return (cfg.base_url or "http://127.0.0.1:11434/v1").rstrip("/"), cfg.model, key_env
 
     def compat_body(self, system: str, user: str) -> dict:
         """The chat-completions request body (also used by the tests)."""
@@ -383,14 +446,11 @@ class LLMClient:
 
     # ------------------------------------------------------------------ #
     def list_models(self) -> list[str]:
-        """Model IDs the key can use for text generation (``reflex models``)."""
+        """Models the server offers (``reflex models``): the ones Ollama has downloaded."""
         try:
-            if self.provider == "gemini":
-                base = (self.config.base_url or GEMINI_BASE_URL).rstrip("/")
-                data = self._request_json(base + "/models?pageSize=1000",
-                                          {"x-goog-api-key": self._gemini_key()})
-                return sorted(m["name"].removeprefix("models/") for m in data.get("models", [])
-                              if "generateContent" in m.get("supportedGenerationMethods", []))
+            if self.provider == "ollama":
+                data = self._request_json(self._ollama_url("/api/tags"), {})
+                return sorted(m.get("name", "") for m in data.get("models", []) if m.get("name"))
             base, _, key_env = self.compat_settings()
             key = self._api_key(key_env)
             data = self._request_json(base + "/models",

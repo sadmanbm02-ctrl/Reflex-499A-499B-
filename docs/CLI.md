@@ -7,7 +7,7 @@ Run `reflex --help` or `reflex <command> --help` for the built-in help. `python 
 | Option | Meaning |
 |---|---|
 | `--sandbox [DIR]` | Use a simulated machine. Its `DIR/home` is "~", settings are simulated, and the database lives in `DIR/.reflex`. Without DIR: `~/.reflex/sandbox` |
-| `--provider offline\|anthropic\|gemini\|openai_compat` | Override the planner provider from `reflex.toml` |
+| `--provider auto\|ollama\|offline\|openai_compat\|anthropic` | Override the planner provider from `reflex.toml` (`ollama` = the local Qwen model) |
 | `--config FILE` | Use a specific `reflex.toml` |
 | `--data-dir DIR` | Where the database lives (default `~/.reflex`) |
 | `--no-color` | Plain output |
@@ -61,7 +61,7 @@ Requests (or pairs of consecutive requests) you repeated three or more times. Su
 
 ### `reflex demo [--dir DIR] [--keep]`
 
-The self-checking 3 December demo in a fresh sandbox. Exits `1` if any check fails.
+The self-checking demo in a fresh sandbox, with the offline planner so that it is the same on every machine. Exits `1` if any check fails. `reflex --provider ollama demo` runs the same script with the local Qwen model planning the R1 steps.
 
 ### `reflex live-check [--yes] [--no-settings] [--report FILE.md]`
 
@@ -73,52 +73,36 @@ Runs `bench/run.py` (needs a clone of the repository). Same as `python -m bench.
 
 ### `reflex doctor`
 
-Shows the OS, adapter, home folder, database, planner, what this machine can do, and which optional packages are installed.
+Shows the OS, adapter, home folder, database, planner, whether the local model is ready (Ollama running and the model downloaded), what this machine can do, and which optional packages are installed.
 
 ### `reflex models`
 
-Lists the text models your key can use, and marks the configured one. Works with `gemini` and `openai_compat`. Use it to check a Gemini key and the current free-tier model names: `reflex --provider gemini models`.
+Lists the models Ollama has downloaded on this computer and marks the configured one. If the configured model is missing it tells you the `ollama pull` command.
 
 ### `reflex config`
 
 Prints the active configuration as JSON.
 
-## Using a real model
+## Using a model
 
-In `reflex.toml`:
-
-```toml
-[llm]
-provider = "anthropic"
-model = "claude-haiku-5-5"   # fast tier for the single R1 call
-effort = "low"
-thinking = "disabled"         # use "adaptive" with claude-opus-5-5, which cannot turn thinking off
-```
-
-Then install the extra and set your key:
-
-```bash
-pip install -e ".[llm]"
-```
-
-On Windows PowerShell use `$env:ANTHROPIC_API_KEY = "..."`; on Ubuntu use `export ANTHROPIC_API_KEY=...`. Never commit keys.
-
-For Google Gemini's free tier (key from Google AI Studio in `GEMINI_API_KEY`):
+Reflex plans with a model that runs on your own computer. In `reflex.toml` (these are the shipped defaults):
 
 ```toml
 [llm]
-provider = "gemini"
-gemini_model = "gemini-3.1-flash-lite"   # check with: reflex --provider gemini models
-gemini_thinking = "minimal"              # fastest; use "" for Gemini 2.5 models
+provider = "auto"             # the local model if Ollama is running, otherwise the offline planner
+ollama_model = "qwen3:8b"     # ollama pull qwen3:8b ; qwen3:4b is the smaller, faster choice
+ollama_constrain = true       # the output must fit our tool catalogue (reflex/llm/grammar.py)
 ```
 
-For a local model with Ollama:
+Use `provider = "ollama"` to require the model (an error instead of the offline fallback), and `reflex --provider ollama run "..."` for a single command. Setup steps are in `docs/SETUP.md`, section 4. No key, no account and no network are needed.
+
+Another local OpenAI-compatible server (llama.cpp `llama-server`, LM Studio, vLLM):
 
 ```toml
 [llm]
 provider = "openai_compat"
-base_url = "http://localhost:11434/v1"
-model = "qwen2.5:7b"
-# No key is needed for local Ollama. Other servers read OPENAI_COMPAT_API_KEY by default;
-# the Claude key (ANTHROPIC_API_KEY) is never sent to them.
+base_url = "http://127.0.0.1:8080/v1"
+model = "your-model-name"
 ```
+
+Hosted Claude is still there as an optional comparison (`provider = "anthropic"`, `pip install -e ".[llm]"`, key in `ANTHROPIC_API_KEY`; never commit keys), but no result in this repository uses it.

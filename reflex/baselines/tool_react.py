@@ -35,6 +35,7 @@ from reflex.core.router import Router, StageTimer
 from reflex.core.schemas import EpisodeResult, Plan, Step
 from reflex.core.validate import PlanError, resolve_refs, waves
 from reflex.llm.client import LLMError, LLMResponse
+from reflex.llm.grammar import react_schema
 from reflex.llm.offline import extract_request, plan_request
 from reflex.perception.state import collect_state
 from reflex.safety.scope import UNTRUSTED_CLOSE, UNTRUSTED_OPEN, quote_untrusted
@@ -52,7 +53,16 @@ class ToolReActAgent:
         self.llm = agent.llm
         self.max_steps = max_steps
         self.system = build_system_prompt("prompts/react.md", self.ctx.os_name)
+        # B2 gets the same help as Reflex: a grammar for its one-step replies.
+        self.schema = react_schema(self.ctx.os_name) if self.llm.provider == "ollama" else None
         self.tool_names = {t.name for t in catalogue(self.ctx.os_name)}
+
+    def warm_up(self) -> dict:
+        """Load the local model and pre-read B2's own system prompt (no-op otherwise)."""
+        try:
+            return self.llm.warm_up(self.system, self.schema)
+        except (LLMError, OSError, ValueError) as exc:
+            return {"error": str(exc)}
 
     def handle(self, request: str) -> EpisodeResult:
         start = time.perf_counter()
@@ -73,7 +83,8 @@ class ToolReActAgent:
                     f"{HISTORY_MARK}\n{quote_untrusted(json.dumps(history, default=str))}")
             with timer.stage("plan"):
                 try:
-                    resp = self.llm.complete(self.system, user, offline=OfflineReAct().complete)
+                    resp = self.llm.complete(self.system, user, offline=OfflineReAct().complete,
+                                             schema=self.schema)
                 except LLMError as exc:
                     status, message = "failed", f"model error: {exc}"
                     calls += 1
@@ -84,6 +95,10 @@ class ToolReActAgent:
                 timer.add("network", resp.network_ms)
             if resp.wait_ms:
                 timer.add("rate_limit_wait", resp.wait_ms)
+            for name, ms in (("model_load", resp.load_ms), ("prompt_eval", resp.prompt_eval_ms),
+                             ("generate", resp.generate_ms)):
+                if ms:
+                    timer.add(name, ms)
             try:
                 reply = _parse_reply(resp.text)
             except ValueError as exc:

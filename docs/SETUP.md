@@ -68,54 +68,45 @@ The demo on the real computer (`docs/DEMO.md`, Option B). It asks first, changes
 
 ## 4. Choose a planner
 
-Reflex works with no API key: the default `provider = "offline"` in `reflex.toml` is a rule-based planner that understands the everyday requests in the proposal. For open-ended requests, use a model.
+Reflex plans with an open-weight model that runs on your own computer: **Qwen3 through Ollama**. There is no cloud, no API key and no cost, and your requests never leave the machine. The shipped `provider = "auto"` uses the local model when Ollama is running and falls back to the built-in rule-based planner when it is not, so a fresh clone (and CI) still works.
 
-**Google Gemini (free tier, no payment card).** A Google AI Pro subscription is for the Gemini app and is not needed; the API key is separate and free.
+**Windows 11.**
 
-1. Open Google AI Studio (aistudio.google.com) with your Google account and create an API key. Do not add billing to the project, or the free limits no longer apply.
-2. Set the key in the terminal you use (never in a file inside the repository). PowerShell: `$env:GEMINI_API_KEY = "..."`. Ubuntu: `export GEMINI_API_KEY=...`.
-3. Check the key and pick a model. The list shows the models your key can use for text; the default `gemini-3.1-flash-lite` is a good choice for the single R1 call. If it is missing, choose another "flash-lite" model and put its name in `gemini_model` in `reflex.toml`.
+1. Install Ollama (about 1 GB, free):
+
+```powershell
+winget install --id Ollama.Ollama -e
+```
+
+2. Download the model (Qwen3 8B, 5.2 GB; use `qwen3:4b`, 2.5 GB, on a laptop with less than 8 GB of GPU memory):
+
+```powershell
+ollama pull qwen3:8b
+```
+
+3. Check that Reflex sees it:
+
+```powershell
+reflex doctor
+```
+
+The "Local model" line must show a tick. `reflex models` lists the downloaded models. To make sure the model runs on the GPU, run `ollama ps` while a request is running: the PROCESSOR column should say `100% GPU`.
+
+**Ubuntu 24.04.** `curl -fsSL https://ollama.com/install.sh | sh`, then `ollama pull qwen3:8b`. Without a GPU the model runs on the CPU, which works but is several times slower; choose `qwen3:4b` there.
+
+Try it, forcing the local model:
 
 ```bash
-reflex --provider gemini models
+reflex --provider ollama --sandbox run "Set the volume to 30% and turn on dark mode"
 ```
 
-4. Try it, then set `provider = "gemini"` in `reflex.toml` to make it the default.
+What Reflex adds on top of the model (all our own code, `reflex/llm/grammar.py`):
 
-```bash
-reflex --provider gemini --sandbox run "Set the volume to 30% and turn on dark mode"
-```
+* **Schema-constrained decoding.** Reflex compiles its own tool catalogue into a JSON Schema and gives it to Ollama as the output grammar, so the model can only produce plans that name real tools with real arguments. `ollama_constrain = false` in `reflex.toml` switches it off, which is how the benchmark measures what it adds.
+* **Warm start.** The model is loaded into GPU memory and the long system prompt is pre-read in the background when `reflex run` or `reflex shell` starts, so the first plan does not pay for loading.
+* **Repeatability.** Temperature 0 and a fixed seed: the same request gives the same plan.
 
-Reflex uses Google's native Gemini API with the `x-goog-api-key` header, which works with the newer AI Studio keys (they start with `AQ.`). The free tier limits requests per minute and per day, and the limits change; AI Studio shows the current numbers for your project. Reflex waits and retries when it is told to slow down (HTTP 429), and reports that waiting separately from model time. Google's terms allow free-tier prompts to be used to improve its products, so use the sandbox or test files, not personal documents, with a free key.
-
-**Claude (paid).**
-
-```bash
-pip install -e ".[llm]"
-```
-
-Set the key in the terminal you use (never in a file inside the repository). PowerShell: `$env:ANTHROPIC_API_KEY = "..."`. Ubuntu: `export ANTHROPIC_API_KEY=...`. Then set `provider = "anthropic"` in `reflex.toml`, or pass `--provider anthropic` to a single command. The default model for rung R1 is `claude-haiku-5-5` at low effort with thinking turned off, because R1 is meant to be one fast call.
-
-To store the key in the OS keyring instead of the environment:
-
-```bash
-pip install keyring
-```
-
-```bash
-python -c "import keyring, getpass; keyring.set_password('reflex', 'ANTHROPIC_API_KEY', getpass.getpass())"
-```
-
-**A local model with Ollama.** Install Ollama, pull a model (for example `ollama pull qwen2.5:7b`), and set in `reflex.toml`:
-
-```toml
-[llm]
-provider = "openai_compat"
-base_url = "http://localhost:11434/v1"
-model = "qwen2.5:7b"
-```
-
-Spending on hosted models stops at `cap_bdt = 4000` (proposal Section 9). Gemini free-tier calls are counted at $0.
+Settings are in the `[llm]` section of `reflex.toml` (`ollama_model`, `ollama_num_ctx`, `ollama_keep_alive`, ...). Another local OpenAI-compatible server (llama.cpp, LM Studio, vLLM) works with `provider = "openai_compat"` and `base_url`. Claude is still available as an optional hosted comparison (`pip install -e ".[llm]"`, key in `ANTHROPIC_API_KEY`, `provider = "anthropic"`), but no result in this repository uses it. Spending on a hosted provider stops at `cap_bdt = 4000` (proposal Section 9); local calls cost nothing.
 
 ## 5. First real requests
 

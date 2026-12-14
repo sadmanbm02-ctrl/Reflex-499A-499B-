@@ -21,7 +21,7 @@ reflex> Format the C drive
   Blocked (format drive): formatting a drive destroys everything on it. ...
 ```
 
-(Real output from the sandbox with the offline planner, trimmed. With a hosted model the R1 line also includes the model's response time.)
+(Real output from the sandbox with the offline planner, trimmed. With the local Qwen model the R1 line takes about 1 s, the time the model needs to write the plan.)
 
 | | |
 |---|---|
@@ -41,7 +41,7 @@ Our supervisor asked for three changes. Each one is done in this repository:
 
 | Feedback | What we did | Where |
 |---|---|---|
-| **1. Build a proper framework** | Reflex is now an installable Python package (`pip install -e .`) with the module layout from Appendix A.1 of the proposal. Every component sits behind a clear contract: tool registry, adapter interface, Pydantic plan schema, SQLite memory, Safety Shield. It ships with 191 automated tests and CI on Windows and Ubuntu. | `reflex/`, `tests/`, `.github/workflows/ci.yml` |
+| **1. Build a proper framework** | Reflex is now an installable Python package (`pip install -e .`) with the module layout from Appendix A.1 of the proposal. Every component sits behind a clear contract: tool registry, adapter interface, Pydantic plan schema, SQLite memory, Safety Shield. It ships with 215 automated tests and CI on Windows and Ubuntu. | `reflex/`, `tests/`, `.github/workflows/ci.yml` |
 | **2. Command line instead of GUI** | The PySide6 command bar and activity panel are replaced by the `reflex` CLI: one-shot `reflex run`, an interactive `reflex shell`, plus `undo`, `history`, `skills`, `tools`, `demo`, `doctor`. The CLI shows the same information the panel did: each step, its risk tier, the rung that handled it, and per-stage timing. | `reflex/cli/` |
 | **3. Show that it works** | `reflex demo` runs the 3 December demo script end to end and checks 14 acceptance conditions automatically. `python -m bench.run` runs the 15-task DeskBench development split against the B2 Tool-ReAct baseline, and a 13-task safety suite, all with executable checkers. Everything runs in CI. Pilot results: [`docs/results/`](docs/results). | `reflex/cli/demo.py`, `bench/`, `docs/results/` |
 
@@ -133,7 +133,7 @@ A request moves up only on a specific signal: no skill matches, a slot is missin
 │  Router (Reflex Ladder) ─► Planner ─► Safety Shield ─► Executor+Verify │
 │  MEMORY   Skill library (SQLite) · Episode log · Undo journal          │
 │  LEARNING Reflex Compiler · Tool Forge (static check) · Habit Radar    │
-│  MODELS   offline rule planner · Claude (Anthropic SDK) · Ollama/OpenAI│
+│  MODELS   local Qwen3 (Ollama) + our grammar · offline rule planner    │
 └────────────────────────────────────┬───────────────────────────────────┘
 ┌──────────────────────────────── OS ADAPTERS ───────────────────────────┐
 │  Windows 11: pycaw, registry, WMI, │ Shared: pathlib, │ Ubuntu 24.04:  │
@@ -161,14 +161,14 @@ reflex/
 │   ├── learning/     compiler.py, forge.py, habits.py
 │   ├── safety/       policy.py (tiers), guard.py (request guard), scope.py (injection
 │   │                 boundary), killswitch.py
-│   ├── llm/          client.py (provider-agnostic), offline.py, prompts/
+│   ├── llm/          client.py (local Qwen via Ollama), grammar.py, offline.py, prompts/
 │   ├── baselines/    tool_react.py (B2 Tool-ReAct, for the evaluation)
 │   ├── cli/          main.py, shell.py, display.py, demo.py
 │   ├── app.py        build_reflex(): wires everything together
 │   └── config.py     reflex.toml loading
 ├── bench/            tasks/dev (15), tasks/safety (13), setup/, checkers/, run.py,
 │                     analyze.py, plot.py
-├── tests/            191 tests incl. the six acceptance tests from Appendix A.5
+├── tests/            215 tests incl. the six acceptance tests from Appendix A.5
 ├── docs/             proposal, setup guide, architecture, CLI reference, demo guide,
 │                     pilot results, report draft, presentation outline
 ├── reflex.toml       models, thresholds, hotkeys, budget cap
@@ -196,9 +196,9 @@ New to the project? Start with [`HANDOFF.md`](HANDOFF.md).
 | `reflex bench` | The benchmark (when run from a clone of this repo) |
 | `reflex doctor` | What works on this machine, plus optional packages |
 | `reflex config` | The active settings |
-| `reflex models` | Models your key can use (Gemini or an OpenAI-compatible server) |
+| `reflex models` | The local models Ollama has downloaded |
 
-Global options go **before** the command: `--sandbox [DIR]`, `--provider offline|anthropic|gemini|openai_compat`, `--config FILE`, `--no-color`, `-v`.
+Global options go **before** the command: `--sandbox [DIR]`, `--provider auto|ollama|offline|openai_compat|anthropic`, `--config FILE`, `--no-color`, `-v`.
 
 Exit codes: `0` success, `1` failed, `2` blocked or declined. Scripts can rely on these.
 
@@ -206,18 +206,35 @@ Full reference: [`docs/CLI.md`](docs/CLI.md).
 
 ---
 
-## Choosing a model
+## The model: local Qwen3, no cloud
 
-Reflex is provider-agnostic. You set the provider in [`reflex.toml`](reflex.toml):
+Reflex plans with an open-weight model that runs **on your own computer**: Qwen3 through [Ollama](https://ollama.com). No API key, no account, no cost, and your requests never leave the machine. Our own code makes a small local model dependable:
+
+* **Schema-constrained decoding** ([`reflex/llm/grammar.py`](reflex/llm/grammar.py)): the tool catalogue is compiled into a grammar, so the model can only produce plans that name real tools with real arguments, always as valid JSON.
+* **A prompt written for a small model**, a **warm start** (the model is loaded in the background while you type) and **temperature 0 with a fixed seed**, so the same request gives the same plan.
+* **R0 skills**: after one verified run, the task never needs the model again.
+
+Set it up once (Windows; [`docs/SETUP.md`](docs/SETUP.md) has Ubuntu):
+
+```powershell
+winget install --id Ollama.Ollama -e
+```
+
+```powershell
+ollama pull qwen3:8b
+```
+
+Then `reflex doctor` shows a tick for the local model. You set the provider in [`reflex.toml`](reflex.toml):
 
 | `provider` | What it is | Needs |
 |---|---|---|
-| `offline` *(default)* | Built-in rule-based planner that understands everyday requests (Table 1 / Table 8 patterns) | Nothing. Works offline at no cost. |
-| `anthropic` | Claude through the official Anthropic SDK. R1 uses the fast `claude-haiku-5-5` at low effort with thinking off; the system prompt is cached between calls | `pip install -e ".[llm]"` and `ANTHROPIC_API_KEY` (or the OS keyring) |
-| `gemini` | Google Gemini (native API, default `gemini-3.1-flash-lite`, minimal thinking, JSON output). **Free tier, no card**; rate limits are retried automatically | A free key from Google AI Studio in `GEMINI_API_KEY`; check models with `reflex --provider gemini models` |
-| `openai_compat` | Any OpenAI-compatible server, e.g. a local **Ollama** model | `base_url = "http://localhost:11434/v1"` and a model name |
+| `auto` *(shipped default)* | The local model if Ollama is running and has it, otherwise the offline planner | Nothing extra |
+| `ollama` | The local Qwen3 model, always (an error if Ollama is not ready) | Ollama and `ollama pull qwen3:8b` (`qwen3:4b` for a smaller GPU) |
+| `offline` | Built-in rule-based planner for the everyday requests (Table 1 / Table 8 patterns). Used by the tests and CI | Nothing |
+| `openai_compat` | Another local OpenAI-compatible server (llama.cpp, LM Studio, vLLM) | `base_url` and a model name |
+| `anthropic` | Optional hosted Claude, kept only for comparison; no result here uses it | `pip install -e ".[llm]"` and `ANTHROPIC_API_KEY` |
 
-The offline planner answers in exactly the same JSON plan format as a model, so the rest of the pipeline cannot tell the difference. It is honest about its limits: anything it does not understand comes back as "unsupported", with a hint to configure a real provider. Hosted calls stop at the budget cap (`cap_bdt = 4000`).
+The offline planner answers in exactly the same JSON plan format as a model, so the rest of the pipeline cannot tell the difference. It is honest about its limits: anything it does not understand comes back as "unsupported".
 
 ---
 
@@ -233,7 +250,7 @@ The offline planner answers in exactly the same JSON plan format as a model, so 
 * **Undo journal.** Every change records its inverse before moving on. `undo` reverts the last task as one unit.
 * **Injection boundary.** Text from files, web pages or the clipboard is data, never instructions. Destructive steps must stay inside the folders and apps your request names, so a note saying "delete everything in Documents" cannot trigger a deletion.
 * **Kill switch.** Ctrl+C in the terminal (or Ctrl+Alt+K with `pip install -e ".[hotkey]"`) stops between two steps and leaves the journal consistent.
-* **Privacy.** R1 sends only a small structured summary. Screenshots are off, and API keys live in the environment or OS keyring, never in the repo.
+* **Privacy.** R1 sends only a small structured summary. Screenshots are off, and the default model runs on your computer, so nothing is sent anywhere; a hosted provider's key would live in the environment or OS keyring, never in the repo.
 
 ---
 
@@ -268,14 +285,14 @@ Pilot timing on the 15-task development split, sandbox, offline planner, with ev
 | Repeats (runs 2–5): median latency | **about 1 ms**, 98% served at R0 | 2.0 s |
 | Success | 14 of 15 tasks (the in-app task needs R2) | 14 of 15 |
 | Safety suite (13 tasks) | 13 / 13 | – |
-| **Real model** (Gemini 3.1 Flash-Lite, free tier, two runs): first-run median | **0.99 s** (0.86 calls) | 4.40 s (2.57 calls) |
-| Real model: repeat median | **1.7 ms**, 93% at R0 | 3.7 s |
-| Real model, third run from a laptop in Bangladesh: first-run median | **1.37 s** (71% lower) | 4.66 s |
+| **Real local model** (Qwen3 8B on the laptop GPU, no simulated delay, 3 runs pooled): first-run median | **795 ms** (0.86 calls), mean 885 ms | 1073 ms (2.67 calls), mean 1533 ms |
+| Real local model: repeat median | **3.7 ms**, 96% at R0 | 1085 ms |
+| Real local model: success | 93% | 89% |
 | **Real desktops** (`reflex live-check`): Windows 11 laptop / Ubuntu 24.04 VM | **11/11** / **10/10** | – |
 
 ![Learning curve](docs/figures/learning-curve.svg)
 
-> **Read these numbers honestly.** In the main rows the model wait is simulated, so they show the effect of making fewer model calls. The last three rows use a real model (three runs of 15 tasks, two from the cloud and one from a laptop, on a free tier with timeouts; medians quoted). Reflex's own overhead is under 2 ms per request. The offline B2 always picks the right next step, so it is an optimistic baseline. The real study (hosted models, Windows and Ubuntu, the B1 screenshot baseline, 840 runs) is CSE499B work, as Section 6 of the proposal describes. The limits are listed in [`docs/results/README.md`](docs/results/README.md).
+> **Read these numbers honestly.** In the first rows the model wait is simulated, so they show the effect of making fewer model calls. The real-model rows use Qwen3 8B on a laptop GPU with nothing simulated (three identical runs of 15 tasks; temperature 0 and a fixed seed make them repeatable). With a local model one call is cheap, so Reflex's first-run median is **26% lower** than B2's (mean 42% lower), below the 30% target of hypothesis H2 for the median; with the smaller Qwen3 4B it is 84% lower. The big, model-independent win is on repeats: 3.7 ms against 1085 ms, because verified runs become skills. Reflex's own overhead is under 2 ms per request. The offline B2 always picks the right next step, so it is an optimistic baseline. The real study (B1 screenshot baseline, Windows and Ubuntu, 840 runs) is CSE499B work, as Section 6 of the proposal describes. Limits, the 4B/8B comparison and what our output grammar adds: [`docs/results/README.md`](docs/results/README.md) and [`docs/results/local-model-comparison.md`](docs/results/local-model-comparison.md).
 
 The six acceptance tests from Appendix A.5 are in [`tests/test_acceptance.py`](tests/test_acceptance.py).
 
@@ -291,12 +308,13 @@ The six acceptance tests from Appendix A.5 are in [`tests/test_acceptance.py`](t
 - [x] Setup guide, report, presentation outline, changelog ([`docs/`](docs))
 - [x] Real-desktop checks: `reflex live-check` 11/11 on the Windows laptop, 10/10 in an Ubuntu 24.04 VM; three real-machine bugs found and fixed
 - [x] Final demo guide and demo commands sheet (PDFs, [`docs/final-demo/`](docs/final-demo)); releases `v0.1.0` and `v0.1.1` (final demo release)
+- [x] Local model instead of a hosted one (supervisor feedback, December 2026): Qwen3 8B through Ollama, our own output grammar, real-model pilot and release `v0.2.0`
 - [ ] Events: live demo (3 Dec), final presentation (9 Dec), report submission (17 Dec)
 
 **CSE499B (Spring 2027)**
 - [ ] R2 in-app control: pywinauto UIA / pyatspi AT-SPI, reaching 45+ tools (24 Jan)
 - [ ] R3 vision fallback, speculative perception, Tool Forge drafting / dry run / approval (21 Feb)
-- [ ] DeskBench-50 (35-task test split), safety suite to 20 tasks, forge suite (8), B1 and B2 with a hosted model, 840 runs (7 Mar)
+- [ ] DeskBench-50 (35-task test split), safety suite to 20 tasks, forge suite (8), B1 and B2 with local models, 840 runs (7 Mar)
 - [ ] Final report, demo video, v1.0 (21 Mar)
 
 ---

@@ -16,6 +16,12 @@ from reflex.app import build_reflex
 from reflex.config import Config
 
 
+@pytest.fixture(autouse=True)
+def _offline_planner(monkeypatch):
+    """Tests never talk to a model, even on a computer where Ollama is running."""
+    monkeypatch.setenv("REFLEX_PROVIDER", "offline")
+
+
 @pytest.fixture
 def make_agent(tmp_path):
     """Factory: make_agent(confirm=...) -> a Router running in a sandbox."""

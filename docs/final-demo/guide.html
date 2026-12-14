@@ -113,14 +113,14 @@
     <span class="badge b-purple">Supervisor: Dr. Mohammad Ashrafuzzaman Khan (AzK)</span>
   </div>
   <div style="margin-top:8px">
-    <span class="badge b-green">191 tests pass</span>
+    <span class="badge b-green">215 tests pass</span>
     <span class="badge b-green">Demo 14/14</span>
     <span class="badge b-green">Windows live check 11/11</span>
     <span class="badge b-green">Ubuntu live check 10/10</span>
     <span class="badge b-green">Safety suite 13/13</span>
     <span class="badge b-green">CI green</span>
   </div>
-  <p class="small" style="margin-top:10px">Release <code>v0.1.1</code> · 2 December 2026 · Repository: github.com/sadmanbm02-ctrl/Reflex-499A-499B-</p>
+  <p class="small" style="margin-top:10px">Release <code>v0.2.0</code> · 14 December 2026 · Repository: github.com/sadmanbm02-ctrl/Reflex-499A-499B-</p>
 </div>
 
 <h3>How to read this guide</h3>
@@ -181,7 +181,7 @@ The colours always mean the same thing:</p>
 <table class="long">
   <tr><th style="width:24%">Word</th><th>Simple meaning</th></tr>
   <tr><td class="k">Agent / autopilot</td><td>A program that does computer tasks for you from a sentence, e.g. "Set the volume to 30%".</td></tr>
-  <tr><td class="k">Model call</td><td>One question sent to an AI language model (Claude, Gemini...). It is the <span class="imp">slow and costly</span> part.</td></tr>
+  <tr><td class="k">Model call</td><td>One question sent to an AI language model (here Qwen3 running on our own laptop). It is the <span class="imp">slow and costly</span> part.</td></tr>
   <tr><td class="k">Latency</td><td>How long the user waits for a request to finish. Lower is better.</td></tr>
   <tr><td class="k">Reflex Ladder (R0-R3)</td><td>Four ways to do a task, from cheapest to most expensive. Reflex stops at the cheapest one that works (section 3).</td></tr>
   <tr><td class="k">Skill</td><td>A task Reflex has learned, stored as a template such as <code>set the volume to {level}%</code>. Replaying it needs no model.</td></tr>
@@ -196,7 +196,9 @@ The colours always mean the same thing:</p>
   <tr><td class="k">B2 Tool-ReAct</td><td>The <b>baseline</b> we compare against: same tools, but it asks the model before <b>every</b> step, like most agents.</td></tr>
   <tr><td class="k">CLI</td><td>Command-line interface: the <code>reflex</code> command typed in a terminal (the teacher asked for this instead of a GUI).</td></tr>
   <tr><td class="k">CI</td><td>Continuous integration: GitHub runs all our checks on Windows and Ubuntu after every upload ("push").</td></tr>
-  <tr><td class="k">Offline planner</td><td>A built-in rule-based planner that needs no API key and no internet. Used for the demo and tests. Real models (Gemini, Claude) are optional.</td></tr>
+  <tr><td class="k">Offline planner</td><td>A built-in rule-based planner that needs no API key and no internet. Used for the demo and tests. The real planner is <b>Qwen3 8B</b>, a free local model.</td></tr>
+  <tr><td class="k">Local model</td><td>An AI model that runs <b>on our own computer</b> (Qwen3 through the free program Ollama): no internet, no key, no cost, nothing leaves the laptop. Our supervisor asked for this instead of a hosted model like Gemini.</td></tr>
+  <tr><td class="k">Output grammar</td><td>Our own code (<code>reflex/llm/grammar.py</code>) turns the list of 33 tools into a rule that the model's answer must follow, so it <span class="imp">cannot name a tool that does not exist</span> and always gives valid JSON.</td></tr>
 </table>
 
 <!-- ============================ 3 & 4 ============================ -->
@@ -292,12 +294,12 @@ The colours always mean the same thing:</p>
 <p>At the project update review (26 November) our supervisor asked for <span class="imp">three changes</span>. All three are done.</p>
 <table>
   <tr><th style="width:24%">Request</th><th>What we did</th><th style="width:20%">Where to show it</th></tr>
-  <tr><td><b>1. "Build a proper framework"</b></td><td>An installable Python package (<code>reflex-desktop</code>) with clear contracts between parts (Tool, Adapter, Plan, Risk, Result), a plug-in registry of <span class="ok">33 tools</span>, Windows / Linux / sandbox adapters, settings in <code>reflex.toml</code>, <span class="ok">191 automated tests</span>, and CI on Windows and Ubuntu.</td><td><code>reflex/</code> folder, <code>docs/ARCHITECTURE.md</code>, GitHub Actions</td></tr>
+  <tr><td><b>1. "Build a proper framework"</b></td><td>An installable Python package (<code>reflex-desktop</code>) with clear contracts between parts (Tool, Adapter, Plan, Risk, Result), a plug-in registry of <span class="ok">33 tools</span>, Windows / Linux / sandbox adapters, settings in <code>reflex.toml</code>, <span class="ok">215 automated tests</span>, and CI on Windows and Ubuntu.</td><td><code>reflex/</code> folder, <code>docs/ARCHITECTURE.md</code>, GitHub Actions</td></tr>
   <tr><td><b>2. "Command line instead of GUI"</b></td><td>The planned PySide6 window became the <code>reflex</code> command: <code>run</code>, <code>shell</code>, <code>undo</code>, <code>history</code>, <code>skills</code>, <code>tools</code>, <code>demo</code>, <code>live-check</code>, <code>bench</code>, <code>doctor</code>... Every request prints the rung, each step with its risk tier and timing, and the number of model calls.</td><td><code>reflex --help</code>, <code>docs/CLI.md</code></td></tr>
-  <tr><td><b>3. "Show that it works"</b></td><td><code>reflex demo</code> (14 self-checks), <code>reflex live-check</code> on the real computer (11 checks), a 15-task benchmark against the B2 baseline, a 13-task safety suite, and real-model runs with Google Gemini.</td><td>The live demo (section 14), <code>docs/results/</code></td></tr>
+  <tr><td><b>3. "Show that it works"</b></td><td><code>reflex demo</code> (14 self-checks), <code>reflex live-check</code> on the real computer (11 checks), a 15-task benchmark against the B2 baseline, a 13-task safety suite, and real-model runs with the local Qwen3 model.</td><td>The live demo (section 14), <code>docs/results/</code></td></tr>
 </table>
 <div class="box say"><span class="t">Say this</span>
-  "We kept the research idea, the ladder, the safety design and the evaluation plan from the proposal. We changed three things as you asked: it is now a proper framework, it is a command-line tool, and it proves itself with automatic checks on a simulated computer and on real Windows and Ubuntu."</div>
+  "We kept the research idea, the ladder, the safety design and the evaluation plan from the proposal. We changed three things as you asked: it is now a proper framework, it is a command-line tool, and it proves itself with automatic checks on a simulated computer and on real Windows and Ubuntu. And we changed the model as you asked later: instead of a hosted model, Reflex now runs Qwen3 on our own laptop, with our own grammar that keeps its answers valid."</div>
 
 <h2><span class="num">8</span>What is inside the project</h2>
 <table>
@@ -307,9 +309,9 @@ The colours always mean the same thing:</p>
   <tr><td><code>reflex/adapters/</code></td><td>Windows, Linux and sandbox adapters. Only these files are OS-specific.</td></tr>
   <tr><td><code>reflex/safety/</code></td><td>Request guard, Safety Shield, injection boundary, kill switch.</td></tr>
   <tr><td><code>reflex/memory/</code>, <code>learning/</code></td><td>SQLite database, skills, undo journal; the Reflex Compiler.</td></tr>
-  <tr><td><code>reflex/llm/</code></td><td>Model client: offline planner (default), Claude, Gemini, any OpenAI-compatible server (e.g. Ollama). Budget cap BDT 4,000.</td></tr>
+  <tr><td><code>reflex/llm/</code></td><td>Model client: local Qwen3 through Ollama (default when running), our output grammar (<code>grammar.py</code>), offline planner for tests, other local servers. Claude is optional and unused.</td></tr>
   <tr><td><code>reflex/cli/</code></td><td>The <code>reflex</code> command, <code>demo</code> and <code>live-check</code>.</td></tr>
-  <tr><td><code>bench/</code>, <code>tests/</code></td><td>DeskBench tasks with executable checkers, the B2 baseline runs; 191 tests.</td></tr>
+  <tr><td><code>bench/</code>, <code>tests/</code></td><td>DeskBench tasks with executable checkers, the B2 baseline runs; 215 tests.</td></tr>
   <tr><td><code>docs/</code></td><td>Report, setup guide, CLI guide, architecture, results, presentation notes, this guide.</td></tr>
 </table>
 <p class="small">Technology: Python 3.11+, Pydantic, SQLite (WAL), RapidFuzz, psutil; pycaw on Windows; wpctl / gsettings on Ubuntu. MIT license.</p>
@@ -320,35 +322,35 @@ The colours always mean the same thing:</p>
 <svg viewBox="0 0 720 210" width="100%" role="img" aria-label="Bar chart of first-run median latency">
   <g font-size="11" fill="#374151">
     <line x1="210" y1="10" x2="210" y2="180" stroke="#9ca3af"/>
-    <!-- scale: 1 s = 90 px -->
+    <!-- scale: 1 s = 70 px -->
     <text x="10" y="40" font-weight="700">Simulated, 1 s per call</text>
-    <rect x="212" y="24" width="90" height="16" fill="#15803d"/><text x="308" y="37">1.00 s</text>
-    <rect x="212" y="42" width="180" height="16" fill="#b91c1c"/><text x="398" y="55">2.00 s</text>
+    <rect x="212" y="24" width="70" height="16" fill="#15803d"/><text x="288" y="37">1.00 s</text>
+    <rect x="212" y="42" width="140" height="16" fill="#b91c1c"/><text x="358" y="55">2.00 s</text>
     <text x="10" y="56" fill="#15803d" font-weight="700">50% lower</text>
-    <text x="10" y="98" font-weight="700">Real Gemini, cloud (2 runs)</text>
-    <rect x="212" y="82" width="89" height="16" fill="#15803d"/><text x="307" y="95">0.99 s</text>
-    <rect x="212" y="100" width="396" height="16" fill="#b91c1c"/><text x="614" y="113">4.40 s</text>
-    <text x="10" y="114" fill="#15803d" font-weight="700">78% lower</text>
-    <text x="10" y="156" font-weight="700">Real Gemini, our laptop (BD)</text>
-    <rect x="212" y="140" width="123" height="16" fill="#15803d"/><text x="341" y="153">1.37 s</text>
-    <rect x="212" y="158" width="419" height="16" fill="#b91c1c"/><text x="637" y="171">4.66 s</text>
-    <text x="10" y="172" fill="#15803d" font-weight="700">71% lower</text>
+    <text x="10" y="98" font-weight="700">Real Qwen3 8B, our laptop</text>
+    <rect x="212" y="82" width="56" height="16" fill="#15803d"/><text x="274" y="95">0.80 s</text>
+    <rect x="212" y="100" width="75" height="16" fill="#b91c1c"/><text x="293" y="113">1.07 s</text>
+    <text x="10" y="114" fill="#15803d" font-weight="700">26% lower (mean 42%)</text>
+    <text x="10" y="156" font-weight="700">Real Qwen3 4B, our laptop</text>
+    <rect x="212" y="140" width="60" height="16" fill="#15803d"/><text x="278" y="153">0.86 s</text>
+    <rect x="212" y="158" width="386" height="16" fill="#b91c1c"/><text x="604" y="171">5.51 s</text>
+    <text x="10" y="172" fill="#15803d" font-weight="700">84% lower</text>
   </g>
-  <text x="212" y="200" font-size="10" fill="#6b7280">Repeated requests (R0): about 1 ms simulated, 1.7 ms cloud, 5.8 ms laptop, against 2-4 s for B2.</text>
+  <text x="212" y="200" font-size="10" fill="#6b7280">Repeated requests (R0, no model): about 1 ms simulated, 3.7 ms with the real model, against 1.1-5.6 s for B2.</text>
 </svg>
 <div class="cols">
   <div class="stat"><span class="v">0.86 vs 2.64</span><span class="l">model calls per task, Reflex vs B2</span></div>
-  <div class="stat"><span class="v">98%</span><span class="l">of repeats served at R0 (no model)</span></div>
+  <div class="stat"><span class="v">96-98%</span><span class="l">of repeats served at R0 (no model)</span></div>
   <div class="stat"><span class="v">&lt; 2 ms</span><span class="l">Reflex's own overhead per request</span></div>
   <div class="stat"><span class="v">13 / 13</span><span class="l">safety tasks passed</span></div>
 </div>
 <div class="box say"><span class="t">Say this</span>
-  "One model call takes about the same time in both systems, around 1.1 seconds with Gemini. Reflex is faster because it makes <span class="imp">fewer calls</span>: 0.86 per task instead of 2.64, and zero on repeats. Reflex's own processing adds less than 2 milliseconds."</div>
+  "With the real local model, Reflex's first request is 26% faster in the median than the step-by-step baseline, and 84% faster with the small model. We are honest that 26% is below our 30% target: a local call is cheap, and Reflex's one call writes the whole plan. The big win is repeats: <span class="imp">3.7 milliseconds against 1.1 seconds</span>, because the first success became a skill and needs no model. Reflex's own processing adds less than 2 milliseconds."</div>
 
 <h3>Checked on real computers, not only the simulator</h3>
 <table>
   <tr><th>Check</th><th>Windows 11 laptop</th><th>Ubuntu 24.04 (virtual machine)</th></tr>
-  <tr><td><code>pytest</code> (automated tests)</td><td class="ok">191 passed</td><td class="ok">187 passed (3 Windows-only skipped)</td></tr>
+  <tr><td><code>pytest</code> (automated tests)</td><td class="ok">215 passed</td><td class="ok">187 passed at v0.1.1 (3 Windows-only skipped)</td></tr>
   <tr><td><code>reflex demo</code> (simulated computer)</td><td class="ok">14/14</td><td class="ok">14/14</td></tr>
   <tr><td><code>reflex live-check</code> (real volume, dark mode, files)</td><td class="ok">11/11</td><td class="ok">10/10</td></tr>
   <tr><td>GitHub CI (every push)</td><td class="ok">green</td><td class="ok">green</td></tr>
@@ -369,8 +371,8 @@ The colours always mean the same thing:</p>
 <h2><span class="num">10</span>Limits (be honest) and next semester</h2>
 <table>
   <tr><th style="width:45%">Limit in CSE499A</th><th>Plan in CSE499B</th></tr>
-  <tr><td>Main timing uses a <b>simulated</b> 1 s per model call (same for both systems). Real-model runs are 3 pilot runs on Gemini's free tier.</td><td>Full study with hosted models: B1 and B2 baselines, <b>840 runs</b>, hypotheses H1-H5.</td></tr>
-  <tr><td>Offline B2 always picks the right next step, so it is an <b>optimistic</b> (best-case) baseline.</td><td>Run B2 with a real model.</td></tr>
+  <tr><td>Main timing uses a <b>simulated</b> 1 s per model call (same for both systems). The real-model pilot uses one local model (Qwen3) on one laptop GPU, three identical runs.</td><td>Full study with local models: B1 and B2 baselines, <b>840 runs</b>, hypotheses H1-H5.</td></tr>
+  <tr><td>Offline B2 always picks the right next step, so it is an <b>optimistic</b> (best-case) baseline.</td><td>Done with the local model (B2 gets the same help); the full study adds B1.</td></tr>
   <tr><td>One task (make text bold inside a document) needs <b>R2</b>, so it fails in both systems (14/15).</td><td>R2 with Windows UIA and Linux AT-SPI; R3 vision; screenshot baseline B1.</td></tr>
   <tr><td>15 development tasks and 13 safety tasks.</td><td>DeskBench-50: 35-task test split, 20 safety tasks, 8 Tool Forge tasks.</td></tr>
   <tr><td>Ubuntu checked in a virtual machine, not on a native install.</td><td>Re-run the same one-command check after Linux changes.</td></tr>
@@ -392,7 +394,7 @@ The colours always mean the same thing:</p>
   <tr><td>9:00</td><td><b>Questions</b></td><td>Both</td><td>Section 15</td></tr>
 </table>
 <div class="box tip"><span class="t">No internet needed</span>
-  The whole demo uses the <span class="k">offline planner</span>. It needs <span class="ok">no API key and no Wi-Fi</span>, so a bad network cannot break it. The real-model (Gemini) numbers are shown from the results, not run live.</div>
+  The whole demo uses the <span class="k">offline planner</span>. It needs <span class="ok">no API key and no Wi-Fi</span>, so a bad network cannot break it. If asked, <code>reflex --provider ollama demo</code> runs the same 14 checks with the real Qwen3 model planning (about 1 s per plan); the pilot numbers are shown from the results.</div>
 
 <!-- ============================ 12 ============================ -->
 <div class="page"></div>
@@ -406,7 +408,7 @@ The colours always mean the same thing:</p>
     <span class="small">No <code>.venv</code> folder yet (a different laptop)? First run <code>py -3.12 -m venv .venv</code>. If <code>py</code> is missing, install Python 3.12 from python.org.</span></li>
   <li><b>Run the four checks.</b> All must pass:
 <pre>.venv\Scripts\reflex doctor          <span class="c"># shows Adapter: windows, what this laptop can do</span>
-.venv\Scripts\python -m pytest       <span class="c"># ends with "191 passed", about 10 seconds</span>
+.venv\Scripts\python -m pytest       <span class="c"># ends with "215 passed", about 10 seconds</span>
 .venv\Scripts\reflex demo            <span class="c"># must end with 14/14 checks passed</span>
 .venv\Scripts\reflex live-check      <span class="c"># type y; must end with 11/11 checks passed</span></pre></li>
   <li><b>Rehearse</b> the script in section 14 once, with a timer. Aim for <b>9 minutes</b>.</li>
@@ -469,7 +471,7 @@ The colours always mean the same thing:</p>
   <li>Show the browser tab: GitHub <b>Actions</b>, all <span class="ok">green</span> on Windows and Ubuntu, Python 3.11 and 3.12.</li>
   <li>Show <code>docs/results/README.md</code> or section 9 of this guide: <span class="ok">50-78% lower latency</span> than B2, <span class="ok">98% of repeats at R0</span>.</li>
   <li>Show <code>docs/results/live-check-ubuntu.md</code>: <span class="ok">Ubuntu 10/10</span>.</li>
-  <li>Optional, if asked: <code>.venv\Scripts\python -m pytest</code> shows <span class="ok">191 passed</span> in about 10 seconds.</li>
+  <li>Optional, if asked: <code>.venv\Scripts\python -m pytest</code> shows <span class="ok">215 passed</span> in about 10 seconds.</li>
 </ul>
 <div class="box say"><span class="t">Closing (Sadman)</span>
   "To summarise: we built the framework, the command line and the proof that our supervisor asked for. Reflex is faster because it calls the model less, it learns, and it keeps the user safe. Next semester we add R2, R3 and the full study. Thank you, we are happy to take questions."</div>
@@ -478,10 +480,10 @@ The colours always mean the same thing:</p>
 <h2><span class="num">15</span>Likely questions and short answers</h2>
 <table class="long">
   <tr><th style="width:36%">Question</th><th>Short answer</th></tr>
-  <tr><td>Is the demo using a real AI model?</td><td>The demo uses our <span class="k">offline planner</span> so it needs no internet or key. The same pipeline works with Claude or Gemini; our <span class="ok">real Gemini runs</span> are in the results (0.99 s vs 4.40 s).</td></tr>
-  <tr><td>Is the 1 second per call realistic?</td><td>Yes. With Gemini Flash-Lite one call took about <b>1.1 s</b> from the cloud and <b>1.5 s</b> from our laptop. Both systems pay the same per call, so the comparison is fair.</td></tr>
+  <tr><td>Is the demo using a real AI model?</td><td>The demo uses our <span class="k">offline planner</span> so it needs no internet or key. The real planner is <b>Qwen3 8B running on our laptop</b> (no cloud, no key). Run <code>reflex --provider ollama demo</code> to see it plan; our <span class="ok">real-model runs</span> are in the results (795 ms vs 1073 ms first run, 3.7 ms vs 1085 ms repeats).</td></tr>
+  <tr><td>Is the 1 second per call realistic?</td><td>With the local Qwen3 8B one call took <b>0.4 s</b> (one B2 step) to <b>0.85 s</b> (Reflex's whole plan) on our laptop GPU. The 1 s simulated wait is a round number between the two; the real-model runs use no simulated wait at all.</td></tr>
   <tr><td>Why is Reflex faster than B2?</td><td><span class="imp">Fewer model calls</span>: 0.86 per task vs 2.64, and 0 on repeats. One call costs about the same in both.</td></tr>
-  <tr><td>Is B2 a fair baseline?</td><td>It uses <b>our own</b> tools, executor and Shield. Offline it always picks the right step, so it is if anything <b>too good</b>.</td></tr>
+  <tr><td>Is B2 a fair baseline?</td><td>It uses <b>our own</b> tools, executor and Shield. Offline it always picks the right step (too good); with the real model it is a real step-by-step agent that gets the same prompt help and the same grammar as Reflex.</td></tr>
   <tr><td>What if a learned skill becomes wrong?</td><td>Every replay is <b>verified</b>. A failed replay is <b>undone</b> and Reflex falls back to R1. After 2 failures in a row the skill is <b>demoted</b> and re-learned.</td></tr>
   <tr><td>Could a file trick Reflex into deleting things?</td><td>No. File text is <span class="warn">data, not orders</span>; it is flagged, and destructive steps may only touch what the user named. Permanent delete is always blocked.</td></tr>
   <tr><td>Why a command line, not a GUI?</td><td>You asked for it at the review. It is also scriptable, testable in CI, and shows every step, rung and timing.</td></tr>
@@ -490,7 +492,7 @@ The colours always mean the same thing:</p>
   <tr><td>What is new compared to other agents?</td><td>Verified skills replayed as <b>code with no model call</b>, one-call whole-plan batching over native tools, and safety (guard, tiers, undo, injection boundary) built in from the start.</td></tr>
   <tr><td>What is still missing?</td><td>R2 (in-app control), R3 (vision), Tool Forge and the 840-run study: all planned for CSE499B.</td></tr>
   <tr><td>Who did what?</td><td><b>Sadman:</b> router and ladder, planner and model client, compiler, Windows adapter, Safety Shield. <b>Naeem:</b> Linux adapter, CLI, undo journal, benchmark and checkers. <b>Both:</b> reviews, testing, documents.</td></tr>
-  <tr><td>How much does it cost to run?</td><td>The demo is free (offline). With Claude Haiku one plan costs a fraction of a cent; Gemini's free tier is $0. A budget guard stops calls at BDT 4,000.</td></tr>
+  <tr><td>How much does it cost to run?</td><td>Nothing: the local model runs on our own laptop (about 6 GB of GPU memory), so there is no key, no fee and no network. A budget guard exists only for the optional hosted Claude provider.</td></tr>
 </table>
 
 <!-- ============================ 16 ============================ -->
@@ -520,7 +522,7 @@ The colours always mean the same thing:</p>
   <tr><td><code>.venv\Scripts\reflex --sandbox shell</code></td><td>Type requests one after another (<code>:quit</code> to leave).</td></tr>
   <tr><td><code>.venv\Scripts\reflex --sandbox skills</code> / <code>history</code></td><td>Learned skills; past requests with rung, time, model calls.</td></tr>
   <tr><td><code>.venv\Scripts\reflex tools</code></td><td>The 33 tools with their risk tier and undo support.</td></tr>
-  <tr><td><code>.venv\Scripts\python -m pytest</code></td><td>All 191 tests (do not add <code>-q</code>: it hides the "passed" line).</td></tr>
+  <tr><td><code>.venv\Scripts\python -m pytest</code></td><td>All 215 tests (do not add <code>-q</code>: it hides the "passed" line).</td></tr>
   <tr><td><code>.venv\Scripts\python -m bench.run --call-ms 1000</code></td><td>The benchmark, Reflex vs B2, about 2 minutes.</td></tr>
   <tr><td><code>.venv\Scripts\reflex run "..."</code> <span class="warn">(no --sandbox)</span></td><td><span class="warn">Acts on the real computer.</span> Use only for safe requests such as "What is using my RAM?".</td></tr>
 </table>
@@ -532,7 +534,7 @@ The colours always mean the same thing:</p>
   <tr><td><code>docs/report/CSE499A_Report.md</code></td><td>The full report for the 17 December submission.</td></tr>
   <tr><td><code>docs/PRESENTATION_9DEC.md</code></td><td>Six-slide outline with speaker notes.</td></tr>
   <tr><td><code>docs/SETUP.md</code></td><td>Installing on a new Windows or Ubuntu machine, and the Ubuntu VM.</td></tr>
-  <tr><td><code>docs/results/</code></td><td>All measured results: benchmark, Gemini runs, live checks.</td></tr>
+  <tr><td><code>docs/results/</code></td><td>All measured results: benchmark, local Qwen3 runs, model comparison, live checks.</td></tr>
   <tr><td><code>docs/CHANGES_FROM_PROPOSAL.md</code></td><td>What changed after the review, and every design decision.</td></tr>
   <tr><td><code>HANDOFF.md</code></td><td>Complete history and status of the project.</td></tr>
 </table>
@@ -542,7 +544,7 @@ The colours always mean the same thing:</p>
   <tr><th>Item</th><th style="width:22%">Status</th></tr>
   <tr><td>Working core: 33 tools, R0 + R1, parallel plans, verifier, risk tiers, undo, Reflex Compiler v1, timing</td><td class="ok">Done</td></tr>
   <tr><td>The three changes asked at the review (framework, CLI, proof it works)</td><td class="ok">Done</td></tr>
-  <tr><td>Benchmark vs B2, learning curve, safety suite, real-model pilot (Gemini, 3 runs)</td><td class="ok">Done</td></tr>
+  <tr><td>Benchmark vs B2, learning curve, safety suite, real-model pilot (local Qwen3 8B, 3 runs)</td><td class="ok">Done</td></tr>
   <tr><td>Real Windows laptop and Ubuntu checks; bugs found and fixed</td><td class="ok">Done (11/11, 10/10)</td></tr>
   <tr><td>Setup guide, report, presentation outline, changelog, this guide, releases <code>v0.1.0</code> and <code>v0.1.1</code></td><td class="ok">Done</td></tr>
   <tr><td>Live demo (3 Dec), presentation (9 Dec), report submission (17 Dec)</td><td class="imp">Your events: follow this guide</td></tr>

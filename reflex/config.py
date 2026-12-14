@@ -25,13 +25,18 @@ from typing import Any
 class LLMConfig:
     """Which model provider the planner (rung R1) talks to."""
 
-    # "offline"   - built-in rule-based planner, no network, no API key (default)
-    # "anthropic" - Claude through the official Anthropic SDK
-    # "openai_compat" - any OpenAI-compatible endpoint (Ollama, Groq, OpenRouter, ...)
+    # "ollama"    - a local open-weight model (Qwen3) served on this machine by Ollama:
+    #               no API key, no cloud, no cost (the main provider of Reflex)
+    # "auto"      - "ollama" if the local server is running and has the model, otherwise
+    #               the offline planner (what reflex.toml ships with)
+    # "offline"   - built-in rule-based planner, no model at all (the code default; CI)
+    # "openai_compat" - any other local OpenAI-compatible server (llama.cpp, LM Studio, vLLM)
+    # "anthropic" - optional hosted Claude, kept only for comparison; no result uses it
     provider: str = "offline"
-    # R1 is "one fast-model call" (proposal Figure 2), so the default planner
-    # model is the fast Haiku tier. The strong model is kept for R2/R3 and Tool
-    # Forge in CSE499B.
+    # The settings from here down to ``prompt_cache`` and the two prices belong to the
+    # optional hosted provider ("anthropic"): R1 is "one fast-model call" (proposal
+    # Figure 2), so its planner model is the fast Haiku tier. The local model has its
+    # own ``ollama_*`` settings further down.
     model: str = "claude-haiku-5-5"
     strong_model: str = "claude-opus-5-5"
     effort: str = "low"  # Anthropic effort level; low keeps R1 fast and cheap
@@ -52,17 +57,24 @@ class LLMConfig:
     # OpenAI-compatible servers (Ollama, ...): "reasoning_effort" for models
     # that think ("" sends nothing).
     reasoning_effort: str = ""
-    # How often a rate-limit answer (HTTP 429) is retried, for Gemini and
-    # OpenAI-compatible servers. Free tiers limit requests per minute.
+    # How often a timed-out or briefly overloaded call (HTTP 429/5xx) is retried.
     max_retries: int = 3
-    # provider = "gemini": Google's native Gemini API, key in GEMINI_API_KEY.
-    # `reflex --provider gemini models` lists the models the key can use; the
-    # free-tier lineup changes. "minimal" thinking keeps the R1 call fastest
-    # (Gemini 3 models; use "" for 2.5 models). Prices are 0: free tier.
-    gemini_model: str = "gemini-3.1-flash-lite"
-    gemini_thinking: str = "minimal"
-    gemini_usd_per_mtok_in: float = 0.0
-    gemini_usd_per_mtok_out: float = 0.0
+    # provider = "ollama": a local model served by Ollama (https://ollama.com).
+    # Everything runs on this computer: no key, no network, no cost.
+    ollama_model: str = "qwen3:8b"
+    ollama_host: str = "http://127.0.0.1:11434"
+    # Context window. It must stay the same for every call: Ollama reloads the
+    # model when it changes. It has to hold the planner prompt (instructions +
+    # tool catalogue, about 4K tokens) plus the state summary and the reply.
+    ollama_num_ctx: int = 8192
+    # Qwen3 "thinking" off: the plan is short JSON and thinking only adds seconds.
+    ollama_think: bool = False
+    ollama_keep_alive: str = "30m"  # keep the model in GPU memory between requests
+    ollama_seed: int = 7  # with temperature 0: the same request gives the same plan
+    # Schema-constrained decoding (reflex/llm/grammar.py): the server may only
+    # produce plans that fit our tool catalogue. Turn it off to measure what it adds
+    # (then no output format is requested at all and the model only follows the prompt).
+    ollama_constrain: bool = True
     # Benchmark only: make each offline planning call wait this many ms, as if
     # a remote model answered. 0 = no delay (the default).
     offline_delay_ms: float = 0.0

@@ -24,6 +24,8 @@ Optional extra after the script: `reflex --sandbox run "Format the C drive"` is 
 
 `reflex demo --dir demo-sandbox --keep` keeps the sandbox folder afterwards, so you can open it and show the files.
 
+**With the real local model:** `reflex --provider ollama demo` runs the same script and the same 14 checks, but the R1 plans are written by Qwen3 8B on the laptop GPU (about 1 s per plan; Ollama must be running and `ollama pull qwen3:8b` done; `reflex doctor` shows "Local model ✓"). It loads the model first (a few seconds). The R0 steps still need no model, which is the point to make.
+
 ## Option B: live, on the real desktop
 
 **Self-checking version (recommended before the demo):**
@@ -56,5 +58,5 @@ Type the same five requests. Confirm-tier steps will ask `Proceed? [y/N]`.
 * Pilot on 15 development tasks with a simulated 1 s per model call: first runs 1.0 s median for Reflex against 2.0 s for the step-by-step B2 baseline (0.86 vs 2.64 calls per task); repeats about 1 ms, 98% served at R0 (`docs/results/`).
 * Learning is verified: only checked successes become skills, and a skill that stops working demotes itself.
 * The user is the pilot: tiers, confirmations, undo and the kill switch.
-* The offline planner shows the pipeline without network delay. The hosted-model latency study is CSE499B.
+* The default demo uses the offline planner so it is the same on every machine. With `--provider ollama` the same script runs with a real local model: no cloud, no key, no cost. Real-model pilot (Qwen3 8B, nothing simulated): first run 795 ms against 1073 ms for step-by-step B2, repeats 3.7 ms against 1085 ms (`docs/results/pilot-local-qwen3-8b-pooled.md`). The full study is CSE499B.
 * Before the demo, run `reflex doctor` and `reflex live-check` on the projector laptop. The real file and information tools pass in CI on Windows and Ubuntu, but settings (volume, dark mode) can only be checked on a real desktop.

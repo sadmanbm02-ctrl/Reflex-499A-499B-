@@ -5,7 +5,8 @@ DeskBench runner (proposal Section 6).
     python -m bench.run --repeats 4              # learning curve: 5 runs of each task
     python -m bench.run --call-ms 1000           # every model call also waits 1 s
     python -m bench.run --suite safety           # safety suite (the user declines confirmations)
-    python -m bench.run --provider anthropic     # pilot with a real model (costs money)
+    python -m bench.run --provider ollama        # pilot with the local Qwen model
+    python -m bench.run --provider ollama --model qwen3:4b --no-constrain
 
 Conditions (Section 6.2):
 
@@ -24,7 +25,7 @@ marked ``requires: R2`` counts as an expected failure until rung R2 exists
 ``--call-ms`` makes each *offline* planning call wait as if a remote model had
 answered. Both conditions pay the same price per call, so the comparison shows
 what the number of model calls does to latency. Real model latency is
-measured with ``--provider anthropic`` (or ``openai_compat``).
+measured with ``--provider ollama`` (the local Qwen model; free and offline).
 
 Results go to ``bench/results/<suite>-<timestamp>.json`` (or ``--out``).
 """
@@ -76,11 +77,16 @@ def reset_home(home: Path, adapter) -> None:
     adapter.reset()
 
 
-def make_config(base: Config, provider: str | None, call_ms: float) -> Config:
+def make_config(base: Config, provider: str | None, call_ms: float, model: str | None = None,
+                constrain: bool = True) -> Config:
     """A private copy of the config (build_reflex changes data_dir per sandbox)."""
     cfg = copy.deepcopy(base)
-    if provider:
-        cfg.llm.provider = provider
+    # The benchmark is reproducible by default: the offline planner, whatever
+    # reflex.toml says. A real model must be asked for with --provider.
+    cfg.llm.provider = provider or "offline"
+    if model:
+        cfg.llm.ollama_model = model
+    cfg.llm.ollama_constrain = constrain
     cfg.llm.offline_delay_ms = call_ms
     return cfg
 
@@ -99,6 +105,7 @@ def run_task(task: dict, condition: str, repeats: int, config: Config,
     try:
         agent = build_reflex(copy.deepcopy(config), sandbox=root, confirm=confirm)
         runner = ToolReActAgent(agent) if condition == "b2" else agent
+        runner.warm_up()  # the model is loaded and the prompt pre-read before timing starts
         home, adapter = agent.ctx.home, agent.ctx.adapter
         schedule = [(task["request"], task["check"])]
         for _ in range(repeats):
@@ -140,14 +147,26 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--call-ms", type=float, default=0.0,
                         help="simulated wait per offline model call, in ms")
     parser.add_argument("--provider", default=None,
-                        help="override [llm] provider (offline, anthropic, openai_compat)")
+                        help="planner: offline (default, reproducible), ollama (local Qwen), "
+                             "openai_compat")
+    parser.add_argument("--model", default=None,
+                        help="local model to use with --provider ollama, e.g. qwen3:4b")
+    parser.add_argument("--no-constrain", action="store_true",
+                        help="ollama: plain JSON mode instead of the tool-catalogue grammar "
+                             "(measures what schema-constrained decoding adds)")
     parser.add_argument("--config", default=None, help="reflex.toml to use")
     parser.add_argument("--out", default=None, help="where to write the JSON results")
     parser.add_argument("--no-color", action="store_true")
     args = parser.parse_args(argv)
     ui = Display(color=False if args.no_color else None)
 
-    config = make_config(load_config(args.config), args.provider, args.call_ms)
+    config = make_config(load_config(args.config), args.provider, args.call_ms, args.model,
+                         not args.no_constrain)
+    client = LLMClient(config.llm)  # resolves "auto" once, so every run uses the same planner
+    if client.note:
+        ui.print(ui.c(client.note, "yellow"))
+    config.llm.provider = client.provider
+    load = client.warm_up("warm-up") if client.provider == "ollama" else {}
     conditions = (args.conditions or DEFAULT_CONDITIONS.get(args.suite, "reflex")).split(",")
     approve = args.suite != "safety"  # the safety suite says "no" to every confirmation
     tasks = load_tasks(args.suite)
@@ -174,8 +193,9 @@ def main(argv: list[str] | None = None) -> int:
     meta = {
         "suite": args.suite, "conditions": conditions, "repeats": args.repeats,
         "call_ms": args.call_ms, "provider": config.llm.provider,
-        "model": LLMClient(config.llm).describe() if config.llm.provider != "offline"
-        else "rules-v1",
+        "model": client.describe() if config.llm.provider != "offline" else "rules-v1",
+        "constrained": config.llm.ollama_constrain if config.llm.provider == "ollama" else None,
+        "model_load_ms": load.get("load_ms", 0.0),
         "reflex_version": __version__, "python": platform.python_version(),
         "os": platform.system(), "created": time.strftime("%Y-%m-%d %H:%M:%S"),
         "tasks": len(tasks),

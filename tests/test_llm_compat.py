@@ -1,7 +1,7 @@
 """
-The Gemini provider (native API, free tier) and OpenAI-compatible servers.
+The local-model provider (Ollama's native API) and other OpenAI-compatible servers.
 
-No network: urllib's urlopen is replaced by a fake server.
+No network and no model: urllib's urlopen is replaced by a fake server.
 """
 
 from __future__ import annotations
@@ -14,10 +14,15 @@ import pytest
 
 from reflex.config import LLMConfig
 from reflex.llm import client as client_mod
-from reflex.llm.client import GEMINI_BASE_URL, LLMClient, LLMError
+from reflex.llm.client import LLMClient, LLMError
 
 OK_REPLY = {"choices": [{"message": {"content": '{"steps": []}'}, "finish_reason": "stop"}],
             "usage": {"prompt_tokens": 1200, "completion_tokens": 40}}
+
+OLLAMA_OK = {"model": "qwen3:test", "message": {"role": "assistant", "content": '{"steps": []}'},
+             "done": True, "done_reason": "stop", "prompt_eval_count": 4100, "eval_count": 38,
+             "load_duration": 2_500_000_000, "prompt_eval_duration": 300_000_000,
+             "eval_duration": 450_000_000}
 
 
 class _Resp(io.BytesIO):
@@ -34,11 +39,14 @@ def _server(monkeypatch, answers):
 
     def urlopen(req, timeout=None):
         body = json.loads(req.data) if req.data else None
-        sent.append({"url": req.full_url, "headers": dict(req.header_items()), "body": body})
+        sent.append({"url": req.full_url, "headers": dict(req.header_items()), "body": body,
+                     "timeout": timeout})
         answer = answers.pop(0)
         if isinstance(answer, int):
             raise urllib.error.HTTPError(req.full_url, answer, "error", {"Retry-After": "0"},
                                          io.BytesIO(b'{"error": "x"}'))
+        if isinstance(answer, Exception):
+            raise answer
         return _Resp(json.dumps(answer).encode())
 
     monkeypatch.setattr(client_mod.urllib.request, "urlopen", urlopen)
@@ -46,81 +54,114 @@ def _server(monkeypatch, answers):
     return sent
 
 
-GEMINI_OK = {"candidates": [{"content": {"parts": [{"text": "thinking...", "thought": True},
-                                                   {"text": '{"steps": []}'}]},
-                             "finishReason": "STOP"}],
-             "usageMetadata": {"promptTokenCount": 1200, "candidatesTokenCount": 30,
-                               "thoughtsTokenCount": 0},
-             "modelVersion": "gemini-test-flash-lite"}
-
-
 @pytest.fixture
-def gemini(monkeypatch):
-    monkeypatch.setenv("GEMINI_API_KEY", "test-key-not-real")
-    return LLMClient(LLMConfig(provider="gemini", gemini_model="gemini-test-flash-lite"))
+def ollama():
+    return LLMClient(LLMConfig(provider="ollama", ollama_model="qwen3:test"))
 
 
-def test_gemini_native_request(monkeypatch, gemini):
-    sent = _server(monkeypatch, [dict(GEMINI_OK)])
-    resp = gemini.complete("system", 'Request: "x"')
+SCHEMA = {"type": "object", "properties": {"steps": {"type": "array"}}}
+
+
+def test_ollama_native_request(monkeypatch, ollama):
+    sent = _server(monkeypatch, [dict(OLLAMA_OK)])
+    resp = ollama.complete("system", 'Request: "x"', schema=SCHEMA)
     req = sent[0]
-    assert req["url"] == GEMINI_BASE_URL + "/models/gemini-test-flash-lite:generateContent"
-    headers = {k.lower(): v for k, v in req["headers"].items()}
-    assert headers["x-goog-api-key"] == "test-key-not-real"
-    gen = req["body"]["generationConfig"]
-    assert gen["responseMimeType"] == "application/json"
-    assert gen["thinkingConfig"] == {"thinkingLevel": "minimal"}
-    assert req["body"]["systemInstruction"]["parts"][0]["text"] == "system"
-    assert resp.text == '{"steps": []}'  # thought parts are skipped
-    assert resp.tokens_in == 1200 and resp.cost_usd == 0.0  # free tier
-    assert gemini.describe() == "gemini:gemini-test-flash-lite"
+    # 127.0.0.1, not "localhost": on Windows "localhost" tries IPv6 first and costs ~2 s per call
+    assert req["url"] == "http://127.0.0.1:11434/api/chat"
+    body = req["body"]
+    assert body["model"] == "qwen3:test" and body["stream"] is False
+    assert body["think"] is False  # Qwen3 thinking off
+    assert body["format"] == SCHEMA  # schema-constrained decoding
+    assert body["options"]["temperature"] == 0 and body["options"]["seed"] == 7
+    assert body["options"]["num_ctx"] == 8192
+    assert body["keep_alive"] == "30m"
+    assert [m["role"] for m in body["messages"]] == ["system", "user"]
+    assert "Authorization" not in req["headers"]  # a local model needs no key
+    assert resp.text == '{"steps": []}'
+    assert resp.tokens_in == 4100 and resp.tokens_out == 38
+    assert resp.cost_usd == 0.0 and resp.network_ms == 0.0  # local: free, no network
+    assert (resp.load_ms, resp.prompt_eval_ms, resp.generate_ms) == (2500.0, 300.0, 450.0)
+    assert ollama.describe() == "ollama:qwen3:test (local)"
 
 
-def test_rate_limit_is_retried(monkeypatch, gemini):
-    sent = _server(monkeypatch, [429, 429, dict(GEMINI_OK)])
-    assert gemini.complete("s", "u").text == '{"steps": []}'
-    assert len(sent) == 3
+def test_unconstrained_mode_requests_no_format_at_all(monkeypatch):
+    sent = _server(monkeypatch, [dict(OLLAMA_OK)])
+    client = LLMClient(LLMConfig(provider="ollama", ollama_constrain=False))
+    client.complete("s", "u", schema=SCHEMA)
+    assert "format" not in sent[0]["body"]
 
 
-def test_rate_limit_gives_up_after_max_retries(monkeypatch, gemini):
-    _server(monkeypatch, [429, 429, 429, 429])
-    with pytest.raises(LLMError, match="429"):
-        gemini.complete("s", "u")
+def test_without_a_schema_json_mode_is_used(monkeypatch, ollama):
+    sent = _server(monkeypatch, [dict(OLLAMA_OK)])
+    ollama.complete("s", "u")
+    assert sent[0]["body"]["format"] == "json"
 
 
-def test_optional_fields_dropped_after_a_400(monkeypatch, gemini):
-    sent = _server(monkeypatch, [400, dict(GEMINI_OK)])
-    gemini.complete("s", "u")
-    gen = sent[1]["body"]["generationConfig"]
-    assert "thinkingConfig" not in gen and "responseMimeType" not in gen
-
-
-@pytest.mark.parametrize("finish", ["MAX_TOKENS", "SAFETY"])
-def test_gemini_bad_finish_raises(monkeypatch, gemini, finish):
-    reply = {"candidates": [{"content": {"parts": [{"text": "{"}]}, "finishReason": finish}]}
+def test_ollama_think_block_is_ignored(monkeypatch, ollama):
+    reply = dict(OLLAMA_OK, message={"content": '<think>{"a": 1}</think>\n{"steps": []}'})
     _server(monkeypatch, [reply])
-    with pytest.raises(LLMError):
-        gemini.complete("s", "u")
+    assert ollama.complete("s", "u").text.strip() == '{"steps": []}'
 
 
-def test_null_usage_is_tolerated(monkeypatch):
-    sent = _server(monkeypatch, [{"choices": [{"message": {"content": "{}"}}], "usage": None}])
-    resp = LLMClient(LLMConfig(provider="openai_compat", model="m")).complete("s", "u")
-    assert resp.tokens_in == 0 and resp.tokens_out == 0 and len(sent) == 1
+def test_ollama_optional_fields_dropped_after_a_400(monkeypatch, ollama):
+    sent = _server(monkeypatch, [400, dict(OLLAMA_OK)])
+    ollama.complete("s", "u", schema=SCHEMA)
+    assert "format" not in sent[1]["body"] and "think" not in sent[1]["body"]
+    assert "plain mode" in ollama.note  # the user is told the grammar was not used
 
 
-def test_missing_key_is_explained(monkeypatch):
-    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
-    with pytest.raises(LLMError, match="GEMINI_API_KEY"):
-        LLMClient(LLMConfig(provider="gemini")).complete("s", "u")
+def test_ollama_cut_off_and_empty_replies_raise(monkeypatch, ollama):
+    _server(monkeypatch, [dict(OLLAMA_OK, done_reason="length")])
+    with pytest.raises(LLMError, match="cut off"):
+        ollama.complete("s", "u")
+    _server(monkeypatch, [dict(OLLAMA_OK, message={"content": "  "})])
+    with pytest.raises(LLMError, match="empty"):
+        ollama.complete("s", "u")
 
 
-def test_list_models(monkeypatch, gemini):
-    _server(monkeypatch, [{"models": [
-        {"name": "models/gemini-b", "supportedGenerationMethods": ["generateContent"]},
-        {"name": "models/embedder", "supportedGenerationMethods": ["embedContent"]},
-        {"name": "models/gemini-a", "supportedGenerationMethods": ["generateContent"]}]}])
-    assert gemini.list_models() == ["gemini-a", "gemini-b"]
+def test_ollama_not_running_is_explained(monkeypatch, ollama):
+    _server(monkeypatch, [urllib.error.URLError("refused")])
+    with pytest.raises(LLMError, match="Could not reach"):
+        ollama.complete("s", "u")
+
+
+def test_ollama_status(monkeypatch, ollama):
+    _server(monkeypatch, [{"models": [{"name": "qwen3:test"}]}])
+    assert ollama.ollama_status() == (True, "qwen3:test is ready")
+    _server(monkeypatch, [{"models": [{"name": "other:1b"}]}])
+    ok, why = ollama.ollama_status()
+    assert not ok and "ollama pull qwen3:test" in why
+    _server(monkeypatch, [urllib.error.URLError("refused")])
+    ok, why = ollama.ollama_status()
+    assert not ok and "not running" in why
+
+
+def test_auto_uses_ollama_when_ready_else_offline(monkeypatch):
+    cfg = LLMConfig(provider="auto", ollama_model="qwen3:test")
+    _server(monkeypatch, [{"models": [{"name": "qwen3:test"}]}])
+    assert LLMClient(cfg).provider == "ollama"
+    _server(monkeypatch, [urllib.error.URLError("refused")])
+    client = LLMClient(cfg)
+    assert client.provider == "offline" and "offline planner" in client.note
+
+
+def test_warm_up_loads_the_model_without_counting_a_call(monkeypatch, ollama):
+    sent = _server(monkeypatch, [dict(OLLAMA_OK)])
+    info = ollama.warm_up("the long system prompt", SCHEMA)
+    assert sent[0]["body"]["options"]["num_predict"] == 1
+    assert sent[0]["body"]["messages"][0]["content"] == "the long system prompt"
+    assert info["load_ms"] == 2500.0 and info["prompt_tokens"] == 4100
+    assert ollama.calls == 0
+    assert sent[0]["timeout"] >= 180  # loading weights can take a while
+
+
+def test_warm_up_is_a_no_op_for_other_providers():
+    assert LLMClient(LLMConfig(provider="offline")).warm_up("s") == {}
+
+
+def test_list_models_ollama(monkeypatch, ollama):
+    _server(monkeypatch, [{"models": [{"name": "qwen3:8b"}, {"name": "qwen3:4b"}]}])
+    assert ollama.list_models() == ["qwen3:4b", "qwen3:8b"]
 
 
 def test_list_models_openai_compat(monkeypatch):
@@ -128,11 +169,17 @@ def test_list_models_openai_compat(monkeypatch):
     assert LLMClient(LLMConfig(provider="openai_compat")).list_models() == ["llama", "qwen"]
 
 
-def test_ollama_defaults_unchanged(monkeypatch):
+def test_openai_compat_defaults_to_a_local_server(monkeypatch):
     sent = _server(monkeypatch, [dict(OK_REPLY)])
     LLMClient(LLMConfig(provider="openai_compat", model="qwen2.5:7b")).complete("s", "u")
-    assert sent[0]["url"] == "http://localhost:11434/v1/chat/completions"
+    assert sent[0]["url"] == "http://127.0.0.1:11434/v1/chat/completions"
     assert "reasoning_effort" not in sent[0]["body"]
+
+
+def test_null_usage_is_tolerated(monkeypatch):
+    sent = _server(monkeypatch, [{"choices": [{"message": {"content": "{}"}}], "usage": None}])
+    resp = LLMClient(LLMConfig(provider="openai_compat", model="m")).complete("s", "u")
+    assert resp.tokens_in == 0 and resp.tokens_out == 0 and len(sent) == 1
 
 
 def test_anthropic_key_never_sent_to_other_servers(monkeypatch):
@@ -143,21 +190,33 @@ def test_anthropic_key_never_sent_to_other_servers(monkeypatch):
     assert "Authorization" not in sent[0]["headers"]
 
 
-def test_rate_limit_wait_is_reported_separately(monkeypatch, gemini):
-    _server(monkeypatch, [429, dict(GEMINI_OK)])
+def test_busy_server_is_retried_and_the_wait_reported(monkeypatch, ollama):
+    sent = _server(monkeypatch, [503, dict(OLLAMA_OK)])
     monkeypatch.setattr(client_mod, "_retry_after", lambda exc: 1.5)
-    resp = gemini.complete("s", "u")
-    assert resp.wait_ms == 1500.0
+    resp = ollama.complete("s", "u")
+    assert len(sent) == 2 and resp.wait_ms == 1500.0
 
 
-def test_timeout_is_retried(monkeypatch, gemini):
+def test_retries_give_up(monkeypatch, ollama):
+    _server(monkeypatch, [503, 503, 503, 503])
+    with pytest.raises(LLMError, match="503"):
+        ollama.complete("s", "u")
+
+
+def test_timeout_is_retried(monkeypatch, ollama):
     calls = {"n": 0}
 
     def urlopen(req, timeout=None):
         calls["n"] += 1
         if calls["n"] == 1:
             raise TimeoutError("The read operation timed out")
-        return _Resp(json.dumps(GEMINI_OK).encode())
+        return _Resp(json.dumps(OLLAMA_OK).encode())
 
     monkeypatch.setattr(client_mod.urllib.request, "urlopen", urlopen)
-    assert gemini.complete("s", "u").text == '{"steps": []}' and calls["n"] == 2
+    assert ollama.complete("s", "u").text == '{"steps": []}' and calls["n"] == 2
+
+
+def test_local_calls_are_never_budget_limited(monkeypatch):
+    _server(monkeypatch, [dict(OLLAMA_OK)])
+    client = LLMClient(LLMConfig(provider="ollama"), spent_usd=lambda: 999.0, budget_usd=1.0)
+    assert client.complete("s", "u").text == '{"steps": []}'

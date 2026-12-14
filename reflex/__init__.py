@@ -13,10 +13,10 @@ of the proposal:
     reflex/memory      SQLite database, skill library, episode log, undo journal
     reflex/learning    Reflex Compiler, Tool Forge (static checks), Habit Radar
     reflex/safety      Safety Shield (risk tiers), injection boundary, kill switch
-    reflex/llm         provider-agnostic model client + offline rule-based planner
+    reflex/llm         local Qwen model client (Ollama), grammar, offline rule planner
     reflex/cli         the command-line interface (replaces the PySide6 GUI)
 
 Start reading at ``reflex/core/router.py`` - it is the heart of the system.
 """
 
-__version__ = "0.1.1"
+__version__ = "0.2.0"

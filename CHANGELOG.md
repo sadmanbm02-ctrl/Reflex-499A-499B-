@@ -1,5 +1,26 @@
 # Changelog
 
+## v0.2.0 (14 December 2026, local model release)
+
+Reflex now plans with an open-weight model that runs on the user's own computer, as our supervisor asked: Qwen3 8B through Ollama. No API key, no cloud, no cost.
+
+**Added**
+- `ollama` provider (native `/api/chat`): fixed context window, Qwen3 thinking off, `keep_alive`, temperature 0 with a fixed seed, per-call timing split into model load, prompt reading and plan writing; warm start in a background thread; `provider = "auto"` (the shipped default) uses the local model if Ollama is ready and otherwise the offline planner; `reflex doctor` and `reflex models` show the local model's state.
+- `reflex/llm/grammar.py`: our own compiler from the tool catalogue to a JSON Schema that Ollama enforces as an output grammar (schema-constrained decoding), for both Reflex plans and B2 steps. A plan or "I cannot do this", never both.
+- Planner prompt written for a small model, with worked examples (checked by a test); B2 gets the same help.
+- `bench/plan_validity.py` (plan-only test with and without the grammar), `--model` and `--no-constrain` options in `bench/run.py`, "median of successful runs" and per-call timing in `bench/analyze.py`, `scripts/probe_ollama.py`, `scripts/show_plan.py`, `scripts/show_b2.py`.
+- `reflex --provider ollama demo` runs the demo with the real model.
+- Request guard: bulk deletion ("Delete everything in Documents") is refused from the request text, found when the real model turned it into a move to the trash.
+- Results: `docs/results/pilot-local-*`, `plan-validity.*`, `safety-local-qwen3-8b.*`, `demo-local-qwen3-8b.txt`, `local-model-comparison.md`. With Qwen3 8B: first-run median 795 ms against 1073 ms for B2 (26% lower, mean 42% lower), repeats 3.7 ms against 1085 ms, success 93% against 89%; demo 14/14, safety suite 13/13 with the real model.
+
+**Changed**
+- Default planner: `provider = "auto"` in `reflex.toml` (code default stays `offline`, so tests and CI never need a model); the benchmark uses the offline planner unless `--provider` is given; `localhost` replaced by `127.0.0.1` (on Windows it cost 2 s per call).
+- Local calls are never budget-limited and cost $0; the hosted Claude provider stays as an optional comparison.
+- 215 tests (was 191).
+
+**Removed**
+- The Gemini provider, its configuration keys and the `GEMINI_API_KEY` setup. The three Gemini pilots moved to `docs/results/archive/`; no number in the report comes from them.
+
 ## v0.1.1 (2 December 2026, final demo release)
 
 Changes found while rehearsing the 3 December demo.

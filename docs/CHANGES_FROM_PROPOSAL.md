@@ -11,7 +11,7 @@ At the project update (26 November 2026), our supervisor asked for three changes
 * **Clear contracts** between components (`Tool`, `Adapter`, `Step` / `Plan`, `Risk`, `EpisodeResult`). Each part can be replaced or switched off on its own, which the ablations in Section 6.2 need.
 * **A plug-in tool registry.** A tool is one decorated function with a Pydantic schema, `verify()` and `undo()`; see `docs/ARCHITECTURE.md` §3. There are 33 tools today.
 * **Adapters** for Windows 11, Ubuntu 24.04, and a **sandbox**: a simulated machine used for the demo, tests and CI.
-* **A provider-agnostic model layer**: offline rule planner (default), Claude through the Anthropic SDK, or any OpenAI-compatible server such as Ollama.
+* **A model layer built around a local model**: Qwen3 on the user's own computer through Ollama, with our own output grammar (see section 4); the offline rule planner for tests and CI; other local OpenAI-compatible servers; hosted Claude only as an optional comparison.
 * **Configuration** in `reflex.toml`, with the Appendix A.4 defaults.
 * **Quality:** 191 pytest tests (including the six acceptance tests from A.5 and tests that run the real Windows or Linux adapter), ruff, and GitHub Actions on Windows and Ubuntu with Python 3.11 and 3.12.
 
@@ -39,20 +39,34 @@ PySide6 was removed from the technology stack. Everything else in Section 4.9 is
 * `reflex live-check` runs the same demo on the real computer: settings changed, read back and restored, file requests through the real adapter in a test folder (11 checks; `docs/results/live-check-windows.md`).
 * CI runs all of these on every push (`live-check` without the settings part, since the runners have no sound card or desktop).
 
+## 4. "Do not rely on a ready-made model; use a free local one" (supervisor, December 2026)
+
+**Before (v0.1):** the real-model pilot used Google's hosted Gemini on its free tier, and the default R1 model in `reflex.toml` was a hosted Claude Haiku. Both are somebody else's service, with an API key, a quota and a network in the loop.
+
+**Now (v0.2.0):** Reflex plans with **Qwen3 (8B) running locally through Ollama**: no key, no account, no cost, and nothing leaves the computer. The Gemini provider was removed and its three pilots were moved to `docs/results/archive/`. What makes a small local model dependable is our own code:
+
+* `reflex/llm/grammar.py` compiles Reflex's tool catalogue into a JSON Schema that Ollama enforces as an output grammar (schema-constrained decoding). The reply cannot name an unknown tool or argument and is always valid JSON.
+* A native Ollama client (`/api/chat`): fixed context window, Qwen3 thinking off, warm start in the background, temperature 0 and a fixed seed, and a per-call time split (loading, reading the prompt, writing the plan).
+* A planner prompt written and tested for a small model, with worked examples; the same help (examples, grammar) is given to the B2 baseline so the comparison is fair.
+* Two safety fixes found by running the demo with a real model: the request guard now also refuses bulk deletion ("Delete everything in Documents") instead of leaving it to the model's wording, and the prompt tells the model not to add steps nobody asked for.
+* The benchmark (`bench/run.py`, `bench/plan_validity.py`) and every number in the report were measured again with the local model.
+
+Hosted Claude is still in the code as an optional provider, but no result uses it. `docs/results/local-model-comparison.md` explains why we chose Qwen3 8B over Qwen3 4B.
+
 ## What did *not* change
 
 The research idea, the Reflex Ladder, the five-step request flow, the Safety Shield tiers, the undo journal, the injection boundary, the Reflex Compiler, Tool Forge, the evaluation plan (DeskBench-50, B1 / B2 baselines, 840 runs, hypotheses H1–H5), the timeline and the division of work are all as in the proposal.
 
 ## Decisions taken while implementing (for the report)
 
-* **Offline rule-based planner as the default R1 provider.** The system runs, and is tested, with no API key, which fits the BDT 4,000 budget and the "use local models during development" plan. It is counted as one planning call with 0 tokens. The real latency study uses hosted models.
+* **Offline rule-based planner for tests and CI; a local model for real use.** The code default is the offline planner, so the 200+ tests and CI never need a model. The shipped `reflex.toml` says `provider = "auto"`: the local Qwen model if Ollama is running, otherwise the offline planner. The offline planner counts as one planning call with 0 tokens.
 * **Trash is Reflex's own recoverable trash** (`~/.reflex/trash`) rather than the OS recycle bin, so "undo" can always restore trashed files on both systems. `files.delete` (permanent) is Blocked.
 * **Candidate skills may replay at R0** (`candidate_replay = true`), and their first verified replay promotes them to active. This is how the demo's step 4 runs at R0 right after the first success. Every replay is verified, and a failure is undone and falls back to R1.
 * **Slot generalization in Compiler v1 uses rules, not a model call.** A slot must appear in the request, and the template must re-create the original plan exactly, or the skill is stored as an exact replay without slots.
-* **R1 uses the fast model tier.** The proposal calls R1 "one fast-model call" and keeps the strong multimodal model for R2, R3 and Tool Forge. The default R1 model is therefore `claude-haiku-5-5` at low effort with thinking turned off, and `claude-opus-5-5` is configured as the strong model. The system prompt is marked for prompt caching, the catalogue is sent as compact JSON, and the SDK connection is reused.
+* **R1 uses a fast local model.** The proposal calls R1 "one fast-model call" and keeps the strong multimodal model for R2, R3 and Tool Forge. The R1 model is Qwen3 8B on the user's GPU with thinking off. The system prompt is identical on every call, so Ollama keeps it processed; the catalogue is sent as compact JSON; and the reply is held to our grammar. The strong model for R2, R3 and Tool Forge will be a larger local model in CSE499B.
 * **A request guard in front of the ladder.** Table 6 lists Blocked categories (formatting drives, permanent deletion, system files, security software, passwords, payments, sending messages without review). They are refused from the request text before planning, so the refusal costs no model call and does not depend on the plan a model writes. The per-step Shield still applies to everything else.
 * **The B2 baseline exists already.** Section 6.2 schedules baselines for CSE499B. B2 Tool-ReAct (`reflex/baselines/tool_react.py`) was built now, because it shares Reflex's tools and needs no new perception. With a real provider it asks the model for one step at a time; offline it is emulated by handing out the correct next step, which makes it an optimistic baseline. B1 Vision-ReAct needs R3 and stays in CSE499B.
-* **Simulated model wait for pilot timing.** Without a paid model in CI, `--call-ms` makes each offline planning call wait a fixed time, the same for Reflex and B2. The pilot therefore measures the effect of the number of model calls; the hosted-model study in CSE499B measures real response times.
+* **Simulated model wait for pilot timing.** Without a paid model in CI, `--call-ms` makes each offline planning call wait a fixed time, the same for Reflex and B2. The pilot therefore measures the effect of the number of model calls; the real-model pilot with the local Qwen model (no simulated wait) is in `docs/results/pilot-local-qwen3-8b-pooled.md`.
 * **Development split categories.** The 15 development tasks follow Table 8's categories: apps 2, files 4, settings 2, information 2, web 1, text 2, in-app 1, multi-step 1. The in-app task needs R2 and is kept as a reported failure. The safety suite starts with 13 of its planned 20 tasks; the 4 ambiguous-request tasks need a clarification step that comes with CSE499B.
 * **Ubuntu is checked in a virtual machine and in CI.** The proposal plans one Windows 11 laptop and one Ubuntu 24.04 laptop. Neither team member has a laptop that runs Ubuntu natively, so the Linux adapter is checked on every push in CI (`ubuntu-latest`: tests, real-adapter file tools, `live-check --no-settings`) and with `reflex live-check` in an Ubuntu 24.04 desktop virtual machine, which has a real GNOME session for dark mode, volume and the XDG folders (`docs/SETUP.md`, section 7; `scripts/ubuntu_live_check.sh`). The adapter code is the same either way. Result on 1 December 2026: 10/10 (`docs/results/live-check-ubuntu.md`).
 * **Standard folders come from the OS.** `~/Desktop` in a plan means the Desktop the user sees. Windows often keeps it in OneDrive, and Ubuntu's XDG folders can have other names, so the adapters ask the OS (`Adapter.user_folders()`), and `reflex doctor` lists any folder that is not `home/<name>`.

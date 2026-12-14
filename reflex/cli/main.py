@@ -14,7 +14,7 @@ command bar and activity panel did is available here:
     reflex demo                                                the 3-December demo script
     reflex live-check                                          the demo on the real computer
     reflex bench                                               run the benchmark (from the repo)
-    reflex --provider gemini models                            list the models your key can use
+    reflex models                                              the local models Ollama has
     reflex doctor                                              check this machine
     reflex config                                              show the active settings
 
@@ -53,7 +53,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="use a simulated machine in DIR (default ~/.reflex/sandbox)")
     p.add_argument("--config", metavar="FILE", help="path to reflex.toml")
     p.add_argument("--data-dir", metavar="DIR", help="where the database lives (default ~/.reflex)")
-    p.add_argument("--provider", choices=["offline", "anthropic", "gemini", "openai_compat"],
+    p.add_argument("--provider",
+                   choices=["auto", "ollama", "offline", "openai_compat", "anthropic"],
                    help="override the model provider from reflex.toml")
     p.add_argument("--no-color", action="store_true", help="plain output without colours")
     p.add_argument("-v", "--verbose", action="store_true", help="show more detail")
@@ -114,7 +115,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("doctor", help="check what works on this machine")
     sub.add_parser("config", help="show the active configuration")
-    sub.add_parser("models", help="list the models your key can use (gemini / openai_compat)")
+    sub.add_parser("models", help="list the local models the model server has (Ollama)")
     return p
 
 
@@ -192,6 +193,8 @@ def main(argv: list[str] | None = None) -> int:
                          on_event=(lambda m: ui.print("  " + ui.c(m, "dim"))) if args.verbose
                          else None)
     agent.killswitch.install_hotkey(config.killswitch_hotkey)
+    if args.command in ("run", "shell"):
+        _start_local_model(ui, agent)
     try:
         if args.command == "run":
             return _run(ui, agent, " ".join(args.request), args.json)
@@ -360,31 +363,43 @@ def _habits(ui: Display, agent) -> int:
     return EXIT_OK
 
 
+def _start_local_model(ui: Display, agent) -> None:
+    """Load the local model in the background, so it is ready by the time R1 needs it."""
+    if agent.llm.note:  # stderr, so `run --json` output stays clean
+        print(f"reflex: {agent.llm.note}", file=sys.stderr)
+    if agent.llm.provider == "ollama":
+        threading.Thread(target=agent.planner.warm_up, daemon=True).start()
+
+
 def _models(ui: Display, config) -> int:
-    """Ask the configured server which models it offers (checks the key too)."""
+    """Ask the local model server which models it has downloaded."""
     from reflex.llm.client import LLMClient, LLMError
 
     client = LLMClient(config.llm)
-    if client.provider not in ("gemini", "openai_compat", "ollama", "openai"):
-        ui.print("`reflex models` works with provider = \"gemini\" or \"openai_compat\". "
-                 "Use --provider gemini, for example.")
+    if client.provider not in ("ollama", "openai_compat"):
+        ui.print(client.note or "`reflex models` needs a local model server: use "
+                 "--provider ollama (install Ollama from https://ollama.com).")
         return EXIT_FAILED
     try:
         models = client.list_models()
     except LLMError as exc:
         ui.print(ui.c(str(exc), "red"))
         return EXIT_FAILED
-    current = config.llm.gemini_model if client.provider == "gemini" \
+    current = config.llm.ollama_model if client.provider == "ollama" \
         else client.compat_settings()[1]
-    ui.heading(f"Models offered ({client.provider})")
+    ui.heading(f"Models on this computer ({client.provider})")
     for name in models:
         mark = ui.c(" <- configured", "green") if name == current else ""
         ui.print(f"  {name}{mark}")
     if current not in models:
-        ui.print(ui.c(f"\n  The configured model '{current}' is not in this list. Set "
-                      "gemini_model (or model) in reflex.toml to one of the names above.",
-                      "yellow"))
+        ui.print(ui.c(f"\n  The configured model '{current}' is not in this list. Download it "
+                      f"with `ollama pull {current}`, or set ollama_model in reflex.toml to one "
+                      "of the names above.", "yellow"))
     return EXIT_OK
+
+
+def config_provider_is_local(agent) -> bool:
+    return agent.llm.provider == "ollama" or agent.llm.config.provider in ("ollama", "auto")
 
 
 def _doctor(ui: Display, agent) -> int:
@@ -402,12 +417,18 @@ def _doctor(ui: Display, agent) -> int:
         ui.print(f"  ~/{name:<11}{path}  (moved by the OS, e.g. OneDrive backup)")
     ui.print(f"  Database     {ctx.config.db_path}")
     ui.print(f"  Planner      {agent.llm.describe()}")
+    if agent.llm.note:
+        ui.print(ui.c(f"               {agent.llm.note}", "yellow"))
+    if config_provider_is_local(agent):
+        ok, why = agent.llm.ollama_status()
+        mark = ui.c(ui.ok_mark, "green") if ok else ui.c("x", "red")
+        ui.print(f"  Local model  {mark} {why}")
     caps = sorted(ctx.adapter.capabilities())
     ui.print(f"  Can do       {', '.join(caps) if caps else '-'}")
-    optional = {"anthropic": "Claude planner",
+    optional = {"anthropic": "hosted Claude (optional, comparison only)",
                 "sentence_transformers": "embedding matcher", "pynput": "global kill-switch "
                 "hotkey", "pycaw": "Windows volume", "pywinauto": "R2 on Windows (499B)",
-                "keyring": "API keys in the OS keyring"}
+                "keyring": "API keys in the OS keyring (hosted providers only)"}
     ui.heading("Optional packages")
     for module, why in optional.items():
         try:

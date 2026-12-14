@@ -78,7 +78,9 @@ def run_demo(ui: Display, args) -> int:
         tempfile.mkdtemp(prefix="reflex-demo-"))
     if root.exists():
         shutil.rmtree(root)  # always start from a clean machine
-    config = Config()  # demo uses defaults: offline planner, no API key needed
+    config = Config()  # the demo uses the offline planner unless --provider ollama is given
+    if getattr(args, "provider", None):
+        config.llm.provider = args.provider
 
     def confirm(step, decision) -> bool:
         ui.print("  " + ui.c(f"[confirm] {decision.effect}", "yellow", "bold"))
@@ -87,6 +89,9 @@ def run_demo(ui: Display, args) -> int:
         return True
 
     agent = build_reflex(config, sandbox=root, confirm=confirm)
+    if agent.llm.provider == "ollama":
+        ui.print(ui.c("  loading the local model into GPU memory ...", "dim"))
+        agent.warm_up()
     home = agent.ctx.home
     seed_sandbox(home)
     sim = agent.ctx.adapter  # SandboxAdapter: lets us read the simulated settings
@@ -157,9 +162,9 @@ def run_demo(ui: Display, args) -> int:
          f"{second.stage_ms.get('plan', 0):.1f}"],
     ])
     if agent.llm.is_offline:
-        ui.print(ui.c("  note: the offline planner has no network delay. With a hosted model the "
-                      "R1 plan call took a median of 1.1-1.5 s in our Gemini pilot "
-                      "(docs/results/), which R0 removes completely.", "dim"))
+        ui.print(ui.c("  note: the offline planner answers instantly. With the local Qwen3 model "
+                      "an R1 plan call took a median of 0.85 s in our pilot (docs/results/; try "
+                      "`reflex --provider ollama demo`), which R0 removes completely.", "dim"))
 
     # ---- 5 -----------------------------------------------------------------
     ui.heading("5. Safety: a blocked request and a planted instruction")

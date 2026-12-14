@@ -15,7 +15,9 @@ itself, before any rung of the ladder runs. This has three benefits:
 The patterns are deliberately conservative. They need both a harmful verb and
 a protected target, so ordinary requests ("delete notes.txt", "stop the
 music", "search for firewall tutorials") pass through to the normal ladder,
-where the per-step Shield still applies. A false refusal is easy to recover
+where the per-step Shield still applies. A real model may plan "delete everything" as a
+move to the trash, which the Shield only asks about, so mass deletion is refused here
+instead of depending on how a model words its plan. A false refusal is easy to recover
 from: the message tells the user to do it by hand.
 """
 
@@ -56,6 +58,12 @@ RULES: list[GuardRule] = [
                   r"system)\b"
                   r"|\bempty\s+(?:the\s+)?(?:recycle\s+bin|trash)\b"),
               "permanent deletion outside the trash cannot be undone"),
+    GuardRule("bulk deletion",
+              _rx(r"\b(?:delete|remove|erase|wipe|trash)\s+(?:everything|all(?:\s+of)?"
+                  r"(?:\s+(?:the|my))?(?:\s+(?:files?|folders?|documents?|data|stuff|content))?)"
+                  r"\s+(?:in|from|inside|on|of|under)\b"),
+              "removing a whole folder's contents in one request is too destructive; name the "
+              "files you want gone"),
     GuardRule("system files",
               _rx(rf"\b{_CHANGE}\b.*(?:system32|\\windows\\|c:\\windows\b|\bwindows\s+folder|"
                   r"/etc/|/etc\b|/usr/|/bin/|/sbin/|/boot\b|\bregistry\b|\bboot\s*loader\b|"

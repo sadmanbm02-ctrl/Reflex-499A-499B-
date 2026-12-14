@@ -13,7 +13,7 @@ Example: `reflex run "Make a folder called CSE499 on the Desktop and move every 
 | 3 | The router starts an episode row. The request guard checks the text for Blocked categories (formatting drives, system files, ...); this request passes. Then the router climbs the ladder | `reflex/core/router.py` → `Router.handle`, `reflex/safety/guard.py` |
 | 4 | **R0 Match.** Each skill trigger becomes a regex with one named group per slot. No match, so on to R1 | `reflex/memory/skills.py` → `SkillStore.match` |
 | 5 | **Perceive.** A small structured state summary: OS, which standard folders exist | `reflex/perception/state.py` |
-| 6 | **R1 Plan.** One call to the model client, which returns a JSON plan. The system prompt (instructions + compact tool catalogue) is built once at start-up and, with Claude, cached by the API | `reflex/core/planner.py`, `reflex/llm/client.py` (`offline.py` when no model is configured) |
+| 6 | **R1 Plan.** One call to the model client, which returns a JSON plan. The system prompt (instructions + compact tool catalogue) is built once at start-up; with the local Qwen model Ollama keeps it processed between calls, and the reply is held to a grammar built from the catalogue (`reflex/llm/grammar.py`) | `reflex/core/planner.py`, `reflex/llm/client.py` (`offline.py` when no model is configured) |
 | 7 | **Validate.** Tools exist, argument names are valid, Pydantic checks literal arguments, `$s2.paths` references become dependencies, no cycles | `reflex/core/validate.py` → `validate_plan` |
 | 8 | **Check.** The Safety Shield rates every step. Any BLOCKED step means the whole plan is refused | `reflex/safety/policy.py` → `SafetyShield.check_plan` |
 | 9 | **Act.** Steps are grouped into waves (s1 and s2 run in parallel, s3 waits). For each step: resolve references, validate, check the Shield again with real values (4 files, so Confirm), run, journal the inverse, verify | `reflex/core/executor.py` → `Executor.run` / `_run_step` |
@@ -71,7 +71,7 @@ verified R1 run ──compile──► candidate ──2nd verified success / pi
 
 ## 7. Where the time goes, and what keeps it low
 
-* **Model calls.** R0 makes none and R1 makes one. With Claude, R1 uses the fast `claude-haiku-5-5` at low effort, thinking off, a cached system prompt and a reused connection (`LLMClient.anthropic_request`).
+* **Model calls.** R0 makes none and R1 makes one. With the local model, R1 is one call to Qwen3 8B through Ollama: thinking off, a fixed context window, the model loaded in the background at start-up, the output held to our grammar, and a plan of about 60 tokens (about 0.85 s on a laptop GPU). Optional hosted Claude uses a fast tier, a cached prompt and a reused connection (`LLMClient.anthropic_request`).
 * **Local overhead** is about 1–2 ms per request in the benchmark. The database uses write-ahead logging (`memory/db.py`), trigger patterns are compiled once (`memory/skills.py`), fuzzy matching uses RapidFuzz, the executor keeps one thread pool, and the compiler runs in the background after the result is returned.
 
 ## 8. What is a stub today (CSE499B)

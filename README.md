@@ -29,7 +29,7 @@ reflex> Format the C drive
 | **Team** | Md. Sadman Bin Murtoza (2232901642), Md. Naeem Mia (2311614043) |
 | **Supervisor** | Dr. Mohammad Ashrafuzzaman Khan (AzK) |
 | **Platforms** | Windows 11 and Ubuntu 24.04 LTS (GNOME), one shared Python core |
-| **Status** | v0.2.0 (CSE499A): working core, 33 tools, rungs R0 + R1, safety, undo, learning, CLI, benchmark with a baseline |
+| **Status** | v0.2.1 (CSE499A): working core, 33 tools, rungs R0 + R1, safety, undo, learning, CLI, benchmark with a baseline |
 
 The full proposal and the update slides are in [`docs/proposal/`](docs/proposal).
 
@@ -308,7 +308,7 @@ The six acceptance tests from Appendix A.5 are in [`tests/test_acceptance.py`](t
 - [x] Pilot timing on 15 development tasks and the first learning curve ([`docs/results/`](docs/results)), B2 baseline, safety suite
 - [x] Setup guide, report, presentation outline, changelog ([`docs/`](docs))
 - [x] Real-desktop checks: `reflex live-check` 11/11 on the Windows laptop, 10/10 in an Ubuntu 24.04 VM; every tool checked on both real systems; four real-machine bugs found and fixed
-- [x] Final demo guide and demo commands sheet (PDFs, [`docs/final-demo/`](docs/final-demo)); releases `v0.1.0`, `v0.1.1` (final demo release) and `v0.2.0` (local model, latest)
+- [x] Final demo guide and demo commands sheet (PDFs, [`docs/final-demo/`](docs/final-demo)); releases `v0.1.0`, `v0.1.1` (final demo release), `v0.2.0` (local model) and `v0.2.1` (final report, latest)
 - [x] Local model instead of a hosted one (supervisor feedback, December 2026): Qwen3 8B through Ollama, our own output grammar, real-model pilot on Windows and Linux and release `v0.2.0`
 - [ ] Events: live demo (3 Dec), final presentation (9 Dec), report submission (17 Dec)
 

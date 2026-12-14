@@ -9,7 +9,7 @@ Last updated: 14 December 2026, after the switch from a hosted model (Gemini) to
 ## 0. Where things stand right now (14 December 2026, read this first)
 
 * **Done and verified.** 235 tests (Windows 221 passed, 14 skipped; Ubuntu 218 passed, 17 skipped), demo 14/14 and safety 13/13 with Qwen3 8B on both, `live-check` 11/11 (Windows) and 10/10 (Ubuntu VM). Every tool checked on the real system: Windows all 34 passed (Wi-Fi as administrator); Ubuntu 33 passed, 1 skipped (brightness). Model benchmarks on Windows and on Ubuntu under WSL2 (`docs/results/local-model-comparison.md`, section 6).
-* **Released.** `v0.2.0` is published and marked latest (tag on commit `281c956`, CI green).
+* **Released.** `v0.2.1` (final report, tool checks, Linux results, two Windows fixes) is the latest release; `v0.2.0` (tag on commit `281c956`) was the local-model release.
 * **Report (14 December):** rewritten in the TMLR paper format (`docs/report/CSE499A_Report.tex`, PDF beside it), following the sample papers on the course's Project Ideas page. The simulated results were regenerated with the current code at the same time.
 * **The user's own jobs:** submit `docs/report/CSE499A_Report.pdf` by 17 December; delete the unused `GEMINI_API_KEY` Windows user variable and revoke the key in Google AI Studio; turn on two-factor authentication on GitHub before 16 January 2027 (GitHub requires it for this account).
 * **Ubuntu VM notes (cost an hour):** VirtualBox runs on Windows' Hyper-V layer here (no VT-x), so keep the VM at **4 CPUs** (12 hung at boot). Its picture often stops updating while the guest keeps running: before deciding it is frozen, run `VBoxManage controlvm "Reflex-Ubuntu-24.04" setvideomodehint 1600 1000 32` and take a new screenshot. Rebuild PDFs with `docs/final-demo/build_pdf.ps1 -CopyToDownloads` and `wsl -d Ubuntu-24.04 -- bash docs/report/build.sh` (LaTeX, installed in WSL).
@@ -118,7 +118,7 @@ pyproject.toml              package, extras, `reflex` script, ruff (line length 
                             bench dev suite, bench safety suite
 README.md                   overview, quick start, ladder, architecture, pilot results, roadmap, team
 HANDOFF.md                  this file
-CHANGELOG.md                v0.1.0, v0.1.1 and v0.2.0 release notes
+CHANGELOG.md                release notes, v0.1.0 to v0.2.1
 CONTRIBUTING.md             setup, pre-push checks, branches/reviews, code style, ownership
 docs/SETUP.md               setup guide for Windows 11 and Ubuntu 24.04 (17 Dec deliverable)
 docs/ARCHITECTURE.md        one request traced through the code; contracts; adding a tool;

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.2.1 (14 December 2026, final report release)
 
 **Added**
 - Every built-in tool can now be checked on the real operating system (`tests/test_real_adapter.py`; desktop tools with `REFLEX_REAL_DESKTOP=1`). The Ubuntu check script runs it too.

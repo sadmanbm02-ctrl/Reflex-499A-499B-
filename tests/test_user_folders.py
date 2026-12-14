@@ -228,3 +228,14 @@ def test_windows_known_folders_are_found():
     found = WindowsAdapter().user_folders()
     assert "Desktop" in found and found["Desktop"].is_dir()
     assert all(path.is_absolute() for path in found.values())
+
+
+def test_windows_wifi_without_admin_rights_is_explained(monkeypatch):
+    from reflex.adapters import NotSupported, windows
+
+    def refuse(args, **kwargs):
+        raise RuntimeError("The requested operation requires elevation (Run as administrator).")
+
+    monkeypatch.setattr(windows, "run_cmd", refuse)
+    with pytest.raises(NotSupported, match="administrator"):
+        windows.WindowsAdapter().set_wifi(True)

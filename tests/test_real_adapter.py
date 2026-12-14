@@ -6,19 +6,31 @@ the real Windows or Linux adapter, which is what CI does on its Windows and
 Ubuntu machines. To stay safe on any computer:
 
 * "~" is a temporary folder, so file tools never see the user's files;
-* only tools without side effects outside that folder are run (no volume,
-  Wi-Fi, apps, clipboard, notifications or screen lock: CI machines have no
-  sound card or desktop, and a developer's laptop should not change state).
+* by default only tools without side effects outside that folder are run (CI
+  machines have no sound card or desktop, and a developer's laptop should not
+  change state).
 
-Settings are covered by the sandbox tests and by the live demo checklist
-(docs/DEMO.md, Option B).
+The rest need a real desktop and run only when asked (docs/SETUP.md):
+
+    REFLEX_REAL_DESKTOP=1   settings, clipboard, notification, web, apps
+    REFLEX_REAL_LOCK=1      also lock the screen (you must unlock it again)
+
+Every setting they change is put back. A control the computer does not have
+(for example brightness in a virtual machine) is reported as skipped.
 """
 
 from __future__ import annotations
 
+import os
+import subprocess
+import sys
+import time
+import zipfile
+
 import pytest
 
 import reflex.tools  # noqa: F401
+from reflex.adapters import NotSupported
 from reflex.app import build_reflex
 from reflex.config import Config
 from reflex.tools.registry import REGISTRY
@@ -41,6 +53,39 @@ SAFE_REAL = {
     "apps.list": {},
     "power.battery": {},
 }
+
+# Arguments are worked out from the current state, so that each setter really changes
+# something (Wi-Fi is set to what it already is: a test must not cut the network).
+DESKTOP_REAL = {
+    "settings.get_volume": lambda a: {},
+    "settings.set_volume": lambda a: {"level": 30 if a.get_volume() != 30 else 40},
+    "settings.mute": lambda a: {"muted": not a.get_muted()},
+    "settings.set_brightness": lambda a: {"level": 60 if a.get_brightness() != 60 else 70},
+    "settings.set_dark_mode": lambda a: {"enabled": not a.get_dark_mode()},
+    "settings.set_wifi": lambda a: {"enabled": a.get_wifi()},
+    "clipboard.copy": lambda a: {"text": "reflex tool check"},
+    "clipboard.paste": lambda a: {},
+    "notify.send": lambda a: {"title": "Reflex", "message": "tool check"},
+    "web.open_url": lambda a: {"url": "https://example.com"},
+    "web.search": lambda a: {"query": "reflex tool check"},
+    "files.open": lambda a: {"path": "~/Desktop"},
+}
+
+desktop_only = pytest.mark.skipif(not os.environ.get("REFLEX_REAL_DESKTOP"),
+                                  reason="needs a desktop: set REFLEX_REAL_DESKTOP=1")
+
+
+def _check(ctx, name, raw_args):
+    """Run one tool, require its verify(), and always put back what it changed."""
+    tool = REGISTRY[name]
+    args = tool.args.model_validate(raw_args)
+    result = tool.run(args, ctx)
+    try:
+        assert result.ok, result.message
+        assert tool.verify(args, result, ctx), f"{name}.verify() failed on {ctx.os_name}"
+    finally:
+        if tool.undo and result.inverse is not None:
+            tool.undo(result.inverse, ctx)
 
 
 @pytest.fixture
@@ -66,14 +111,67 @@ def test_real_adapter_is_used(real_agent):
 
 @pytest.mark.parametrize("name", sorted(SAFE_REAL))
 def test_tool_verifies_on_the_real_os(real_agent, name):
+    _check(real_agent.ctx, name, SAFE_REAL[name])
+
+
+def test_unzip_verifies_on_the_real_os(real_agent):
+    with zipfile.ZipFile(real_agent.ctx.home / "Desktop" / "in.zip", "w") as zf:
+        zf.writestr("inside.txt", "hello")
+    _check(real_agent.ctx, "files.unzip", {"archive": "~/Desktop/in.zip", "dest": "~/Desktop/out"})
+
+
+def test_end_process_verifies_on_the_real_os(real_agent):
+    child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+    try:
+        _check(real_agent.ctx, "info.end_process", {"name": str(child.pid)})
+    finally:
+        child.kill()
+        child.wait()
+
+
+def test_permanent_delete_refuses_on_the_real_os(real_agent):
+    """files.delete is Blocked tier: even called directly it must delete nothing."""
+    tool = REGISTRY["files.delete"]
+    result = tool.run(tool.args.model_validate({"paths": ["~/Desktop/note.txt"]}), real_agent.ctx)
+    assert not result.ok
+    assert (real_agent.ctx.home / "Desktop" / "note.txt").exists()
+
+
+@desktop_only
+@pytest.mark.parametrize("name", sorted(DESKTOP_REAL))
+def test_desktop_tool_verifies_on_the_real_os(real_agent, name):
     ctx = real_agent.ctx
-    tool = REGISTRY[name]
-    args = tool.args.model_validate(SAFE_REAL[name])
-    result = tool.run(args, ctx)
-    assert result.ok, result.message
-    assert tool.verify(args, result, ctx), f"{name}.verify() failed on {ctx.os_name}"
-    if tool.undo and result.inverse is not None:
-        tool.undo(result.inverse, ctx)
+    try:
+        _check(ctx, name, DESKTOP_REAL[name](ctx.adapter))
+    except NotSupported as exc:
+        pytest.skip(f"not on this computer: {exc}")
+
+
+@desktop_only
+def test_open_and_close_an_app_on_the_real_desktop(real_agent):
+    ctx = real_agent.ctx
+    if ctx.adapter.is_app_running("calculator"):
+        pytest.skip("Calculator is already open; not closing your window")
+    try:
+        tool = REGISTRY["apps.open"]
+        args = tool.args.model_validate({"name": "calculator"})
+        opened = tool.run(args, ctx)
+        assert opened.ok and tool.verify(args, opened, ctx), opened.message
+        for _ in range(20):  # verify() is lenient on Linux, so look for the process too
+            if ctx.adapter.is_app_running("calculator"):
+                break
+            time.sleep(0.3)
+        assert ctx.adapter.is_app_running("calculator"), "Calculator did not start"
+        time.sleep(1)
+        _check(ctx, "apps.close", {"name": "calculator"})
+    finally:
+        ctx.adapter.close_app("calculator")
+
+
+@desktop_only
+@pytest.mark.skipif(not os.environ.get("REFLEX_REAL_LOCK"), reason="set REFLEX_REAL_LOCK=1")
+def test_lock_verifies_on_the_real_os(real_agent):
+    _check(real_agent.ctx, "power.lock", {})
 
 
 def test_r1_then_r0_and_undo_on_the_real_disk(real_agent):

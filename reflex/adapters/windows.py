@@ -147,9 +147,11 @@ class WindowsAdapter(Adapter):
         return int(out.splitlines()[0])
 
     def set_brightness(self, level: int) -> None:
+        # Get-CimInstance objects carry no methods, so the call goes through Invoke-CimMethod.
         _powershell(
-            "(Get-CimInstance -Namespace root/WMI -ClassName WmiMonitorBrightnessMethods)"
-            f".WmiSetBrightness(1, {max(0, min(100, int(level)))})"
+            "Get-CimInstance -Namespace root/WMI -ClassName WmiMonitorBrightnessMethods | "
+            "Invoke-CimMethod -MethodName WmiSetBrightness -Arguments "
+            f"@{{Timeout=1; Brightness={max(0, min(100, int(level)))}}} | Out-Null"
         )
 
     # -- dark mode (registry) -----------------------------------------------------
@@ -176,7 +178,13 @@ class WindowsAdapter(Adapter):
     def set_wifi(self, enabled: bool) -> None:
         state = "enabled" if enabled else "disabled"
         # Needs an elevated prompt on most machines; UAC is handed back to the user.
-        run_cmd(["netsh", "interface", "set", "interface", "name=Wi-Fi", f"admin={state}"])
+        try:
+            run_cmd(["netsh", "interface", "set", "interface", "name=Wi-Fi", f"admin={state}"])
+        except RuntimeError as exc:
+            if "elevation" not in str(exc):
+                raise
+            raise NotSupported("Turning Wi-Fi on or off needs administrator rights: run "
+                               "Reflex as administrator, or use Windows Settings.") from exc
 
     # -- apps / files / web -------------------------------------------------------------
     def open_app(self, name: str) -> dict[str, Any]:

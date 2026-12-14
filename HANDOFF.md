@@ -9,7 +9,8 @@ Last updated: 14 December 2026, after the switch from a hosted model (Gemini) to
 ## 0. Where things stand right now (14 December 2026, read this first)
 
 * **Done and verified.** Windows: ruff clean, 217 tests, demo 14/14 offline and with Qwen3 8B, safety 13/13 with Qwen3, `live-check` 11/11. Ubuntu 24.04 VM on 0.2.0: 214 tests (3 skipped), demo 14/14, `live-check` 10/10, demo with `qwen3:4b` on CPU 14/14. **Not done:** the model benchmark on Linux (stopped after 1 of 15 tasks; no GPU).
-* **Released.** `v0.2.0` is published and marked latest (tag on commit `281c956`, CI green). Nothing else is pending for CSE499A in the repository.
+* **Released.** `v0.2.0` is published and marked latest (tag on commit `281c956`, CI green).
+* **In progress (14 December):** installing WSL2 with Ubuntu 24.04 to run the model benchmark on Linux with the laptop's GPU (the VirtualBox VM has none). The user wants everything else finished and reported to them **before** the report is updated.
 * **The user's own jobs:** submit `docs/report/CSE499A_Report.pdf` by 17 December; delete the unused `GEMINI_API_KEY` Windows user variable and revoke the key in Google AI Studio; turn on two-factor authentication on GitHub before 16 January 2027 (GitHub requires it for this account).
 * **Ubuntu VM notes (cost an hour):** VirtualBox runs on Windows' Hyper-V layer here (no VT-x), so keep the VM at **4 CPUs** (12 hung at boot). Its picture often stops updating while the guest keeps running: before deciding it is frozen, run `VBoxManage controlvm "Reflex-Ubuntu-24.04" setvideomodehint 1600 1000 32` and take a new screenshot. Rebuild PDFs with `docs/final-demo/build_pdf.ps1 -CopyToDownloads` and `python docs/report/build_pdf.py` (needs `pip install markdown`).
 

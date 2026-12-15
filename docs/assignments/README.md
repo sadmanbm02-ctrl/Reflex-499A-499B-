@@ -10,7 +10,7 @@ One file per assignment listed on the course Canvas page (Fall 2026). The due da
 | 4 | Project Design | 20 | 26 Nov 2026 | [04_Project_Design.md](04_Project_Design.md) |
 | 5 | Related Works | 5 | 26 Nov 2026 | [05_Related_Works.md](05_Related_Works.md) |
 | 6 | Final demo | 15 | 3 Dec 2026 | [06_Final_demo.md](06_Final_demo.md) |
-| 7 | Final presentation | 15 | 9 Dec 2026 | [07_Final_presentation.md](07_Final_presentation.md) |
+| 7 | Final presentation (slides) | 15 | 9 Dec 2026 | [07_Final_presentation.md](07_Final_presentation.md) |
 | 8 | Final report submission | 15 | 17 Dec 2026 (open until 18 Dec) | [08_Final_report_submission.md](08_Final_report_submission.md) |
 
 The Canvas page also lists two undated items, "Polymorphism" and "Quiz1", which are not project work and are not covered here.

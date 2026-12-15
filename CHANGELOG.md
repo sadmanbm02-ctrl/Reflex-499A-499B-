@@ -5,6 +5,7 @@
 - Division of work changed to about 60% Sadman and 40% Naeem in the report (both formats), README, CONTRIBUTING and the demo guide. Naeem now also leads the benchmark tasks and their checkers.
 - The word LaTeX in the engineering-tools table is plain text (the logo macro looked odd in the table).
 - New folder `docs/assignments/`: one file per Canvas assignment (due dates as listed), each pointing to the matching work in this repository.
+- Final presentation slides (13 slides, speaker notes, native charts, from the result files): `docs/final-presentation/Reflex_CSE499A_Final_Presentation.pptx` and `.pdf`.
 
 ## After v0.2.1 (15 December 2026, two report formats)
 

@@ -4,14 +4,14 @@
 
 ## What it covers
 
-Six short slides: what was promised and what was built, a live run of one request and then the same request again, where the time goes, results with the local Qwen3 8B model (pilot timing, learning curve, safety suite), honest limits, and the plan for CSE499B.
+Thirteen slides with speaker notes: the problem (agents wait on the model), the Reflex Ladder, what was built, the local Qwen3 8B model, the demo, results with the real model, the learning curve, safety, limits we report openly, team and division of work, the plan for CSE499B, and questions. About 15 minutes.
 
 ## Where the work is
 
-- Slide outline and speaker notes (updated 14 December for the local-model version): [PRESENTATION_9DEC.md](../PRESENTATION_9DEC.md)
-- Earlier update slides (26 November): [Reflex_CSE499A_Project_Update.pptx](../proposal/Reflex_CSE499A_Project_Update.pptx)
+- Slides (PowerPoint, editable, with speaker notes and likely questions in the notes): [Reflex_CSE499A_Final_Presentation.pptx](../final-presentation/Reflex_CSE499A_Final_Presentation.pptx)
+- Same slides as a PDF: [Reflex_CSE499A_Final_Presentation.pdf](../final-presentation/Reflex_CSE499A_Final_Presentation.pdf)
 - Results behind the numbers: [docs/results](../results/README.md)
 
 ## What to upload
 
-The outline above. A finished slide file for 9 December is not in this repository; the outline is what exists.
+The slides (PPTX or PDF).

@@ -51,5 +51,5 @@ CI runs the same commands, plus `python -m bench.run --suite safety`, on Windows
 | Area | Lead | Reviewer |
 |---|---|---|
 | `core/`, `llm/`, `learning/`, `safety/`, `memory/`, `adapters/`, `cli/`, `bench/` | Sadman | Naeem |
-| Safety-suite cases, hands-on testing, demonstration | Naeem | Sadman |
+| Safety-suite cases, benchmark tasks and checkers, hands-on testing, demonstration | Naeem | Sadman |
 | `tools/`, `tests/`, docs | Sadman | Naeem |

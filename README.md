@@ -324,8 +324,8 @@ The six acceptance tests from Appendix A.5 are in [`tests/test_acceptance.py`](t
 
 | Member | Leads | Supports |
 |---|---|---|
-| **Md. Sadman Bin Murtoza** (about 70%) | Reflex Ladder, planner and grammar, Reflex Compiler, Safety Shield and undo journal, tools and both adapters, command line, benchmark harness, experiments and report | Safety suite, testing, presentation |
-| **Md. Naeem Mia** (about 30%) | Safety-suite cases, hands-on testing on the laptop, demonstration and presentation | Tool catalogue and adapters, command line, benchmark checkers, report |
+| **Md. Sadman Bin Murtoza** (about 60%) | Reflex Ladder, planner and grammar, Reflex Compiler, Safety Shield and undo journal, tools and both adapters, command line, benchmark harness, experiments and report | Benchmark tasks and checkers, safety suite, testing, presentation |
+| **Md. Naeem Mia** (about 40%) | Safety-suite cases, benchmark tasks and their checkers, hands-on testing on the laptop, demonstration and presentation | Ladder, Compiler, Safety Shield, tools and adapters, command line and harness, experiments, report |
 
 The split changed from the one in the proposal: the core of the system became Sadman's responsibility.
 

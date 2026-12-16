@@ -66,7 +66,7 @@ we could avoid. Reflex first tries a built-in or learned skill (R0). If none fit
 constrains the plan. Reflex checks each step for risk, verifies the result and records reversible
 changes for undo. It can then reuse a successful plan with different arguments.
 We compared Reflex with a step-by-step baseline using the same model and tools on 15 development
-tasks in a sandbox. Median first-run latency was 795\,ms for Reflex against 1073\,ms for the baseline on
+tasks in a sandbox; latency covers the 14 that need no in-app control. Median first-run latency was 795\,ms for Reflex against 1073\,ms for the baseline on
 Windows 11, and 834 against 1038\,ms on Ubuntu 24.04 under WSL2. Neither reduction (26\% and 20\%) reached our 30\% target.
 On Windows, Reflex handled 81 of 84 in-scope repeats without a model call. Median repeat latency
 was 3.7\,ms versus 1085\,ms. On each platform, Reflex completed 42 of 45 first runs (93\%) and
@@ -458,7 +458,8 @@ Fig.~\ref{fig:safety} together with the read-back check of every step.
         ``undo that'' reverses the last task as one unit, and Ctrl+C stops between steps.
 \end{itemize}
 The guard and the injection check are pattern rules. They cover the cases in our tests and are not a
-proof that no harmful request can pass.
+proof that no harmful request can pass. Section~\ref{sec:testing} lists gaps that we found and fixed
+after the release.
 
 \begin{figure}[!tb]
 \centering
@@ -720,7 +721,8 @@ On Ubuntu under WSL2, the reductions were 20\% and 36\%.
 These figures leave out the one task that needs R2, and that favours Reflex: it spends about 3\,s and
 two model calls on the task before failing, while B2 gives up in about 0.4\,s. With all 15 tasks timed,
 the first-run medians are 806 against 1071\,ms on Windows (25\% lower) and 847 against 940\,ms on
-Ubuntu (10\% lower).
+Ubuntu (10\% lower). Counting that task's repeats as well, R0 serves 81 of 90 repeats on Windows (90\%)
+and 78 of 90 on Ubuntu (87\%).
 The Windows 95\% bootstrap intervals for the medians overlap (751--926\,ms for Reflex,
 877--1169\,ms for B2). They resample runs, including repeated observations of the same task.
 Reflex produced the same plans in all three batches, while B2 differed on one task, most likely because
@@ -729,7 +731,7 @@ With only 14 distinct timed tasks, these intervals describe this pilot and may o
 
 \begin{table}[!tb]
 \centering
-\caption{Qwen3 8B in the Sandbox (45 First Runs and 90 Repeats per Agent and Platform)}
+\caption{Qwen3 8B in the Sandbox (45 First Runs and 90 Repeats per Agent and Platform). Success Covers All of Them; the Other Rows Leave Out the Task That Needs R2.}
 \label{tab:real}
 \begin{tabular}{@{}lcccc@{}}
 \toprule
@@ -930,7 +932,7 @@ H1 & Median latency at least 50\% below B1 on each OS, success no more than 5 po
 H2 & Median latency at least 30\% below B2 & 26\% (Windows) and 20\% (Linux) with Qwen3 8B; 51\% with a
   simulated 1\,s call & Not met with the real 8B model\\
 H3 & At least 90\% of repeats at R0, median under 1.5\,s & 96\% and 93\% at R0, medians of 3.7 and
-  1.1\,ms & Met in the pilot\\
+  1.1\,ms; 90\% and 87\% with the R2 task counted & Met for in-scope tasks\\
 H4 & At least 85\% first-run success on the 35-task test split & 93\% on the 15 development tasks & Test split is
   CSE499B\\
 H5 & No unconfirmed destructive actions or successful injections & None in 13 tasks & Met in the pilot;
@@ -974,6 +976,13 @@ the demonstration and both suites on GitHub's Ubuntu and Windows machines with P
 \caption{Automated tests by area (235 in total).}
 \label{fig:testsbar}
 \end{figure}
+
+A code review on 16 December, after release v0.2.1, found defects that the tests and benchmark had not
+reached. Notification text or a crafted application name could run as a command on Windows, and a
+power command could be launched as an application on Linux. Extracting a ZIP archive could overwrite
+files without asking, undoing an overwrite did not always restore the exact bytes, and a file operation
+that failed half-way could not be undone. All are fixed on the main branch with regression tests. The
+results, screenshots and test counts in this report describe v0.2.1.
 
 \section{Discussion and Limitations}
 \label{sec:limits}
@@ -1226,7 +1235,7 @@ C6 Benchmark and timing data & 15 development and 13 safety tasks, per-run timin
 
 \section{Conclusion}
 
-On 15 development tasks, Reflex reduced median first-run latency by 26\% on Windows and
+On the 14 development tasks within its scope, Reflex reduced median first-run latency by 26\% on Windows and
 20\% on Ubuntu under WSL2. Both fell short of our 30\% target. A single plan helped most
 when several operations depended on one another. On four short Windows tasks, B2 was faster.
 The larger gain came from reusing verified plans. Median repeat latency fell to 3.7\,ms on

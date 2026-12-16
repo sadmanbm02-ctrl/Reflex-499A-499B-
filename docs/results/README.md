@@ -28,7 +28,7 @@ All benchmark runs use the sandbox (a simulated machine); the `live-check` files
 
 With each model call costing 1 s, Reflex answered first-time requests in a median of **1.00 s against 2.06 s for B2 (51% lower)**, and in a mean of 0.87 s against 2.67 s (68% lower). The gap comes from the number of model calls: 0.86 per task for Reflex, 2.64 for B2. Reflex plans the whole task in one call, or answers from a built-in skill with none. B2 calls the model before every step and once more to finish.
 
-On repeats the gap widens. From the second run onward, 98% of Reflex's runs were served at R0 with no model call, and the median fell to about 1 ms. From the third run on every task ran at R0. B2 stays at about 2 s because it never learns. These rows were measured again on 14 December with the current code (Ubuntu, WSL2). B2's median is sensitive to small delays, because it sits between tasks needing two calls and tasks needing three; its mean is stable.
+On repeats the gap widens. From the second run onward, 98% of Reflex's runs were served at R0 with no model call, and the median fell to about 1 ms. From the third run on every timed task ran at R0. B2 stays at about 2 s because it never learns. These rows were measured again on 14 December with the current code (Ubuntu, WSL2). B2's median is sensitive to small delays, because it sits between tasks needing two calls and tasks needing three; its mean is stable.
 
 ![Learning curve](../figures/learning-curve.svg)
 

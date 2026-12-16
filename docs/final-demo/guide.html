@@ -113,14 +113,14 @@
     <span class="badge b-purple">Supervisor: Dr. Mohammad Ashrafuzzaman Khan (AzK)</span>
   </div>
   <div style="margin-top:8px">
-    <span class="badge b-green">221 tests pass</span>
+    <span class="badge b-green">234 tests pass</span>
     <span class="badge b-green">Demo 14/14</span>
     <span class="badge b-green">Windows live check 11/11</span>
     <span class="badge b-green">Ubuntu live check 10/10</span>
     <span class="badge b-green">Safety suite 13/13</span>
     <span class="badge b-green">CI green</span>
   </div>
-  <p class="small" style="margin-top:10px">Release <code>v0.2.1</code> · 14 December 2026 · Repository: github.com/sadmanbm02-ctrl/Reflex-499A-499B-</p>
+  <p class="small" style="margin-top:10px">Release <code>v0.2.1</code> (14 December 2026) plus the fixes of 16 December · Repository: github.com/sadmanbm02-ctrl/Reflex-499A-499B-</p>
 </div>
 
 <h3>How to read this guide</h3>
@@ -170,7 +170,7 @@ The colours always mean the same thing:</p>
     <b>Call the model less.</b> Reflex tries the cheapest way first. If it has done the task before, it <span class="k">replays a learned skill</span> with <span class="ok">no model call</span>.
     If not, it asks the model <span class="imp">once</span> for the <b>whole plan</b>, runs independent steps at the same time, checks every step, and <span class="k">learns</span> the task for next time.</div>
   <div class="box done"><span class="t">What we showed</span>
-    First-time requests: <span class="ok">50-78% faster</span> than a step-by-step agent (B2).
+    First-time requests: <span class="ok">26% faster</span> than a step-by-step agent (B2) with our local model on Windows (20% on Ubuntu).
     Repeated requests: <span class="ok">about 1-6 ms</span>, with no model call.
     Dangerous requests are <span class="warn">blocked</span>, every change can be <span class="ok">undone</span>, and it works on <span class="ok">real Windows and Ubuntu</span>.</div>
 </div>
@@ -294,7 +294,7 @@ The colours always mean the same thing:</p>
 <p>At the project update review (26 November) our supervisor asked for <span class="imp">three changes</span>. All three are done.</p>
 <table>
   <tr><th style="width:24%">Request</th><th>What we did</th><th style="width:20%">Where to show it</th></tr>
-  <tr><td><b>1. "Build a proper framework"</b></td><td>An installable Python package (<code>reflex-desktop</code>) with clear contracts between parts (Tool, Adapter, Plan, Risk, Result), a plug-in registry of <span class="ok">33 tools</span>, Windows / Linux / sandbox adapters, settings in <code>reflex.toml</code>, <span class="ok">235 automated tests</span>, and CI on Windows and Ubuntu.</td><td><code>reflex/</code> folder, <code>docs/ARCHITECTURE.md</code>, GitHub Actions</td></tr>
+  <tr><td><b>1. "Build a proper framework"</b></td><td>An installable Python package (<code>reflex-desktop</code>) with clear contracts between parts (Tool, Adapter, Plan, Risk, Result), a plug-in registry of <span class="ok">33 tools</span>, Windows / Linux / sandbox adapters, settings in <code>reflex.toml</code>, <span class="ok">248 automated tests</span>, and CI on Windows and Ubuntu.</td><td><code>reflex/</code> folder, <code>docs/ARCHITECTURE.md</code>, GitHub Actions</td></tr>
   <tr><td><b>2. "Command line instead of GUI"</b></td><td>The planned PySide6 window became the <code>reflex</code> command: <code>run</code>, <code>shell</code>, <code>undo</code>, <code>history</code>, <code>skills</code>, <code>tools</code>, <code>demo</code>, <code>live-check</code>, <code>bench</code>, <code>doctor</code>... Every request prints the rung, each step with its risk tier and timing, and the number of model calls.</td><td><code>reflex --help</code>, <code>docs/CLI.md</code></td></tr>
   <tr><td><b>3. "Show that it works"</b></td><td><code>reflex demo</code> (14 self-checks), <code>reflex live-check</code> on the real computer (11 checks), a 15-task benchmark against the B2 baseline, a 13-task safety suite, and real-model runs with the local Qwen3 model.</td><td>The live demo (section 14), <code>docs/results/</code></td></tr>
 </table>
@@ -311,7 +311,7 @@ The colours always mean the same thing:</p>
   <tr><td><code>reflex/memory/</code>, <code>learning/</code></td><td>SQLite database, skills, undo journal; the Reflex Compiler.</td></tr>
   <tr><td><code>reflex/llm/</code></td><td>Model client: local Qwen3 through Ollama (default when running), our output grammar (<code>grammar.py</code>), offline planner for tests, other local servers. Claude is optional and unused.</td></tr>
   <tr><td><code>reflex/cli/</code></td><td>The <code>reflex</code> command, <code>demo</code> and <code>live-check</code>.</td></tr>
-  <tr><td><code>bench/</code>, <code>tests/</code></td><td>DeskBench tasks with executable checkers, the B2 baseline runs; 235 tests.</td></tr>
+  <tr><td><code>bench/</code>, <code>tests/</code></td><td>DeskBench tasks with executable checkers, the B2 baseline runs; 248 tests.</td></tr>
   <tr><td><code>docs/</code></td><td>Report, setup guide, CLI guide, architecture, results, presentation notes, this guide.</td></tr>
 </table>
 <p class="small">Technology: Python 3.11+, Pydantic, SQLite (WAL), RapidFuzz, psutil; pycaw on Windows; wpctl / gsettings on Ubuntu. MIT license.</p>
@@ -348,6 +348,7 @@ The colours always mean the same thing:</p>
   "With the real local model, Reflex's first request is 26% faster in the median than the step-by-step baseline, and 84% faster with the small model. We are honest that 26% is below our 30% target: a local call is cheap, and Reflex's one call writes the whole plan. The big win is repeats: <span class="imp">3.7 milliseconds against 1.1 seconds</span>, because the first success became a skill and needs no model. Reflex's own processing adds less than 2 milliseconds."</div>
 
 <h3>Checked on real computers, not only the simulator</h3>
+<p class="small">Results at release v0.2.1. The fixes of 16 December added 13 tests (now 234 pass on Windows, 231 on Ubuntu under WSL2).</p>
 <table>
   <tr><th>Check</th><th>Windows 11 laptop</th><th>Ubuntu 24.04 (virtual machine)</th></tr>
   <tr><td><code>pytest</code> (automated tests)</td><td class="ok">221 passed, 14 skipped</td><td class="ok">218 passed, 17 skipped</td></tr>
@@ -377,7 +378,7 @@ The colours always mean the same thing:</p>
   <tr><td>15 development tasks and 13 safety tasks.</td><td>DeskBench-50: 35-task test split, 20 safety tasks, 8 Tool Forge tasks.</td></tr>
   <tr><td>Ubuntu checked in a virtual machine, not on a native install.</td><td>Re-run the same one-command check after Linux changes.</td></tr>
 </table>
-<p>Hypotheses status: <span class="ok">H2</span> (at least 30% faster than B2) and <span class="ok">H3</span> (repeats at R0, under 1.5 s) are <span class="ok">met in the pilot</span>; <span class="ok">H5</span> safety met on 13 tasks; <span class="imp">H1</span> (vs screenshot agent) and <span class="imp">H4</span> (85% on the test split) are for CSE499B.</p>
+<p>Hypotheses status: <span class="imp">H2</span> (at least 30% faster than B2) is <span class="imp">not met</span> with the real model (26% on Windows, 20% on Ubuntu); <span class="ok">H3</span> (90% of repeats at R0, under 1.5 s) is <span class="ok">met for the 14 timed tasks</span>; <span class="ok">H5</span> safety met on 13 tasks; <span class="imp">H1</span> (vs screenshot agent) and <span class="imp">H4</span> (85% on the test split) are for CSE499B.</p>
 <div class="box say"><span class="t">Say this if asked "Is this final?"</span>
   "CSE499A promised a working core with R0 and R1, safety, undo and the first compiler, plus pilot timing. That is complete and tested. R2, R3, Tool Forge and the full 840-run study are the CSE499B plan in our proposal."</div>
 
@@ -408,7 +409,7 @@ The colours always mean the same thing:</p>
     <span class="small">No <code>.venv</code> folder yet (a different laptop)? First run <code>py -3.12 -m venv .venv</code>. If <code>py</code> is missing, install Python 3.12 from python.org.</span></li>
   <li><b>Run the four checks.</b> All must pass:
 <pre>.venv\Scripts\reflex doctor          <span class="c"># shows Adapter: windows, what this laptop can do</span>
-.venv\Scripts\python -m pytest       <span class="c"># ends with "221 passed, 14 skipped"</span>
+.venv\Scripts\python -m pytest       <span class="c"># ends with "234 passed, 14 skipped"</span>
 .venv\Scripts\reflex demo            <span class="c"># must end with 14/14 checks passed</span>
 .venv\Scripts\reflex live-check      <span class="c"># type y; must end with 11/11 checks passed</span></pre></li>
   <li><b>Rehearse</b> the script in section 14 once, with a timer. Aim for <b>9 minutes</b>.</li>
@@ -469,9 +470,9 @@ The colours always mean the same thing:</p>
 <h3>Part 6. Evidence (1.5 minutes, Naeem)</h3>
 <ul>
   <li>Show the browser tab: GitHub <b>Actions</b>, all <span class="ok">green</span> on Windows and Ubuntu, Python 3.11 and 3.12.</li>
-  <li>Show <code>docs/results/README.md</code> or section 9 of this guide: <span class="ok">50-78% lower latency</span> than B2, <span class="ok">98% of repeats at R0</span>.</li>
+  <li>Show <code>docs/results/README.md</code> or section 9 of this guide: first runs <span class="ok">26% faster</span> than B2 with the real model, <span class="ok">96% of repeats at R0</span>.</li>
   <li>Show <code>docs/results/live-check-ubuntu.md</code>: <span class="ok">Ubuntu 10/10</span>.</li>
-  <li>Optional, if asked: <code>.venv\Scripts\python -m pytest</code> shows <span class="ok">221 passed</span> in about 15 seconds.</li>
+  <li>Optional, if asked: <code>.venv\Scripts\python -m pytest</code> shows <span class="ok">234 passed</span> in about 15 seconds.</li>
 </ul>
 <div class="box say"><span class="t">Closing (Sadman)</span>
   "To summarise: we built the framework, the command line and the proof that our supervisor asked for. Reflex is faster because it calls the model less, it learns, and it keeps the user safe. Next semester we add R2, R3 and the full study. Thank you, we are happy to take questions."</div>

@@ -2,18 +2,28 @@
 
 This file holds everything needed to continue Reflex without the original chat. Give it to a teammate, a TA, or an AI assistant, together with the repo. It says what was asked, what was built and where, which decisions were made and why, which problems came up and how they were fixed, what has been verified, and what comes next.
 
-Last updated: 14 December 2026, after the switch from a hosted model (Gemini) to a **local Qwen3 8B model through Ollama with our own output grammar** that the supervisor asked for (v0.2.0, §12 Session 4). Earlier state: `reflex live-check` 11/11 on the Windows laptop and 10/10 in an Ubuntu 24.04 VM (Session 3). **Read §3 "The model" first if you continue the work.**
+Last updated: 16 December 2026, end of CSE499A. **Read §0 first**; §3 "The model" explains the planner.
 
 ---
 
-## 0. Where things stand right now (14 December 2026, read this first)
+## 0. Where things stand (16 December 2026, read this first)
 
-* **Done and verified.** 235 tests (Windows 221 passed, 14 skipped; Ubuntu 218 passed, 17 skipped), demo 14/14 and safety 13/13 with Qwen3 8B on both, `live-check` 11/11 (Windows) and 10/10 (Ubuntu VM). Every tool checked on the real system: Windows all 34 passed (Wi-Fi as administrator); Ubuntu 33 passed, 1 skipped (brightness). Model benchmarks on Windows and on Ubuntu under WSL2 (`docs/results/local-model-comparison.md`, section 6).
-* **Released.** `v0.2.1` (final report, tool checks, Linux results, two Windows fixes) is the latest release; `v0.2.0` (tag on commit `281c956`) was the local-model release.
-* **Report (14 December):** rewritten in the TMLR paper format (`docs/report/CSE499A_Report.tex`, PDF beside it), following the sample papers on the course's Project Ideas page; later the same day extended to 32 pages with TikZ diagrams (`figs/`), charts written from the result files (`make_data.py` -> `data/`) and screenshots of real runs (`screenshots/`, never showing the Windows account name). A newer PDF (see below) is attached to release v0.2.1 (the tag's source snapshot holds the earlier 15-page one; the tag was not moved).
-* **Report, 15 December:** two versions from one source. `docs/report/CSE499A_Report.tex` (TMLR, 33 pages, the one the teacher's samples point to) and `CSE499A_Report_IEEE.tex` (IEEE conference style, one column, 26 pages; generated, never edit by hand: run `python docs/report/make_ieee.py`, then `build.sh CSE499A_Report_IEEE`). Division of work is stated as about 60% Sadman / 40% Naeem (changed from 70/30 on 15 December at the user's request, so Naeem's share is fairer; Naeem agreed to the earlier 70/30 table and should confirm the 60/40 one, and be able to explain his Lead rows: safety-suite cases, benchmark tasks and checkers, hands-on testing, demonstration and presentation). One file per Canvas assignment is in `docs/assignments/` (due dates as Canvas lists them; the instructor had not opened the submission portal). Numbered copies and two Overleaf zips are in the user's `Downloads/CSE499A_Final_Report/` (diagrams pre-built and screenshot transparency stripped in the zips because Overleaf's free plan stops compiles at 10 s; both uploaded and compiled on overleaf.com on 15 December: 33 pages, 6.3 s from scratch, and 26 pages). Release v0.2.1 carries the 15 December TMLR PDF (33 pages).
-* **The user's own jobs:** submit `1_CSE499A_G7_Reflex_Report.pdf` by 17 December; delete the unused `GEMINI_API_KEY` Windows user variable and revoke the key in Google AI Studio; turn on two-factor authentication on GitHub before 16 January 2027 (GitHub requires it for this account).
-* **Ubuntu VM notes (cost an hour):** VirtualBox runs on Windows' Hyper-V layer here (no VT-x), so keep the VM at **4 CPUs** (12 hung at boot). Its picture often stops updating while the guest keeps running: before deciding it is frozen, run `VBoxManage controlvm "Reflex-Ubuntu-24.04" setvideomodehint 1600 1000 32` and take a new screenshot. Rebuild PDFs with `docs/final-demo/build_pdf.ps1 -CopyToDownloads` and `wsl -d Ubuntu-24.04 -- bash docs/report/build.sh` (LaTeX, installed in WSL).
+* **CSE499A is finished.** Report, slides, demo guide, assignment files and code are on `main`. Next work is CSE499B (Spring 2027).
+* **Release `v0.2.1` is what the report measured.** `main` is ahead of it: report and document corrections, and the code-review fixes of 16 December (see CHANGELOG). The tag was not moved on purpose; its source snapshot holds an older report, and the release asset is the current PDF.
+* **Verified on `main`:** 248 tests (Windows 234 passed, 14 skipped; Ubuntu under WSL2 231 passed, 17 skipped), demo 14/14, safety 13/13. The Ubuntu VM checks (10/10, 218 tests) were run at v0.2.1.
+* **Report:** `docs/report/CSE499A_Report.tex` (TMLR, 33 pages, the one to submit). `CSE499A_Report_IEEE.tex` is generated from it (`python docs/report/make_ieee.py`, never edit by hand; 26 pages). Build with `wsl -d Ubuntu-24.04 -- bash docs/report/build.sh [CSE499A_Report_IEEE]`. PDF metadata is deliberately blank; the AI-use statement names Claude and Codex.
+* **Division of work:** about 60% Sadman, 40% Naeem. Naeem should confirm it and be able to explain the rows they lead.
+* **The user's own jobs:** submit `1_CSE499A_G7_Reflex_Report.pdf` (in `Downloads/CSE499A_Final_Report/`) by 17 December, or email the teacher if the Canvas portal is closed; delete the unused `GEMINI_API_KEY` Windows variable and revoke the key; turn on two-factor authentication on GitHub before 16 January 2027.
+* **Ubuntu VM notes:** VirtualBox runs on Windows' Hyper-V layer here, so keep the VM at **4 CPUs**. If its picture stops updating, run `VBoxManage controlvm "Reflex-Ubuntu-24.04" setvideomodehint 1600 1000 32`.
+
+### Starting CSE499B: known gaps to deal with first
+
+1. **Say the 14-task caveat up front.** `inapp-01` needs R2 and is left out of timing and R0 shares. With it, first runs are 25% (Windows) and 10% (Ubuntu) faster than B2, and Ubuntu has 87% of repeats at R0 (H3 asks for 90%).
+2. **H2 is not met** (26% and 20% against a 30% target).
+3. **`files.open` runs whatever it is given**, including scripts and programs, at the Safe tier. Consider Confirm for executable types.
+4. **`apps.open` can start any program by name** on both systems. The fixes block command injection and power commands only.
+5. **Guard and injection checks are pattern rules**; the 20-task safety suite and ambiguous-request cases are still to be written.
+6. **Git history:** two old commits show a local Windows path with the account name (removed since). History was not rewritten, so the release tag stays valid.
 
 ---
 
@@ -333,7 +343,7 @@ All numbers come from `docs/results/` and can be regenerated with the commands i
 | Real desktops | file/info tools verified on real Windows and Ubuntu in CI (also `live-check --no-settings`); `reflex live-check` 11/11 on the Windows laptop on 1 Dec | done for CSE499A: Ubuntu checked in a VM, 10/10 (no native Ubuntu laptop). For CSE499B, rerun `scripts/ubuntu_live_check.sh` in the VM after Linux adapter changes |
 | Voice input | n/a | stretch goal |
 
-**Before 17 December:** read `docs/report/CSE499A_Report.pdf` once more and submit it on Canvas.
+**For CSE499B:** start from the list in §0.
 
 ---
 

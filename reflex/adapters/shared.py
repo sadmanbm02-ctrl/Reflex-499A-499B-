@@ -8,6 +8,7 @@ a timeout, opening URLs with the default browser, and the optional
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import webbrowser
@@ -15,15 +16,18 @@ import webbrowser
 from reflex.adapters.base import NotSupported
 
 
-def run_cmd(args: list[str], timeout: float = 10.0, check: bool = True) -> str:
+def run_cmd(args: list[str], timeout: float = 10.0, check: bool = True,
+            env: dict[str, str] | None = None) -> str:
     """Run a command and return its stdout.
 
-    Raises ``NotSupported`` if the program is missing, and ``RuntimeError``
-    if it fails, so the executor can report a clean error message.
+    ``env`` adds variables for this command only. Raises ``NotSupported`` if the
+    program is missing, and ``RuntimeError`` if it fails, so the executor can
+    report a clean error message.
     """
     if shutil.which(args[0]) is None:
         raise NotSupported(f"'{args[0]}' is not installed on this machine.")
-    proc = subprocess.run(args, capture_output=True, text=True, timeout=timeout)
+    proc = subprocess.run(args, capture_output=True, text=True, timeout=timeout,
+                          env={**os.environ, **env} if env else None)
     if check and proc.returncode != 0:
         raise RuntimeError(f"{' '.join(args)} failed: {proc.stderr.strip() or proc.stdout.strip()}")
     return proc.stdout

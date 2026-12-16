@@ -17,8 +17,10 @@ run - the user can still do it by hand (Table 6).
 
 from __future__ import annotations
 
+import base64
 import fnmatch
 import shutil
+import tempfile
 import uuid
 import zipfile
 from pathlib import Path
@@ -54,6 +56,17 @@ def _unique(dest: Path) -> Path:
 
 def _as_list(value: str | list[str]) -> list[str]:
     return [value] if isinstance(value, str) else list(value)
+
+
+def _move(src: Path, target: Path) -> None:
+    """``shutil.move`` that leaves no stray copy when the original cannot be removed."""
+    try:
+        shutil.move(str(src), str(target))
+    except OSError:
+        # A file open in another program: shutil has copied it, but the original stays.
+        if src.is_file() and target.is_file():
+            target.unlink()
+        raise
 
 
 # --------------------------------------------------------------------------- #
@@ -154,7 +167,11 @@ def move(args: MoveArgs, ctx) -> ToolResult:
             return ToolResult(ok=False, message=f"Not found: {ctx.pretty(src)}",
                               inverse={"moved": moved} if moved else None)
         target = _destination(src, dest, many=len(sources) > 1)
-        shutil.move(str(src), str(target))
+        try:
+            _move(src, target)
+        except OSError as exc:  # keep what was already moved undoable
+            return ToolResult(ok=False, message=f"Could not move {ctx.pretty(src)}: {exc}",
+                              inverse={"moved": moved} if moved else None)
         moved.append([str(src), str(target)])
     return ToolResult(
         output={"moved": moved, "paths": [n for _, n in moved], "count": len(moved)},
@@ -187,10 +204,15 @@ def copy(args: MoveArgs, ctx) -> ToolResult:
             return ToolResult(ok=False, message=f"Not found: {ctx.pretty(src)}",
                               inverse={"created": [n for _, n in copied]} if copied else None)
         target = _destination(src, dest, many=len(sources) > 1)
-        if src.is_dir():
-            shutil.copytree(src, target)
-        else:
-            shutil.copy2(src, target)
+        try:
+            if src.is_dir():
+                shutil.copytree(src, target)
+            else:
+                shutil.copy2(src, target)
+        except OSError as exc:  # keep finished (and half-finished) copies undoable
+            made = [n for _, n in copied] + ([str(target)] if target.exists() else [])
+            return ToolResult(ok=False, message=f"Could not copy {ctx.pretty(src)}: {exc}",
+                              inverse={"created": made} if made else None)
         copied.append([str(src), str(target)])
     return ToolResult(
         output={"copied": copied, "paths": [n for _, n in copied], "count": len(copied)},
@@ -263,7 +285,11 @@ def trash(args: PathsArgs, ctx) -> ToolResult:
         if not src.exists():
             continue
         parked = _unique(bin_dir / src.name)
-        shutil.move(str(src), str(parked))
+        try:
+            _move(src, parked)
+        except OSError as exc:  # keep what was already trashed restorable
+            return ToolResult(ok=False, message=f"Could not trash {ctx.pretty(src)}: {exc}",
+                              inverse={"trashed": trashed} if trashed else None)
         trashed.append([str(src), str(parked)])
     return ToolResult(output={"trashed": trashed, "count": len(trashed)},
                       inverse={"trashed": trashed},
@@ -353,24 +379,22 @@ def unzip(args: UnzipArgs, ctx) -> ToolResult:
     dest = ctx.resolve(args.dest)
     if not zipfile.is_zipfile(archive):
         return ToolResult(ok=False, message=f"Not a zip file: {ctx.pretty(archive)}")
-    created: list[str] = []
-    if not dest.exists():
-        created.append(str(dest))
-    dest.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(archive) as zf:
+    # Unpack aside first, so nothing in the destination changes unless all of it is safe.
+    with zipfile.ZipFile(archive) as zf, tempfile.TemporaryDirectory() as tmp:
         for member in zf.namelist():
-            target = (dest / member).resolve()
             # Zip-slip protection: never write outside the destination folder.
-            if not str(target).startswith(str(dest.resolve())):
+            if not (dest / member).resolve().is_relative_to(dest.resolve()):
                 return ToolResult(ok=False, message=f"Unsafe path in archive: {member}")
-            # Remember every folder and file we are about to create, so undo can remove them.
-            for parent in reversed(target.relative_to(dest.resolve()).parents[:-1]):
-                folder = dest / parent
-                if not folder.exists() and str(folder) not in created:
-                    created.append(str(folder))
-            if not target.exists():
-                created.append(str(dest / member))
-        zf.extractall(dest)
+        zf.extractall(tmp)
+        items = [(p, dest / p.relative_to(tmp)) for p in sorted(Path(tmp).rglob("*"))]
+        for item, target in items:
+            if target.exists() and not (item.is_dir() and target.is_dir()):
+                return ToolResult(ok=False, message=f"{ctx.pretty(target)} already exists "
+                                                    "(unzip never overwrites)")
+        # Every folder and file about to be created, so undo can remove them.
+        created = [] if dest.exists() else [str(dest)]
+        created += [str(target) for _, target in items if not target.exists()]
+        shutil.copytree(tmp, dest, dirs_exist_ok=True)
     files = [p for p in created if Path(p).is_file()]
     return ToolResult(output={"paths": files, "count": len(files)},
                       inverse={"created": created},
@@ -409,11 +433,12 @@ def _verify_write(args: WriteArgs, result: ToolResult, ctx) -> bool:
 
 def _undo_write(inverse: dict, ctx) -> None:
     path = Path(inverse["path"])
-    if inverse.get("previous") is None:
-        if path.exists():
-            path.unlink()
-    else:
+    if inverse.get("previous_b64") is not None:
+        path.write_bytes(base64.b64decode(inverse["previous_b64"]))
+    elif inverse.get("previous") is not None:  # journal rows written before v0.2.2
         path.write_text(inverse["previous"], encoding="utf-8")
+    elif path.exists():
+        path.unlink()
 
 
 @register("files.write_text", "Write text to a file (new file, or overwrite=true).", WriteArgs,
@@ -424,11 +449,12 @@ def write_text(args: WriteArgs, ctx) -> ToolResult:
     if path.exists():
         if not args.overwrite:
             return ToolResult(ok=False, message=f"{ctx.pretty(path)} exists (overwrite=false)")
-        previous = path.read_text(encoding="utf-8", errors="replace")
+        # The exact bytes, so undo also restores line endings and non-text files.
+        previous = base64.b64encode(path.read_bytes()).decode("ascii")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(args.text, encoding="utf-8")
     return ToolResult(output={"path": str(path)},
-                      inverse={"path": str(path), "previous": previous},
+                      inverse={"path": str(path), "previous_b64": previous},
                       message=f"wrote {ctx.pretty(path)}")
 
 
@@ -484,7 +510,11 @@ def organize_by_type(args: OrganizeArgs, ctx) -> ToolResult:
         if not target.parent.exists():
             target.parent.mkdir()
             created_dirs.append(str(target.parent))
-        shutil.move(str(item), str(target))
+        try:
+            _move(item, target)
+        except OSError as exc:  # keep what was already sorted undoable
+            return ToolResult(ok=False, message=f"Could not move {ctx.pretty(item)}: {exc}",
+                              inverse={"moved": moved, "created_dirs": created_dirs})
         moved.append([str(item), str(target)])
     return ToolResult(output={"moved": moved, "count": len(moved)},
                       inverse={"moved": moved, "created_dirs": created_dirs},

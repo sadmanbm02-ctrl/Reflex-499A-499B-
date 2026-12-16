@@ -42,10 +42,15 @@ _KNOWN_FOLDERS = {
 }
 
 
-def _powershell(script: str, timeout: float = 15.0) -> str:
-    """Run a short PowerShell snippet and return its output."""
+def _powershell(script: str, timeout: float = 15.0, env: dict[str, str] | None = None) -> str:
+    """Run a short PowerShell snippet and return its output.
+
+    Text from a plan or a file must go in ``env`` and be read as ``$env:NAME``,
+    never pasted into the script, where a quote character would turn it into code.
+    """
     return run_cmd(
-        ["powershell", "-NoProfile", "-NonInteractive", "-Command", script], timeout=timeout
+        ["powershell", "-NoProfile", "-NonInteractive", "-Command", script], timeout=timeout,
+        env=env,
     ).strip()
 
 
@@ -189,6 +194,9 @@ class WindowsAdapter(Adapter):
     # -- apps / files / web -------------------------------------------------------------
     def open_app(self, name: str) -> dict[str, Any]:
         candidates = APP_ALIASES.get(name.lower().strip(), [name])
+        # cmd.exe would read these as a second command ("calc&del x").
+        if any(c in '&|<>^%"\r\n' for c in name):
+            raise NotSupported(f"'{name}' is not an app name.")
         for exe in candidates:
             try:
                 # "start" asks Windows to resolve App Paths / Start-menu names.
@@ -212,15 +220,16 @@ class WindowsAdapter(Adapter):
             raise RuntimeError("LockWorkStation failed")
 
     def notify(self, title: str, message: str) -> None:
-        safe_title = title.replace("'", "''")
-        safe_msg = message.replace("'", "''")
+        text = {"REFLEX_TITLE": title, "REFLEX_MESSAGE": message}
         try:
-            _powershell(f"New-BurntToastNotification -Text '{safe_title}', '{safe_msg}'")
+            _powershell("New-BurntToastNotification -Text $env:REFLEX_TITLE, $env:REFLEX_MESSAGE",
+                        env=text)
         except (RuntimeError, NotSupported):
             # BurntToast not installed: fall back to a simple message box popup.
             _powershell(
                 "(New-Object -ComObject WScript.Shell)"
-                f".Popup('{safe_msg}', 5, '{safe_title}', 64) | Out-Null"
+                ".Popup($env:REFLEX_MESSAGE, 5, $env:REFLEX_TITLE, 64) | Out-Null",
+                env=text,
             )
 
     def clipboard_get(self) -> str:
@@ -234,5 +243,4 @@ class WindowsAdapter(Adapter):
         if pc:
             pc.copy(text)
             return
-        safe = text.replace("'", "''")
-        _powershell(f"Set-Clipboard -Value '{safe}'")
+        _powershell("Set-Clipboard -Value $env:REFLEX_TEXT", env={"REFLEX_TEXT": text})

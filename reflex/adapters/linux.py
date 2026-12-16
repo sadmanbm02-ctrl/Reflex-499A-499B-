@@ -152,6 +152,9 @@ class LinuxAdapter(Adapter):
 
     # -- apps / files / web -----------------------------------------------------
     def open_app(self, name: str) -> dict[str, Any]:
+        # The binary fallback below would otherwise switch the computer off.
+        if name.lower().strip() in {"shutdown", "poweroff", "reboot", "halt"}:
+            raise NotSupported(f"'{name}' is a power command, not an app.")
         for candidate in APP_ALIASES.get(name.lower().strip(), [name.lower().strip()]):
             if has("gtk-launch"):
                 # gtk-launch uses the .desktop file name, e.g. "org.gnome.Calculator"

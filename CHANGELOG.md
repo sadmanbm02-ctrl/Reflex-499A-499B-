@@ -1,5 +1,19 @@
 # Changelog
 
+## After v0.2.1 (16 December 2026, final code review for CSE499A)
+
+Fixes on `main`, each with a regression test in `tests/test_hardening.py`. Release v0.2.1 and the measured results are unchanged; no benchmark task uses these paths.
+
+- Windows: notification and clipboard text reaches PowerShell through environment variables. A typographic quote in the text could run it as a command.
+- Windows: `apps.open` refuses names with `cmd.exe` metacharacters, which could start a second command.
+- Linux: `apps.open` refuses `shutdown`, `poweroff`, `reboot` and `halt` instead of running them as programs.
+- `files.unzip` no longer overwrites existing files; it refuses and changes nothing.
+- A move, copy, trash or organize that fails half-way (for example a file open in another program) keeps the finished part undoable.
+- Undoing an overwrite restores the exact bytes (line endings and non-text files).
+- Report (both formats): latency figures say they cover 14 of 15 tasks, H3 is stated with and without the R2 task (Ubuntu 87% at R0 with it), and a short paragraph lists these defects. Slides 8 and 12 follow.
+- Demo guide: "50-78% faster" and "H2 met" were wrong for the real model; corrected to 26% (20% on Ubuntu) and "not met".
+- Tests: 248 (234 pass and 14 are skipped on Windows, 231 and 17 on Ubuntu under WSL2).
+
 ## After v0.2.1 (16 December 2026, revised report wording)
 
 - Report (both formats): text revised with help from OpenAI's Codex (disclosed in the report), then checked against the result files.

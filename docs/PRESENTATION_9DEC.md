@@ -37,7 +37,7 @@ Show the table from `docs/results/dev-learning-curve-1000ms.md` (simulated 1 s p
 | Model calls per task | 0.86 | 2.64 |
 | Repeats: median | about 1 ms (98% at R0) | 2.0 s |
 
-With the real local model (Qwen3 8B on the laptop GPU, nothing simulated, three runs pooled, `docs/results/pilot-local-qwen3-8b-pooled.md`):
+With the real local model (Qwen3 8B on the laptop GPU, sandboxed desktop, three runs pooled, `docs/results/pilot-local-qwen3-8b-pooled.md`):
 
 | | Reflex | B2 Tool-ReAct |
 |---|---|---|

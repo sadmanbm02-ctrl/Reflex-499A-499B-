@@ -1,5 +1,12 @@
 # Changelog
 
+## After v0.2.1 (16 December 2026, revised report wording)
+
+- Report (both formats): text revised with help from OpenAI's Codex (disclosed in the report), then checked against the result files.
+- "Nothing simulated" corrected: the model is real, the desktop is a sandbox.
+- Timing covers 14 of 15 tasks (`inapp-01` needs R2). The report, results notes and slides now also give the figures with all 15 timed: first runs 25% faster on Windows and 10% on Ubuntu (26% and 20% without it).
+- PDF metadata fields (title, author, dates, producer) are left blank.
+
 ## After v0.2.1 (15 December 2026, 60/40 division, assignment folder)
 
 - Division of work changed to about 60% Sadman and 40% Naeem in the report (both formats), README, CONTRIBUTING and the demo guide. Naeem now also leads the benchmark tasks and their checkers.

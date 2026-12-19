@@ -17,7 +17,7 @@ Run `reflex --help` or `reflex <command> --help` for the built-in help. `python 
 
 ### `reflex run REQUEST [-y] [--json]`
 
-Runs one request. Confirm-tier steps ask `Proceed? [y/N]`. With `-y` they are approved automatically; Blocked steps are still refused. `--json` prints the full `EpisodeResult`.
+Runs one request. Real desktop launches through `apps.open` or `files.open` require approval, including during skill replay. The sandbox simulates these launches. Confirm-tier steps ask `Proceed? [y/N]`. With `-y` they are approved automatically; Blocked steps are still refused. `--json` prints the full `EpisodeResult`.
 
 ```bash
 reflex --sandbox run "Move all PDF files from Downloads to the Desktop"

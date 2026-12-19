@@ -2,9 +2,27 @@
 
 from __future__ import annotations
 
+import pytest
 from conftest import count
 
 from reflex.core.schemas import Plan, Risk, Step
+
+
+@pytest.mark.parametrize(("tool", "args", "target"), [
+    ("apps.open", {"name": "calculator"}, "calculator"),
+    ("files.open", {"path": "~/Desktop/notes.txt"}, "notes.txt"),
+])
+def test_desktop_launch_requires_consent(make_agent, tool, args, target):
+    asked = []
+    agent = make_agent(confirm=lambda step, decision: asked.append(decision) or False)
+    assert agent.shield.check_step(tool, args, "open it").tier is Risk.SAFE
+    # Keep the fake adapter. Only change the policy context, never start a real program.
+    agent.ctx.sandbox = False
+    plan = Plan(plan_id="open", steps=[Step(id="s1", tool=tool, args=args)])
+    out = agent.executor.run(plan, "open it", episode_id=0)
+    assert out.status == "declined"
+    assert len(asked) == 1 and asked[0].tier is Risk.CONFIRM
+    assert target in asked[0].effect
 
 
 def test_bulk_move_needs_confirmation_and_decline_stops(make_agent):

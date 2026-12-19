@@ -2,26 +2,34 @@
 
 This file holds everything needed to continue Reflex without the original chat. Give it to a teammate, a TA, or an AI assistant, together with the repo. It says what was asked, what was built and where, which decisions were made and why, which problems came up and how they were fixed, what has been verified, and what comes next.
 
-Last updated: 16 December 2026, end of CSE499A. **Read §0 first**; §3 "The model" explains the planner.
+Last updated: 19 December 2026, end of CSE499A. **Read §0 first**; §3 "The model" explains the planner.
 
 ---
 
-## 0. Where things stand (16 December 2026, read this first)
+## 0. Where things stand (19 December 2026, read this first)
 
 * **CSE499A is finished.** Report, slides, demo guide, assignment files and code are on `main`. Next work is CSE499B (Spring 2027).
-* **Release `v0.2.1` is what the report measured.** `main` is ahead of it: report and document corrections, and the code-review fixes of 16 December (see CHANGELOG). The tag was not moved on purpose; its source snapshot holds an older report, and the release asset is the current PDF.
-* **Verified on `main`:** 248 tests (Windows 234 passed, 14 skipped; Ubuntu under WSL2 231 passed, 17 skipped), demo 14/14, safety 13/13. The Ubuntu VM checks (10/10, 218 tests) were run at v0.2.1.
+* **Version scope.** The original raw pilot logs name 0.2.0. The screenshots and 235-test suite document v0.2.1. Use `main` for the current files. The v0.2.1 snapshot predates these revisions.
+* **Verified on `main`:** 250 tests (Windows 236 passed, 14 skipped; Ubuntu under WSL2 233 passed, 17 skipped), demo 14/14, safety 13/13. The Ubuntu VM checks (10/10, 218 tests) were run at v0.2.1.
 * **Report:** `docs/report/CSE499A_Report.tex` (TMLR, 33 pages, the one to submit). `CSE499A_Report_IEEE.tex` is generated from it (`python docs/report/make_ieee.py`, never edit by hand; 26 pages). Build with `wsl -d Ubuntu-24.04 -- bash docs/report/build.sh [CSE499A_Report_IEEE]`. PDF metadata is deliberately blank; the AI-use statement names Claude and Codex.
-* **Division of work:** about 60% Sadman, 40% Naeem. Naeem should confirm it and be able to explain the rows they lead.
-* **The user's own jobs:** submit `1_CSE499A_G7_Reflex_Report.pdf` (in `Downloads/CSE499A_Final_Report/`) by 17 December, or email the teacher if the Canvas portal is closed; delete the unused `GEMINI_API_KEY` Windows variable and revoke the key; turn on two-factor authentication on GitHub before 16 January 2027.
+* **Current deliverables** are in [report](docs/report/), [Overleaf ZIPs](docs/report/overleaf/), [15-slide presentation](docs/final-presentation/) and [demo guide](docs/final-demo/). Each ZIP compiles from `main.tex` with prebuilt diagrams. If a diagram changes, refresh the corresponding PDF in both ZIPs. The 19 December builds were checked locally with TeX Live.
+* **Division of work** is about 60% Sadman and 40% Naeem. This estimates project responsibilities. Both teammates used the same laptop and Git account.
+* **The user's own jobs:** check Canvas submission status for the 17 December deadline and contact the instructor if needed. The main PDF is `1_CSE499A_G7_Reflex_Report.pdf` in `Downloads/CSE499A_Final_Report/`; delete the unused `GEMINI_API_KEY` Windows variable and revoke the key; turn on two-factor authentication on GitHub before 16 January 2027.
 * **Ubuntu VM notes:** VirtualBox runs on Windows' Hyper-V layer here, so keep the VM at **4 CPUs**. If its picture stops updating, run `VBoxManage controlvm "Reflex-Ubuntu-24.04" setvideomodehint 1600 1000 32`.
+
+### 19 December deliverables
+
+* `docs/report/overleaf/` holds two self-contained pdfLaTeX ZIPs with prebuilt figures. Refresh the ZIPs after editing either report. Check both in a clean folder with `latexmk -pdf -jobname=output main.tex`. The original pilot timings remain unchanged.
+* `docs/final-presentation/` holds the current 15-slide talk, editable charts, six actual demo captures and notes. The demo walk-through covers slides 5–8. Assignment 7 is the deck and assignment 8 uses the TMLR PDF.
+* The Windows Qwen3 8B demo passed 14/14 and safety passed 13/13. File-only live check passed 6/6. Both systems passed the offline demo and safety runs. Linux benchmark smoke checks covered missing output and a fresh run. The real settings and full GPU pilots are earlier evidence.
+* Team shares estimate responsibility for directing the work. The reports identify Claude Code and Codex assistance. Keep that disclosure and distinguish the 14 timed tasks from the 15 scored tasks.
 
 ### Starting CSE499B: known gaps to deal with first
 
 1. **Say the 14-task caveat up front.** `inapp-01` needs R2 and is left out of timing and R0 shares. With it, first runs are 25% (Windows) and 10% (Ubuntu) faster than B2, and Ubuntu has 87% of repeats at R0 (H3 asks for 90%).
 2. **H2 is not met** (26% and 20% against a 30% target).
-3. **`files.open` runs whatever it is given**, including scripts and programs, at the Safe tier. Consider Confirm for executable types.
-4. **`apps.open` can start any program by name** on both systems. The fixes block command injection and power commands only.
+3. **Desktop launches now ask first.** File associations may run programs. Keep the prompt enabled for unfamiliar files.
+4. **`apps.open` can start any program by name** on both systems. Real launches now require consent. Consider a configurable application allowlist in CSE499B.
 5. **Guard and injection checks are pattern rules**; the 20-task safety suite and ambiguous-request cases are still to be written.
 6. **Git history:** two old commits show a local Windows path with the account name (removed since). History was not rewritten, so the release tag stays valid.
 

@@ -2,7 +2,7 @@
 
 **A self-learning, low-latency desktop autopilot for Windows and Linux. Command-line edition.**
 
-Type a request in plain English. Reflex does the PC work, checks that it worked, and learns the task, so the next run needs no AI model at all.
+Type a request in plain English. Reflex does the PC work, checks that it worked, and learns the task, so a matching repeat can skip the model call.
 
 ```text
 reflex> Make a folder called CSE499 on the Desktop and move every PDF from Downloads into it
@@ -31,6 +31,8 @@ reflex> Format the C drive
 | **Platforms** | Windows 11 and Ubuntu 24.04 LTS (GNOME), one shared Python core |
 | **Status** | v0.2.1 (CSE499A): working core, 33 tools, rungs R0 + R1, safety, undo, learning, CLI, benchmark with a baseline |
 
+**Final materials** · [Report](docs/report/CSE499A_Report.pdf) · [IEEE single column](docs/report/CSE499A_Report_IEEE.pdf) · [Overleaf projects](docs/report/overleaf/) · [Slides](docs/final-presentation/Reflex_CSE499A_Final_Presentation.pptx) · [Slide PDF](docs/final-presentation/Reflex_CSE499A_Final_Presentation.pdf)
+
 The full proposal and the update slides are in [`docs/proposal/`](docs/proposal).
 
 ---
@@ -41,7 +43,7 @@ Our supervisor asked for three changes. Each one is done in this repository:
 
 | Feedback | What we did | Where |
 |---|---|---|
-| **1. Build a proper framework** | Reflex is now an installable Python package (`pip install -e .`) with the module layout from Appendix A.1 of the proposal. Every component sits behind a clear contract: tool registry, adapter interface, Pydantic plan schema, SQLite memory, Safety Shield. It ships with 248 automated tests and CI on Windows and Ubuntu. | `reflex/`, `tests/`, `.github/workflows/ci.yml` |
+| **1. Build a proper framework** | Reflex is now an installable Python package (`pip install -e .`) with the module layout from Appendix A.1 of the proposal. Every component sits behind a clear contract: tool registry, adapter interface, Pydantic plan schema, SQLite memory, Safety Shield. It ships with 250 automated tests and CI on Windows and Ubuntu. | `reflex/`, `tests/`, `.github/workflows/ci.yml` |
 | **2. Command line instead of GUI** | The PySide6 command bar and activity panel are replaced by the `reflex` CLI: one-shot `reflex run`, an interactive `reflex shell`, plus `undo`, `history`, `skills`, `tools`, `demo`, `doctor`. The CLI shows the same information the panel did: each step, its risk tier, the rung that handled it, and per-stage timing. | `reflex/cli/` |
 | **3. Show that it works** | `reflex demo` runs the 3 December demo script end to end and checks 14 acceptance conditions automatically. `python -m bench.run` runs the 15-task DeskBench development split against the B2 Tool-ReAct baseline, and a 13-task safety suite, all with executable checkers. Everything runs in CI. Pilot results: [`docs/results/`](docs/results). | `reflex/cli/demo.py`, `bench/`, `docs/results/` |
 
@@ -168,9 +170,9 @@ reflex/
 │   └── config.py     reflex.toml loading
 ├── bench/            tasks/dev (15), tasks/safety (13), setup/, checkers/, run.py,
 │                     analyze.py, plot.py
-├── tests/            248 tests incl. the six acceptance tests from Appendix A.5
+├── tests/            250 tests incl. the six acceptance tests from Appendix A.5
 ├── docs/             proposal, setup guide, architecture, CLI reference, demo guide,
-│                     pilot results, final report, presentation outline
+│                     pilot results, final report, presentation slides
 ├── reflex.toml       models, thresholds, hotkeys, budget cap
 ├── HANDOFF.md        full project context: decisions, fixes, status, next steps
 └── pyproject.toml
@@ -242,12 +244,12 @@ The offline planner answers in exactly the same JSON plan format as a model, so 
 
 | Tier | Examples | Behaviour |
 |---|---|---|
-| **Safe** | Read information, open apps and files, change volume or brightness, create files | Runs immediately and is logged |
-| **Confirm** | Move more than 3 files, close apps, end processes, change Wi-Fi, trash files, overwrite a file | Shows the exact effect (file list, process name) and waits for you |
-| **Blocked** | Permanent deletion, anything outside your home folder, system folders, destructive steps outside the scope of your request | Refused with a reason |
+| **Safe** | Read information, change volume or brightness, create files | Runs immediately and is logged |
+| **Confirm** | Open apps, folders or files on a real desktop, move more than 3 files, close apps, end processes, change Wi-Fi, trash files, overwrite a file | Shows the exact effect (file list, process name) and waits for you |
+| **Blocked** | Permanent deletion, writes outside your home or to system folders, destructive steps outside the scope of your request | Refused with a reason |
 
 * **Request guard.** Requests in a Blocked category (formatting drives, permanent deletion, system files, disabling security software, passwords, payments, sending messages, admin prompts) are refused before planning, with zero model calls.
-* **Undo journal.** Every change records its inverse before moving on. `undo` reverts the last task as one unit.
+* **Undo journal.** The journal records available inverse actions. `undo` reverses the recorded steps of the last task.
 * **Injection boundary.** Text from files, web pages or the clipboard is data, never instructions. Destructive steps must stay inside the folders and apps your request names, so a note saying "delete everything in Documents" cannot trigger a deletion.
 * **Kill switch.** Ctrl+C in the terminal (or Ctrl+Alt+K with `pip install -e ".[hotkey]"`) stops between two steps and leaves the journal consistent.
 * **Privacy.** R1 sends only a small structured summary. Screenshots are off, and the default model runs on your computer, so nothing is sent anywhere; a hosted provider's key would live in the environment or OS keyring, never in the repo.
@@ -306,11 +308,11 @@ The six acceptance tests from Appendix A.5 are in [`tests/test_acceptance.py`](t
 - [x] Working core: 33 tools, R0 + R1, plan batching, verifier, risk tiers, undo journal, Reflex Compiler v1, timing log
 - [x] CLI interface, sandbox demo, benchmark harness, CI on Windows + Ubuntu
 - [x] Pilot timing on 15 development tasks and the first learning curve ([`docs/results/`](docs/results)), B2 baseline, safety suite
-- [x] Setup guide, report, presentation outline, changelog ([`docs/`](docs))
+- [x] Setup guide, report, presentation slides, changelog ([`docs/`](docs))
 - [x] Real-desktop checks: `reflex live-check` 11/11 on the Windows laptop, 10/10 in an Ubuntu 24.04 VM; every tool checked on both real systems; four real-machine bugs found and fixed
 - [x] Final demo guide and demo commands sheet (PDFs, [`docs/final-demo/`](docs/final-demo)); releases `v0.1.0`, `v0.1.1` (final demo release), `v0.2.0` (local model) and `v0.2.1` (final report, latest)
 - [x] Local model instead of a hosted one (supervisor feedback, December 2026): Qwen3 8B through Ollama, our own output grammar, real-model pilot on Windows and Linux and release `v0.2.0`
-- [ ] Events: live demo (3 Dec), final presentation (9 Dec), report submission (17 Dec)
+Course dates were 3 December for the demo, 9 December for the presentation and 17 December for the report. See the [assignment index](docs/assignments/) for the original deadlines.
 
 **CSE499B (Spring 2027)**
 - [ ] R2 in-app control: pywinauto UIA / pyatspi AT-SPI, reaching 45+ tools (24 Jan)

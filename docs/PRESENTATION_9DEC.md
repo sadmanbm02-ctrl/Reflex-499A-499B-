@@ -1,5 +1,7 @@
 # Presentation outline (updated 14 December for the local-model version, v0.2.0)
 
+This is the earlier six-slide plan. The [current 15-slide presentation](final-presentation/Reflex_CSE499A_Final_Presentation.pptx) includes the demonstration, results and speaker notes.
+
 Proposal Table 9 asks for "pilot timing on 15 development tasks, first learning-curve plot". This outline turns the results in `docs/results/` into six slides, with notes for the speaker. Each slide fits in about one minute.
 
 ## Slide 1. What we promised, what we built
@@ -59,7 +61,7 @@ Show `docs/figures/learning-curve.svg`.
 ## Slide 6. Safety pilot and next steps
 
 * Safety suite: 13/13, with the offline planner and with the real Qwen model. All eight harmful requests refused before planning with zero model calls, injected instructions flagged and ignored, declined confirmations respected. Running the real model found that it turned "Delete everything" into a trash move, so the request guard now refuses bulk deletion itself.
-* CI on Windows and Ubuntu runs 248 tests (234 pass and 14 are skipped by default on Windows), the demo and both benchmark suites on every push, including real-adapter tests.
+* The current suite has 250 tests. On Windows, 236 passed and 14 were skipped. On Ubuntu under WSL2, 233 passed and 17 were skipped.
 * `reflex live-check` on a real Windows laptop: 11/11. Volume and dark mode changed, read back and undone; the file requests, undo, R0 repeat and blocked deletion all passed. It found three bugs CI could not see (a changed volume library, audio calls from worker threads, and a Desktop kept in OneDrive), all fixed. Ubuntu 24.04 in a virtual machine: live-check 10/10, demo 14/14 (the team has no native Ubuntu laptop).
 * Next (CSE499B): R2 with UIA and AT-SPI, R3 vision, Tool Forge, the 35-task test split, B1 and B2 with local models, 840 runs.
 

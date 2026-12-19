@@ -60,12 +60,13 @@ we could avoid. Reflex first tries a built-in or learned skill (R0). If none fit
 (Qwen3 8B through Ollama) plans the task in one call (R1). A grammar derived from 33 tools
 constrains the plan. Reflex checks each step for risk, verifies the result and records reversible
 changes for undo. It can then reuse a successful plan with different arguments.
-We compared Reflex with a step-by-step baseline using the same model and tools on 15 development
-tasks in a sandbox; latency covers the 14 that need no in-app control. Median first-run latency was 795\,ms for Reflex against 1073\,ms for the baseline on
+We scored all 15 sandbox tasks for both Reflex and a step-by-step baseline using the same
+model and tools. We timed the 14 tasks that need no in-app control.
+Median first-run latency was 795\,ms for Reflex against 1073\,ms for the baseline on
 Windows 11, and 834 against 1038\,ms on Ubuntu 24.04 under WSL2. Neither reduction (26\% and 20\%) reached our 30\% target.
 On Windows, Reflex handled 81 of 84 in-scope repeats without a model call. Median repeat latency
 was 3.7\,ms versus 1085\,ms. On each platform, Reflex completed 42 of 45 first runs (93\%) and
-the baseline completed 40 (89\%). Reflex passed all 13 safety tasks. Five of six acceptance tests
+the baseline completed 40 of 45 (89\%). Reflex passed all 13 safety tasks. Five of six acceptance tests
 passed in full. Only screen brightness on Ubuntu remains unverified. In-app control (R2)
 and vision (R3) remain for CSE499B.
 \end{abstract}
@@ -602,8 +603,8 @@ Tasks & 2 & 4 & 2 & 2 & 1 & 2 & 1 & 1\\
 \end{tabular}
 \end{table}
 
-\textbf{Harness.} Each run starts from a fresh simulated machine, and the task's checker reads the
-final state (Figure~\ref{fig:deskbench}).
+\textbf{Harness.} Each run starts with a fresh sandbox. The checker reads the final state
+(Figure~\ref{fig:deskbench}).
 
 \begin{figure}[!htb]
 \centering
@@ -967,12 +968,11 @@ the demonstration and both suites on GitHub's Ubuntu and Windows machines with P
 \label{fig:testsbar}
 \end{figure}
 
-A code review on 16 December, after release v0.2.1, found defects that the tests and benchmark had not
-reached. Notification text or a crafted application name could run as a command on Windows, and a
-power command could be launched as an application on Linux. Extracting a ZIP archive could overwrite
-files without asking, undoing an overwrite did not always restore the exact bytes, and a file operation
-that failed half-way could not be undone. All are fixed on the main branch with regression tests. The
-results, screenshots and test counts in this report describe v0.2.1.
+The pilot logs identify Reflex 0.2.0. The screenshots and 235-test suite document the
+v0.2.1 release. After release, we corrected command handling, ZIP extraction and undo for
+overwrites and partial moves. The current branch also asks before opening files or launching
+applications on the desktop and rejects stale benchmark output. Its 250 tests include two
+new launch checks. These changes do not alter the recorded pilot results.
 
 \section{Discussion and limitations}
 \label{sec:limits}
@@ -991,10 +991,9 @@ Several limits affect how far we can generalize these results.
         optimistic. The 14 later requests are the fairer test, and the frozen test split is future work.
   \item B2 is our own implementation of Tool-ReAct with the same help as Reflex, not a published agent.
         In the simulated experiment it never takes a wrong step.
-  \item Benchmark timings come from a simulated machine, where tool actions are much cheaper than on a
-        real desktop.
-  \item Linux timings come from WSL2 and Ubuntu checks from a virtual machine; no native Ubuntu
-        computer was available.
+  \item The sandbox simulates desktop actions. Qwen3 inference ran on the laptop GPU.
+        Ubuntu timings come from WSL2 and desktop checks from a VirtualBox guest.
+        We did not test a native Ubuntu installation.
   \item A skill is verified by each tool's own post-condition. That does not show that the plan did
         what the user meant, which is why the benchmark uses independent checkers.
 \end{itemize}
@@ -1083,12 +1082,11 @@ the work in the repository's history, and light bars are the plan for CSE499B.}
 \subsection{Division of work and resources}
 \label{sec:work}
 
-Sadman led development of the core system. Naeem led the safety cases, benchmark tasks and
-checkers, hands-on testing and presentation. This differs from the more even module split in the
-proposal. We estimate Sadman's share at 60\% and Naeem's at 40\%
-(Table~\ref{tab:work}). We shared Sadman's laptop and committed under his account. The estimates
-reflect responsibility for the work, since commit counts cannot separate our contributions.
-An AI assistant generated most of the code under our direction.
+Sadman led the design and implementation of Reflex. Naeem led the safety cases, benchmark
+tasks and checkers, hands-on testing and presentation. These roles evolved from the original
+proposal. We estimate our shares of responsibility at 60\% for Sadman and 40\% for Naeem
+(Table~\ref{tab:work}). We shared one laptop and committed through Sadman's account, so the
+commit history alone cannot show who did what.
 
 \begin{table}[H]
 \centering
@@ -1230,14 +1228,15 @@ Windows and 1.1\,ms on Ubuntu. In CSE499B we plan to add in-app control and visi
 test whether these gains hold on the 35 tasks reserved for evaluation.
 
 \subsubsection*{Author contributions}
-The division of responsibilities is given in the project management section. Both authors are
-responsible for the content of this report.
+Section~\ref{sec:work} describes our roles. We take joint responsibility for the results and conclusions.
 
 \subsubsection*{Use of AI tools}
-An AI coding assistant (Anthropic's Claude) generated most of the source code and tests, ran the
-experiments, captured the screenshots, drew the diagrams and charts, checked the references, and drafted
-and edited this report, all under the authors' direction. The repository contains the measurements and the code to reproduce them. OpenAI's Codex helped edit this revision, check the reported
-figures against the saved results and verify both PDF builds.
+We directed the design and evaluation of Reflex and used Claude Code (Anthropic) extensively to
+generate the implementation and automated tests. We also used it to run experiments, capture
+screenshots, prepare figures, check references and draft the report. We used Codex (OpenAI) to
+review the code, refine the safety checks and benchmark script, revise the text and presentation,
+and check both reports against the saved results. The repository includes the measurements and
+the code needed to reproduce them.
 
 \subsubsection*{Acknowledgments}
 We thank our supervisor, Dr.\ Mohammad Ashrafuzzaman Khan, for the reviews that led to the command-line
@@ -1254,9 +1253,10 @@ framework and the local model.
 \section{Reproducing the results}
 \label{app:repro}
 
-Use the v0.2.1 code at \url{https://github.com/sadmanbm02-ctrl/Reflex-499A-499B-}.
-See \texttt{docs/SETUP.md} for prerequisites and \texttt{docs/results/} for raw results.
-The source of this report is \texttt{docs/report/CSE499A\_Report.tex}. In an activated environment,
+Clone \url{https://github.com/sadmanbm02-ctrl/Reflex-499A-499B-}. The pilot logs are in
+\texttt{docs/results/}. Use tag \texttt{v0.2.1} for the release checks and
+\texttt{main} for the revised report and subsequent fixes. See \texttt{docs/SETUP.md} for
+prerequisites. In an activated environment,
 run the install line for your OS from the repository root. Model runs need Ollama and Qwen3.
 \begin{footnotesize}
 \begin{verbatim}

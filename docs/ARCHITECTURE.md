@@ -34,6 +34,8 @@ The next request, "… called Lab5 …", matches the template at step 4. The ski
 | `ToolResult` | `core/schemas.py` | `inverse` is what the undo journal stores |
 | `EpisodeResult` | `core/schemas.py` | what the CLI prints and the benchmark reads |
 
+On a real desktop, the Shield raises `apps.open` and `files.open` to Confirm because a file association can start a program. The sandbox simulates launches. Approval applies to learned skills too.
+
 ## 3. Adding a tool
 
 1. Pick the area file in `reflex/tools/` (or create one and import it in `reflex/tools/__init__.py`).
@@ -71,7 +73,7 @@ verified R1 run ──compile──► candidate ──2nd verified success / pi
 
 ## 7. Where the time goes, and what keeps it low
 
-* **Model calls.** R0 makes none and R1 makes one. With the local model, R1 is one call to Qwen3 8B through Ollama: thinking off, a fixed context window, the model loaded in the background at start-up, the output held to our grammar, and a plan of about 60 tokens (about 0.85 s on a laptop GPU). Optional hosted Claude uses a fast tier, a cached prompt and a reused connection (`LLMClient.anthropic_request`).
+* **Model calls.** R0 makes none. R1 normally makes one planning call and can ask for one repair after failure. With the local model, R1 is one call to Qwen3 8B through Ollama: thinking off, a fixed context window, the model loaded in the background at start-up, the output held to our grammar, and a plan of about 60 tokens (about 0.85 s on a laptop GPU). Optional hosted Claude uses a fast tier, a cached prompt and a reused connection (`LLMClient.anthropic_request`).
 * **Local overhead** is about 1–2 ms per request in the benchmark. The database uses write-ahead logging (`memory/db.py`), trigger patterns are compiled once (`memory/skills.py`), fuzzy matching uses RapidFuzz, the executor keeps one thread pool, and the compiler runs in the background after the result is returned.
 
 ## 8. What is a stub today (CSE499B)

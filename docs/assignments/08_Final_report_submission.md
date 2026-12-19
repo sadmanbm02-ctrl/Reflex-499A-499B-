@@ -12,7 +12,7 @@ The CSE499A final report: problem, related work, requirements and realistic cons
 
 - Main report (TMLR format, 33 pages, LaTeX): [CSE499A_Report.pdf](../report/CSE499A_Report.pdf), source [CSE499A_Report.tex](../report/CSE499A_Report.tex)
 - Same report in IEEE conference style (one column, 26 pages): [CSE499A_Report_IEEE.pdf](../report/CSE499A_Report_IEEE.pdf)
-- Release `v0.2.1` on GitHub carries the main report PDF.
+- [Overleaf ZIPs for both versions](../report/overleaf/). The files on `main` supersede the earlier release copy.
 
 ## What to upload
 

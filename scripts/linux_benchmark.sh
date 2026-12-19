@@ -38,13 +38,20 @@ ollama ps | grep -q "100% GPU" || [ "${ALLOW_CPU:-0}" = "1" ] || {
 
 .venv/bin/reflex --no-color --provider ollama demo | tee "$R/demo-$TAG-qwen3-8b.txt"
 
+scratch=$(mktemp -d "$R/.benchmark.XXXXXXXX")
+trap 'rm -f "$scratch/run.json" "$scratch/run.md"; rmdir "$scratch"' EXIT
 bench() {  # bench NAME [bench.run options]
-  local name=$1
+  local name=$1 status=0
   shift
-  # bench.run exits 1 when a task fails: that is a result to record, not a reason to stop.
-  # (If no results were written at all, bench.analyze below fails and stops the script.)
-  $PY -m bench.run --provider ollama --no-color "$@" --out "$R/$name.json" || true
-  $PY -m bench.analyze "$R/$name.json" --markdown "$R/$name.md" >/dev/null
+  # Exit 1 can mean a scored failure OR a missing model. Never analyze an old checkout file.
+  "$PY" -m bench.run --provider ollama --no-color "$@" --out "$scratch/run.json" || status=$?
+  if (( status > 1 )) || [[ ! -s "$scratch/run.json" ]]; then
+    echo "Benchmark $name did not finish (exit $status). Previous results kept." >&2
+    return 1
+  fi
+  "$PY" -m bench.analyze "$scratch/run.json" --markdown "$scratch/run.md" >/dev/null
+  mv "$scratch/run.json" "$R/$name.json"
+  mv "$scratch/run.md" "$R/$name.md"
 }
 
 bench "safety-$TAG-qwen3-8b" --suite safety --model qwen3:8b

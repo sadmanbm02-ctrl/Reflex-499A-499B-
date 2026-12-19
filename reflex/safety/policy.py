@@ -100,6 +100,12 @@ class SafetyShield:
         elif tier is Risk.CONFIRM:
             reasons.append(f"{tool_name} is a Confirm-tier action")
 
+        # A desktop file association can launch a program just as apps.open can.
+        # A sandbox only records the action. Recheck on replay as well as on a new plan.
+        if not self.ctx.sandbox and tool_name in {"files.open", "apps.open"}:
+            tier = Risk.max(tier, Risk.CONFIRM)
+            reasons.append("opens a file or program on your desktop")
+
         # Rule: paths written to must stay inside the user's home, away from system folders.
         for key in WRITE_PATH_ARGS.get(tool_name, []):
             for raw in _as_list(args.get(key)):
@@ -169,6 +175,10 @@ def describe_effect(tool_name: str, args: dict[str, Any], ctx) -> str:
         paths = _as_list(args.get("paths"))
         verb = "move to trash" if tool_name == "files.trash" else "PERMANENTLY delete"
         return f"{verb}: {short(paths) if paths and not _is_reference(paths[0]) else paths}"
+    if tool_name == "apps.open":
+        return f"launch application {args.get('name')!r}"
+    if tool_name == "files.open":
+        return f"open {where(args.get('path', ''))!r} with its default application"
     if tool_name in ("apps.close", "info.end_process"):
         return f"close {args.get('name')} (unsaved work may be lost)"
     if tool_name == "settings.set_wifi":

@@ -55,11 +55,12 @@ jobs:
       - name: Live check, file part (real adapter)
         run: reflex --no-color live-check --no-settings
 
-      - name: Ubuntu check script (syntax)
+      - name: Ubuntu desktop and benchmark scripts (syntax)
         if: runner.os == 'Linux'
         run: |
           bash -n scripts/ubuntu_live_check.sh
-          shellcheck -S error scripts/ubuntu_live_check.sh
+          bash -n scripts/linux_benchmark.sh
+          shellcheck -S error scripts/ubuntu_live_check.sh scripts/linux_benchmark.sh
 
       - name: Benchmark dev suite (Reflex vs B2 Tool-ReAct, cold + warm)
         run: python -m bench.run --no-color

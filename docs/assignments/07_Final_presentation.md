@@ -4,11 +4,11 @@
 
 ## What it covers
 
-Thirteen slides with speaker notes: the problem (agents wait on the model), the Reflex Ladder, what was built, the local Qwen3 8B model, the demo, results with the real model, the learning curve, safety, limits we report openly, team and division of work, the plan for CSE499B, and questions. About 15 minutes.
+The 15 slides follow one folder move from the first plan through undo and replay. Six screenshots show what happened on Windows and Ubuntu. The second half compares Qwen3 8B timings and model calls, explains where Reflex missed its target and covers the team’s work and CSE499B plans. Allow about 15 minutes including questions.
 
 ## Where the work is
 
-- Slides (PowerPoint, editable, with speaker notes and likely questions in the notes): [Reflex_CSE499A_Final_Presentation.pptx](../final-presentation/Reflex_CSE499A_Final_Presentation.pptx)
+- [Editable PowerPoint with speaker notes](../final-presentation/Reflex_CSE499A_Final_Presentation.pptx). The last slide links back to the demonstration and safety example.
 - Same slides as a PDF: [Reflex_CSE499A_Final_Presentation.pdf](../final-presentation/Reflex_CSE499A_Final_Presentation.pdf)
 - Results behind the numbers: [docs/results](../results/README.md)
 

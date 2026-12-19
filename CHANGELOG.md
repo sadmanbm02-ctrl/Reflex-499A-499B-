@@ -5,6 +5,7 @@
 - Real application and file launches now require confirmation, including skill replay. Two regression cases bring the suite to 250 tests.
 - The Linux benchmark analyzes a fresh output file before replacing existing results. A missing model can no longer silently reuse an earlier run.
 - Revised the TMLR and single-column IEEE reports, Overleaf sources, demo guides and presentation. The 60/40 responsibility estimate and historical measurements are unchanged.
+- Rebuilt the final presentation as 16 slides: cover illustration, request-flow and ladder diagrams, seven screenshots from our own runs, native charts, a quiz slide with clickable answers, a hypotheses scoreboard, and navigation buttons. It no longer carries a "revised" date on the title slide. Facts and numbers are the same as the report.
 
 ## After v0.2.1 (16 December 2026, final code review for CSE499A)
 

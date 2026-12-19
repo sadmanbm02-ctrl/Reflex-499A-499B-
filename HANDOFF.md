@@ -12,7 +12,7 @@ Last updated: 19 December 2026, end of CSE499A. **Read §0 first**; §3 "The mod
 * **Version scope.** The original raw pilot logs name 0.2.0. The screenshots and 235-test suite document v0.2.1. Use `main` for the current files. The v0.2.1 snapshot predates these revisions.
 * **Verified on `main`:** 250 tests (Windows 236 passed, 14 skipped; Ubuntu under WSL2 233 passed, 17 skipped), demo 14/14, safety 13/13. The Ubuntu VM checks (10/10, 218 tests) were run at v0.2.1.
 * **Report:** `docs/report/CSE499A_Report.tex` (TMLR, 33 pages, the one to submit). `CSE499A_Report_IEEE.tex` is generated from it (`python docs/report/make_ieee.py`, never edit by hand; 26 pages). Build with `wsl -d Ubuntu-24.04 -- bash docs/report/build.sh [CSE499A_Report_IEEE]`. PDF metadata is deliberately blank; the AI-use statement names Claude and Codex.
-* **Current deliverables** are in [report](docs/report/), [Overleaf ZIPs](docs/report/overleaf/), [15-slide presentation](docs/final-presentation/) and [demo guide](docs/final-demo/). Each ZIP compiles from `main.tex` with prebuilt diagrams. If a diagram changes, refresh the corresponding PDF in both ZIPs. The 19 December builds were checked locally with TeX Live.
+* **Current deliverables** are in [report](docs/report/), [Overleaf ZIPs](docs/report/overleaf/), [16-slide presentation](docs/final-presentation/) and [demo guide](docs/final-demo/). Each ZIP compiles from `main.tex` with prebuilt diagrams. If a diagram changes, refresh the corresponding PDF in both ZIPs. The 19 December builds were checked locally with TeX Live.
 * **Division of work** is about 60% Sadman and 40% Naeem. This estimates project responsibilities. Both teammates used the same laptop and Git account.
 * **The user's own jobs:** check Canvas submission status for the 17 December deadline and contact the instructor if needed. The main PDF is `1_CSE499A_G7_Reflex_Report.pdf` in `Downloads/CSE499A_Final_Report/`; delete the unused `GEMINI_API_KEY` Windows variable and revoke the key; turn on two-factor authentication on GitHub before 16 January 2027.
 * **Ubuntu VM notes:** VirtualBox runs on Windows' Hyper-V layer here, so keep the VM at **4 CPUs**. If its picture stops updating, run `VBoxManage controlvm "Reflex-Ubuntu-24.04" setvideomodehint 1600 1000 32`.
@@ -20,7 +20,7 @@ Last updated: 19 December 2026, end of CSE499A. **Read §0 first**; §3 "The mod
 ### 19 December deliverables
 
 * `docs/report/overleaf/` holds two self-contained pdfLaTeX ZIPs with prebuilt figures. Refresh the ZIPs after editing either report. Check both in a clean folder with `latexmk -pdf -jobname=output main.tex`. The original pilot timings remain unchanged.
-* `docs/final-presentation/` holds the current 15-slide talk, editable charts, six actual demo captures and notes. The demo walk-through covers slides 5–8. Assignment 7 is the deck and assignment 8 uses the TMLR PDF.
+* `docs/final-presentation/` holds the current 16-slide talk (built with pptxgenjs, native charts, seven of our own screenshots, speaker notes, a quiz slide and navigation buttons). The demo walk-through covers slides 6–7 and the safety quiz slides 8–9. Assignment 7 is the deck and assignment 8 uses the TMLR PDF.
 * The Windows Qwen3 8B demo passed 14/14 and safety passed 13/13. File-only live check passed 6/6. Both systems passed the offline demo and safety runs. Linux benchmark smoke checks covered missing output and a fresh run. The real settings and full GPU pilots are earlier evidence.
 * Team shares estimate responsibility for directing the work. The reports identify Claude Code and Codex assistance. Keep that disclosure and distinguish the 14 timed tasks from the 15 scored tasks.
 
@@ -151,7 +151,7 @@ docs/final-demo/            CSE499A_Final_Demo_Guide.pdf (13 pages: project expl
                             expected output, copy-paste checked); guide.html / commands.html are
                             the sources, build_pdf.ps1 rebuilds both with Edge
 docs/PRESENTATION_9DEC.md   6-slide outline with speaker notes and likely questions (older)
-docs/final-presentation/    the real slides: Reflex_CSE499A_Final_Presentation.pptx (13 slides, speaker notes) and .pdf; docs/assignments/ has one file per Canvas assignment
+docs/final-presentation/    the real slides: Reflex_CSE499A_Final_Presentation.pptx (16 slides, speaker notes) and .pdf; docs/assignments/ has one file per Canvas assignment
 docs/report/CSE499A_Report.tex  final report (17 Dec), TMLR paper format; build.sh, references.bib
 docs/results/               pilot results: JSON per run, markdown tables, README explaining limits
 docs/figures/learning-curve.svg  learning-curve figure (light/dark)

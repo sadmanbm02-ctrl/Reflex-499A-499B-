@@ -1,6 +1,6 @@
 # Presentation outline (updated 14 December for the local-model version, v0.2.0)
 
-This is the earlier six-slide plan. The [current 15-slide presentation](final-presentation/Reflex_CSE499A_Final_Presentation.pptx) includes the demonstration, results and speaker notes.
+This is the earlier six-slide plan. The [current 16-slide presentation](final-presentation/Reflex_CSE499A_Final_Presentation.pptx) includes the demonstration, results and speaker notes.
 
 Proposal Table 9 asks for "pilot timing on 15 development tasks, first learning-curve plot". This outline turns the results in `docs/results/` into six slides, with notes for the speaker. Each slide fits in about one minute.
 

@@ -2,7 +2,7 @@
 
 ## 20 December 2026 (after v0.2.1)
 
-- The final presentation now follows the Canvas format exactly, in 8 slides: what the project is (1), design (2), economic, social, political and health impact (1), ethical and professional responsibility (1), tools and technologies (1) and results (2). The introduction is inside slide 1 and the conclusion and next steps are inside slide 8. Results 1 shows the same demo summary on Windows 11 and Ubuntu 24.04 (14 of 14 checks each). Fade transitions and numbered navigation dots replace the 16-slide quiz and buttons.
+- The final presentation now follows the Canvas format exactly, in 8 slides: what the project is (1), design (2), economic, social, political and health impact (1), ethical and professional responsibility (1), tools and technologies (1) and results (2). The introduction is inside slide 1 and the conclusion and next steps are inside slide 8. Results 1 shows the same demo summary on Windows 11 and Ubuntu 24.04 (14 of 14 checks each). Fade transitions and numbered navigation dots replace the 16-slide quiz and buttons. Slide 1 carries both student IDs and is the only slide that shows the date. The colour scheme uses a navy and teal base with gold for emphasis, darker panels on the light slides and soft gradient backgrounds.
 - Both reports state "Submitted 21 December 2026" (title block of the TMLR report, first-page footnote of the IEEE version), and the milestone paragraph notes that Canvas set 21 December as the due date. The assignment files and the README now use 21 December for the presentation and the report.
 
 ## 19 December 2026 (after v0.2.1)

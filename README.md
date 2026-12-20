@@ -312,7 +312,7 @@ The six acceptance tests from Appendix A.5 are in [`tests/test_acceptance.py`](t
 - [x] Real-desktop checks: `reflex live-check` 11/11 on the Windows laptop, 10/10 in an Ubuntu 24.04 VM; every tool checked on both real systems; four real-machine bugs found and fixed
 - [x] Final demo guide and demo commands sheet (PDFs, [`docs/final-demo/`](docs/final-demo)); releases `v0.1.0`, `v0.1.1` (final demo release), `v0.2.0` (local model) and `v0.2.1` (final report, latest)
 - [x] Local model instead of a hosted one (supervisor feedback, December 2026): Qwen3 8B through Ollama, our own output grammar, real-model pilot on Windows and Linux and release `v0.2.0`
-Course dates were 3 December for the demo, 9 December for the presentation and 17 December for the report. See the [assignment index](docs/assignments/) for the original deadlines.
+Course dates were 3 December for the demo; the final presentation and the final report were both due on 21 December 2026. See the [assignment index](docs/assignments/) for the original deadlines.
 
 **CSE499B (Spring 2027)**
 - [ ] R2 in-app control: pywinauto UIA / pyatspi AT-SPI, reaching 45+ tools (24 Jan)

@@ -1,7 +1,7 @@
 # 8. Final report submission (15 points)
 
-- **Due:** 17 December 2026, 11:59 pm
-- **Available until:** 18 December 2026, 11:59 pm
+- **Due:** 21 December 2026, 11:59 pm
+- **Available:** 18 November to 21 December 2026, unlimited attempts
 - Group performance item (10% of the course grade, per the syllabus)
 
 ## What it covers

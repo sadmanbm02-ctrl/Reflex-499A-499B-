@@ -1,5 +1,10 @@
 # Changelog
 
+## 20 December 2026 (after v0.2.1)
+
+- The final presentation now follows the Canvas format exactly, in 8 slides: what the project is (1), design (2), economic, social, political and health impact (1), ethical and professional responsibility (1), tools and technologies (1) and results (2). The introduction is inside slide 1 and the conclusion and next steps are inside slide 8. Results 1 shows the same demo summary on Windows 11 and Ubuntu 24.04 (14 of 14 checks each). Fade transitions and numbered navigation dots replace the 16-slide quiz and buttons.
+- Both reports state "Submitted 21 December 2026" (title block of the TMLR report, first-page footnote of the IEEE version), and the milestone paragraph notes that Canvas set 21 December as the due date. The assignment files and the README now use 21 December for the presentation and the report.
+
 ## 19 December 2026 (after v0.2.1)
 
 - Real application and file launches now require confirmation, including skill replay. Two regression cases bring the suite to 250 tests.

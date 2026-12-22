@@ -1,0 +1,104 @@
+"""CSE499B: web download/read and the dataset tools, against a local web server."""
+
+from __future__ import annotations
+
+import functools
+import http.server
+import threading
+from pathlib import Path
+
+import pytest
+
+from reflex.core.schemas import Plan, Step
+from reflex.tools.registry import REGISTRY
+from reflex.tools.web import safe_name
+
+
+@pytest.fixture
+def server(tmp_path_factory):
+    root = tmp_path_factory.mktemp("web")
+    rows = "".join(f"{i % 2}{i % 7},{i},{'yes' if i % 2 else 'no'}\n" for i in range(100))
+    (root / "toy.csv").write_text("a,b,label\n" + rows, encoding="utf-8")
+    (root / "page.html").write_text(
+        "<title>Course</title><script>x()</script><p>Deadline: Friday</p>"
+        "<a href='toy.csv'>data</a>", encoding="utf-8")
+
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+    httpd = http.server.ThreadingHTTPServer(
+        ("127.0.0.1", 0), functools.partial(Quiet, directory=str(root)))
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{httpd.server_address[1]}"
+    httpd.shutdown()
+
+
+def run(agent, name, **args):
+    tool = REGISTRY[name]
+    parsed = tool.args.model_validate(args)
+    result = tool.run(parsed, agent.ctx)
+    assert result.ok, result.message
+    assert tool.verify(parsed, result, agent.ctx)
+    return result
+
+
+def test_download_split_train_predict_and_undo(agent, server):
+    pytest.importorskip("sklearn")
+    plan = Plan(plan_id="t", rung="R1", steps=[
+        Step(id="s1", tool="web.download", args={"url": f"{server}/toy.csv"}),
+        Step(id="s2", tool="data.split", args={"path": "$s1.path", "stratify": "label"},
+             after=["s1"]),
+        Step(id="s3", tool="data.train", args={"path": "$s2.path", "target": "label"},
+             after=["s2"]),
+    ])
+    out = agent.executor.run(plan, "download toy.csv, split it and train a model", 1)
+    assert out.ok, out.message
+    # each class is cut on its own, so val and test may differ by one each
+    counts = out.outputs["s2"]["counts"]
+    assert counts["train"] == 70 and sum(counts.values()) == 100
+    assert 14 <= counts["val"] <= 16 and 14 <= counts["test"] <= 16
+    assert out.outputs["s3"]["score"] >= 0.9  # label follows from column "a"
+    model = out.outputs["s3"]["path"]
+    test_csv = str(Path(out.outputs["s2"]["path"]) / "test.csv")
+    assert run(agent, "data.predict", model=model, path=test_csv).output["rows"] == counts["test"]
+    agent.journal.undo_episode(1, agent.ctx, REGISTRY)
+    assert not Path(model).exists() and not Path(out.outputs["s1"]["path"]).exists()
+
+
+def test_image_folder_split_and_no_overwrite(agent):
+    pytest.importorskip("sklearn")
+    pets = agent.ctx.home / "Downloads" / "pets"
+    for label in ("cat", "dog"):
+        (pets / label).mkdir(parents=True)
+        for i in range(10):
+            (pets / label / f"{i}.png").write_bytes(b"x")
+    first = run(agent, "data.split", path=str(pets), train=0.6, val=0.2, test=0.2)
+    assert first.output["counts"] == {"train": 12, "val": 4, "test": 4}
+    assert run(agent, "data.split", path=str(pets)).output["path"] != first.output["path"]
+
+
+def test_foreign_model_file_is_never_loaded(agent):
+    fake = agent.ctx.home / "model.joblib"
+    fake.write_bytes(b"not ours")
+    tool = REGISTRY["data.predict"]
+    result = tool.run(tool.args.model_validate({"model": str(fake), "path": str(fake)}),
+                      agent.ctx)
+    assert not result.ok and "trained by Reflex" in result.message
+
+
+def test_read_page_and_cancel(agent, server):
+    page = run(agent, "web.read", url=f"{server}/page.html").output
+    assert page["title"] == "Course" and "Deadline: Friday" in page["text"]
+    assert "x()" not in page["text"] and page["links"][0]["url"] == f"{server}/toy.csv"
+    agent.killswitch.trigger()
+    out = agent.executor.run(Plan(plan_id="t", rung="R1", steps=[
+        Step(id="s1", tool="web.download", args={"url": f"{server}/toy.csv"})]), "download", 2)
+    assert out.status == "stopped"
+
+
+@pytest.mark.parametrize("raw, safe", [
+    ("../../etc/passwd", "passwd"), ("a\\..\\b.txt", "b.txt"), ("CON.csv", "_CON.csv"),
+    ("x:y?.zip", "x_y_.zip"), ("..", "download")])
+def test_safe_name(raw, safe):
+    assert safe_name(raw) == safe

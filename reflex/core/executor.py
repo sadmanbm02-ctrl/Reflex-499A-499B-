@@ -30,6 +30,7 @@ from pydantic import ValidationError
 
 from reflex.adapters.base import NotSupported
 from reflex.core import verifier
+from reflex.core.context import Cancelled
 from reflex.core.schemas import Plan, Risk, Step, StepRecord
 from reflex.core.validate import PlanError, resolve_refs, waves
 from reflex.memory.undo import UndoJournal
@@ -149,6 +150,8 @@ class Executor:
             t0 = time.perf_counter()
             try:
                 result = tool.run(parsed, self.ctx)
+            except Cancelled:
+                raise _StepFailure("stopped", f"Stopped during {step.tool}.") from None
             except NotSupported as exc:
                 raise _StepFailure("failed", f"{step.tool}: {exc}") from None
             except Exception as exc:

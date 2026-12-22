@@ -121,7 +121,7 @@ class LLMClient:
         ``offline`` replaces the rule-based planner in offline mode; the B2
         baseline uses it to emulate a step-by-step model. ``schema`` is the JSON
         Schema the reply must follow (schema-constrained decoding); only the
-        ollama provider can enforce it.
+        ollama provider can enforce it. ``schema=False`` asks for plain text.
         """
         if self.provider == "anthropic" and self.budget_usd is not None:
             if self._spent_usd() >= self.budget_usd:
@@ -142,7 +142,7 @@ class LLMClient:
         elif self.provider == "anthropic":
             resp = self._anthropic(system, user)
         elif self.provider == "openai_compat":
-            resp = self._openai_compat(system, user)
+            resp = self._openai_compat(system, user, schema)
         else:
             raise LLMError(f"Unknown provider '{self.provider}' in reflex.toml")
         resp.latency_ms = (time.perf_counter() - start) * 1000
@@ -331,7 +331,7 @@ class LLMClient:
             body["think"] = cfg.ollama_think
             if schema and cfg.ollama_constrain:
                 body["format"] = schema
-            elif cfg.ollama_constrain:
+            elif cfg.ollama_constrain and schema is not False:
                 body["format"] = "json"  # no schema for this call: at least valid JSON
         return body
 
@@ -423,14 +423,20 @@ class LLMClient:
                 body["reasoning_effort"] = self.config.reasoning_effort
         return body
 
-    def _openai_compat(self, system: str, user: str) -> LLMResponse:
+    def _openai_compat(self, system: str, user: str,
+                       schema: dict | None = None) -> LLMResponse:
         """Any server that speaks the OpenAI chat-completions format."""
         base, model, key_env = self.compat_settings()
         key = self._api_key(key_env)
         headers = {"Authorization": f"Bearer {key}"} if key else {}
         t0 = time.perf_counter()
-        data = self._post_with_fallback(base + "/chat/completions", headers,
-                                        lambda: self.compat_body(system, user), base)
+        def body() -> dict:
+            request = self.compat_body(system, user)
+            if schema is False:  # plain text wanted (ai.ask), not a JSON plan
+                request.pop("response_format", None)
+            return request
+
+        data = self._post_with_fallback(base + "/chat/completions", headers, body, base)
         network_ms = (time.perf_counter() - t0) * 1000
         try:
             choice = data["choices"][0]

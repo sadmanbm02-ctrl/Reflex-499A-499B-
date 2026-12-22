@@ -39,6 +39,7 @@ hotkey = ["pynput>=1.7"]                       # global kill-switch hotkey
 windows = ["pycaw>=20230407", "comtypes>=1.2", "pywin32>=306; sys_platform == 'win32'",
            "pyperclip>=1.8"]
 linux = ["pyperclip>=1.8"]
+ml = ["scikit-learn>=1.6", "pandas>=2.2"]      # dataset split and model training (data.* tools)
 dev = ["pytest>=7.4", "ruff>=0.4"]
 
 [project.scripts]

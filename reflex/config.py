@@ -100,6 +100,8 @@ class Config:
 
     # --- extra knobs used by this implementation ---
     confirm_bulk_threshold: int = 3  # moving more files than this needs confirmation
+    max_download_mb: int = 2048  # web.download refuses anything larger
+    task_timeout_s: int = 3600  # data.* worker processes are stopped after this long
     candidate_replay: bool = True  # let freshly compiled skills replay (verified)
     compile_in_background: bool = True
 
@@ -171,7 +173,8 @@ def _apply(cfg: Config, raw: dict[str, Any]) -> None:
     ):
         if key in thresholds:
             setattr(cfg, key, thresholds[key])
-    for key in ("killswitch_hotkey", "confirm_bulk_threshold"):
+    for key in ("killswitch_hotkey", "confirm_bulk_threshold", "max_download_mb",
+                "task_timeout_s"):
         if key in safety:
             setattr(cfg, key, safety[key])
     if "cap_bdt" in budget:

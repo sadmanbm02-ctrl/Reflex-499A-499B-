@@ -61,7 +61,10 @@ SAMPLE_ARGS = {
 # Tools that need another tool to have run first.
 NEEDS = {"apps.close": "apps.open", "files.unzip": "files.zip"}
 
-SKIP = {"files.delete", "info.end_process"}  # blocked tool / would kill a real process
+# blocked tool, would kill a real process, or needs the network / a model
+# (the web.* and data.* file tools are covered by test_web_data.py)
+SKIP = {"files.delete", "info.end_process", "web.read", "web.download", "ai.ask",
+        "data.fetch", "data.info", "data.split", "data.train", "data.predict"}
 
 
 def test_catalogue_has_at_least_25_tools():

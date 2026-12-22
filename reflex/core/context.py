@@ -13,6 +13,7 @@ from __future__ import annotations
 import platform
 import re
 import threading
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -31,6 +32,10 @@ def current_os() -> str:
     return "linux"  # Ubuntu is the supported Linux; macOS is out of scope
 
 
+class Cancelled(Exception):
+    """A long-running tool noticed the kill switch and gave up."""
+
+
 @dataclass
 class RunContext:
     config: Config
@@ -40,6 +45,11 @@ class RunContext:
     os_name: str = field(default_factory=current_os)
     # One lock shared by tools that touch the same resource from parallel steps.
     lock: threading.Lock = field(default_factory=threading.Lock)
+    # Set by the router. Long tools poll ``cancelled`` and report through ``progress``;
+    # ``ask`` sends text to the model (data only, it cannot call tools).
+    cancelled: Callable[[], bool] = lambda: False
+    progress: Callable[[str], None] = lambda message: None
+    ask: Callable[[str, str], str] | None = None
     # Standard folders that are not simply home/<name>, e.g. {"Desktop":
     # C:/Users/x/OneDrive/Desktop} when OneDrive backs up the Desktop. Empty in
     # the sandbox and in tests that pass their own home folder.

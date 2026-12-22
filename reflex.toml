@@ -17,6 +17,8 @@ forge_trust_uses = 3               # forged tools stay in Confirm until 3 verifi
 [safety]
 killswitch_hotkey = "<ctrl>+<alt>+k"   # needs: pip install "reflex-desktop[hotkey]"
 confirm_bulk_threshold = 3             # moving/copying/trashing more files than this asks first
+max_download_mb = 2048                 # web.download refuses anything larger
+task_timeout_s = 3600                  # training and splitting are stopped after this long
 
 [budget]
 cap_bdt = 4000                     # only a hosted provider can spend money; local calls cost nothing

@@ -41,6 +41,11 @@ WRITE_PATH_ARGS: dict[str, list[str]] = {
     "files.unzip": ["dest"],
     "files.write_text": ["path"],
     "files.organize_by_type": ["folder"],
+    "web.download": ["folder"],
+    "data.fetch": ["folder"],
+    "data.split": ["path", "out"],
+    "data.train": ["path", "model_out"],
+    "data.predict": ["path", "out"],
 }
 
 # Tools whose "many items" version needs confirmation.
@@ -175,6 +180,8 @@ def describe_effect(tool_name: str, args: dict[str, Any], ctx) -> str:
         paths = _as_list(args.get("paths"))
         verb = "move to trash" if tool_name == "files.trash" else "PERMANENTLY delete"
         return f"{verb}: {short(paths) if paths and not _is_reference(paths[0]) else paths}"
+    if tool_name == "web.download":
+        return f"download {args.get('url')} into {where(args.get('folder') or '~/Downloads')}"
     if tool_name == "apps.open":
         return f"launch application {args.get('name')!r}"
     if tool_name == "files.open":

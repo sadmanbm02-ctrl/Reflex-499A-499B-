@@ -90,7 +90,11 @@ class Router:
         # Default confirmation policy: say no (safe default for scripts and tests).
         self.executor = Executor(ctx, self.shield, self.journal, self.killswitch,
                                  confirm or (lambda step, decision: False))
-        self.on_event = on_event or (lambda msg: None)  # progress messages for the CLI
+        self.on_event = on_event or (lambda msg: None)  # progress messages for CLI and GUI
+        ctx.cancelled = lambda: self.killswitch.triggered
+        ctx.progress = lambda msg: self.on_event(msg)  # late-bound: the GUI swaps on_event
+        ctx.ask = None if llm.is_offline else (
+            lambda system, user: llm.complete(system, user, schema=False).text)
         self._background = ThreadPoolExecutor(max_workers=1, thread_name_prefix="compiler")
         self._pending: list[Future] = []
 

@@ -9,7 +9,9 @@ Importing this package registers every tool in ``REGISTRY``. Areas:
     settings.*   get_volume, set_volume, mute, set_brightness, set_dark_mode, set_wifi
     info.*       system, top_processes, end_process, ip_address
     power.*      lock, battery
-    web.*        open_url, search
+    web.*        open_url, search, read, download
+    data.*       fetch, info, split, train, predict          (CSE499B, needs [ml])
+    ai.*         ask                                          (CSE499B)
     clipboard.*  copy, paste
     notify.*     send
 
@@ -18,8 +20,10 @@ page actions (Playwright) to reach 45+ tools.
 """
 
 from reflex.tools import (  # noqa: F401  (importing registers the tools)
+    ai,
     apps,
     clipboard,
+    data,
     files,
     info,
     notify,

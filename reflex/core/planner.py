@@ -22,7 +22,10 @@ from reflex.core.validate import PlanError, validate_plan
 from reflex.llm.client import LLMClient, LLMError, LLMResponse
 from reflex.llm.grammar import plan_schema, ui_schema
 from reflex.safety.scope import quote_untrusted
-from reflex.tools.registry import catalogue
+from reflex.tools.registry import REGISTRY, catalogue
+
+_SAME = {"type": "object", "properties": {"same": {"type": "boolean"}},
+         "required": ["same"], "additionalProperties": False}
 
 
 @dataclass
@@ -152,6 +155,21 @@ class Planner:
             return GroundOutcome(steps, bool(data["done"]), resp)
         except (KeyError, TypeError, ValueError) as exc:
             return GroundOutcome([], False, resp, f"invalid actions from the model: {exc}")
+
+    def check(self, request: str, plan: Plan) -> tuple[bool, LLMResponse | None]:
+        """Do the steps do what was asked, or something else? An unreadable answer is "no"."""
+        system = resources.files("reflex.llm").joinpath("prompts/check.md").read_text("utf-8")
+        steps = "\n".join(f"- {REGISTRY[s.tool].description} {json.dumps(s.args, default=str)}"
+                          for s in plan.steps)
+        try:
+            resp = self.client.complete(system, f"Request: {json.dumps(request)}\nSteps:\n{steps}",
+                                        schema=_SAME)
+        except LLMError:
+            return False, None
+        try:
+            return first_json_object(resp.text).get("same") is True, resp
+        except ValueError:
+            return False, resp
 
     # ------------------------------------------------------------------ #
     def _call(self, user: str) -> PlanOutcome:

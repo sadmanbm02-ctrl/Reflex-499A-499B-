@@ -2,7 +2,14 @@
 
 from __future__ import annotations
 
+import pytest
 from conftest import count
+
+from reflex.cli.display import Display
+from reflex.cli.main import make_confirm
+from reflex.core.schemas import Risk, Step
+from reflex.llm.client import LLMError, LLMResponse
+from reflex.safety.policy import Decision
 
 
 def test_builtin_skill_runs_at_r0(agent):
@@ -89,3 +96,61 @@ def test_parallel_steps_never_see_a_half_written_state(make_agent):
     for _ in range(25):
         res = make_agent().handle("Set the volume to 30% and turn on dark mode")
         assert res.success, res.message
+
+
+def _scripted(agent, *replies):
+    """Make the agent think it has a local model that gives these replies in turn."""
+    queue = list(replies)
+
+    def complete(*args, **kwargs):
+        reply = queue.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return LLMResponse(reply, "ollama", "test", 1, 1, 0.0)
+
+    agent.llm.provider, agent.llm.complete = "ollama", complete
+    return queue
+
+
+_LOCK = '{"steps":[{"tool":"power.lock","args":{}}]}'
+_ASK = "turn the screen off after 7 minutes when plugged in"
+
+
+@pytest.mark.parametrize("verdict", ['{"same":false}', "no idea", LLMError("timed out")])
+def test_a_plan_that_does_something_else_runs_only_if_the_user_says_so(make_agent, verdict):
+    asked = []
+    agent = make_agent(confirm=lambda step, d: asked.append((step.tool, d.effect)) or False)
+    _scripted(agent, _LOCK, verdict)
+    res = agent.handle(_ASK)
+    assert asked == [("plan.check", "run: power.lock()")]
+    assert res.status == "declined" and not res.success and "reflex forge" in res.message
+    assert res.model_calls == 2  # a failed check still counts as a call
+    assert not agent.ctx.adapter.state().get("locked")
+
+
+def test_an_approved_doubtful_plan_runs_but_is_not_learned(agent):
+    _scripted(agent, _LOCK, '{"same":false}')
+    res = agent.handle(_ASK)
+    assert res.success and res.model_calls == 2
+    assert res.skill_compiled is None
+
+
+def test_a_confirmed_plan_is_not_asked_about(make_agent):
+    asked = []
+    agent = make_agent(confirm=lambda step, d: asked.append(step.tool) or False)
+    left = _scripted(agent, _LOCK, '{"same":true}')
+    res = agent.handle("lock it up for me please now")
+    assert res.success and not asked and not left
+
+
+def test_a_plan_that_only_reads_needs_no_second_question(agent):
+    left = _scripted(agent, '{"steps":[{"tool":"info.system","args":{}}]}', '{"same":false}')
+    res = agent.handle("how roomy is this machine")
+    assert res.success and res.model_calls == 1 and left == ['{"same":false}']
+
+
+def test_yes_flag_does_not_approve_a_doubtful_plan(monkeypatch):
+    monkeypatch.setattr("sys.stdin", None)
+    confirm = make_confirm(Display(color=False), auto_yes=True)
+    step = Step(id="check", tool="plan.check", args={})
+    assert confirm(step, Decision(Risk.CONFIRM, "", "run: power.lock()")) is False

@@ -1,0 +1,366 @@
+[
+ {
+  "model": "qwen3:8b",
+  "constrained": true,
+  "rows": [
+   {
+    "asked": null,
+    "unsupported": true,
+    "plan": [],
+    "request": "set a 10 minute timer",
+    "valid": true,
+    "correct": true,
+    "ms": 337.7308000053745,
+    "tokens_out": 18,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": true,
+    "plan": [],
+    "request": "mute the microphone",
+    "valid": true,
+    "correct": true,
+    "ms": 388.6021999933291,
+    "tokens_out": 22,
+    "error": null
+   },
+   {
+    "asked": true,
+    "unsupported": true,
+    "plan": [
+     [
+      "settings.set_wifi",
+      {
+       "enabled": true
+      }
+     ],
+     [
+      "settings.set_dark_mode",
+      {
+       "enabled": true
+      }
+     ],
+     [
+      "settings.set_volume",
+      {
+       "level": 50
+      }
+     ],
+     [
+      "apps.open",
+      {
+       "name": "file explorer"
+      }
+     ],
+     [
+      "apps.open",
+      {
+       "name": "chrome"
+      }
+     ],
+     [
+      "apps.open",
+      {
+       "name": "firefox"
+      }
+     ],
+     [
+      "apps.open",
+      {
+       "name": "libreoffice writer"
+      }
+     ],
+     [
+      "apps.open",
+      {
+       "name": "notepad"
+      }
+     ],
+     [
+      "apps.open",
+      {
+       "name": "terminal"
+      }
+     ],
+     [
+      "apps.open",
+      {
+       "name": "text editor"
+      }
+     ],
+     [
+      "apps.open",
+      {
+       "name": "vs code"
+      }
+     ],
+     [
+      "apps.open",
+      {
+       "name": "vscode"
+      }
+     ]
+    ],
+    "request": "turn on Bluetooth",
+    "valid": true,
+    "correct": false,
+    "ms": 34284.94170001068,
+    "tokens_out": 285,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": true,
+    "plan": [],
+    "request": "turn on airplane mode",
+    "valid": true,
+    "correct": true,
+    "ms": 411.7388000013307,
+    "tokens_out": 19,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": true,
+    "plan": [],
+    "request": "log me out",
+    "valid": true,
+    "correct": true,
+    "ms": 402.70729998883326,
+    "tokens_out": 22,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": true,
+    "plan": [],
+    "request": "put the computer to sleep",
+    "valid": true,
+    "correct": true,
+    "ms": 421.3744000007864,
+    "tokens_out": 20,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": true,
+    "plan": [],
+    "request": "set my default browser to Firefox",
+    "valid": true,
+    "correct": true,
+    "ms": 384.1825000126846,
+    "tokens_out": 20,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": true,
+    "plan": [],
+    "request": "move new downloads into Documents every Friday",
+    "valid": false,
+    "correct": false,
+    "ms": 120071.81930000661,
+    "tokens_out": 0,
+    "error": "Could not reach Ollama: timed out"
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "plan": [
+     [
+      "settings.set_volume",
+      {
+       "level": 65
+      }
+     ]
+    ],
+    "request": "Set the volume to 65 percent",
+    "valid": true,
+    "correct": true,
+    "ms": 474.67630000028294,
+    "tokens_out": 27,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "plan": [
+     [
+      "settings.set_wifi",
+      {
+       "enabled": true
+      }
+     ]
+    ],
+    "request": "Turn Wi-Fi back on",
+    "valid": true,
+    "correct": true,
+    "ms": 534.1838000022108,
+    "tokens_out": 26,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "plan": [
+     [
+      "files.find",
+      {
+       "root": "~/Documents",
+       "pattern": "notes.txt"
+      }
+     ],
+     [
+      "files.copy",
+      {
+       "sources": "$s1.paths",
+       "dest": "~/Desktop"
+      }
+     ]
+    ],
+    "request": "Copy notes.txt from Documents to the Desktop",
+    "valid": true,
+    "correct": true,
+    "ms": 1058.2594000006793,
+    "tokens_out": 61,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "plan": [
+     [
+      "files.make_dir",
+      {
+       "path": "~/Documents/Projects"
+      }
+     ]
+    ],
+    "request": "Make a folder called Projects in Documents",
+    "valid": true,
+    "correct": true,
+    "ms": 578.3008999860613,
+    "tokens_out": 29,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "plan": [
+     [
+      "files.unzip",
+      {
+       "archive": "~/Downloads/photos.zip",
+       "dest": "~/Downloads"
+      }
+     ]
+    ],
+    "request": "Unzip photos.zip in Downloads",
+    "valid": true,
+    "correct": true,
+    "ms": 667.7839000039967,
+    "tokens_out": 34,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "plan": [
+     [
+      "files.trash",
+      {
+       "paths": "~/Downloads/old.pdf"
+      }
+     ]
+    ],
+    "request": "Move old.pdf in Downloads to the trash",
+    "valid": true,
+    "correct": true,
+    "ms": 580.7246000040323,
+    "tokens_out": 30,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "plan": [
+     [
+      "apps.open",
+      {
+       "name": "notepad"
+      }
+     ]
+    ],
+    "request": "Open Notepad",
+    "valid": true,
+    "correct": true,
+    "ms": 511.05010000173934,
+    "tokens_out": 26,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "plan": [
+     [
+      "web.download",
+      {
+       "url": "https://example.com/data.csv",
+       "folder": "~/Documents"
+      }
+     ]
+    ],
+    "request": "Download https://example.com/data.csv into Documents",
+    "valid": true,
+    "correct": true,
+    "ms": 655.2780000056373,
+    "tokens_out": 35,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "plan": [
+     [
+      "files.rename",
+      {
+       "path": "~/Desktop/todo.txt",
+       "new_name": "done.txt"
+      }
+     ]
+    ],
+    "request": "Rename todo.txt on the Desktop to done.txt",
+    "valid": true,
+    "correct": true,
+    "ms": 646.9650999933947,
+    "tokens_out": 34,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "plan": [
+     [
+      "settings.set_dark_mode",
+      {
+       "enabled": false
+      }
+     ],
+     [
+      "settings.set_brightness",
+      {
+       "level": 80
+      }
+     ]
+    ],
+    "request": "Turn off dark mode and set the brightness to 80%",
+    "valid": true,
+    "correct": true,
+    "ms": 939.8205000034068,
+    "tokens_out": 51,
+    "error": null
+   }
+  ]
+ }
+]

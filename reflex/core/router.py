@@ -6,6 +6,7 @@ finish it:
 
     R0 Reflex  replay a learned or built-in skill        0 model calls   target < 1 s
     R1 Plan    one planning call over native OS tools    1 model call    target 2-5 s
+               (a local model: plus a short check before the plan changes anything)
     R2 Ground  accessibility tree inside an app          CSE499B
     R3 See     one click found on a screenshot           CSE499B
 
@@ -47,7 +48,7 @@ from reflex.perception.screen import click_target, find, ollama_asker
 from reflex.perception.state import collect_state
 from reflex.safety.guard import check_request
 from reflex.safety.killswitch import KillSwitch
-from reflex.safety.policy import SafetyShield
+from reflex.safety.policy import Decision, SafetyShield, describe_effect
 from reflex.safety.scope import looks_like_injection
 from reflex.tools.registry import REGISTRY
 
@@ -58,6 +59,11 @@ UNDO_RE = re.compile(r"(?:please\s+)?undo(?:\s+(?:that|it|this|last|the\s+last\s
 
 MAX_UI_ROUNDS = 4  # a menu reveals new controls; more rounds than this is not converging
 TITLE_BAR = {"system", "minimize", "maximize", "restore", "close"}
+# These change nothing, so a plan made only of them needs no second question.
+READ_ONLY = frozenset({
+    "ai.ask", "apps.list", "clipboard.paste", "data.info", "files.find", "files.read_text",
+    "info.ip_address", "info.system", "info.top_processes", "power.battery", "settings.get_volume",
+    "web.read"})
 
 
 def _draws_itself(request: str, snapshot: dict) -> bool:
@@ -109,6 +115,7 @@ class Router:
         ctx.progress = lambda msg: self.on_event(msg)  # late-bound: the GUI swaps on_event
         ctx.ask = None if llm.is_offline else self._ask
         self._asked: list = []  # model calls made by tools (ai.ask) during one episode
+        self._doubted = False  # the check said the plan may not do what was asked
         self._background = ThreadPoolExecutor(max_workers=1, thread_name_prefix="compiler")
         self._pending: list[Future] = []
 
@@ -120,6 +127,7 @@ class Router:
         start = time.perf_counter()
         self.killswitch.reset()
         self._asked.clear()
+        self._doubted = False
         request = request.strip()
         episode_id = self.episodes.start(request, self.ctx.os_name)
         timer = StageTimer()
@@ -144,7 +152,8 @@ class Router:
 
         # Step 5 "Learn": compile verified R1 runs in the background - after the
         # latency has been measured, so learning never slows the user down.
-        if result.success and result.plan is not None and result.rung == "R1":
+        if (result.success and result.plan is not None and result.rung == "R1"
+                and not self._doubted):
             self._learn(result)
         return result
 
@@ -269,6 +278,8 @@ class Router:
             return EpisodeResult(request=request, rung="R1", status="blocked", message=blocked,
                                  plan=plan, model_calls=calls, tokens_in=tin, tokens_out=tout,
                                  cost_usd=cost)
+        if refused := self._vet(request, plan, timer, used):
+            return refused
 
         # Step 4 "Act"
         out = self._execute(plan, request, episode_id, timer)
@@ -288,13 +299,45 @@ class Router:
                     return EpisodeResult(request=request, rung="R1", status="blocked",
                                          message=blocked, plan=repair.plan, model_calls=calls,
                                          tokens_in=tin, tokens_out=tout, cost_usd=cost)
+                used = {"model_calls": calls, "tokens_in": tin, "tokens_out": tout,
+                        "cost_usd": cost}
+                if refused := self._vet(request, repair.plan, timer, used):
+                    return refused
                 plan = repair.plan
                 out = self._execute(plan, request, episode_id, timer)
 
         result = self._result(request, "R1", out, plan)
-        result.model_calls, result.tokens_in, result.tokens_out = calls, tin, tout
-        result.cost_usd = round(cost, 6)
+        result.model_calls, result.tokens_in = used["model_calls"], used["tokens_in"]
+        result.tokens_out, result.cost_usd = used["tokens_out"], round(used["cost_usd"], 6)
         return result
+
+    def _vet(self, request: str, plan: Plan, timer: StageTimer,
+             used: dict) -> EpisodeResult | None:
+        """A small local planner may swap in another action ("lock the screen" for "turn the
+        screen off after 7 minutes"). Before a plan changes anything, ask the model whether it
+        does what was asked; if not, ask the user. Returns a result only when nothing may run.
+        """
+        if self.llm.provider != "ollama" or all(s.tool in READ_ONLY for s in plan.steps):
+            return None
+        with timer.stage("plan"):
+            same, response = self.planner.check(request, plan)
+        for key, value in zip(used, self._account(response, timer), strict=True):
+            used[key] += value
+        if same:
+            return None
+        self._doubted = True
+        effects = "; ".join(describe_effect(s.tool, s.args, self.ctx) for s in plan.steps)
+        asked = time.perf_counter()
+        approved = self.executor.confirm(
+            Step(id="check", tool="plan.check", args={}),
+            Decision(Risk.CONFIRM, "they may not do what you asked", f"run: {effects}"))
+        timer.add("confirm_wait", (time.perf_counter() - asked) * 1000)
+        if approved and not self.killswitch.triggered:
+            return None
+        return EpisodeResult(
+            request=request, rung="R1", status="declined", plan=plan,
+            message="Nothing was changed: the steps I planned may not do what you asked. If I "
+                    'have no tool for it, try: reflex forge "your request".', **used)
 
     def _run_r2(self, request: str, episode_id: int, needs: Plan, timer: StageTimer,
                 used: dict) -> EpisodeResult:

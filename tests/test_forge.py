@@ -18,6 +18,7 @@ from reflex.core.planner import build_system_prompt
 from reflex.core.schemas import Plan, Risk, Step
 from reflex.learning import forge
 from reflex.llm.client import LLMResponse
+from reflex.memory.skills import Skill
 from reflex.safety import commands
 from reflex.tools.registry import REGISTRY
 
@@ -376,6 +377,8 @@ def test_forge_command_asks_twice(forged, monkeypatch, capsys, answers, kept):
     monkeypatch.setattr("sys.stdin.isatty", lambda: True, raising=False)
     left = list(answers)
     monkeypatch.setattr("builtins.input", lambda prompt: left.pop(0))
+    forged.skills.save(Skill("wrong", ["change the look"], {}, [
+        {"id": "s1", "tool": "power.lock", "args": {}, "after": []}], [OS], state="active"))
     args = build_parser().parse_args(["forge", "change", "the", "look"])
     code = run_forge(Display(color=False), forged, args)
     assert (code == 0) is kept and not left
@@ -383,6 +386,8 @@ def test_forge_command_asks_twice(forged, monkeypatch, capsys, answers, kept):
     assert (machine.face, machine.minutes) == before  # the trial put everything back
     assert bool(forged.db.query("SELECT 1 FROM forged_tools")) is kept
     assert "It will change" in capsys.readouterr().out
+    # only a kept tool replaces a learned skill that answered the same request
+    assert (forged.skills.get("wrong") is None) is kept
 
 
 def test_forge_command_needs_a_person(forged, monkeypatch, capsys):

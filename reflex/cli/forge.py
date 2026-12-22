@@ -44,7 +44,13 @@ def run_forge(ui, agent, args) -> int:
     if not (sys.stdin and sys.stdin.isatty()):
         ui.print("A new tool needs a person at a terminal to read it and say yes.")
         return 1
-    return _make(ui, agent.ctx, agent.db, request)
+    code = _make(ui, agent.ctx, agent.db, request)
+    # A wrong plan learned earlier would be replayed for this request and hide the new tool.
+    while (code == 0 and (old := agent.skills.match(request, agent.ctx.os_name)[0])
+           and old.skill.state != "builtin"):
+        agent.db.execute("DELETE FROM skills WHERE name=?", (old.skill.name,))
+        ui.print(f"  Forgot the learned skill '{old.skill.name}', which answered this request.")
+    return code
 
 
 def _make(ui, ctx, db, request: str) -> int:

@@ -166,41 +166,32 @@ preview showed; runs that change nothing earn no trust; unused arguments are dro
 name check; "undo first, then forget" message. nemotron now 8 of 9 first try, 9 of 9 within two
 (`results/forge-drafting.md`). Docs written (CLI, SETUP, CHANGES_FROM_PROPOSAL, READMEs).
 
-### 23 December: planner invents plans for requests no tool covers (FIX FIRST)
-* The 8 requests: show the weekday / battery percentage in the top bar, turn off interface
-  animations, make all text 25 percent bigger, screen off after 7 minutes plugged in, never sleep
-  on battery, hard disk off after 15 minutes on battery, natural touchpad scrolling.
-* **Measured:** 0 of 8 such requests got `needs: unsupported` from Qwen3 8B (plan only). It planned
-  `power.lock`, dark mode, volume, 11x `apps.close`. **Do not `reflex run` these on the real
-  desktop until fixed.** Script: scratchpad `unsupported.py` (8 forge-able requests).
-* Linux chain (first run, WSL, scripted y/y): forge, run with tool, undo all worked, but drafted by
-  **qwen3:8b** because `REFLEX_OLLAMA_HOST` is only read by a test. Fix in the script:
-  `sed -i 's/11434/11500/' "$src/reflex.toml"`.
-* Advisor's order: (1) add 1-2 `unsupported` examples to `planner.md` that Forge cannot build
-  either (rotate screen, Bluetooth pairing; check the catalogue); if needed a "never substitute"
-  sentence in rule 4; last, put `needs` first in the `cannot` shape of `grammar._plan_schema`.
-  (2) Test in `bench/plan_validity.py`: the 8 + ~5 held-out must be `unsupported` (`in_app` is
-  wrong), near misses must still plan (brightness 40%, lock, battery, dark mode, notify), a forged
-  tool is picked for its own request only, base/extra/web sets must not drop.
-  (3) Test that a wrong learned skill cannot hide a newly forged tool; if it can, `_make` deletes
-  matching learned (not built-in) skills after `save`.
-  (4) Rerun the Linux chain: hint shown first and `color-scheme` unchanged, nemotron named, run
-  twice (R0, still asks), undo, `--forget`, run again shows the hint.
-  (5) Full suites, commit, then the user's Windows trial, **starting with `reflex forge`**.
+### 23 December: planner invented plans for requests no tool covers (FIXED, commit on 499B)
+* Fix: two `unsupported` examples placed **before** the in_app ones in `planner.md` + a "never
+  substitute" sentence in rule 4; a second short call (`prompts/check.md`, `Planner.check`,
+  `Router._vet`) before any plan that changes something. "no" or an error asks the user; `-y`
+  cannot answer it; no skill learned. `reflex forge` now drops a learned skill that answers the
+  same request. Examples after the in_app ones, or "needs" first in the grammar, made it worse.
+* Plan only, qwen3:8b (`docs/499B/results/plan-*.md`): base 23/23, web 8/8; tuned cannot set
+  13: 8 refused, 4 asked (the 5th went to in_app); held-out 8 run once: 6 refused, 1 asked,
+  1 timeout, 0 changed without a question; 10/10 supported ones correct, not asked. Check
+  adds ~0.23 s; next plan not slowed.
+* Windows full test suite passes (16 skipped). **Linux suite not rerun.**
 
-**Open for Tool Forge, in order:**
-1. Linux trial of the whole chain (run without tool shows hint, forge y/y, run, undo) with a
-   temporary `XDG_CONFIG_HOME` and Reflex home. Scripts `trial_linux.sh` + `trial_linux.py` were
-   started in the session scratchpad (may be cleared). A second Ollama on port 11500 with the
-   Windows models folder is needed, as in the R3 recipe. Record it as a scripted approval.
-2. Full suites on Windows and Linux (Windows not rerun since the last Forge changes).
-3. Real trial on Windows needs the user: `reflex forge "turn the screen off after 7 minutes
-   when plugged in"`, answer y, y. The plugged-in timeout is 0 now, so 7 is a real change.
-4. The window (GUI) cannot create tools yet; it only uses them. The forge suite (8 tasks, none
-   of the 9 dev requests) is not written.
+**Next, in order:**
+1. Linux chain (WSL, scratchpad `trial_linux.sh`/`.py`, script now edits the Ollama port): run
+   first shows the forge hint (or the check question) and `color-scheme` is unchanged; nemotron
+   named; after forge run twice (second is R0, still asks); is the forged tool's run questioned
+   by the check? picked only for its own request? undo; `--forget`; run again shows the hint.
+2. Full suite on Linux; one advisor call; then give the user the Windows trial, **starting with**
+   `reflex forge "turn the screen off after 7 minutes when plugged in"`, answer y, y (current
+   plugged-in timeout is 0).
+3. Forge suite (8 tasks, none of the 9 dev requests; checkers read the setting themselves). The
+   window (GUI) cannot create tools yet.
 
 **After Tool Forge:** Playwright page actions (in the venv, not yet in `pyproject.toml`), then
-45+ tools, speculative perception if it pays, B1, DeskBench.
+45+ tools, speculative perception if it pays, B1, DeskBench. Before publishing Reflex vs B2
+numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
 
 ## Facts checked on 22 December 2026
 * Laptop: Windows 11 build 26300, Python 3.15.2 and 3.12.10 (venv is 3.12), RTX 5070 Ti

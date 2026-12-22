@@ -17,7 +17,9 @@ Run `reflex --help` or `reflex <command> --help` for the built-in help. `python 
 
 ### `reflex run REQUEST [-y] [--json]`
 
-Runs one request. Real desktop launches through `apps.open` or `files.open` require approval, including during skill replay. The sandbox simulates these launches. Confirm-tier steps ask `Proceed? [y/N]`. With `-y` they are approved automatically; Blocked steps are still refused. `--json` prints the full `EpisodeResult`.
+Runs one request. Real desktop launches through `apps.open` or `files.open` require approval, including during skill replay. The sandbox simulates these launches. Confirm-tier steps ask `Proceed? [y/N]`. With `-y` they are approved automatically; Blocked steps are still refused.
+
+With the local model, a plan that changes something gets a second, short question to the same model: does it do what was asked? If the answer is not a clear yes, Reflex shows the steps and asks `Proceed? [y/N]`. `-y` does not answer this one, a run without a terminal stops, and such a plan is never learned as a skill. The check can be wrong both ways (numbers in `docs/499B/results/plan-*.md`). `--json` prints the full `EpisodeResult`.
 
 ```bash
 reflex --sandbox run "Move all PDF files from Downloads to the Desktop"

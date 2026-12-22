@@ -194,9 +194,13 @@ Two limits seen:
   (plus two more steps). The check asked; answered no. A forged tool is not limited to its
   own request; it always asks, showing what it sets.
 
+**Windows trial, 23 December (done, real setting):** "turn the screen off after 7 minutes when
+plugged in": nemotron drafted it first try; powercfg AC timeout read 0 before, 0 after the trial,
+420 s after `reflex run`, 0 after `reflex undo` (DC untouched). The approvals were given by
+Claude through a script at the user's request, only for that exact change; **no person has typed
+`y` at a forged-tool prompt yet.** The tool and its learned skill are kept in the user's Reflex.
+
 **Next, in order:**
-1. User's Windows trial: `reflex forge "turn the screen off after 7 minutes when plugged in"`,
-   answer y, y (current plugged-in timeout is 0).
 2. Before the Forge suite or DeskBench: dump the planner prompt in a fresh home and after
    forge + forget. If they differ, find what leaks in; if not, it is model/server state and
    runs need a fixed warm-up or repeats. Base/held-out scores were measured with no added

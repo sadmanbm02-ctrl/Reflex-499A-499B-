@@ -224,7 +224,8 @@ def train(path: str, model_out: str, target: str | None, model: str, clusters: i
         if value > best_value:
             best_name, best_pipe, best_value = name, pipe, value
     test = parts.get("test")
-    final_on = "test" if test is not None and not test.empty else "validation"
+    fallback = "training" if choose_on is first else "validation"  # never call train rows val
+    final_on = "test" if test is not None and not test.empty else fallback
     results = score_of(best_pipe, test if final_on == "test" else choose_on)
     joblib.dump(best_pipe, model_out)
     shown = ", ".join(f"{k} {v:.3f}" for k, v in results.items())

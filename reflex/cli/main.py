@@ -189,7 +189,8 @@ def main(argv: list[str] | None = None) -> int:
     from reflex.app import build_reflex
 
     auto_yes = getattr(args, "yes", False)
-    agent = build_reflex(config, sandbox=sandbox, confirm=make_confirm(ui, auto_yes),
+    agent = build_reflex(config, sandbox=sandbox, confirm=make_confirm(
+        Display(stream=sys.stderr) if getattr(args, "json", False) else ui, auto_yes),
                          on_event=(lambda m: ui.print("  " + ui.c(m, "dim"))) if args.verbose
                          else None)
     agent.killswitch.install_hotkey(config.killswitch_hotkey)

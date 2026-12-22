@@ -102,3 +102,16 @@ def test_read_page_and_cancel(agent, server):
     ("x:y?.zip", "x_y_.zip"), ("..", "download")])
 def test_safe_name(raw, safe):
     assert safe_name(raw) == safe
+
+
+def test_stop_during_a_split_leaves_nothing_behind(agent):
+    pytest.importorskip("sklearn")
+    pets = agent.ctx.home / "Downloads" / "pets"
+    for label in ("cat", "dog"):
+        (pets / label).mkdir(parents=True)
+        (pets / label / "1.png").write_bytes(b"x")
+    agent.on_event = lambda message: agent.killswitch.trigger()  # Stop at first progress
+    out = agent.executor.run(Plan(plan_id="t", rung="R1", steps=[
+        Step(id="s1", tool="data.split", args={"path": str(pets)})]), "split pets", 3)
+    assert out.status == "stopped"
+    assert not (pets.parent / "pets_split").exists()

@@ -12,6 +12,7 @@ import hashlib
 import json
 import os
 import queue
+import shutil
 import subprocess
 import sys
 import threading
@@ -31,7 +32,24 @@ class WorkerError(Exception):
 
 
 def run_worker(op: str, ctx, **args) -> dict:
-    """Run one operation in the worker process, relaying progress; stoppable."""
+    """Run one operation in the worker process, relaying progress; stoppable.
+
+    ``out`` / ``model_out`` are always new paths, so whatever a stopped or failed run
+    left there is removed: a half-written split must not look finished.
+    """
+    created = args.get("out") if op != "info" else None
+    created = created or args.get("model_out")
+    try:
+        return _run(op, ctx, args)
+    except BaseException:
+        if created and Path(created).is_dir():
+            shutil.rmtree(created, ignore_errors=True)
+        elif created:
+            Path(created).unlink(missing_ok=True)
+        raise
+
+
+def _run(op: str, ctx, args: dict) -> dict:
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)  # no console flash under the GUI
     proc = subprocess.Popen([sys.executable, "-m", "reflex.ml.worker"], stdin=subprocess.PIPE,
                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,

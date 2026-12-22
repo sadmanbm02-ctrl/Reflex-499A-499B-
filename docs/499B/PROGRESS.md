@@ -8,17 +8,35 @@ Last updated 22 December 2026.
   (`RunContext.cancelled/progress/ask`), Shield rules for the new write paths, `[ml]` extra,
   `tests/test_web_data.py`. All tests and ruff pass on Windows / Python 3.12.
 
-## Next, in this order (advisor's plan)
-1. Real-model end-to-end run (download CSV, split, train); record prompt tokens and R1
-   latency; add a dataset example to `reflex/llm/prompts/planner.md`; rerun
-   `python -m bench.plan_validity`; then call the advisor with the numbers.
-2. GUI: Tkinter (stdlib) over `build_reflex` in one long-lived process; worker thread;
-   confirmations passed to the UI thread; Stop button (`killswitch.trigger`); progress via
-   `router.on_event`; timing panel. Entry point `reflex gui`. Lazy imports.
-3. R2: Windows `uiautomation` (per-thread CoInitialize, see the volume fix), then Linux
-   AT-SPI actions/editable text (no screen coordinates; 26.04 is Wayland only).
-4. R3 + B1, then Tool Forge. Compiler must not save R2/R3 coordinates or element ids.
-5. DeskBench: freeze 35 test tasks before final runs.
+## Measured (Qwen3 8B, sandbox)
+* 41 tools: about 4k prompt tokens per call (num_ctx 8192); plan validity 40/40 and 14/14,
+  median 862 ms (`docs/499B/results/`). It has no web/data requests yet.
+* Real model: iris fetch, split, train in one call (after a description fix); wine in one
+  call (act 3.3 s, plan 1.6 s). CSV-URL download and OpenML not yet tried with the model.
+* Commit `14eafe8` plus one after it: half-written outputs are removed on Stop/failure,
+  `--json` confirm text goes to stderr, scores on training rows are labelled "training".
+
+## Next, in this order (advisor review, 22 December)
+A. Finish the slice:
+   1. Tests for Stop mid-download and mid-training (worker gone, no partial file).
+   2. Count `ai.ask` model calls and tokens in the episode (now missing: an R0 replay with
+      `ai.ask` would report 0 calls).
+   3. Test R0 replay with a changed ratio, model and dataset; inspect the stored skill
+      (old values must not be reused; "target" must not become a slot in `$s1.target`).
+   4. Run a CSV URL and an OpenML name through Qwen.
+   5. Write about 8 new web/data requests and score them before touching the prompt again
+      (include a named target and a fetch that is not step s1).
+   6. Cap tool outputs passed to `planner.repair` (web.read can overflow num_ctx).
+   7. Time the pandas/sklearn import per `data.*` step; if it dominates, keep one worker.
+B. GUI: Tkinter (stdlib) over `build_reflex`, one long-lived process, `reflex gui`.
+   Only the main thread touches Tk (queue + `after()`); Stop or closing the window answers a
+   pending confirmation "no"; `handle()` resets the kill switch, so an early Stop must not be
+   lost; Ubuntu needs `python3-tk` (SETUP and `reflex doctor`). Timing panel.
+C. R2: Windows `uiautomation` (per-thread CoInitialize), then Linux AT-SPI actions/editable
+   text (26.04 is Wayland only, no screen coordinates). Give UI actions their own small prompt
+   and grammar so the planner catalogue stays about this size.
+D. R3 + B1, then Tool Forge. The compiler must not save coordinates or element ids.
+E. DeskBench: freeze the 35 test tasks before final runs.
 
 ## Facts checked on 22 December 2026
 * Laptop: Windows 11 build 26300, Python 3.15.2 and 3.12.10 (venv is 3.12), RTX 5070 Ti

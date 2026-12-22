@@ -6,6 +6,8 @@ Last updated: 20 December 2026, end of CSE499A. **Read §0 first**; §3 "The mod
 
 ---
 
+**CSE499B has started (22 December 2026): read [docs/499B/PROGRESS.md](docs/499B/PROGRESS.md) first.** The text below describes 499A.
+
 ## 0. Where things stand (20 December 2026, read this first)
 
 * **CSE499A is finished.** Report, slides, demo guide, assignment files and code are on `main`. Next work is CSE499B (Spring 2027).

@@ -60,9 +60,27 @@ C. R2: **Windows slice done 22 December** (`4ea8938`): `perception/a11y_windows.
    bench/ into ~/reflex-499b/src first; installed gir1.2-gtk-3.0). Full Linux suite passed.
    Not tried on Linux: a real GNOME desktop, GTK4 apps, set_text, list selection, Ubuntu 26.04.
    `Atspi.Action.get_action_name` warns as deprecated; `get_name` does not exist in 2.52.
-   **Left from C:** drop `requires: R2` in `bench/tasks/dev/inapp-01.yaml` and rerun the dev
-   benchmark (label inapp as plumbing, see limits above); R2 in `docs/CLI.md`; add the Linux
-   window test to CI if the runner can give it gi + a display.
+   **Left from C - second Opus review, do these first, in order. Items 1-3 block D.**
+   1. Toggle can go the wrong way and still say done: Bold state is read before `select_line`, and
+      `checked` only means "it changed". Model gives the wanted state
+      (`{"do":"click","element":"e7","on":true}`); `act()` re-reads after the selection (short
+      settle), presses only if different, checks `after == wanted`; replaces the `ui_toggled` skip.
+      Update `ui_schema`, `ui.md`, offline planner, sandbox. Live check: bold line 1, `move.py`
+      (cursor to line 2), send the same request again; line 1 must stay bold.
+   2. `_undo` ignores `ui_act`'s result: raise on `checked is False` (reselect and click).
+   3. Linux `safe` is fail-open: any SELECTABLE (maybe GTK menu items too) skips confirmation and
+      may go to `do_action`, or only highlight and report done. One predicate for both places:
+      list/tree/tab item whose parent has Selection; all else asks and uses `do_action`.
+   4. Multi-word app names never match ("text editor", "libreoffice writer"): match the phrase,
+      add a test; try one real app in WSL (Writer text may be in `paragraph` children, unmapped).
+   5. R1-to-R2 routing is weak: Qwen did not escalate "open document" (4 sandbox runs) or "Select
+      the file beta". Add 5-6 must-escalate requests to `plan_validity` EXTRA (dev tasks are not
+      scored), 1-2 examples in `planner.md` unlike `inapp-01`, rerun base + web. Drop `requires:
+      R2` only if Qwen passes it.
+   6. `_run_r2` misses COMError / GLib.Error when a window closes mid-read: convert to
+      `NotSupported` in both `get_tree`s.
+   Then: R2 in `docs/CLI.md`, Linux window test in CI if possible, then D. The `pick.py` move has
+   not been tried on real Windows apps (item 1's live check covers it).
 D. R3 + B1, then Tool Forge. The compiler must not save coordinates or element ids.
 E. DeskBench: freeze the 35 test tasks before final runs.
 

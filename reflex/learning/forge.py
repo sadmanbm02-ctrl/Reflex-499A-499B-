@@ -19,17 +19,29 @@ from __future__ import annotations
 import ast
 import json
 import queue
+import re
 import time
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field, replace
+from importlib import resources
 
+from pydantic import BaseModel, Field, create_model
+
+from reflex.config import LLMConfig
 from reflex.core.context import Cancelled
+from reflex.core.planner import build_system_prompt, first_json_object
+from reflex.core.schemas import Risk, ToolResult
 from reflex.learning.forge_worker import SAFE_NAMES
+from reflex.llm import grammar
+from reflex.llm.client import LLMClient
 from reflex.safety import commands
 from reflex.tools.data import spawn_worker
+from reflex.tools.registry import REGISTRY, Tool
 
 MAX_CODE = 6000
 MAX_CHANGES = 4
 CALL_TIMEOUT_S = 30
+ALREADY = ("everything is already set that way, so a trial would show nothing "
+           "(change the setting by hand first, then try again)")
 
 # Attribute names forged code may use: text, list, dict and set methods, and ctx.cmd.
 # No "format" (it can reach any attribute) and nothing that leads to a frame.
@@ -188,8 +200,7 @@ class Broker:
             return "it was described as read-only but changes a setting"
         if self.changes and all(commands.same_value(old, commands.wanted_value(argv))
                                 for argv, old in self.changes):
-            return ("everything is already set that way, so a trial would show nothing "
-                    "(change the setting by hand first, then try again)")
+            return ALREADY
         return ""
 
 
@@ -274,3 +285,239 @@ def trial(code: str, args: dict, changing: bool, ctx, preview: bool = False) -> 
         problem = lost_text(lost) + (f". Also: {problem}" if problem else "")
     changes = [commands.describe_change(argv, old) for argv, old in broker.changes]
     return Trial(not problem, problem or "passed", broker.log, summary, changes)
+
+
+# --------------------------------------------------------------------------- #
+# 1 Draft
+class ForgeError(Exception):
+    pass
+
+
+ARG_TYPES: dict[str, tuple[type, dict]] = {
+    # A text argument cannot start like a command switch ("-x", "/x").
+    "str": (str, {"pattern": r"^[A-Za-z0-9_][A-Za-z0-9_ .:%'()\-]{0,80}$"}),
+    "int": (int, {"ge": -100_000, "le": 1_000_000}),
+    "bool": (bool, {}),
+}
+DRAFT_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "possible": {"type": "boolean"},
+        "name": {"type": "string"},
+        "description": {"type": "string", "maxLength": 120},
+        "changes": {"type": "boolean"},
+        "args": {"type": "array", "maxItems": 4, "items": {
+            "type": "object",
+            "properties": {"name": {"type": "string"},
+                           "type": {"enum": list(ARG_TYPES)},
+                           "description": {"type": "string"},
+                           "example": {"type": "string"}},
+            "required": ["name", "type", "description", "example"]}},
+        "code": {"type": "string"},
+    },
+    "required": ["possible", "name", "description", "changes", "args", "code"],
+}
+
+
+@dataclass
+class Draft:
+    name: str
+    description: str
+    args: list[dict]
+    code: str
+    changes: bool  # False: it only reads
+    os: str
+
+    def model(self) -> type[BaseModel]:
+        fields = {}
+        for arg in self.args:
+            kind, limits = ARG_TYPES[arg["type"]]
+            fields[arg["name"]] = (kind, Field(description=arg["description"], **limits))
+        return create_model(f"Forged_{self.name}", **fields)
+
+    def example(self) -> dict:
+        """The arguments of the request itself, typed ("false" becomes False)."""
+        return self.model()(**{a["name"]: a["example"] for a in self.args}).model_dump()
+
+
+def parse_draft(data: dict, os_name: str) -> Draft:
+    """Check the model's reply. The name and texts later enter the planner prompt."""
+    def line(value: object) -> str:
+        return " ".join(str(value).split())[:120]
+
+    name = str(data.get("name", ""))
+    if not re.fullmatch(r"[a-z][a-z0-9_]{2,40}", name):
+        raise ForgeError(f"bad tool name {name[:50]!r}")
+    args = []
+    for arg in list(data.get("args") or [])[:4]:
+        if not (isinstance(arg, dict) and arg.get("type") in ARG_TYPES
+                and re.fullmatch(r"[a-z][a-z0-9_]{0,20}", str(arg.get("name", "")))):
+            raise ForgeError(f"bad argument {str(arg)[:80]}")
+        args.append({"name": arg["name"], "type": arg["type"],
+                     "description": line(arg.get("description", "")),
+                     "example": str(arg.get("example", ""))[:80]})
+    if len({a["name"] for a in args}) != len(args):
+        raise ForgeError("two arguments share a name")
+    return Draft(name, line(data.get("description", "")), args, str(data.get("code", "")),
+                 bool(data.get("changes", True)), os_name)
+
+
+def forge_client(config: LLMConfig) -> LLMClient:
+    """The model that writes tools: ``forge_model`` if it is installed, else the planner's."""
+    slow = replace(config, ollama_keep_alive="2m", max_tokens=2000,
+                   timeout_s=max(config.timeout_s, 180.0))
+    if config.forge_model:
+        client = LLMClient(replace(slow, ollama_model=config.forge_model))
+        if client.provider == "ollama" and client.ollama_status()[0]:
+            return client
+    return LLMClient(slow)
+
+
+def _from_this_computer(ctx) -> str:
+    """Real setting names, so the model does not guess them (read-only commands)."""
+    broker = Broker(ctx)
+    try:
+        if ctx.os_name == "windows":
+            query = ["powercfg", "/query", "SCHEME_CURRENT", "SUB_VIDEO", "VIDEOIDLE"]
+            return "A query on this computer prints:\n" + broker._read(query)
+    except (commands.CommandRefused, commands.CommandError):
+        return ""
+    lines = []
+    for schema in commands.SCHEMAS:
+        try:
+            keys = broker._read(["gsettings", "list-keys", schema]).split()
+        except (commands.CommandRefused, commands.CommandError):
+            continue  # not installed here
+        lines.append(f"{schema}: {' '.join(keys)}")
+    return "Keys on this computer:\n" + "\n".join(lines)
+
+
+def draft_prompt(ctx) -> str:
+    text = resources.files("reflex.llm").joinpath("prompts/forge.md").read_text(encoding="utf-8")
+    start, end = f"<{ctx.os_name}>", f"</{ctx.os_name}>"
+    programs = text[text.index(start) + len(start):text.index(end)].strip()
+    rules = text[:text.index("<windows>")].strip()
+    return f"{rules}\n\n{programs}\n{_from_this_computer(ctx)}"
+
+
+def draft_tool(request: str, llm: LLMClient, ctx, feedback: str = "") -> Draft:
+    """One model call. The model sees the user's request, never file or page text."""
+    if llm.is_offline:
+        raise ForgeError("writing a tool needs a local model (start Ollama)")
+    user = f"Request: {json.dumps(request)}"
+    if feedback:
+        user += f"\n\nYour previous tool did not work:\n{feedback[:3000]}\nWrite a corrected one."
+    reply = llm.complete(draft_prompt(ctx), user, schema=DRAFT_SCHEMA)
+    data = first_json_object(reply.text)
+    if not data.get("possible"):
+        raise ForgeError("the model says the allowed commands cannot do this")
+    draft = parse_draft(data, ctx.os_name)
+    report = static_check(draft.code)
+    if not report.ok:
+        raise ForgeError("; ".join(report.problems[:5]) + f"\n{draft.code}")
+    return draft
+
+
+# --------------------------------------------------------------------------- #
+# 5 Adopt
+def save(db, draft: Draft, log: list[str]) -> str:
+    """Store an approved tool. A name is never reused: the undo journal refers to it."""
+    name, n = draft.name, 2
+    while db.query("SELECT 1 FROM forged_tools WHERE name=?", (name,)):
+        name, n = f"{draft.name}_{n}", n + 1
+    db.execute("INSERT INTO forged_tools (name, code, static_check, dry_run_log, "
+               "approved_by_user) VALUES (?, ?, 'ok', ?, 1)",
+               (name, json.dumps(asdict(replace(draft, name=name))), "\n".join(log)))
+    return name
+
+
+def forget(db, name: str) -> bool:
+    """Stop offering a tool, and drop learned skills that call it."""
+    gone = db.execute("UPDATE forged_tools SET approved_by_user=0 "
+                      "WHERE name=? AND approved_by_user=1", (name,)).rowcount > 0
+    if gone:
+        db.execute("DELETE FROM skills WHERE instr(steps, ?) > 0", (f'"forged.{name}"',))
+    return gone
+
+
+def _refresh_caches() -> None:
+    build_system_prompt.cache_clear()
+    grammar._plan_schema.cache_clear()
+    grammar._react_schema.cache_clear()
+
+
+def load(db, ctx) -> None:
+    """Put this database's approved tools into the registry (call before the planner is built)."""
+    for key in [k for k in REGISTRY if k.startswith("forged.")]:
+        del REGISTRY[key]
+    for row in db.query("SELECT * FROM forged_tools WHERE approved_by_user=1"):
+        try:
+            draft = Draft(**json.loads(row["code"]))
+            if draft.os != ctx.os_name or not static_check(draft.code).ok:
+                continue  # checked again: the database is only a file
+            REGISTRY[f"forged.{draft.name}"] = _tool(db, ctx.config, draft, row["verified_uses"])
+        except (ValueError, TypeError, KeyError):
+            continue  # a damaged row is ignored
+    _refresh_caches()
+
+
+def _tier(uses: int, config) -> Risk:
+    return Risk.SAFE if uses >= config.forge_trust_uses else Risk.CONFIRM
+
+
+def _tool(db, config, draft: Draft, uses: int) -> Tool:
+    full = f"forged.{draft.name}"
+
+    def count(passed: bool) -> None:
+        """Verified uses in a row decide the tier; a failure starts again."""
+        db.execute("UPDATE forged_tools SET verified_uses = "
+                   "CASE WHEN ? THEN verified_uses + 1 ELSE 0 END WHERE name=?",
+                   (passed, draft.name))
+        row = db.query("SELECT verified_uses FROM forged_tools WHERE name=?", (draft.name,))
+        REGISTRY[full].risk = _tier(row[0]["verified_uses"], config)
+
+    def run(args: BaseModel, ctx) -> ToolResult:
+        broker = Broker(ctx)
+        try:
+            summary = run_forged(draft.code, args.model_dump(), broker)["summary"]
+            problem = "; ".join(broker.problems) or ("" if broker.ran else "it ran no command")
+            if broker.changes and not draft.changes:
+                problem = "it was approved as read-only but tried to change a setting"
+        except Cancelled:
+            lost = broker.restore()
+            if lost:
+                return ToolResult(ok=False, message="Stopped. " + lost_text(lost))
+            raise
+        except Exception as exc:  # anything at all: fall through and put settings back
+            summary, problem = "", str(exc)
+        if problem:
+            lost = broker.restore()
+            count(False)
+            return ToolResult(ok=False, message=problem + (f". {lost_text(lost)}" if lost else ""))
+        done = [commands.describe_change(argv, old) for argv, old in broker.changes]
+        return ToolResult(
+            output={"summary": summary, "commands": [argv for argv, _ in broker.changes],
+                    "unchecked": not broker.changes},  # a read proves nothing: never trusted
+            message=" | ".join([*done, summary]),
+            inverse={"restore": broker.restores()} if broker.changes else None)
+
+    def verify(args: BaseModel, result: ToolResult, ctx) -> bool:
+        if not result.output["commands"]:
+            return True
+        broker = Broker(ctx)
+        broker.changes = [(argv, "") for argv in result.output["commands"]]
+        try:
+            passed = not broker.unmet()
+        except (commands.CommandRefused, commands.CommandError):
+            passed = False
+        count(passed)
+        return passed
+
+    def undo(inverse: dict, ctx) -> None:
+        lost = commands.apply_restores(inverse["restore"], ctx.os_name, Broker(ctx).run)
+        if lost:
+            raise RuntimeError(lost_text(lost))
+
+    return Tool(name=full, description=draft.description, args=draft.model(),
+                risk=_tier(uses, config), run=run, verify=verify, undo=undo,
+                os=frozenset({draft.os}), outputs=["summary"])

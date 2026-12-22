@@ -47,8 +47,8 @@ class UndoJournal:
         """Reverse every change of one episode (newest first). Returns log lines."""
         log: list[str] = []
         for entry in self.entries(episode_id):
-            tool = registry[entry["tool"]]
-            if tool.undo is None:
+            tool = registry.get(entry["tool"])  # a tool the user added may be gone
+            if tool is None or tool.undo is None:
                 log.append(f"{entry['tool']}: cannot be undone")
                 continue
             try:

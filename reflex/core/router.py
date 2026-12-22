@@ -256,8 +256,11 @@ class Router:
                         "look for one named control here, for example 'click Export in Paint'.",
                 **used)
         if plan.needs:
+            message = plan.reason or "No tool can do this yet."
+            if plan.needs == "unsupported":
+                message += ' Reflex can try to write one: reflex forge "your request".'
             return EpisodeResult(request=request, rung="R1", status="failed", plan=plan,
-                                 message=plan.reason or "No tool can do this yet.",
+                                 message=message,
                                  model_calls=calls, tokens_in=tin, tokens_out=tout,
                                  cost_usd=cost)
         # Step 3 "Check": the Safety Shield rates every step before anything runs.

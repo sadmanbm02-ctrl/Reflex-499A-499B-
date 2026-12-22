@@ -179,6 +179,10 @@ def _is_system_path(path: Path) -> bool:
 
 def describe_effect(tool_name: str, args: dict[str, Any], ctx) -> str:
     """Exact effect shown before a Confirm-tier step (file list, process name, ...)."""
+    if tool_name.startswith("forged."):
+        tool = REGISTRY[tool_name]
+        return (f"run the tool you added, '{tool_name}' ({tool.description}), "
+                f"with {str(args)[:200]}")
     if tool_name == "ui.click":
         return f"press '{str(args.get('control') or args.get('element'))[:80]}' in the open window"
     if tool_name == "screen.click":

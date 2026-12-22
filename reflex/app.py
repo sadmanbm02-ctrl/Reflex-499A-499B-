@@ -20,6 +20,7 @@ from reflex.config import Config, load_config
 from reflex.core.context import RunContext
 from reflex.core.executor import ConfirmFn
 from reflex.core.router import Router
+from reflex.learning import forge
 from reflex.llm.client import LLMClient
 from reflex.memory.builtin_skills import seed_builtin_skills
 from reflex.memory.db import Database
@@ -70,6 +71,7 @@ def build_reflex(config: Config | None = None, sandbox: str | Path | None = None
     budget_usd = config.budget_bdt / config.bdt_per_usd
     llm = LLMClient(config.llm, spent_usd=log.total_cost_usd, budget_usd=budget_usd)
 
+    forge.load(db, ctx)  # tools the user added, before the planner builds its prompt
     router = Router(ctx, db, llm, confirm=confirm, on_event=on_event)
     seed_builtin_skills(router.skills)
     return router

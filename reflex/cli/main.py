@@ -93,6 +93,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("habits", help="suggest routines from requests you repeat")
 
+    forge = sub.add_parser("forge", help="have the local model write a new tool, try it, keep it")
+    forge.add_argument("request", nargs="*", help="what the tool should do")
+    forge.add_argument("--list", action="store_true", help="tools you have added")
+    forge.add_argument("--forget", metavar="NAME", help="remove an added tool")
+
     demo = sub.add_parser("demo", help="run the CSE499A demo script in a sandbox")
     demo.add_argument("--dir", help="sandbox folder for the demo (default: a fresh temp folder)")
     demo.add_argument("--keep", action="store_true", help="keep the sandbox folder afterwards")
@@ -219,6 +224,10 @@ def main(argv: list[str] | None = None) -> int:
             return _skills(ui, agent, args)
         if args.command == "habits":
             return _habits(ui, agent)
+        if args.command == "forge":
+            from reflex.cli.forge import run_forge
+
+            return run_forge(ui, agent, args)
         if args.command == "doctor":
             return _doctor(ui, agent)
     finally:

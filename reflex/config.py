@@ -64,6 +64,8 @@ class LLMConfig:
     ollama_model: str = "qwen3:8b"
     # rung R3 looks at the screen with this one; it must run on this computer
     vision_model: str = "lfm3-vl:2b"
+    # Tool Forge writes new tools with this one if it is installed ("" = ollama_model)
+    forge_model: str = "nemotron-3.5-bolt:e4b"
     ollama_host: str = "http://127.0.0.1:11434"
     # Context window. It must stay the same for every call: Ollama reloads the
     # model when it changes. It has to hold the planner prompt (instructions +

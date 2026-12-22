@@ -19,8 +19,7 @@ Conditions (Section 6.2):
 
 Before every run the sandbox machine is reset and the task's setup is
 applied. Success is decided only by the task's executable checker. A task
-marked ``requires: R2`` counts as an expected failure until rung R2 exists
-(CSE499B). It still appears in the success rate.
+marked ``requires: R2`` counts as an expected failure. It still appears in the success rate.
 
 ``--call-ms`` makes each *offline* planning call wait as if a remote model had
 answered. Both conditions pay the same price per call, so the comparison shows

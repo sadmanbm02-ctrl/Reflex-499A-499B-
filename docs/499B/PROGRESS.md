@@ -78,28 +78,19 @@ C. R2: **Windows slice done 22 December** (`4ea8938`): `perception/a11y_windows.
    **Word online (Chrome, user's account, new blank "Document 8"):** UIA lists the ribbon, but the
    editor gives no selection through TextPattern, so formatting fails closed; document unchanged.
    Web pages belong to D (Playwright).
-   **Left, do first, in this order (third advisor review). Item 1 is REOPENED and blocks D:**
-   * 1a. Word's Bold button can be stale after a selection change (`repeat.py` run 1: line 2 plain,
-     button still read on after 0.5 s; `act` waits 0.15 s and trusts it). For Bold/Italic/Underline
-     on Windows read before/after from the selected range (FontWeight, IsItalic, UnderlineStyle;
-     mixed = differs), keep the button reading for other toggles. Check that line 1 already bold
-     then means no press.
-   * 1b. In code, not prompt: a toggle whose name is not in the request is not `safe`, so it asks
-     ("unbold" still matches Bold). Stops a stray Italic reported as done.
-   * 1c. Better live test: 10+ rounds alternating on true/false, cursor to line 2 before each, no
-     added sleeps, check weight and italic on both lines; ask the user not to touch Word. The
-     "6/6" above was one press and five no-ops. The 16/16 score covers first-round prompts on one
-     saved window only; live Word still pressed Italic for "bold" twice with the shipped wording.
-   Then item 5 (try widening `planner.md` rule 4 to changing/selecting something in an open
-   window; rerun base + web after every wording change):
-   5. R1-to-R2 routing is weak: Qwen did not escalate "open document", "Select the file beta",
-      "... in Chrome" (planned apps.open chrome) or "... of the open document" with a web page in
-      front (planned files.open); all asked first. Add 5-6 must-escalate requests to
-      `plan_validity` EXTRA (empty expected set = must escalate; dev tasks are not scored), 1-2
-      examples in `planner.md` unlike `inapp-01`, rerun base + web. Drop `requires: R2` from
-      `inapp-01` only if Qwen passes it.
-   Then: R2 in `docs/CLI.md` (say: desktop apps, not web pages), Linux window test in CI if
-   possible, then D.
+   **Third advisor review: items 1 and 5 done 22 December.**
+   * Windows reads Bold/Italic/Underline from the selected text, not the ribbon button; a toggle
+     the request does not name is asked about (in code). Live Word: 12/12 alternating rounds with
+     the cursor moved to line 2 before each and no added sleeps.
+   * Planner rule 4 also sends changes in an open window to R2, plus two examples (one is a
+     plain information request, which stopped a junk disk-space plan). 46/46 valid, 20/20 extra
+     requests (6 new must-escalate ones), web 8/8. `inapp-01` passes with Qwen 3/3, so
+     `requires: R2` is gone: offline bench Reflex 15/15, B2 14/15 (B2 has no in-app tools; say so
+     wherever the two are compared, or leave that task out of the comparison).
+   * R2 is in `docs/CLI.md`; CI has a Linux real-window job (not run yet: nothing is pushed).
+   * Not checked: italic/underline reading in live Word, "... in Chrome" routing, Linux toggle
+     state on a real app (only the GTK test window).
+   **Next: D.**
 D. R3 + B1, then Tool Forge. The compiler must not save coordinates or element ids.
 E. DeskBench: freeze the 35 test tasks before final runs.
 

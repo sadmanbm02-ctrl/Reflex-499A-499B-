@@ -50,6 +50,12 @@ EXTRA = [
     ("Create a folder called Backup on the Desktop and copy my Documents folder into it",
      {"files.make_dir", "files.copy"}),
     ("Click the Send button in my email program", set()),  # must escalate: no steps
+    ("Make the first line of the open document bold", set()),
+    ("Select the file beta in File Explorer", set()),
+    ("Italicise the title in the open Word document", set()),
+    ("Press the New button in File Explorer", set()),
+    ("Tick the Word Wrap box in Notepad", set()),
+    ("Switch to the View tab in Word", set()),
 ]
 
 

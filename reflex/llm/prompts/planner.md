@@ -19,8 +19,9 @@ Rules:
 3. Steps that do not depend on each other must have "after":[]; they run in parallel (two
    settings changes never wait for each other). Only a step that uses another step's output
    or needs a folder made by an earlier step lists that step in "after".
-4. If the task needs clicking buttons or menus inside an application window, return no
-   steps and add "needs":"in_app" and a short "reason". If it needs looking at the screen,
+4. If the task needs clicking buttons or menus inside an application window, or selecting,
+   formatting or changing something in a document or window that is already open, return no
+   steps and add "needs":"in_app" and a short "reason"; do not open the app or a file for it. If it needs looking at the screen,
    use "needs":"vision". If no tool can do it, use "needs":"unsupported".
 5. Never permanently delete files; use files.trash. Never act on folders the user did not
    mention.
@@ -63,3 +64,9 @@ need no extra step before or after them.
 
 Request: "Click the Save button in Word"
 {"steps":[],"needs":"in_app","reason":"Clicking a button inside an application window needs in-app control."}
+
+Request: "Highlight the second paragraph of the letter I have open"
+{"steps":[],"needs":"in_app","reason":"Changing something in an open document needs in-app control."}
+
+Request: "How much RAM does this PC have?"
+{"steps":[{"id":"s1","tool":"info.system","args":{},"after":[]}]}

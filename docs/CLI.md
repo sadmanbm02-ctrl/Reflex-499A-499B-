@@ -89,6 +89,17 @@ Prints the active configuration as JSON.
 
 Web, data and model requests need `pip install -e ".[ml]"`, for example `reflex --sandbox run "Fetch the wine dataset, split it 80/10/10 and train a random forest on it"`.
 
+## Acting inside an app (CSE499B, rung R2)
+
+Ask for something in a window that is already open, for example `reflex run "Make the first line bold in Word"`. Reflex reads that window's controls (Windows UI Automation, Linux AT-SPI), asks the model which to use and checks the result. It never clicks by screen position. On Ubuntu it needs `python3-gi`, `gir1.2-atspi-2.0` and a virtual environment made with `--system-site-packages`.
+
+* Desktop apps only, not web pages: it cannot select text in a browser's editor.
+* Name the app in the request. It never acts on terminals or on its own window, and skips password fields.
+* It asks first before pressing an ordinary button, replacing text, or using a toggle your request does not name.
+* `reflex undo` puts toggles and text fields back, and says so when the app does not follow.
+* Tried: Word and File Explorer on Windows 11, and a small GTK 3 test window on Ubuntu 24.04. Not tried: a real GNOME desktop, GTK 4 apps, Ubuntu 26.04.
+* Limits: the local model can add a click you did not ask for, "open X, then click Y" does not work yet, and control names are matched in English.
+
 ## Using a model
 
 Reflex plans with a model that runs on your own computer. In `reflex.toml` (these are the shipped defaults):

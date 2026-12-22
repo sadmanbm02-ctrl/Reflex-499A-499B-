@@ -104,3 +104,14 @@ def test_demo_reports_fail_instead_of_crashing_when_planning_fails(monkeypatch, 
     monkeypatch.setattr(OfflinePlanner, "complete", broken)
     assert main(["--no-color", "demo", "--dir", str(tmp_path / "d")]) == 1
     assert "checks passed" in capsys.readouterr().out
+
+
+def test_demo_never_wipes_a_folder_that_is_not_a_sandbox(tmp_path, capsys):
+    from reflex.cli.main import main
+
+    mine = tmp_path / "Documents"
+    mine.mkdir()
+    (mine / "thesis.docx").write_text("keep me", encoding="utf-8")
+    assert main(["--no-color", "demo", "--dir", str(mine)]) == 2
+    assert (mine / "thesis.docx").read_text(encoding="utf-8") == "keep me"
+    assert "Nothing was deleted" in capsys.readouterr().out

@@ -77,6 +77,12 @@ def run_demo(ui: Display, args) -> int:
     root = Path(args.dir).resolve() if getattr(args, "dir", None) else Path(
         tempfile.mkdtemp(prefix="reflex-demo-"))
     if root.exists():
+        # --dir may name a real folder: only an empty one or an earlier sandbox is wiped
+        if not (root.is_dir() and (not any(root.iterdir())
+                                   or (root / "system_state.json").is_file())):
+            ui.print(f"demo: {root} is not empty and is not a demo sandbox. "
+                     "Nothing was deleted; pick a new or empty folder.")
+            return 2
         shutil.rmtree(root)  # always start from a clean machine
     config = Config()  # the demo uses the offline planner unless --provider ollama is given
     if getattr(args, "provider", None):

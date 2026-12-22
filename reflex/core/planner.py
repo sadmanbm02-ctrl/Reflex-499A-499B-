@@ -58,6 +58,8 @@ def _ui_steps(actions: list[dict], snapshot: dict) -> list[Step]:
         args = {"element": element, "control": found[element]["name"],
                 "safe": found[element].get("safe", False)}
         args.update({k: action[k] for k in ("text", "line") if k in action})
+        if do == "click" and "on" in found[element]:
+            args["on"] = action["on"]  # a toggle without a wanted state is not run
         steps.append(Step(id=f"s{n}", tool=f"ui.{do}", args=args,
                           after=[f"s{n - 1}"] if n > 1 else []))
     return steps

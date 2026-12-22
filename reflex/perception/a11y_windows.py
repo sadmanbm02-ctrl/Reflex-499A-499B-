@@ -10,11 +10,12 @@ between threads, never COM objects.
 from __future__ import annotations
 
 import threading
+import time
 from typing import Any
 
 import psutil
 
-from reflex.adapters.base import NotSupported
+from reflex.adapters.base import NotAvailableYet, NotSupported
 from reflex.perception.pick import TERMINAL_PROCESSES, pick_window
 
 ROLES = ["Document", "Edit", "Button", "CheckBox", "ComboBox", "Hyperlink", "ListItem",
@@ -101,6 +102,15 @@ def _walk(window) -> list[tuple[Any, dict[str, Any]]]:
 
 
 def get_tree(request: str, max_nodes: int = 150) -> dict[str, Any]:
+    try:
+        return _read_window(request, max_nodes)
+    except (NotSupported, NotAvailableYet, ImportError):
+        raise
+    except Exception as exc:  # COMError: it closed while being read, or stopped answering
+        raise NotSupported("I could not read the window. Is it still open?") from exc
+
+
+def _read_window(request: str, max_nodes: int) -> dict[str, Any]:
     window = _target_window(request)
     items = [item for _, item in _walk(window)[:max_nodes]]
     for n, item in enumerate(items, start=1):
@@ -119,7 +129,10 @@ def _line(element, number: int):
     """The text range of line ``number`` (1 = first)."""
     _uia_object, lib = _uia()
     start, end = lib.TextPatternRangeEndpoint_Start, lib.TextPatternRangeEndpoint_End
-    text_range = _pattern(element, "Text").DocumentRange.Clone()
+    text = _pattern(element, "Text")
+    if text is None:
+        raise NotSupported("That part of the window has no lines to select.")
+    text_range = text.DocumentRange.Clone()
     text_range.MoveEndpointByRange(end, text_range, start)
     if number > 1 and text_range.Move(lib.TextUnit_Line, number - 1) < number - 1:
         raise NotSupported(f"The document has no line {number}.")
@@ -157,13 +170,19 @@ def act(handle: int, element: dict[str, Any], action: str, value: Any = None) ->
     # click: the gentlest pattern the control has (selecting a file never opens it)
     toggle = _pattern(target, "Toggle")
     if toggle is not None:
-        before = toggle.CurrentToggleState
-        if value is not None and before == value:  # undo: the wanted state is already there
-            raise NotSupported(f"'{element['name']}' is already as it was here, so nothing was "
-                               "changed. Use the app's own undo.")
-        toggle.Toggle()
-        after = _pattern(target, "Toggle").CurrentToggleState
-        return {"before": before, "after": after, "checked": before != after}
+        wanted = int(bool(value))  # 0 off, 1 on (2 = mixed: press)
+        time.sleep(0.15)  # the app updates the button a moment after the selection moves
+        before = _pattern(target, "Toggle").CurrentToggleState
+        after = before
+        if before != wanted:
+            toggle.Toggle()
+            for _ in range(10):
+                after = _pattern(target, "Toggle").CurrentToggleState
+                if after == wanted:
+                    break
+                time.sleep(0.05)
+        return {"before": before == 1, "after": after == 1, "checked": after == wanted,
+                "pressed": before != wanted}
     choose = _pattern(target, "SelectionItem")
     if choose is not None:
         choose.Select()

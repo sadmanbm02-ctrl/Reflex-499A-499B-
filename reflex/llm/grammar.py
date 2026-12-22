@@ -98,15 +98,22 @@ def _plan_schema(os_name: str) -> dict[str, Any]:
 
 def ui_schema(elements: list[dict]) -> dict[str, Any]:
     """Output grammar for one rung R2 call: only ids that are on screen can be named."""
-    ids = {"enum": [e["id"] for e in elements]}
+    ids = [e["id"] for e in elements]
+    toggles = [e["id"] for e in elements if "on" in e]
+    others = [i for i in ids if i not in toggles]
 
-    def shape(do: str, **extra: Any) -> dict[str, Any]:
-        props = {"do": {"const": do}, "element": ids, **extra}
+    def shape(do: str, among: list[str] = ids, **extra: Any) -> dict[str, Any]:
+        props = {"do": {"const": do}, "element": {"enum": among}, **extra}
         return {"type": "object", "properties": props, "required": list(props),
                 "additionalProperties": False}
 
-    actions = {"anyOf": [shape("click"), shape("select_line", line={"type": "integer"}),
-                         shape("set_text", text={"type": "string"})]}
+    shapes = [shape("select_line", line={"type": "integer"}),
+              shape("set_text", text={"type": "string"})]
+    if others:
+        shapes.append(shape("click", others))
+    if toggles:  # a toggle click must say which state is wanted
+        shapes.append(shape("click", toggles, on={"type": "boolean"}))
+    actions = {"anyOf": shapes}
     return {"type": "object",
             "properties": {"actions": {"type": "array", "items": actions, "maxItems": 6},
                            "done": {"type": "boolean"}},

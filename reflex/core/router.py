@@ -287,7 +287,6 @@ class Router:
         records, warnings, done = [], [], []
         plan = Plan(plan_id=needs.plan_id, steps=[], rung="R2")
         self.ctx.ui_selected = None
-        self.ctx.ui_toggled = set()
         app = None  # the process of the first window: later rounds must stay in it
 
         def finish(status: str, message: str) -> EpisodeResult:
@@ -332,7 +331,7 @@ class Router:
             done.extend(r.message for r in out.records if r.ok)
             if not out.ok:
                 return finish(out.status, out.message)
-            # a round that only repeats a click means the model has nothing left to do
+            # a round that only asks for states already there means the model has nothing left to do
             if choice.done or all(r.output.get("skipped") for r in out.records):
                 return finish("done", f"done in '{snapshot['window']}'")
         return finish("failed", f"Not finished after {MAX_UI_ROUNDS} looks at the window.")
@@ -407,8 +406,12 @@ class Router:
         log = self.journal.undo_episode(target, self.ctx, REGISTRY)
         what = rows[0]["request"] if rows else f"episode {target}"
         ok = not any("failed" in line for line in log)
+        count = sum(line.startswith("reversed ") for line in log)
+        message = f"Undid \"{what}\" - {count} change(s) reversed."
+        if not ok:
+            message = f"Could not undo all of \"{what}\": only {count} change(s) reversed."
         return EpisodeResult(request=request, rung="R0", success=ok, status="undone",
-                             message=f"Undid \"{what}\" - {len(log)} change(s) reversed.",
+                             message=message,
                              warnings=[line for line in log if "failed" in line or
                                        "cannot" in line])
 

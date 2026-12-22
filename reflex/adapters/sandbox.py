@@ -94,10 +94,10 @@ class SandboxAdapter(Adapter):
                 before, after = "", state["document_lines"][int(value) - 1]
             elif action == "click" and name == "Bold" and state["document_selected_line"] == 1:
                 before = state["document_first_line_bold"]
-                if value is not None and before == value:
-                    raise NotSupported("'Bold' is already as it was here, so nothing was "
-                                       "changed. Use the app's own undo.")
-                after = state["document_first_line_bold"] = not before
+                after = state["document_first_line_bold"] = bool(value)
+                self._write(state)
+                return {"before": before, "after": after, "checked": True,
+                        "pressed": before != after}
             elif action == "click" and name == "Delete all":
                 before, after = state["document_lines"], []
                 state["document_lines"] = after

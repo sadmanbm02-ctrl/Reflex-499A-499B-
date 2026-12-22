@@ -66,7 +66,12 @@ def pick_window(request: str, windows: list[dict[str, Any]]) -> dict[str, Any]:
             if named & names(w):
                 return w
         raise NotSupported(f"I could not find an open {sorted(named)[0]} window.")
-    words = set(re.findall(r"[a-z0-9]+", request.lower())) - set(KNOWN_APPS)
+    text = request.lower()
+    for w in usable:  # a name of several words ("text editor") says more than one word can
+        if any(" " in name and re.search(rf"\b{re.escape(name)}\b", text) for name in names(w)):
+            return w
+    # "line" is what requests talk about far more often than the LINE app
+    words = set(re.findall(r"[a-z0-9]+", text)) - set(KNOWN_APPS) - {"line"}
     for w in usable:
         if words & names(w):
             return w

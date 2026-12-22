@@ -434,7 +434,7 @@ def ground_request(request: str, user: str) -> dict:
     if not wanted or not document or not bold:
         return {"actions": [], "done": False}
     return {"actions": [{"do": "select_line", "element": document[1], "line": 1},
-                        {"do": "click", "element": bold[1]}], "done": True}
+                        {"do": "click", "element": bold[1], "on": True}], "done": True}
 
 
 def extract_request(user_message: str) -> str:

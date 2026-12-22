@@ -83,6 +83,14 @@ def _is_on(node, atspi) -> bool:
             or states.contains(atspi.StateType.PRESSED))
 
 
+def _selects(node) -> bool:
+    """A list, tree or tab item its parent can select. Selecting it never opens it."""
+    if node.get_role_name() not in ("list item", "tree item", "page tab"):
+        return False
+    parent = node.get_parent()
+    return parent is not None and parent.get_selection_iface() is not None
+
+
 def _walk(window) -> list[tuple[Any, dict[str, Any]]]:
     """(node, description) for every usable control showing in ``window``."""
     atspi = _atspi()
@@ -104,7 +112,8 @@ def _walk(window) -> list[tuple[Any, dict[str, Any]]]:
         item = {"role": role, "name": name[:500], "runtime_id": path}
         if node.get_role_name() in TOGGLES:
             item["on"] = _is_on(node, atspi)
-        item["safe"] = "on" in item or states.contains(atspi.StateType.SELECTABLE)
+        # anything else is asked first
+        item["safe"] = "on" in item or _selects(node)
         if role in ("Document", "Edit") and node.get_text_iface() is not None:
             item["text"] = True
             if role == "Edit":
@@ -130,6 +139,15 @@ def line_span(text: str, number: int) -> tuple[int, int]:
 
 
 def get_tree(request: str, max_nodes: int = 150) -> dict[str, Any]:
+    try:
+        return _read_window(request, max_nodes)
+    except (NotSupported, NotAvailableYet):
+        raise
+    except Exception as exc:  # GLib.Error: it closed while being read, or stopped answering
+        raise NotSupported("I could not read the window. Is it still open?") from exc
+
+
+def _read_window(request: str, max_nodes: int) -> dict[str, Any]:
     window = pick_window(request, _windows())
     items = [item for _, item in _walk(window["element"])[:max_nodes]]
     for n, item in enumerate(items, start=1):
@@ -176,15 +194,14 @@ def act(handle: list[int], element: dict[str, Any], action: str,
 
     toggle = target.get_role_name() in TOGGLES
     if toggle:
+        wanted = bool(value)
+        time.sleep(0.15)  # the app updates the button a moment after the selection moves
         before = _is_on(target, atspi)
-        if value is not None and before == value:  # undo: the wanted state is already there
-            raise NotSupported(f"'{element['name']}' is already as it was here, so nothing was "
-                               "changed. Use the app's own undo.")
-    elif target.get_state_set().contains(atspi.StateType.SELECTABLE):
-        parent = target.get_parent()
-        if parent.get_selection_iface() is not None:  # selecting never opens the item
-            ok = atspi.Selection.select_child(parent, target.get_index_in_parent())
-            return {"before": False, "after": ok, "checked": bool(ok)}
+        if before == wanted:
+            return {"before": before, "after": before, "checked": True, "pressed": False}
+    elif _selects(target):
+        ok = atspi.Selection.select_child(target.get_parent(), target.get_index_in_parent())
+        return {"before": False, "after": ok, "checked": bool(ok)}
     count = atspi.Action.get_n_actions(target) if target.get_action_iface() else 0
     names = [atspi.Action.get_action_name(target, i) for i in range(count)]
     index = next((i for i, n in enumerate(names) if n in ("click", "toggle", "press")), None)
@@ -195,7 +212,7 @@ def act(handle: list[int], element: dict[str, Any], action: str,
         return {"before": "", "after": "", "checked": None}  # nothing to read back
     for _ in range(20):  # the app reports the new state a moment later
         after = _is_on(target, atspi)
-        if after != before:
+        if after == wanted:
             break
         time.sleep(0.05)
-    return {"before": before, "after": after, "checked": before != after}
+    return {"before": before, "after": after, "checked": after == wanted, "pressed": True}

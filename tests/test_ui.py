@@ -9,9 +9,10 @@ import pytest
 from reflex.adapters.base import NotSupported
 from reflex.app import build_reflex
 from reflex.config import Config
-from reflex.core.planner import GroundOutcome
+from reflex.core.planner import GroundOutcome, _ui_steps
 from reflex.core.schemas import Plan, Step
 from reflex.core.validate import PlanError, validate_plan
+from reflex.llm.grammar import ui_schema
 from reflex.perception import a11y_linux, a11y_windows
 from reflex.perception import pick as choice
 from reflex.safety.scope import UNTRUSTED_CLOSE, UNTRUSTED_OPEN
@@ -171,7 +172,7 @@ def test_act_refuses_a_terminal(monkeypatch):
 def test_a_repeated_toggle_is_skipped_and_undo_still_works(tmp_path):
     agent = build_reflex(Config(), sandbox=tmp_path)
     select = Step(id="s1", tool="ui.select_line", args={"element": "e1", "line": 1})
-    bold = {"element": "e2", "control": "Bold", "safe": True}
+    bold = {"element": "e2", "control": "Bold", "safe": True, "on": True}
     rounds = iter([
         GroundOutcome([select, Step(id="s2", tool="ui.click", args=bold, after=["s1"])],
                       False, None),
@@ -201,7 +202,89 @@ def test_without_window_order_only_the_active_window_is_used_unnamed():
         choice.pick_window("bold the first line", windows)
 
 
+def test_an_app_name_of_two_words_picks_that_window():
+    windows = [_window("Line", "line.exe"),
+               _window("a.txt - Text Editor", "gnome-text-editor"),
+               _window("Untitled 1 - LibreOffice Writer", "soffice.bin")]
+    for request, process in (("bold the first line in the text editor", "gnome-text-editor"),
+                             ("bold the title in LibreOffice Writer", "soffice.bin"),
+                             ("bold the first word", "line.exe")):  # just the topmost
+        assert choice.pick_window(request, windows)["process"] == process
+
+
+def test_a_window_that_closes_while_being_read_fails_cleanly(monkeypatch):
+    def gone(*args):
+        raise RuntimeError("the window is gone")  # stands for COMError / GLib.Error
+
+    for module in (a11y_windows, a11y_linux):
+        monkeypatch.setattr(module, "_read_window", gone)
+        with pytest.raises(NotSupported, match="still open"):
+            module.get_tree("x")
+
+
 def test_line_offsets_on_linux():
     assert a11y_linux.line_span("ab\ncde\n", 2) == (3, 6)
     with pytest.raises(NotSupported):
         a11y_linux.line_span("ab", 2)
+
+
+def test_asking_again_from_another_line_keeps_the_line_bold(tmp_path):
+    agent = build_reflex(Config(), sandbox=tmp_path)
+    agent.handle(BOLD)
+    agent.ctx.adapter._update(document_selected_line=2)  # the button now shows "off"
+    result = agent.handle(BOLD)
+    assert result.status == "done"
+    assert agent.ctx.adapter.state()["document_first_line_bold"] is True
+    agent.close()
+
+
+def test_a_toggle_click_needs_the_wanted_state():
+    elements = [{"id": "e1", "role": "Button", "name": "Bold", "on": False},
+                {"id": "e2", "role": "Button", "name": "Save"}]
+    shapes = ui_schema(elements)["properties"]["actions"]["items"]["anyOf"]
+    clicks = {tuple(s["properties"]["element"]["enum"]): "on" in s["required"]
+              for s in shapes if s["properties"]["do"]["const"] == "click"}
+    assert clicks == {("e1",): True, ("e2",): False}
+    with pytest.raises(KeyError):
+        _ui_steps([{"do": "click", "element": "e1"}], {"elements": elements})
+
+
+def test_undo_says_so_when_the_app_does_not_follow(tmp_path):
+    agent = build_reflex(Config(), sandbox=tmp_path)
+    agent.handle(BOLD)
+    act = agent.ctx.adapter.ui_act
+    agent.ctx.adapter.ui_act = lambda handle, element, action, value=None: (
+        {"checked": False} if action == "select_line" else act(handle, element, action, value))
+    result = agent.handle("undo that")
+    assert not result.success and "Could not undo" in result.message
+    assert agent.ctx.adapter.state()["document_first_line_bold"] is True  # not toggled blind
+    agent.close()
+
+
+def test_windows_presses_a_toggle_only_when_it_differs(monkeypatch):
+    state = SimpleNamespace(CurrentToggleState=1, presses=0)
+
+    def press():
+        state.presses += 1
+        state.CurrentToggleState = 1 - state.CurrentToggleState
+
+    state.Toggle = press
+    monkeypatch.setattr(a11y_windows, "_uia", lambda: (MagicMock(), _Lib()))
+    monkeypatch.setattr(a11y_windows, "_process_name", lambda pid: "winword.exe")
+    monkeypatch.setattr(a11y_windows, "_walk", lambda window: [("node", {"runtime_id": [1]})])
+    monkeypatch.setattr(a11y_windows, "_pattern",
+                        lambda target, name: state if name == "Toggle" else None)
+    bold = {"name": "Bold", "runtime_id": [1]}
+    assert a11y_windows.act(1, bold, "click", True)["pressed"] is False and state.presses == 0
+    out = a11y_windows.act(1, bold, "click", False)
+    assert (out["pressed"], out["checked"], state.presses) == (True, True, 1)
+
+
+def test_linux_only_skips_the_question_for_items_its_parent_can_select():
+    def node(role, selection):
+        parent = SimpleNamespace(get_selection_iface=lambda: selection)
+        return SimpleNamespace(get_role_name=lambda: role, get_parent=lambda: parent)
+
+    assert a11y_linux._selects(node("list item", object()))
+    assert not a11y_linux._selects(node("list item", None))
+    assert not a11y_linux._selects(node("menu item", object()))

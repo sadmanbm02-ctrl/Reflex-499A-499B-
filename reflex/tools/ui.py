@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
+from reflex.adapters.base import NotSupported
 from reflex.core.schemas import Risk, ToolResult
 from reflex.tools.registry import register
 
@@ -18,6 +19,10 @@ class ElementArgs(BaseModel):
     element: str
     control: str = ""
     safe: bool = False  # a toggle or selectable control, filled in by the router
+
+
+class ClickArgs(ElementArgs):
+    on: bool | None = None  # toggles only: the state wanted, not "press it"
 
 
 class SetTextArgs(ElementArgs):
@@ -36,20 +41,22 @@ def _act(args: ElementArgs, ctx, action: str, value=None) -> ToolResult:
     name = (element["name"] or element["role"])[:60]
     if action == "select_line":
         ctx.ui_selected = (element, value)
-    if action == "click" and "on" in element:
-        # pressing the same toggle on the same selection again would take the change back
-        key = (element["role"], element["name"], ctx.ui_selected and ctx.ui_selected[1])
-        if key in ctx.ui_toggled:
-            return ToolResult(output={"control": name, "checked": True, "skipped": True},
-                              message=f"'{name}' was already pressed, so it was left alone")
-        ctx.ui_toggled.add(key)
+    toggle = action == "click" and "on" in element
+    if toggle and value is None:
+        return ToolResult(ok=False, message=f"say whether '{name}' should be on or off")
     outcome = ctx.adapter.ui_act(snapshot["handle"], element, action, value)
+    if not outcome.get("pressed", True):
+        return ToolResult(output={"control": name, "checked": True, "skipped": True},
+                          message=f"'{name}' was already {'on' if value else 'off'}, "
+                                  "so it was left alone")
     note = "" if outcome["checked"] is not None else " (the app reports nothing to check)"
+    if toggle:
+        note = f" (now {'on' if outcome['after'] else 'off'})"
     inverse = None
     if action == "set_text":
         inverse = {"handle": snapshot["handle"], "element": element, "action": action,
                    "value": outcome["before"]}
-    elif action == "click" and "on" in element:
+    elif toggle:
         inverse = {"handle": snapshot["handle"], "element": element, "action": action,
                    "value": outcome["before"], "reselect": ctx.ui_selected}
     return ToolResult(output={"control": name, "checked": outcome["checked"]},
@@ -61,16 +68,26 @@ def _verify(args, result: ToolResult, ctx) -> bool:
 
 
 def _undo(inverse: dict, ctx) -> None:
+    def back(element: dict, action: str, value) -> dict:
+        outcome = ctx.adapter.ui_act(inverse["handle"], element, action, value)
+        if outcome["checked"] is False:
+            raise NotSupported(f"I could not undo this in the app ({action} "
+                               f"'{element['name'][:60]}'). Use the app's own undo.")
+        return outcome
+
     if inverse.get("reselect"):  # a format button acts on the selection: put it back first
         element, line = inverse["reselect"]
-        ctx.adapter.ui_act(inverse["handle"], element, "select_line", line)
-    ctx.adapter.ui_act(inverse["handle"], inverse["element"], inverse["action"], inverse["value"])
+        back(element, "select_line", line)
+    element = inverse["element"]
+    if not back(element, inverse["action"], inverse["value"]).get("pressed", True):
+        raise NotSupported(f"'{element['name'][:60]}' is already as it was here, so nothing "
+                           "was changed. Use the app's own undo.")
 
 
-@register("ui.click", "Press, toggle or select a control.", ElementArgs, verify=_verify,
+@register("ui.click", "Press, toggle or select a control.", ClickArgs, verify=_verify,
           undo=_undo, hidden=True)
-def click(args: ElementArgs, ctx) -> ToolResult:
-    return _act(args, ctx, "click")
+def click(args: ClickArgs, ctx) -> ToolResult:
+    return _act(args, ctx, "click", args.on)
 
 
 @register("ui.set_text", "Replace the text of a field.", SetTextArgs, risk=Risk.CONFIRM,

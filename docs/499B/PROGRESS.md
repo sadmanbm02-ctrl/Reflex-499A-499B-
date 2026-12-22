@@ -60,27 +60,32 @@ C. R2: **Windows slice done 22 December** (`4ea8938`): `perception/a11y_windows.
    bench/ into ~/reflex-499b/src first; installed gir1.2-gtk-3.0). Full Linux suite passed.
    Not tried on Linux: a real GNOME desktop, GTK4 apps, set_text, list selection, Ubuntu 26.04.
    `Atspi.Action.get_action_name` warns as deprecated; `get_name` does not exist in 2.52.
-   **Left from C - second Opus review, do these first, in order. Items 1-3 block D.**
-   1. Toggle can go the wrong way and still say done: Bold state is read before `select_line`, and
-      `checked` only means "it changed". Model gives the wanted state
-      (`{"do":"click","element":"e7","on":true}`); `act()` re-reads after the selection (short
-      settle), presses only if different, checks `after == wanted`; replaces the `ui_toggled` skip.
-      Update `ui_schema`, `ui.md`, offline planner, sandbox. Live check: bold line 1, `move.py`
-      (cursor to line 2), send the same request again; line 1 must stay bold.
-   2. `_undo` ignores `ui_act`'s result: raise on `checked is False` (reselect and click).
-   3. Linux `safe` is fail-open: any SELECTABLE (maybe GTK menu items too) skips confirmation and
-      may go to `do_action`, or only highlight and report done. One predicate for both places:
-      list/tree/tab item whose parent has Selection; all else asks and uses `do_action`.
-   4. Multi-word app names never match ("text editor", "libreoffice writer"): match the phrase,
-      add a test; try one real app in WSL (Writer text may be in `paragraph` children, unmapped).
-   5. R1-to-R2 routing is weak: Qwen did not escalate "open document" (4 sandbox runs) or "Select
-      the file beta". Add 5-6 must-escalate requests to `plan_validity` EXTRA (dev tasks are not
-      scored), 1-2 examples in `planner.md` unlike `inapp-01`, rerun base + web. Drop `requires:
-      R2` only if Qwen passes it.
-   6. `_run_r2` misses COMError / GLib.Error when a window closes mid-read: convert to
-      `NotSupported` in both `get_tree`s.
-   Then: R2 in `docs/CLI.md`, Linux window test in CI if possible, then D. The `pick.py` move has
-   not been tried on real Windows apps (item 1's live check covers it).
+   **Second Opus review: items 1-4 and 6 fixed 22 December** (tests, ruff, Linux window test pass):
+   1. A toggle click carries the wanted state (`on`); it is pressed only if it differs and checked
+      against that state. `ui_toggled` is gone. `ui.md` needed care: rewording it made Qwen press
+      Italic for "bold" (9/16 on a saved Word window); the shipped wording scores 16/16.
+   2. Undo raises when the app does not follow and says "Could not undo all of ...".
+   3. Linux skips the question only for list/tree/tab items whose parent can select them.
+   4. Two-word app names match as a phrase; "line" alone no longer picks the LINE app. Not tried
+      on a real Linux app with such a name (Writer text may be in unmapped `paragraph` nodes).
+   6. A window closing while being read is a clean failure; so is a "document" with no text.
+   Live Word checks: line 1 bold, repeat from line 2 keeps it, "not bold" and undo work; a
+   no-model select-then-bold loop was right 6/6. **Unexplained:** one run bolded line 2 although
+   line 1 had been selected (maybe someone clicked in Word; not reproduced). Qwen still sometimes
+   adds a stray click on real Word ("Page 1 content" asked first; once it pressed Italic on line 1,
+   which is a safe toggle and did not ask).
+   **Word online (Chrome, user's account, new blank "Document 8"):** UIA lists the ribbon, but the
+   editor gives no selection through TextPattern, so formatting fails closed; document unchanged.
+   Web pages belong to D (Playwright).
+   **Left, do first:**
+   5. R1-to-R2 routing is weak: Qwen did not escalate "open document", "Select the file beta",
+      "... in Chrome" (planned apps.open chrome) or "... of the open document" with a web page in
+      front (planned files.open); all asked first. Add 5-6 must-escalate requests to
+      `plan_validity` EXTRA (empty expected set = must escalate; dev tasks are not scored), 1-2
+      examples in `planner.md` unlike `inapp-01`, rerun base + web. Drop `requires: R2` from
+      `inapp-01` only if Qwen passes it.
+   Then: R2 in `docs/CLI.md` (say: desktop apps, not web pages), Linux window test in CI if
+   possible, then D.
 D. R3 + B1, then Tool Forge. The compiler must not save coordinates or element ids.
 E. DeskBench: freeze the 35 test tasks before final runs.
 

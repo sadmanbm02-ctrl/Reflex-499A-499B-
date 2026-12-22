@@ -112,13 +112,15 @@ def static_check(code: str) -> StaticReport:
 class Broker:
     """Runs the commands forged code asks for, and remembers how to take them back."""
 
-    def __init__(self, ctx):
+    def __init__(self, ctx, preview: bool = False):
         self.ctx = ctx
+        self.preview = preview  # reads run, changes are only recorded
+        self.ran = 0  # allowed commands that succeeded
         self.log: list[str] = []
-        self.refused: list[str] = []
+        self.problems: list[str] = []  # refused or failed commands
         self.changes: list[tuple[list[str], str]] = []  # (argv, value before)
 
-    def _run(self, argv: list[str]) -> str:
+    def run(self, argv: list[str]) -> str:
         runner = self.ctx.command_runner
         if runner is None:
             if self.ctx.sandbox:
@@ -128,26 +130,31 @@ class Broker:
 
     def _read(self, argv: list[str]) -> str:
         commands.check_command(argv, self.ctx.os_name)
-        return self._run(argv)
+        return self.run(argv)
 
     def cmd(self, argv: list) -> str:
-        """One command from forged code."""
+        """One command from forged code. Problems are kept even if the code swallows them."""
         try:
-            if commands.check_command(argv, self.ctx.os_name) == "read":
-                out = self._run(argv)
-                self.log.append(f"read:   {' '.join(argv)}")
-                return out
-            if len(self.changes) >= MAX_CHANGES:
-                raise commands.CommandRefused(f"more than {MAX_CHANGES} changes in one run")
-            old = commands.current_value(argv, self._read)
-            back = commands.restore_command(argv, old)
-            commands.check_command(back, self.ctx.os_name)  # no change without a way back
-        except commands.CommandRefused as exc:
-            self.refused.append(str(exc))  # recorded even if the forged code swallows it
+            out = self._cmd(argv)
+        except (commands.CommandRefused, commands.CommandError) as exc:
+            self.problems.append(str(exc))
             raise
+        self.ran += 1
+        return out
+
+    def _cmd(self, argv: list) -> str:
+        if commands.check_command(argv, self.ctx.os_name) == "read":
+            out = self.run(argv)
+            self.log.append(f"read:   {' '.join(argv)}")
+            return out
+        if len(self.changes) >= MAX_CHANGES:
+            raise commands.CommandRefused(f"more than {MAX_CHANGES} changes in one run")
+        old = commands.current_value(argv, self._read)
+        back = commands.restore_command(argv, old)
+        commands.check_command(back, self.ctx.os_name)  # no change without a way back
         self.changes.append((argv, old))  # before running: a failed command may half-apply
         self.log.append(f"change: {' '.join(argv)}   (to undo: {' '.join(back)})")
-        return self._run(argv)
+        return "" if self.preview else self.run(argv)
 
     def restores(self) -> list[list[str]]:
         """The commands that undo this run, newest change first."""
@@ -165,14 +172,29 @@ class Broker:
 
     def restore(self) -> list[str]:
         """Put every changed setting back. Returns the commands that did not work."""
-        failed = []
-        for back in self.restores():
-            try:
-                commands.check_command(back, self.ctx.os_name)
-                self._run(back)
-            except (commands.CommandRefused, commands.CommandError) as exc:
-                failed.append(f"{' '.join(back)} ({exc})")
-        return failed
+        if self.preview:
+            return []
+        return commands.apply_restores(self.restores(), self.ctx.os_name, self.run)
+
+    def verdict(self, changing: bool) -> str:
+        """Why this run does not count, or "" if it does."""
+        if self.problems:
+            return "; ".join(dict.fromkeys(self.problems))
+        if not self.ran:
+            return "it ran no command, so it did nothing"
+        if changing and not self.changes:
+            return "it should change a setting but changed nothing"
+        if self.changes and not changing:
+            return "it was described as read-only but changes a setting"
+        if self.changes and all(commands.same_value(old, commands.wanted_value(argv))
+                                for argv, old in self.changes):
+            return ("everything is already set that way, so a trial would show nothing "
+                    "(change the setting by hand first, then try again)")
+        return ""
+
+
+def lost_text(lost: list[str]) -> str:
+    return "COULD NOT PUT A SETTING BACK. Run this yourself: " + "; ".join(lost)
 
 
 def run_forged(code: str, args: dict, broker: Broker) -> dict:
@@ -223,34 +245,32 @@ class Trial:
     ok: bool
     message: str
     log: list[str]
-    summary: str = ""
+    summary: str = ""  # the model's own claim, not a check
+    changes: list[str] = field(default_factory=list)  # "setting: old -> new"
 
 
-def trial(code: str, args: dict, ctx) -> Trial:
-    """Run the tool once for real, check it, and put everything back.
+def trial(code: str, args: dict, changing: bool, ctx, preview: bool = False) -> Trial:
+    """Run the tool once, check it, and put everything back.
 
-    It passes only if every command was allowed, every changed setting read back
-    as asked, at least one really differed from before, and all were restored.
+    It passes only if every command was allowed and worked, and (for a tool that
+    changes something) each setting read back as asked, at least one differed from
+    before, and all were restored. With ``preview`` nothing is changed: it shows
+    what would be.
     """
-    broker = Broker(ctx)
+    broker = Broker(ctx, preview=preview)
     problem, summary, lost = "", "", []
     try:
         summary = run_forged(code, args, broker)["summary"]
-        missed = broker.unmet()
-        if missed:
-            problem = "; ".join(missed)
-        elif broker.changes and all(
-                commands.same_value(old, commands.wanted_value(argv))
-                for argv, old in broker.changes):
-            problem = ("everything was already set that way, so the trial shows nothing "
-                       "(change the setting by hand first, then try again)")
+        problem = broker.verdict(changing)
+        if not problem and not preview:
+            problem = "; ".join(broker.unmet())
     except (commands.CommandRefused, commands.CommandError) as exc:
-        problem = str(exc)
-    finally:  # also on Stop and Ctrl+C: never leave a trial change behind
+        problem = broker.verdict(changing) if broker.problems else str(exc)
+    except (Cancelled, KeyboardInterrupt):
+        problem = "stopped"
+    finally:  # whatever happened: never leave a trial change behind
         lost = broker.restore()
-    if broker.refused:
-        problem = "; ".join(broker.refused)
     if lost:
-        problem = ("COULD NOT PUT A SETTING BACK. Run this yourself: " + "; ".join(lost)
-                   + (f". Also: {problem}" if problem else ""))
-    return Trial(not problem, problem or "passed", broker.log, summary)
+        problem = lost_text(lost) + (f". Also: {problem}" if problem else "")
+    changes = [commands.describe_change(argv, old) for argv, old in broker.changes]
+    return Trial(not problem, problem or "passed", broker.log, summary, changes)

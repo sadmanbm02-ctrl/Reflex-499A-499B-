@@ -14,7 +14,7 @@ import re
 import subprocess
 from collections.abc import Callable
 
-MAX_OUTPUT = 20_000
+MAX_OUTPUT = 200_000
 TIMEOUT_S = 20
 
 
@@ -78,7 +78,7 @@ def _gsettings(args: list[str]) -> str | None:
     verb, rest = args[0], args[2:]
     if verb in ("list-keys", "list-recursively"):
         return None if rest else "read"
-    if not rest or not _KEY.fullmatch(rest[0]):
+    if not rest or not _KEY.fullmatch(rest[0]) or rest[0] == "show-in-lock-screen":
         return None
     if verb in ("get", "range") and len(rest) == 1:
         return "read"
@@ -159,7 +159,9 @@ def run_command(argv: list[str], os_name: str) -> str:
     if done.returncode:
         why = (done.stderr or done.stdout).decode(encoding, "replace").strip()
         raise CommandError(f"{' '.join(argv)} failed: {why[:300]}")
-    return done.stdout.decode(encoding, "replace")[:MAX_OUTPUT]
+    if len(done.stdout) > MAX_OUTPUT:  # a cut listing would give a wrong answer
+        raise CommandError(f"{argv[0]}: more than {MAX_OUTPUT} characters of output")
+    return done.stdout.decode(encoding, "replace").replace("\r\n", "\n")
 
 
 # --------------------------------------------------------------------------- #
@@ -236,3 +238,28 @@ def same_value(a: str, b: str) -> bool:
         except ValueError:
             return text
     return plain(a) == plain(b)
+
+
+def describe_change(argv: list[str], old: str) -> str:
+    """"setting: old -> new" in words the user can check."""
+    name = " ".join(setting_of(argv))
+    unit = " minutes" if setting_of(argv)[0] == "timeout" else ""
+    return f"{name}: {old} -> {wanted_value(argv)}{unit}"
+
+
+def apply_restores(restores: list[list[str]], os_name: str, run: Read) -> list[str]:
+    """Run undo commands and read each value back. Returns the ones that did not work."""
+    def read(argv: list[str]) -> str:
+        check_command(argv, os_name)
+        return run(argv)
+
+    failed = []
+    for argv in restores:  # read back one by one: a timeout belongs to the active plan
+        try:
+            check_command(argv, os_name)
+            run(argv)
+            if not same_value(current_value(argv, read), wanted_value(argv)):
+                failed.append(f"{' '.join(argv)} (the value did not come back)")
+        except (CommandRefused, CommandError) as exc:
+            failed.append(f"{' '.join(argv)} ({exc})")
+    return failed

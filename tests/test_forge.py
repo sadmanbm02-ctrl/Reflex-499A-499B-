@@ -8,11 +8,13 @@ from __future__ import annotations
 import pytest
 
 from reflex.config import Config
-from reflex.core.context import Cancelled, RunContext
+from reflex.core.context import RunContext
 from reflex.learning import forge
 from reflex.safety import commands
 
 FACE = ("org.gnome.desktop.interface", "color-scheme")
+GET_FACE = f"ctx.cmd(['gsettings', 'get', '{FACE[0]}', '{FACE[1]}'])"
+SET_DARK = f"ctx.cmd(['gsettings', 'set', '{FACE[0]}', '{FACE[1]}', 'prefer-dark'])"
 PLAN = "381b4222-f694-41f0-9685-ff5bb260df2e"
 
 
@@ -134,12 +136,12 @@ SCREEN = body("ctx.cmd(['powercfg', '/change', 'monitor-timeout-dc', str(args['m
 
 def test_trial_changes_checks_and_puts_back(tmp_path):
     machine = Machine()
-    report = forge.trial(DARK, {"on": True}, context(tmp_path, "linux", machine))
+    report = forge.trial(DARK, {"on": True}, True, context(tmp_path, "linux", machine))
     assert report.ok, report.message
     assert machine.face == "'default'"
     assert any(line.startswith("change:") and "to undo:" in line for line in report.log)
 
-    report = forge.trial(SCREEN, {"minutes": 7}, context(tmp_path, "windows", machine))
+    report = forge.trial(SCREEN, {"minutes": 7}, True, context(tmp_path, "windows", machine))
     assert report.ok, report.message
     assert ["powercfg", "/change", "monitor-timeout-dc", "7"] in machine.ran
     assert machine.minutes == {"ac": 10, "dc": 3}
@@ -148,15 +150,15 @@ def test_trial_changes_checks_and_puts_back(tmp_path):
 def test_trial_fails_when_nothing_could_be_learned(tmp_path):
     machine = Machine()
     ctx = context(tmp_path, "linux", machine)
-    assert "already set that way" in forge.trial(DARK, {"on": False}, ctx).message
+    assert "already set that way" in forge.trial(DARK, {"on": False}, True, ctx).message
     machine.stuck = True
-    assert "left the value at" in forge.trial(DARK, {"on": True}, ctx).message
+    assert "left the value at" in forge.trial(DARK, {"on": True}, True, ctx).message
 
 
 def test_no_change_without_a_way_back(tmp_path):
     machine = Machine()
     machine.minutes["dc"] = 1.5  # 90 seconds: "/change" cannot put that back
-    report = forge.trial(SCREEN, {"minutes": 7}, context(tmp_path, "windows", machine))
+    report = forge.trial(SCREEN, {"minutes": 7}, True, context(tmp_path, "windows", machine))
     assert not report.ok and "cannot read the value" in report.message
     assert not any(argv[1] == "/change" for argv in machine.ran)
 
@@ -165,7 +167,7 @@ def test_refused_command_fails_the_trial_even_if_swallowed(tmp_path):
     code = body("try:", "    ctx.cmd(['sh', '-c', 'id'])", "except Exception:", "    pass",
                 "return {'summary': 'fine'}")
     machine = Machine()
-    report = forge.trial(code, {}, context(tmp_path, "linux", machine))
+    report = forge.trial(code, {}, True, context(tmp_path, "linux", machine))
     assert not report.ok and "not an allowed command" in report.message and not machine.ran
 
 
@@ -175,7 +177,7 @@ def test_a_crash_or_hang_after_a_change_is_undone(tmp_path, monkeypatch, after):
     monkeypatch.setattr(forge, "CALL_TIMEOUT_S", 2)
     code = body(f"ctx.cmd(['gsettings', 'set', '{FACE[0]}', '{FACE[1]}', 'prefer-dark'])", after)
     machine = Machine()
-    report = forge.trial(code, {}, context(tmp_path, "linux", machine))
+    report = forge.trial(code, {}, True, context(tmp_path, "linux", machine))
     assert not report.ok and machine.face == "'default'"
 
 
@@ -185,13 +187,60 @@ def test_stop_during_a_trial_puts_the_setting_back(tmp_path):
                   cancelled=lambda: machine.face == "'prefer-dark'")
     code = body(f"ctx.cmd(['gsettings', 'set', '{FACE[0]}', '{FACE[1]}', 'prefer-dark'])",
                 "while True:", "    pass")
-    with pytest.raises(Cancelled):
-        forge.trial(code, {}, ctx)
-    assert machine.face == "'default'"
+    report = forge.trial(code, {}, True, ctx)
+    assert not report.ok and report.message == "stopped" and machine.face == "'default'"
 
 
 def test_sandbox_runs_no_real_command(tmp_path, monkeypatch):
     monkeypatch.setattr(commands, "run_command", lambda *a: pytest.fail("ran for real"))
     ctx = context(tmp_path, "linux", None, sandbox=True)
-    report = forge.trial(DARK, {"on": True}, ctx)
+    report = forge.trial(DARK, {"on": True}, True, ctx)
     assert not report.ok and "sandbox" in report.message
+
+
+@pytest.mark.parametrize("changing, lines", [
+    (True, ["return {'summary': 'Dark mode is on'}"]),  # does nothing, claims success
+    (True, [GET_FACE, "return {'summary': 'ok'}"]),
+    (True, ["try:",  # the key cannot be read, and the error is swallowed
+            f"    ctx.cmd(['gsettings', 'set', '{FACE[0]}', 'no-such-key', '1'])",
+            "except Exception:", "    pass",
+            GET_FACE, "return {'summary': 'ok'}"]),
+    (False, [SET_DARK,
+             "return {'summary': 'only read'}"]),
+    (False, ["return {'summary': 'nothing'}"]),
+])
+def test_a_tool_that_did_nothing_does_not_pass(tmp_path, changing, lines):
+    machine = Machine()
+    real = machine.__call__
+
+    def runner(argv, os_name):
+        if "no-such-key" in argv:
+            raise commands.CommandError("No such key")
+        return real(argv, os_name)
+
+    report = forge.trial(body(*lines), {}, changing, context(tmp_path, "linux", runner))
+    assert not report.ok, report.message
+    assert machine.face == "'default'"
+
+
+def test_a_setting_that_does_not_come_back_is_reported(tmp_path):
+    machine = Machine()
+    code = body(SET_DARK, "machine_stops_here = 1", "return {'summary': 'ok'}")
+    real = machine.__call__
+
+    def runner(argv, os_name):
+        if argv[:2] == ["gsettings", "set"] and argv[4] == "'default'":
+            return ""  # the restore command "succeeds" and does nothing
+        return real(argv, os_name)
+
+    report = forge.trial(code, {}, True, context(tmp_path, "linux", runner))
+    assert not report.ok and report.message.startswith("COULD NOT PUT A SETTING BACK")
+
+
+def test_preview_reads_but_changes_nothing(tmp_path):
+    machine = Machine()
+    report = forge.trial(DARK, {"on": True}, True, context(tmp_path, "linux", machine),
+                         preview=True)
+    assert report.ok and report.changes == [
+        f"gsettings {FACE[0]} {FACE[1]}: 'default' -> prefer-dark"]
+    assert not any(argv[:2] == ["gsettings", "set"] for argv in machine.ran)

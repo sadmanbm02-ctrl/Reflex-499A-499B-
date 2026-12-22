@@ -104,12 +104,15 @@ E. DeskBench: freeze the 35 test tasks before final runs.
   12 GB, Ollama 0.40.25 with qwen3:8b and qwen3:4b, WSL Ubuntu-24.04, 171 GB free.
 * Latest: Ubuntu 26.04 LTS (GNOME 50, Wayland only); PySide6 6.12.1, uiautomation 2.0.29,
   mss 10.2.0, playwright 1.66.1, scikit-learn 1.10.0 and pandas 3.1.2 (both installed).
-* Vision candidates on Ollama (unverified blog-free listing): nemotron-3.5-bolt:e4b
-  (7.9 GB), mimo-v2.6:9b (6.6 GB), lfm3-vl:2b (2.2 GB). Test which fits beside qwen3:8b.
+* Downloaded 22 December (user approved): `ollama list` has nemotron-3.5-bolt:e4b (7.9 GB),
+  mimo-v2.6:9b (6.6 GB), lfm3-vl:2b (1.5 GB) beside qwen3:8b/4b. Vision support and GPU fit
+  are not tested yet.
+* `%USERPROFILE%\Downloads\reflex-wsl\ubuntu-26.04.1-wsl-amd64.wsl` (418 MB, sha256 matches
+  releases.ubuntu.com). Not installed; `wsl --import` needs no new user account.
+* playwright 1.66.1 in the venv and its Chromium (161.0.8219.4) start headless. Not yet in
+  `pyproject.toml`.
 
 ## Needs the user
-* One batch approval for large downloads: vision model(s), Ubuntu 26.04 ISO or WSL image,
-  Playwright Chromium, LibreOffice if missing.
 * Push branches `499B` and `cse499a-final` with GitHub Desktop when ready.
 
 ## Rules

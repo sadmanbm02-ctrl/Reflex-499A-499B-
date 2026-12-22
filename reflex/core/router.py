@@ -123,7 +123,8 @@ class Router:
             result.tokens_out += tout
             result.cost_usd = round(result.cost_usd + cost, 6)
         result.episode_id = episode_id
-        result.total_ms = round((time.perf_counter() - start) * 1000, 2)
+        total = (time.perf_counter() - start) * 1000 - timer.ms.get("confirm_wait", 0.0)
+        result.total_ms = round(total, 2)  # the user's thinking time is not Reflex's latency
         result.stage_ms = timer.ms
         self.episodes.finish(episode_id, result)
 
@@ -201,7 +202,7 @@ class Router:
                                  plan=plan, skill_used=skill.name)
         t0 = time.perf_counter()
         out = self._execute(plan, request, episode_id, timer)
-        ms = (time.perf_counter() - t0) * 1000
+        ms = (time.perf_counter() - t0) * 1000 - out.wait_ms
         if out.ok:
             state = self.skills.record_run(skill, True, ms, self.ctx.config.demotion_failures)
             return self._result(request, "R0", out, plan, skill_used=skill.name,
@@ -297,6 +298,8 @@ class Router:
         out = self.executor.run(plan, request, episode_id)
         timer.add("act", out.act_ms)
         timer.add("verify", out.verify_ms)
+        if out.wait_ms:
+            timer.add("confirm_wait", out.wait_ms)
         return out
 
     def _static_check(self, plan: Plan, request: str) -> str | None:

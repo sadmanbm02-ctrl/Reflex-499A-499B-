@@ -63,3 +63,23 @@ def test_confirmation_is_answered_in_the_window(window, press):
         time.sleep(0.01)
     assert answers == [press == "approve"]
     window._closing_ms = None  # the fixture destroys the window itself
+
+
+def test_stop_before_planning_finishes_runs_nothing(window, monkeypatch):
+    release, plan = threading.Event(), window.agent.planner.plan
+
+    def slow(*args, **kwargs):
+        release.wait(5)
+        return plan(*args, **kwargs)
+
+    monkeypatch.setattr(window.agent.planner, "plan", slow)
+    results, show = [], window.display.result
+    window.display.result = lambda res: (results.append(res), show(res))
+    window.submit("Create a folder called Later on the Desktop")
+    window.request_stop()
+    later = time.monotonic() + 0.3  # the planner is still busy while the window polls
+    pump(window, lambda: time.monotonic() > later)
+    release.set()
+    pump(window, lambda: not window.busy)
+    assert results[0].status == "stopped"
+    assert not (window.agent.ctx.home / "Desktop" / "Later").exists()

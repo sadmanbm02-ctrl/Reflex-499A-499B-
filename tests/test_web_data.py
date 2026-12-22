@@ -5,6 +5,7 @@ from __future__ import annotations
 import functools
 import http.server
 import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -200,3 +201,18 @@ def test_worker_is_reused_until_a_request_fails(agent):
     with pytest.raises(data_tools.WorkerError):
         REGISTRY["data.info"].run(REGISTRY["data.info"].args(path=str(bad)), agent.ctx)
     assert first.poll() is not None
+
+
+def test_waiting_for_approval_is_not_counted_as_latency(make_agent):
+    def slow_yes(step, decision):
+        time.sleep(0.5)
+        return True
+
+    agent = make_agent(confirm=slow_yes)
+    agent.skills.save(Skill("wifi", ["wifi off please"], {}, [
+        {"id": "s1", "tool": "settings.set_wifi", "args": {"enabled": False}, "after": []}],
+        ["windows", "linux"], "active"))
+    result = agent.handle("wifi off please")
+    assert result.success, result.message
+    assert result.stage_ms["confirm_wait"] >= 450
+    assert result.total_ms < 450 and result.stage_ms["act"] < 450

@@ -59,8 +59,9 @@ class Window:
         self.confirm_bar = ttk.Frame(root, padding=8)
         self.confirm_text = ttk.Label(self.confirm_bar, wraplength=640, justify="left")
         self.confirm_text.pack(side="left", fill="x", expand=True)
-        ttk.Button(self.confirm_bar, text="Approve", command=lambda: self.answer(True)).pack(
-            side="left", padx=(8, 0))
+        self.approve = ttk.Button(self.confirm_bar, text="Approve",
+                                  command=lambda: self.answer(True))
+        self.approve.pack(side="left", padx=(8, 0))
         ttk.Button(self.confirm_bar, text="Decline", command=lambda: self.answer(False)).pack(
             side="left", padx=(8, 0))
 
@@ -104,6 +105,7 @@ class Window:
         if typed:
             self.entry.delete(0, "end")
         self.stop.clear()
+        self.agent.killswitch.reset()  # an earlier Stop or hotkey must not cancel this one
         self._set_busy(True)
         self.display.print(f"\nreflex> {request}")
         self.jobs.put(request)
@@ -111,6 +113,7 @@ class Window:
     def request_stop(self) -> None:
         if self.busy:
             self.stop.set()
+            self.agent.killswitch.trigger()
             self.status.configure(text="Stopping...")
             while self.asking:
                 self.answer(False)
@@ -132,6 +135,9 @@ class Window:
         why = f"\nReason: {decision.reason}" if decision.reason else ""
         self.confirm_text.configure(text=decision.effect + why)
         self.confirm_bar.pack(side="bottom", fill="x", before=self.body)
+        # a double click must not approve the next question before it is read
+        self.approve.configure(state="disabled")
+        self.root.after(400, lambda: self.approve.configure(state="normal"))
 
     def _set_busy(self, busy: bool) -> None:
         self.busy = busy
@@ -142,15 +148,19 @@ class Window:
             self.status.configure(text="Working...")
 
     def _poll(self) -> None:
-        if self.stop.is_set() and self.busy:
-            self.agent.killswitch.trigger()
-        while not self.ui.empty():
-            self._handle(*self.ui.get())
-        if self._closing_ms is not None:
-            self._closing_ms += POLL_MS
-            if not self.busy or self._closing_ms > CLOSE_WAIT_MS:
-                self.root.destroy()
-                return
+        try:
+            # covers the global hotkey, and Router.handle resetting the switch after Stop
+            if self.busy and (self.stop.is_set() or self.agent.killswitch.triggered):
+                self.request_stop()
+            while not self.ui.empty():
+                self._handle(*self.ui.get())
+            if self._closing_ms is not None:
+                self._closing_ms += POLL_MS
+                if not self.busy or self._closing_ms > CLOSE_WAIT_MS:
+                    self.root.destroy()
+                    return
+        except Exception as exc:  # one bad message must not freeze Stop, Approve and Close
+            self.display.print(f"  window error: {type(exc).__name__}: {exc}")
         self.root.after(POLL_MS, self._poll)
 
     def _handle(self, kind: str, *payload) -> None:

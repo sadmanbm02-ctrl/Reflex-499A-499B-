@@ -53,6 +53,7 @@ class ExecOutcome:
     records: list[StepRecord] = field(default_factory=list)
     outputs: dict[str, dict[str, Any]] = field(default_factory=dict)
     act_ms: float = 0.0
+    wait_ms: float = 0.0  # spent waiting for the user's yes/no, not part of act
     verify_ms: float = 0.0
 
 
@@ -84,6 +85,7 @@ class Executor:
         seq = itertools.count(1)
         seq_lock = threading.Lock()
         start = time.perf_counter()
+        self._waited_ms = 0.0
 
         def next_seq() -> int:
             with seq_lock:
@@ -142,7 +144,11 @@ class Executor:
                 raise _StepFailure("blocked", f"Blocked: {decision.reason}")
             if decision.tier is Risk.CONFIRM:
                 with self._confirm_lock:
+                    asked = time.perf_counter()
                     approved = self.confirm(step, decision)
+                    self._waited_ms += (time.perf_counter() - asked) * 1000
+                if self.killswitch.triggered:  # Stop pressed while the question was open
+                    raise _StepFailure("stopped", "Stopped by the kill switch.")
                 if not approved:
                     raise _StepFailure("declined", f"You declined: {decision.effect}")
 
@@ -186,5 +192,6 @@ class Executor:
         verify_ms = sum(r.stage_ms.get("verify", 0.0) for r in records)
         total = (time.perf_counter() - start) * 1000
         return ExecOutcome(ok, status, message, records, outputs,
-                           act_ms=round(max(total - verify_ms, 0.0), 2),
+                           wait_ms=round(self._waited_ms, 2),
+                           act_ms=round(max(total - verify_ms - self._waited_ms, 0.0), 2),
                            verify_ms=round(verify_ms, 2))

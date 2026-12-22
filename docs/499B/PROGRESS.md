@@ -43,17 +43,21 @@ C. R2: **Windows slice done 22 December** (`4ea8938`): `perception/a11y_windows.
    Speculative a11y thread removed (put back under D if it pays). `ui.click` asks when the
    control name is risky or missing; `ui.set_text` always asks; terminals and Reflex's own
    window are never targets; password fields are skipped.
-   **Still to do in C:** (1) rerun `plan_validity` (base + web) and check R1 latency after an
-   R2 call (the ui prompt may evict Ollama's cached planner prefix); (2) more safety tests
-   (window choice, password, terminals); (3) File Explorer live check, and `reflex gui`
-   driving Word; (4) remove `requires: R2` from `bench/tasks/dev/inapp-01.yaml` once checked,
-   label sandbox pass as plumbing and say B2 has no ui tools; (5) Linux AT-SPI in
-   `perception/a11y_linux.py` (WSL packages installed; no screen coordinates);
-   (6) docs: CLI.md, README scope table, `doctor` still lists pywinauto, old "499B" notes in
-   `perception/__init__.py`. Not supported: "open X then click Y" in one request.
-   Spike facts: walk 55-170 ms; unsaved windows get "*" in the title (match by handle);
-   real Notepad restores the user's tabs (close only your own, via File > Close tab);
-   scratch scripts wins/close/check .py in the session scratchpad.
+   **Windows side of C finished 22 December** (`5d42937`, Opus review): `ui.click` asks unless the
+   control is toggle/selectable; a repeated toggle is skipped; undo is newest-first, reselects the
+   line and refuses if already undone; app text stays in the data block; same app across rounds;
+   `pick_window` is pure (reuse it on Linux). Checked live: Word (CLI and `reflex gui`), undo
+   after moving the cursor, File Explorer select (done) and "New" button (asked, declined).
+   Planner checks rerun 40/40, 14/14, 8/8; `results/r2-latency.md`.
+   Known limits (put in docs): "Select X in File Explorer" is planned as open X (asks first);
+   Qwen takes 2 R2 rounds on real Word; in the sandbox Qwen plans "open document" as
+   `files.open`, so `inapp-01` only passes with the offline planner (label it plumbing, B2 has no
+   ui tools); "open X then click Y" is not supported; risky-word list is English.
+   **Still to do in C:** (a) Linux AT-SPI in `perception/a11y_linux.py` (WSL packages installed;
+   no screen coordinates). Check first whether AT-SPI gives window order: if only an "active"
+   state exists it is usually the terminal, so require a named app or fail. (b) `inapp-01.yaml`
+   drop `requires: R2`; (c) docs: CLI.md, README scope table, `doctor` still lists pywinauto,
+   old "499B" notes in `perception/__init__.py`.
 D. R3 + B1, then Tool Forge. The compiler must not save coordinates or element ids.
 E. DeskBench: freeze the 35 test tasks before final runs.
 

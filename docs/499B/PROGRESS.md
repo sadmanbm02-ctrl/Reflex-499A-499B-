@@ -178,15 +178,22 @@ name check; "undo first, then forget" message. nemotron now 8 of 9 first try, 9 
   adds ~0.23 s; next plan not slowed.
 * Windows full test suite passes (16 skipped). **Linux suite not rerun.**
 
+**Linux, 23 December (done):** full suite 391 passed, 13 skipped (needs Ollama with
+`lfm3-vl:2b` for the R3 test: scratchpad-style second server over the Windows models).
+Forge chain in WSL, throwaway settings: nemotron drafted it first try; two approvals; trial
+put back; run 1 asks, run 2 replays at R0 and still asks; undo; `--forget` leaves no skill.
+Two limits seen:
+* "show the weekday in the top bar clock" with no tool: the planner proposes dark mode,
+  volume 50 and **screen lock** (4/4 cold runs). Lock is Safe tier, so only the plan check
+  stops it; it asked every time. Not tuned on.
+* With the tool added, "show seconds in the top bar clock" reached for the weekday tool
+  (plus two more steps). The check asked; answered no. A forged tool is not limited to its
+  own request; it always asks, showing what it sets.
+
 **Next, in order:**
-1. Linux chain (WSL, scratchpad `trial_linux.sh`/`.py`, script now edits the Ollama port): run
-   first shows the forge hint (or the check question) and `color-scheme` is unchanged; nemotron
-   named; after forge run twice (second is R0, still asks); is the forged tool's run questioned
-   by the check? picked only for its own request? undo; `--forget`; run again shows the hint.
-2. Full suite on Linux; one advisor call; then give the user the Windows trial, **starting with**
-   `reflex forge "turn the screen off after 7 minutes when plugged in"`, answer y, y (current
-   plugged-in timeout is 0).
-3. Forge suite (8 tasks, none of the 9 dev requests; checkers read the setting themselves). The
+1. User's Windows trial: `reflex forge "turn the screen off after 7 minutes when plugged in"`,
+   answer y, y (current plugged-in timeout is 0).
+2. Forge suite (8 tasks, none of the 9 dev requests; checkers read the setting themselves). The
    window (GUI) cannot create tools yet.
 
 **After Tool Forge:** Playwright page actions (in the venv, not yet in `pyproject.toml`), then

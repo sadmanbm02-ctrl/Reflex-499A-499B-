@@ -157,7 +157,10 @@ def test_open_and_close_an_app_on_the_real_desktop(real_agent):
     try:
         tool = REGISTRY["apps.open"]
         args = tool.args.model_validate({"name": "calculator"})
-        opened = tool.run(args, ctx)
+        try:
+            opened = tool.run(args, ctx)
+        except NotSupported as exc:  # e.g. a WSL without a calculator
+            pytest.skip(f"not on this computer: {exc}")
         assert opened.ok and tool.verify(args, opened, ctx), opened.message
         for _ in range(20):  # verify() is lenient on Linux, so look for the process too
             if ctx.adapter.is_app_running("calculator"):

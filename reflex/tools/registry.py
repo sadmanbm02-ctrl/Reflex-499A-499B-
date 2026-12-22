@@ -55,6 +55,7 @@ class Tool:
     os: frozenset[str] = ALL_OS
     # Fields in the output that later steps may reference (documentation for the planner).
     outputs: list[str] = field(default_factory=list)
+    hidden: bool = False  # not offered to the R1 planner (in-app actions, rung R2)
 
     @property
     def area(self) -> str:
@@ -100,6 +101,7 @@ def register(
     undo: UndoFn | None = None,
     os: frozenset[str] = ALL_OS,
     outputs: list[str] | None = None,
+    hidden: bool = False,
 ) -> Callable[[RunFn], RunFn]:
     """Decorator that adds a function to the tool catalogue."""
 
@@ -116,6 +118,7 @@ def register(
             undo=undo,
             os=os,
             outputs=outputs or [],
+            hidden=hidden,
         )
         return fn
 
@@ -131,6 +134,7 @@ def get_tool(name: str) -> Tool:
 
 
 def catalogue(os_name: str | None = None) -> list[Tool]:
-    """All tools (optionally only those that support ``os_name``), sorted by name."""
-    tools = [t for t in REGISTRY.values() if os_name is None or os_name in t.os]
+    """The planner's tools (optionally only those for ``os_name``), sorted by name."""
+    tools = [t for t in REGISTRY.values()
+             if not t.hidden and (os_name is None or os_name in t.os)]
     return sorted(tools, key=lambda t: t.name)

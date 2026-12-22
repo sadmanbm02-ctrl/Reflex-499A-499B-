@@ -192,6 +192,17 @@ class WindowsAdapter(Adapter):
                                "Reflex as administrator, or use Windows Settings.") from exc
 
     # -- apps / files / web -------------------------------------------------------------
+    def a11y_tree(self, request: str, max_nodes: int = 150) -> dict[str, Any]:
+        from reflex.perception import a11y_windows
+
+        return a11y_windows.get_tree(request, max_nodes)
+
+    def ui_act(self, handle: Any, element: dict[str, Any], action: str,
+               value: Any = None) -> dict[str, Any]:
+        from reflex.perception import a11y_windows
+
+        return a11y_windows.act(handle, element, action, value)
+
     def open_app(self, name: str) -> dict[str, Any]:
         candidates = APP_ALIASES.get(name.lower().strip(), [name])
         # cmd.exe would read these as a second command ("calc&del x").

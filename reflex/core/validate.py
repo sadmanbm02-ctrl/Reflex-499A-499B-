@@ -48,7 +48,7 @@ def validate_plan(plan: Plan, os_name: str) -> Plan:
     known = set(ids)
     for step in plan.steps:
         tool = REGISTRY.get(step.tool)
-        if tool is None:
+        if tool is None or (tool.hidden and plan.rung != "R2"):
             raise PlanError(f"step {step.id}: unknown tool '{step.tool}'")
         if os_name not in tool.os:
             raise PlanError(f"step {step.id}: {step.tool} is not available on {os_name}")

@@ -16,10 +16,10 @@ def test_builtin_skill_with_int_slot(agent):
     assert res.rung == "R0" and agent.ctx.adapter.state()["volume"] == 25
 
 
-def test_in_app_request_escalates_to_r2_and_explains(agent):
+def test_in_app_request_without_a_matching_control_fails_at_r2(agent):
     res = agent.handle("Make the selected text in Writer bold and centered")
-    assert res.rung == "R2" and res.status == "needs_escalation"
-    assert "CSE499B" in res.message
+    assert res.rung == "R2" and res.status == "failed"
+    assert "could not find a control" in res.message
 
 
 def test_unknown_request_fails_cleanly(agent):

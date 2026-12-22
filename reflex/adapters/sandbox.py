@@ -37,6 +37,10 @@ DEFAULT_STATE: dict[str, Any] = {
     "notifications": [],
     "clipboard": "",
     "locked": False,
+    # The simulated open document (rung R2).
+    "document_lines": ["Reflex project notes", "Second line."],
+    "document_selected_line": 0,
+    "document_first_line_bold": False,
 }
 
 # Apps the simulated machine "has installed".
@@ -68,6 +72,36 @@ class SandboxAdapter(Adapter):
         self._lock = threading.RLock()
         if not self.state_file.exists():
             self._write(dict(DEFAULT_STATE))
+
+    # -- rung R2: one simulated text editor ------------------------------------
+    def a11y_tree(self, request: str, max_nodes: int = 150) -> dict[str, Any]:
+        state = self._read()
+        bold = state["document_selected_line"] == 1 and state["document_first_line_bold"]
+        elements = [
+            {"id": "e1", "role": "Document", "name": "Text editor", "text": True},
+            {"id": "e2", "role": "Button", "name": "Bold", "on": bold},
+            {"id": "e3", "role": "Button", "name": "Delete all"},
+        ]
+        return {"window": "notes - Text editor (simulated)", "handle": 1, "elements": elements}
+
+    def ui_act(self, handle: Any, element: dict[str, Any], action: str,
+               value: Any = None) -> dict[str, Any]:
+        with self._lock:
+            state = self._read()
+            name = element["name"]
+            if action == "select_line" and 1 <= int(value) <= len(state["document_lines"]):
+                state["document_selected_line"] = int(value)
+                before, after = "", state["document_lines"][int(value) - 1]
+            elif action == "click" and name == "Bold" and state["document_selected_line"] == 1:
+                before = state["document_first_line_bold"]
+                after = state["document_first_line_bold"] = not before
+            elif action == "click" and name == "Delete all":
+                before, after = state["document_lines"], []
+                state["document_lines"] = after
+            else:
+                return {"before": "", "after": "", "checked": False}
+            self._write(state)
+        return {"before": before, "after": after, "checked": True}
 
     # -- tiny JSON "registry" -------------------------------------------------
     def _read(self) -> dict[str, Any]:

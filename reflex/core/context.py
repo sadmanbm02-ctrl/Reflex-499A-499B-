@@ -50,6 +50,8 @@ class RunContext:
     cancelled: Callable[[], bool] = lambda: False
     progress: Callable[[str], None] = lambda message: None
     ask: Callable[[str, str], str] | None = None
+    # Rung R2: the window and controls the current in-app actions refer to.
+    ui_snapshot: dict = field(default_factory=dict)
     # Standard folders that are not simply home/<name>, e.g. {"Desktop":
     # C:/Users/x/OneDrive/Desktop} when OneDrive backs up the Desktop. Empty in
     # the sandbox and in tests that pass their own home folder.

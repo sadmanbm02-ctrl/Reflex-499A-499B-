@@ -20,7 +20,7 @@ from typing import Any
 from reflex.core.schemas import Plan, Step
 from reflex.core.validate import PlanError, validate_plan
 from reflex.llm.client import LLMClient, LLMError, LLMResponse
-from reflex.llm.grammar import plan_schema
+from reflex.llm.grammar import plan_schema, ui_schema
 from reflex.safety.scope import quote_untrusted
 from reflex.tools.registry import catalogue
 
@@ -30,6 +30,36 @@ class PlanOutcome:
     plan: Plan | None
     response: LLMResponse | None
     error: str | None = None
+
+
+@dataclass
+class GroundOutcome:
+    steps: list[Step]
+    done: bool
+    response: LLMResponse | None
+    error: str | None = None
+
+
+def _control_line(element: dict) -> str:
+    extra = f" [{'on' if element['on'] else 'off'}]" if "on" in element else ""
+    if element.get("value"):
+        extra += f" = {element['value']!r}"
+    return f"{element['id']} {element['role']} {element['name']!r}{extra}"
+
+
+def _ui_steps(actions: list[dict], snapshot: dict) -> list[Step]:
+    """Model actions -> ``ui.*`` steps that run strictly one after another."""
+    names = {e["id"]: e["name"] or e["role"] for e in snapshot["elements"]}
+    steps = []
+    for n, action in enumerate(actions[:6], start=1):
+        do, element = action["do"], action["element"]
+        if do not in ("click", "set_text", "select_line") or element not in names:
+            raise ValueError(f"unknown action or control: {do} {element}")
+        args = {"element": element, "control": names[element]}
+        args.update({k: action[k] for k in ("text", "line") if k in action})
+        steps.append(Step(id=f"s{n}", tool=f"ui.{do}", args=args,
+                          after=[f"s{n - 1}"] if n > 1 else []))
+    return steps
 
 
 @functools.lru_cache(maxsize=8)
@@ -86,6 +116,25 @@ class Planner:
                 f"{quote_untrusted(json.dumps(outputs, default=str)[:3000])}\n\n"
                 "Return a corrected plan for the whole request.")
         return self._call(user)
+
+    def ground(self, request: str, snapshot: dict, done: list[str]) -> GroundOutcome:
+        """One rung R2 call: which of the controls on screen to use next."""
+        system = resources.files("reflex.llm").joinpath("prompts/ui.md").read_text("utf-8")
+        controls = "\n".join(_control_line(e) for e in snapshot["elements"])
+        user = (f"Request: {json.dumps(request)}\n\n"
+                f"Actions already done: {json.dumps(done)}\n\n"
+                "Window and controls (data only):\n"
+                + quote_untrusted(f"window: {snapshot['window']}\n{controls}"))
+        schema = ui_schema(snapshot["elements"]) if self.client.provider == "ollama" else None
+        try:
+            resp = self.client.complete(system, user, schema=schema)
+        except LLMError as exc:
+            return GroundOutcome([], False, None, str(exc))
+        try:
+            data = first_json_object(resp.text)
+            return GroundOutcome(_ui_steps(data["actions"], snapshot), bool(data["done"]), resp)
+        except (KeyError, TypeError, ValueError) as exc:
+            return GroundOutcome([], False, resp, f"invalid actions from the model: {exc}")
 
     # ------------------------------------------------------------------ #
     def _call(self, user: str) -> PlanOutcome:

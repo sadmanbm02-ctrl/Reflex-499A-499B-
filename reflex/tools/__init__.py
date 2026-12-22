@@ -29,6 +29,7 @@ from reflex.tools import (  # noqa: F401  (importing registers the tools)
     notify,
     power,
     settings,
+    ui,
     web,
 )
 from reflex.tools.registry import REGISTRY, Tool, catalogue, get_tool, register

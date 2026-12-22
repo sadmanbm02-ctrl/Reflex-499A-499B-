@@ -64,9 +64,14 @@ class Adapter(ABC):
         """
         return {}
 
-    def a11y_tree(self, window: str, max_nodes: int = 150) -> list[dict[str, Any]]:
-        """Accessibility tree of a window - rung R2, arrives in CSE499B."""
-        raise NotAvailableYet("Accessibility-tree grounding (R2) is planned for CSE499B.")
+    def a11y_tree(self, request: str, max_nodes: int = 150) -> dict[str, Any]:
+        """Rung R2: {"window", "handle", "elements"} for the window the request is about."""
+        raise NotAvailableYet("In-app control is not built for this system yet.")
+
+    def ui_act(self, handle: Any, element: dict[str, Any], action: str,
+               value: Any = None) -> dict[str, Any]:
+        """Rung R2: do one action on a control; returns {"before", "after", "checked"}."""
+        raise NotAvailableYet("In-app control is not built for this system yet.")
 
     def screenshot(self, window: str | None = None) -> bytes:
         """Screenshot for rung R3 - arrives in CSE499B."""

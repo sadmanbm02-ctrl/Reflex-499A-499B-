@@ -72,7 +72,8 @@ def test_catalogue_has_at_least_25_tools():
 
 
 def test_every_tool_has_sample_args():
-    missing = set(REGISTRY) - set(SAMPLE_ARGS) - SKIP
+    hidden = {n for n, t in REGISTRY.items() if t.hidden}  # tests/test_ui.py
+    missing = set(REGISTRY) - set(SAMPLE_ARGS) - SKIP - hidden
     assert not missing, f"add sample args for: {sorted(missing)}"
 
 

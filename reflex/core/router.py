@@ -27,12 +27,12 @@ module.
 from __future__ import annotations
 
 import re
-import threading
 import time
 from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import contextmanager
 
+from reflex.adapters.base import NotAvailableYet, NotSupported
 from reflex.core.context import RunContext
 from reflex.core.executor import ConfirmFn, ExecOutcome, Executor
 from reflex.core.planner import Planner
@@ -53,6 +53,9 @@ from reflex.tools.registry import REGISTRY
 # "undo", "undo that", "undo the last task" ... handled directly, no model call.
 UNDO_RE = re.compile(r"(?:please\s+)?undo(?:\s+(?:that|it|this|last|the\s+last\s+(?:task|thing|"
                      r"action)))?[.!]?", re.IGNORECASE)
+
+
+MAX_UI_ROUNDS = 4  # a menu reveals new controls; more rounds than this is not converging
 
 
 class StageTimer:
@@ -217,16 +220,9 @@ class Router:
 
     def _run_r1(self, request: str, episode_id: int, timer: StageTimer) -> EpisodeResult:
         """One planning call, safety check, execution, optional single repair."""
-        # Perception: the cheap structured summary...
+        # Perception: the cheap structured summary.
         with timer.stage("perceive"):
             state = collect_state(self.ctx)
-        # ...and speculative perception: while the model call is in flight, a
-        # background thread already collects the foreground window's
-        # accessibility tree, in case the planner escalates to R2.
-        speculative: dict = {}
-        spec_thread = threading.Thread(target=self._speculative_a11y, args=(speculative,),
-                                       daemon=True)
-        spec_thread.start()
 
         self.on_event(f"R1: planning with {self.llm.describe()}")
         with timer.stage("plan"):
@@ -239,24 +235,19 @@ class Router:
                                  tokens_in=tin, tokens_out=tout, cost_usd=cost)
         plan = outcome.plan
 
-        # Escalation signals for R2 / R3 (arrive in CSE499B).
-        if plan.needs in ("in_app", "vision"):
-            rung = "R2" if plan.needs == "in_app" else "R3"
-            spec_thread.join(timeout=0.5)
-            note = speculative.get("note", "")
+        used = {"model_calls": calls, "tokens_in": tin, "tokens_out": tout, "cost_usd": cost}
+        if plan.needs == "in_app":  # controls inside a window: rung R2
+            return self._run_r2(request, episode_id, plan, timer, used)
+        if plan.needs == "vision":
             return EpisodeResult(
-                request=request, rung=rung, status="needs_escalation", plan=plan,
-                message=(f"{plan.reason or 'This needs in-app control.'} Rung {rung} "
-                         f"({'accessibility tree' if rung == 'R2' else 'vision'}) is scheduled "
-                         f"for CSE499B, so Reflex stops here and explains. {note}").strip(),
-                model_calls=calls, tokens_in=tin, tokens_out=tout, cost_usd=cost)
+                request=request, rung="R3", status="needs_escalation", plan=plan,
+                message=f"{plan.reason or 'This needs to look at the screen.'} Rung R3 (vision) "
+                        "is not built yet, so Reflex stops here.", **used)
         if plan.needs:
             return EpisodeResult(request=request, rung="R1", status="failed", plan=plan,
                                  message=plan.reason or "No tool can do this yet.",
                                  model_calls=calls, tokens_in=tin, tokens_out=tout,
                                  cost_usd=cost)
-        # The speculative snapshot is not needed: discard it.
-
         # Step 3 "Check": the Safety Shield rates every step before anything runs.
         blocked = self._static_check(plan, request)
         if blocked:
@@ -289,6 +280,55 @@ class Router:
         result.model_calls, result.tokens_in, result.tokens_out = calls, tin, tout
         result.cost_usd = round(cost, 6)
         return result
+
+    def _run_r2(self, request: str, episode_id: int, needs: Plan, timer: StageTimer,
+                used: dict) -> EpisodeResult:
+        """Read the window's controls, ask which to use, act; at most four rounds."""
+        records, warnings, done = [], [], []
+        plan = Plan(plan_id=needs.plan_id, steps=[], rung="R2")
+
+        def finish(status: str, message: str) -> EpisodeResult:
+            return EpisodeResult(request=request, rung="R2", status=status, message=message,
+                                 success=status == "done", steps=records, plan=plan,
+                                 warnings=warnings, **used)
+
+        for _round in range(MAX_UI_ROUNDS):
+            if self.killswitch.triggered:
+                return finish("stopped", "Stopped by the kill switch.")
+            self.on_event("R2: reading the controls of the window")
+            try:
+                with timer.stage("perceive"):
+                    snapshot = self.ctx.adapter.a11y_tree(request, self.ctx.config.a11y_node_cap)
+            except NotAvailableYet as exc:
+                return finish("needs_escalation", f"{needs.reason or ''} {exc}".strip())
+            except (NotSupported, OSError) as exc:
+                return finish("failed", str(exc))
+            self.ctx.ui_snapshot = snapshot
+            self.on_event(f"R2: asking the model about '{snapshot['window']}'")
+            with timer.stage("plan"):
+                choice = self.planner.ground(request, snapshot, done)
+            for key, value in zip(used, self._account(choice.response, timer), strict=True):
+                used[key] += value
+            if choice.error:
+                return finish("failed", f"Planner error: {choice.error}")
+            if not choice.steps:
+                if done and choice.done:
+                    return finish("done", "done")
+                return finish("failed", f"I could not find a control for this in "
+                                        f"'{snapshot['window']}'.")
+            step_plan = Plan(plan_id=needs.plan_id, steps=choice.steps, rung="R2")
+            blocked = self._static_check(step_plan, request)
+            if blocked:
+                return finish("blocked", blocked)
+            out = self._execute(step_plan, request, episode_id, timer)
+            records.extend(out.records)
+            plan.steps.extend(choice.steps)
+            done.extend(r.message for r in out.records if r.ok)
+            if not out.ok:
+                return finish(out.status, out.message)
+            if choice.done:
+                return finish("done", f"done in '{snapshot['window']}'")
+        return finish("failed", f"Not finished after {MAX_UI_ROUNDS} looks at the window.")
 
     # ================================================================== #
     # Helpers
@@ -333,13 +373,6 @@ class Router:
             if ms:
                 timer.add(name, ms)
         return 1, resp.tokens_in, resp.tokens_out, resp.cost_usd
-
-    def _speculative_a11y(self, sink: dict) -> None:
-        try:
-            sink["tree"] = self.ctx.adapter.a11y_tree("foreground", self.ctx.config.a11y_node_cap)
-        except Exception as exc:  # NotAvailableYet until CSE499B
-            sink["note"] = ""
-            sink["error"] = str(exc)
 
     def _result(self, request: str, rung: str, out: ExecOutcome, plan: Plan,
                 skill_used: str | None = None, note: str = "") -> EpisodeResult:

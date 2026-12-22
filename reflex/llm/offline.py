@@ -420,8 +420,21 @@ class OfflinePlanner:
 
     def complete(self, system: str, user: str) -> LLMResponse:
         request = extract_request(user)
-        return LLMResponse(text=json.dumps(plan_request(request)), provider="offline",
+        reply = (ground_request(request, user) if system.startswith("You control one")
+                 else plan_request(request))
+        return LLMResponse(text=json.dumps(reply), provider="offline",
                            model="rules-v1")
+
+
+def ground_request(request: str, user: str) -> dict:
+    """Rung R2 rules for tests and CI: "make line N bold" in a text document."""
+    document = re.search(r"^(e\d+) Document ", user, re.MULTILINE)
+    bold = re.search(r"^(e\d+) (?:Button|CheckBox) 'Bold[^']*'", user, re.MULTILINE)
+    wanted = re.search(r"first line\b.*\bbold", request, re.IGNORECASE)
+    if not wanted or not document or not bold:
+        return {"actions": [], "done": False}
+    return {"actions": [{"do": "select_line", "element": document[1], "line": 1},
+                        {"do": "click", "element": bold[1]}], "done": True}
 
 
 def extract_request(user_message: str) -> str:

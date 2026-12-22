@@ -1,6 +1,6 @@
 # 499B resume file (read this first after a /compact)
 
-Last updated 22 December 2026.
+Last updated 22 December 2026 (R3 finished).
 
 ## Done
 * Commit `788cb04`: `web.read`, `web.download`, `data.fetch/info/split/train/predict`
@@ -95,7 +95,7 @@ C. R2: **Windows slice done 22 December** (`4ea8938`): `perception/a11y_windows.
      toggle state on a real app (only the GTK test window).
    * Before publishing Reflex vs B2 numbers: exclude `inapp-01` from the paired comparison in
      `analyze.py`.
-   **Next: D.**
+   **D's R3 is done (below). Next: Tool Forge.**
 D. R3 + B1, then Tool Forge. The compiler must not save coordinates or element ids.
 E. DeskBench: freeze the 35 test tasks before final runs.
 
@@ -117,19 +117,27 @@ E. DeskBench: freeze the 35 test tasks before final runs.
   first; Windows B1 needs the user), and which model (choose on dev tasks, report if it differs
   from Reflex's strongest; recheck mimo's raw points for a per-axis scale).
 
-### R3 progress (next step after the compact)
-* Done: `perception/screen.py` (`ollama_asker`, `locate`: two looks that must agree),
-  `tests/test_screen.py`, `bench/vision_grounding.py`, `[vision]` extra (mss, pynput; both are
-  installed in the venv). Real windows: 39/50 right, 6/30 absent ones still "found"
-  (`results/vision-grounding.md`), so a person must approve every click.
-* Next: move the pointer to the spot **before** asking, so the user sees what would be clicked
-  (CLI and GUI, nothing saved). Then: capture the `pick_window` window (mss, physical pixels,
-  DPI), a hidden CONFIRM tool `screen.click` (pynput) that re-checks the window rectangle after
-  approval, `Router` branch for `plan.needs == "vision"` (router.py, where it now returns
-  `needs_escalation`), also from R2 when the control is missing; config `vision_model =
-  "lfm3-vl:2b"` using `ollama_host`; terminals and Reflex's own window excluded as in R2; the
-  sandbox adapter needs a fake. Then the Tk Canvas acceptance test (Windows, then Xvfb/X11;
-  Wayland raises `NotSupported`), docs/CLI.md, README table.
+### R3 done (22 December): commits `0413ec3`, `e629db8`, `0bd103c` on `499B`
+* `perception/screen.py` (`locate`, `click_target`, `find`, `click`), `perception/desktop.py`
+  (Windows, X11), hidden `screen.click` tool, `Router._run_r3` (from `needs: vision`, from R2 when
+  it has done nothing: title-bar-only tree, no control found, or the tree cannot be read),
+  `vision_model` setting, `tests/canvas_app.py`, safety tests with a fake desktop.
+* Real test `tests/test_real_adapter.py -k drawn_button` passes on Windows 11 (150% scaling, one
+  monitor) and Xvfb in WSL. Full suites pass on both; advisor review done and its fixes applied.
+* Recipe for the WSL run: WSL's Ollama has no vision model, so start a second one with
+  `OLLAMA_HOST=127.0.0.1:11500 OLLAMA_MODELS=/mnt/c/Users/sadma/.ollama/models ollama serve`,
+  load `lfm3-vl:2b` once (the first load takes over 60 s from the Windows disk if not preloaded),
+  run with `REFLEX_OLLAMA_HOST=http://127.0.0.1:11500`, copy reflex/ tests/ bench/ into
+  `~/reflex-499b/src` first, then kill that server.
+* **Open: no person has approved a click yet.** Ask the user to run it once: terminal 1
+  `.\.venv\Scripts\python.exe tests\canvas_app.py "$env:TEMP\clicks.txt"`, terminal 2
+  `.\.venv\Scripts\python.exe -m reflex run "click Export in the drawing board"`, type y.
+  Check: was the 1.2 s pointer pause noticeable, did typing y work, did Export get clicked.
+* Limits: X11 window-manager code (`_NET_ACTIVE_WINDOW`, frames) never ran; no real Linux
+  desktop; no two monitors. CI runs the fake-desktop tests (installs `mss`), not the real one.
+
+**Next: Tool Forge (`learning/forge.py`), then Playwright page actions** (playwright is in the venv,
+not yet in `pyproject.toml`); then 45+ tools, speculative perception if it pays, B1, DeskBench.
 
 ## Facts checked on 22 December 2026
 * Laptop: Windows 11 build 26300, Python 3.15.2 and 3.12.10 (venv is 3.12), RTX 5070 Ti

@@ -351,12 +351,12 @@ def parse_draft(data: dict, os_name: str) -> Draft:
     name = words if re.fullmatch(r"[a-z][a-z0-9_]{2,}", words) else f"tool_{words}".strip("_")
     args = []
     for arg in list(data.get("args") or [])[:4]:
-        if not (isinstance(arg, dict) and arg.get("type") in ARG_TYPES
-                and re.fullmatch(r"[a-z][a-z0-9_]{0,20}", str(arg.get("name", "")))):
-            raise ForgeError(f"bad argument {str(arg)[:80]}")
-        if not re.search(rf"""args(\[|\.get\()\s*['"]{arg['name']}['"]""", code):
+        key = str(arg.get("name", "")) if isinstance(arg, dict) else ""
+        if not re.search(rf"""args(\[|\.get\()\s*['"]{re.escape(key)}['"]""", code):
             continue  # the code ignores it, so offering it to the planner would mislead
-        args.append({"name": arg["name"], "type": arg["type"],
+        if not (arg.get("type") in ARG_TYPES and re.fullmatch(r"[a-z][a-z0-9_]{0,20}", key)):
+            raise ForgeError(f"bad argument (names use a-z, 0-9 and _ only) {str(arg)[:80]}")
+        args.append({"name": key, "type": arg["type"],
                      "description": line(arg.get("description", "")),
                      "example": str(arg.get("example", ""))[:80]})
     if len({a["name"] for a in args}) != len(args):

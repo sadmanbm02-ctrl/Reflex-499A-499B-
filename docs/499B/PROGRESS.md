@@ -86,8 +86,15 @@ C. R2: **Windows slice done 22 December** (`4ea8938`): `perception/a11y_windows.
      `requires: R2` is gone: offline bench Reflex 15/15, B2 14/15 (B2 has no in-app tools; say so
      wherever the two are compared, or leave that task out of the comparison).
    * R2 is in `docs/CLI.md`; CI has a Linux real-window job (not run yet: nothing is pushed).
-   * Not checked: italic/underline reading in live Word, "... in Chrome" routing, Linux toggle
-     state on a real app (only the GTK test window).
+   * Follow-up review, done: a partly bold line can be turned off (second press) and undo refuses
+     to guess it; 3 near-miss requests do not escalate (49/49, 23/23); executed dev suite with
+     Qwen3 8B: Reflex 15/15 cold and warm. Live Word through `agent.handle`: bold, bold again,
+     not bold, undo, italic, underline all left the right formatting, line 2 untouched. Underline
+     ended "declined": Qwen added "Undo Underline Style", which was asked about and refused.
+   * Not checked: partly bold line in live Word (mocked only), "... in Chrome" routing, Linux
+     toggle state on a real app (only the GTK test window).
+   * Before publishing Reflex vs B2 numbers: exclude `inapp-01` from the paired comparison in
+     `analyze.py`.
    **Next: D.**
 D. R3 + B1, then Tool Forge. The compiler must not save coordinates or element ids.
 E. DeskBench: freeze the 35 test tasks before final runs.

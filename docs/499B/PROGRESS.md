@@ -166,6 +166,28 @@ preview showed; runs that change nothing earn no trust; unused arguments are dro
 name check; "undo first, then forget" message. nemotron now 8 of 9 first try, 9 of 9 within two
 (`results/forge-drafting.md`). Docs written (CLI, SETUP, CHANGES_FROM_PROPOSAL, READMEs).
 
+### 23 December: planner invents plans for requests no tool covers (FIX FIRST)
+* The 8 requests: show the weekday / battery percentage in the top bar, turn off interface
+  animations, make all text 25 percent bigger, screen off after 7 minutes plugged in, never sleep
+  on battery, hard disk off after 15 minutes on battery, natural touchpad scrolling.
+* **Measured:** 0 of 8 such requests got `needs: unsupported` from Qwen3 8B (plan only). It planned
+  `power.lock`, dark mode, volume, 11x `apps.close`. **Do not `reflex run` these on the real
+  desktop until fixed.** Script: scratchpad `unsupported.py` (8 forge-able requests).
+* Linux chain (first run, WSL, scripted y/y): forge, run with tool, undo all worked, but drafted by
+  **qwen3:8b** because `REFLEX_OLLAMA_HOST` is only read by a test. Fix in the script:
+  `sed -i 's/11434/11500/' "$src/reflex.toml"`.
+* Advisor's order: (1) add 1-2 `unsupported` examples to `planner.md` that Forge cannot build
+  either (rotate screen, Bluetooth pairing; check the catalogue); if needed a "never substitute"
+  sentence in rule 4; last, put `needs` first in the `cannot` shape of `grammar._plan_schema`.
+  (2) Test in `bench/plan_validity.py`: the 8 + ~5 held-out must be `unsupported` (`in_app` is
+  wrong), near misses must still plan (brightness 40%, lock, battery, dark mode, notify), a forged
+  tool is picked for its own request only, base/extra/web sets must not drop.
+  (3) Test that a wrong learned skill cannot hide a newly forged tool; if it can, `_make` deletes
+  matching learned (not built-in) skills after `save`.
+  (4) Rerun the Linux chain: hint shown first and `color-scheme` unchanged, nemotron named, run
+  twice (R0, still asks), undo, `--forget`, run again shows the hint.
+  (5) Full suites, commit, then the user's Windows trial, **starting with `reflex forge`**.
+
 **Open for Tool Forge, in order:**
 1. Linux trial of the whole chain (run without tool shows hint, forge y/y, run, undo) with a
    temporary `XDG_CONFIG_HOME` and Reflex home. Scripts `trial_linux.sh` + `trial_linux.py` were

@@ -32,11 +32,10 @@ B. GUI: **done 22 December** (`reflex/gui.py`, `reflex gui`, `tests/test_gui.py`
    reviewed by the Opus advisor and fixed: approval wait is now `confirm_wait`, outside
    `total_ms`, `act` and skill medians; the hotkey and Stop close a pending question; the window
    loop survives an error. Full suite exit 0 on Windows.
-B2. Do before R2: (a) rerun `reflex demo` and `bench.run` (the R0 matcher changed; point bench
-   output at `docs/499B/results`, never `docs/results`); (b) run `reflex gui` on WSL
-   Ubuntu-24.04 (user types the sudo password for `python3-tk`) and Linux tests under
-   `xvfb-run -a` in CI; (c) timing: GUI Enter-to-result vs `reflex run` process wall time,
-   same R0 and R1 requests, 10 repeats, model warm in both.
+B2. **done 22 December**: demo 14/14 and benchmarks rerun (same success and calls, in
+   `docs/499B/results`); `reflex demo --dir` no longer deletes a real folder; all tests pass on
+   WSL Ubuntu 24.04 (window test too; WSL's default user is root, apt installs need no
+   password); window vs command line in `results/gui-latency.md`; CI runs tests under xvfb.
 C. R2: Windows `uiautomation` (per-thread CoInitialize), then Linux AT-SPI actions/editable
    text (26.04 is Wayland only, no screen coordinates). Give UI actions their own small prompt
    and grammar so the planner catalogue stays about this size.

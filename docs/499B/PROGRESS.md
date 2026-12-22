@@ -28,10 +28,15 @@ Last updated 22 December 2026.
 * Real runs: GitHub CSV (penguins: test accuracy 0.971) and OpenML `titanic`, one call each.
 
 ## Next, in this order (advisor review, 22 December)
-B. GUI: **done 22 December** (`reflex/gui.py`, `reflex gui`, `tests/test_gui.py`; checked by
-   screenshot with qwen3:8b: 4.6 s for fetch + split + train, one call). Not yet run on Ubuntu;
-   CI has no display, so the window tests skip on Linux. Next: advisor review of the window,
-   then a GUI-vs-CLI timing run for the latency claim.
+B. GUI: **done 22 December** (`reflex/gui.py`, `reflex gui`, `tests/test_gui.py`), then
+   reviewed by the Opus advisor and fixed: approval wait is now `confirm_wait`, outside
+   `total_ms`, `act` and skill medians; the hotkey and Stop close a pending question; the window
+   loop survives an error. Full suite exit 0 on Windows.
+B2. Do before R2: (a) rerun `reflex demo` and `bench.run` (the R0 matcher changed; point bench
+   output at `docs/499B/results`, never `docs/results`); (b) run `reflex gui` on WSL
+   Ubuntu-24.04 (user types the sudo password for `python3-tk`) and Linux tests under
+   `xvfb-run -a` in CI; (c) timing: GUI Enter-to-result vs `reflex run` process wall time,
+   same R0 and R1 requests, 10 repeats, model warm in both.
 C. R2: Windows `uiautomation` (per-thread CoInitialize), then Linux AT-SPI actions/editable
    text (26.04 is Wayland only, no screen coordinates). Give UI actions their own small prompt
    and grammar so the planner catalogue stays about this size.

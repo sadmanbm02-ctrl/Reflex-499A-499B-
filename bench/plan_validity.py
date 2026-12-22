@@ -134,7 +134,8 @@ def main(argv: list[str] | None = None) -> int:
     runs = [measure(m, c, items) for m in args.models.split(",") for c in grammars]
     Path(args.out + ".json").write_text(json.dumps(runs, indent=1), encoding="utf-8")
     what = (f"{len(items)} requests ({len(items) - len(EXTRA)} from the dev tasks, {len(EXTRA)} "
-            "extra requests written after the prompt was frozen)" if args.set == "base"
+            "extra requests; the prompt changed since, so a development set)"
+            if args.set == "base"
             else f"{len(items)} web and data requests (tools and key arguments checked)")
     lines = [f"Plan-only test of {what}. {time.strftime('%Y-%m-%d')}.", "",
              "| Model | Grammar | Valid plans | Correct (extra requests) | Median ms per plan | "

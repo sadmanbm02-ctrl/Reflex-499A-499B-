@@ -1,4 +1,4 @@
-Plan-only test of 40 requests (26 from the dev tasks, 14 extra requests written after the prompt was frozen). 2026-12-22.
+Plan-only test of 40 requests (26 from the dev tasks, 14 extra requests; the prompt has been edited since, so treat them as a development set). 2026-12-22.
 
 | Model | Grammar | Valid plans | Correct (extra requests) | Median ms per plan | Median tokens written |
 |---|---|---|---|---|---|

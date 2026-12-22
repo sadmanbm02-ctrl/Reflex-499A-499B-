@@ -44,8 +44,9 @@ jobs:
       - name: Lint (ruff)
         run: ruff check .
 
+      # xvfb gives the window test (tests/test_gui.py) a display on Linux.
       - name: Unit + acceptance tests (pytest)
-        run: pytest
+        run: ${{ runner.os == 'Linux' && 'xvfb-run -a pytest' || 'pytest' }}
 
       - name: Demo script (3 December demo, self-checking)
         run: reflex --no-color demo

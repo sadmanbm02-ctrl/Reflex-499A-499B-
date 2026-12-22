@@ -83,6 +83,12 @@ Lists the models Ollama has downloaded on this computer and marks the configured
 
 Prints the active configuration as JSON.
 
+## The window (CSE499B)
+
+`reflex gui` (add the global options before it, e.g. `reflex --sandbox gui`) opens a window over the same agent: type a request and press Enter, approve or decline Confirm-tier steps in the window, Stop or Esc to cancel, Undo to reverse. The status bar shows the rung, time and model calls. On Ubuntu install Tkinter first: `sudo apt install python3-tk`.
+
+Web, data and model requests need `pip install -e ".[ml]"`, for example `reflex --sandbox run "Fetch the wine dataset, split it 80/10/10 and train a random forest on it"`.
+
 ## Using a model
 
 Reflex plans with a model that runs on your own computer. In `reflex.toml` (these are the shipped defaults):

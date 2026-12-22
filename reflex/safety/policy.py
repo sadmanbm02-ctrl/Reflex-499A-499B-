@@ -182,6 +182,9 @@ def describe_effect(tool_name: str, args: dict[str, Any], ctx) -> str:
         return f"{verb}: {short(paths) if paths and not _is_reference(paths[0]) else paths}"
     if tool_name == "web.download":
         return f"download {args.get('url')} into {where(args.get('folder') or '~/Downloads')}"
+    if tool_name == "data.fetch":
+        return (f"download the dataset {args.get('name')!r} and save it as CSV in "
+                f"{where(args.get('folder') or '~/Downloads')}")
     if tool_name == "apps.open":
         return f"launch application {args.get('name')!r}"
     if tool_name == "files.open":

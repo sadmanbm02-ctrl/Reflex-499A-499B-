@@ -28,10 +28,10 @@ Last updated 22 December 2026.
 * Real runs: GitHub CSV (penguins: test accuracy 0.971) and OpenML `titanic`, one call each.
 
 ## Next, in this order (advisor review, 22 December)
-B. GUI: Tkinter (stdlib) over `build_reflex`, one long-lived process, `reflex gui`.
-   Only the main thread touches Tk (queue + `after()`); Stop or closing the window answers a
-   pending confirmation "no"; `handle()` resets the kill switch, so an early Stop must not be
-   lost; Ubuntu needs `python3-tk` (SETUP and `reflex doctor`). Timing panel.
+B. GUI: **done 22 December** (`reflex/gui.py`, `reflex gui`, `tests/test_gui.py`; checked by
+   screenshot with qwen3:8b: 4.6 s for fetch + split + train, one call). Not yet run on Ubuntu;
+   CI has no display, so the window tests skip on Linux. Next: advisor review of the window,
+   then a GUI-vs-CLI timing run for the latency claim.
 C. R2: Windows `uiautomation` (per-thread CoInitialize), then Linux AT-SPI actions/editable
    text (26.04 is Wayland only, no screen coordinates). Give UI actions their own small prompt
    and grammar so the planner catalogue stays about this size.

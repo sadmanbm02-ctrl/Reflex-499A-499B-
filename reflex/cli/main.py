@@ -69,6 +69,7 @@ def build_parser() -> argparse.ArgumentParser:
     shell = sub.add_parser("shell", help="interactive prompt (type requests, :help for commands)")
     shell.add_argument("-y", "--yes", action="store_true", help="auto-approve Confirm-tier steps")
 
+    sub.add_parser("gui", help="open the window (same agent, one long-lived process)")
     sub.add_parser("undo", help="reverse the last task")
 
     hist = sub.add_parser("history", help="recent requests with rung, timing and model calls")
@@ -185,6 +186,13 @@ def main(argv: list[str] | None = None) -> int:
         return _tools(ui, args)
     if args.command == "models":
         return _models(ui, config)
+    if args.command == "gui":
+        try:
+            from reflex.gui import run_gui
+        except ImportError as exc:  # Ubuntu ships Tkinter separately
+            ui.print(f"The window needs Tkinter ({exc}). Ubuntu: sudo apt install python3-tk")
+            return EXIT_FAILED
+        return run_gui(config, sandbox)
 
     from reflex.app import build_reflex
 
@@ -426,7 +434,8 @@ def _doctor(ui: Display, agent) -> int:
         ui.print(f"  Local model  {mark} {why}")
     caps = sorted(ctx.adapter.capabilities())
     ui.print(f"  Can do       {', '.join(caps) if caps else '-'}")
-    optional = {"anthropic": "hosted Claude (optional, comparison only)",
+    optional = {"tkinter": "the window, `reflex gui` (Ubuntu: sudo apt install python3-tk)",
+                "anthropic": "hosted Claude (optional, comparison only)",
                 "sentence_transformers": "embedding matcher", "pynput": "global kill-switch "
                 "hotkey", "pycaw": "Windows volume", "pywinauto": "R2 on Windows (499B)",
                 "keyring": "API keys in the OS keyring (hosted providers only)"}

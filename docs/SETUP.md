@@ -40,6 +40,8 @@ pip install -e ".[windows]"
 pip install -e ".[linux]"
 ```
 
+For the dataset and model tools add `pip install -e ".[ml]"`. For the window (`reflex gui`) Ubuntu also needs `sudo apt install python3-tk`.
+
 ## 3. Check the install
 
 ```bash

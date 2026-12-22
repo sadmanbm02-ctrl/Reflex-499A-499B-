@@ -134,7 +134,7 @@ A request moves up only on a specific signal: no skill matches, a slot is missin
 ┌────────────────────── REFLEX CORE (OS-neutral Python) ─────────────────┐
 │  Router (Reflex Ladder) ─► Planner ─► Safety Shield ─► Executor+Verify │
 │  MEMORY   Skill library (SQLite) · Episode log · Undo journal          │
-│  LEARNING Reflex Compiler · Tool Forge (static check) · Habit Radar    │
+│  LEARNING Reflex Compiler · Tool Forge · Habit Radar                   │
 │  MODELS   local Qwen3 (Ollama) + our grammar · offline rule planner    │
 └────────────────────────────────────┬───────────────────────────────────┘
 ┌──────────────────────────────── OS ADAPTERS ───────────────────────────┐
@@ -193,6 +193,7 @@ New to the project? Start with [`HANDOFF.md`](HANDOFF.md).
 | `reflex skills [list\|show\|name\|pin\|forget]` | Manage learned skills, e.g. `reflex skills name make_dir_find_move "lab mode"` |
 | `reflex tools [--area files]` | The tool catalogue with risk tiers and undo support |
 | `reflex habits` | Requests you repeat that could become a named routine |
+| `reflex forge "..."` | Have the local model write a new tool, try it, and keep it if you approve (CSE499B) |
 | `reflex demo` | The self-checking 3 December demo, in a throwaway sandbox |
 | `reflex live-check` | The same demo on the real computer: volume and dark mode changed and restored, files in a test folder (11 checks) |
 | `reflex bench` | The benchmark (when run from a clone of this repo) |

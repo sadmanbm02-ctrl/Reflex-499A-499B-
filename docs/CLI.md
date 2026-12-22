@@ -59,6 +59,18 @@ The catalogue: tool name, risk tier, whether it can be undone, and a description
 
 Requests (or pairs of consecutive requests) you repeated three or more times. Suggestions only; nothing is automated.
 
+### `reflex forge "REQUEST" | --list | --forget NAME` (CSE499B)
+
+Tool Forge: when no tool can do a request, a local model writes one. You need a terminal, because you are asked twice and there is no `--yes`.
+
+1. Reflex shows the code and the exact change, for example `timeout monitor-timeout-ac: 0 -> 7 minutes`. Check that this is the setting you meant.
+2. **Try it now?** The change is made, read back and put back.
+3. **Keep this tool?** It joins the tool list as `forged.NAME` and asks before each use until it has worked three times.
+
+A forged tool can only run the commands in `reflex/safety/commands.py`: on Windows, power settings and a few read-only listings; on Ubuntu, a list of GNOME settings, the power profile and a few read-only listings. It has no file access, and it may only change the settings you saw in step 1. To take back a wrong result, run `reflex undo` first and then `reflex forge --forget NAME`.
+
+Limits: the window (`reflex gui`) can use added tools but not create them, and a kept tool changes the same setting every time (ask for a second tool for another one).
+
 ### `reflex demo [--dir DIR] [--keep]`
 
 The self-checking demo in a fresh sandbox, with the offline planner so that it is the same on every machine. Exits `1` if any check fails. `reflex --provider ollama demo` runs the same script with the local Qwen model planning the R1 steps.

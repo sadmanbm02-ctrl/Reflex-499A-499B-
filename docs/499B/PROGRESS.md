@@ -161,17 +161,21 @@ E. DeskBench: freeze the 35 test tasks before final runs.
 * Read-only check done: all 8 Windows timeout values read back on this laptop (only the
   Balanced power plan exists).
 
+**Advisor review done and applied (22 December):** a kept tool may change only the settings its
+preview showed; runs that change nothing earn no trust; unused arguments are dropped before the
+name check; "undo first, then forget" message. nemotron now 8 of 9 first try, 9 of 9 within two
+(`results/forge-drafting.md`). Docs written (CLI, SETUP, CHANGES_FROM_PROPOSAL, READMEs).
+
 **Open for Tool Forge, in order:**
-1. Call the advisor (it asked to review after the second slice).
-2. After a tool's first real use, tell the user how to reject it (`reflex undo`,
-   `reflex forge --forget NAME`); advisor suggestion, not yet done.
-3. Real trial on Linux in WSL with a temporary `XDG_CONFIG_HOME` (first confirm that a plain
-   `gsettings set` then `get` persists). A bus-only `dbus-run-session` does not isolate settings.
-4. Real trial on Windows needs the user: `reflex forge "turn the screen off after 7 minutes
-   when plugged in"`, answer y, y.
-5. Check that the planner returns `unsupported` for such a request (that shows the hint).
-6. Full suite on Linux; docs (`CLI.md`, `SETUP.md` for the forge model, `499B/README.md`,
-   main README checklist). The window (GUI) cannot create tools yet; it only uses them.
+1. Linux trial of the whole chain (run without tool shows hint, forge y/y, run, undo) with a
+   temporary `XDG_CONFIG_HOME` and Reflex home. Scripts `trial_linux.sh` + `trial_linux.py` were
+   started in the session scratchpad (may be cleared). A second Ollama on port 11500 with the
+   Windows models folder is needed, as in the R3 recipe. Record it as a scripted approval.
+2. Full suites on Windows and Linux (Windows not rerun since the last Forge changes).
+3. Real trial on Windows needs the user: `reflex forge "turn the screen off after 7 minutes
+   when plugged in"`, answer y, y. The plugged-in timeout is 0 now, so 7 is a real change.
+4. The window (GUI) cannot create tools yet; it only uses them. The forge suite (8 tasks, none
+   of the 9 dev requests) is not written.
 
 **After Tool Forge:** Playwright page actions (in the venv, not yet in `pyproject.toml`), then
 45+ tools, speculative perception if it pays, B1, DeskBench.

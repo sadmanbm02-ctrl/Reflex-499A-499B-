@@ -150,7 +150,8 @@ def split(args: SplitArgs, ctx) -> ToolResult:
 
 class TrainArgs(BaseModel):
     path: str = Field(description="Split folder from data.split, or one table file")
-    target: str | None = Field(default=None, description="Column to predict")
+    target: str | None = Field(default=None, description=(
+        "Column to predict. After data.fetch pass \"$s1.target\" (s1 = the fetch step)"))
     model: str = Field(default="auto", description=(
         "auto, linear, random_forest, gradient_boosting, knn, decision_tree, svm, "
         "neural_net, naive_bayes or kmeans"))

@@ -13,6 +13,7 @@ from reflex.core.schemas import Plan, Step, StepRecord
 from reflex.learning.compiler import compile_run
 from reflex.llm.client import LLMResponse
 from reflex.memory.skills import Skill
+from reflex.tools import data as data_tools
 from reflex.tools.registry import REGISTRY
 from reflex.tools.web import safe_name
 
@@ -183,3 +184,19 @@ def test_compiled_dataset_skill_swaps_the_name_and_keeps_references(agent):
     for changed in (("80/10/10", "70/15/15"), ("random forest", "knn")):
         assert agent.skills.match(request.replace(*changed), agent.ctx.os_name)[0] is None
     assert skill.name
+
+
+def test_worker_is_reused_until_a_request_fails(agent):
+    pytest.importorskip("sklearn")
+    data = agent.ctx.home / "Downloads" / "toy.csv"
+    data.parent.mkdir(parents=True, exist_ok=True)
+    data.write_text("a,label\n1,0\n2,1\n", encoding="utf-8")
+    run(agent, "data.info", path=str(data))
+    first = data_tools._idle[-1][0]
+    run(agent, "data.info", path=str(data))
+    assert data_tools._idle[-1][0] is first
+    bad = data.with_name("empty.csv")
+    bad.write_text("a\n", encoding="utf-8")
+    with pytest.raises(data_tools.WorkerError):
+        REGISTRY["data.info"].run(REGISTRY["data.info"].args(path=str(bad)), agent.ctx)
+    assert first.poll() is not None

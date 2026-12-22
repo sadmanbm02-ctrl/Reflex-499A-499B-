@@ -1,8 +1,8 @@
 """
 The process that does the heavy data work (CSE499B).
 
-``python -m reflex.ml.worker`` reads ``{"op": ..., "args": {...}}`` from stdin and prints
-``PROGRESS <text>`` lines, then one ``RESULT <json>`` or ``ERROR <text>`` line. A separate
+``python -m reflex.ml.worker`` reads one ``{"op": ..., "args": {...}}`` per line from stdin and
+prints ``PROGRESS <text>`` lines, then one ``RESULT <json>`` or ``ERROR <text>`` line. A separate
 process means the kill switch can stop a long training run at once, and pandas and
 scikit-learn never slow down the start of Reflex itself.
 """
@@ -65,7 +65,8 @@ def info(path: str) -> dict:
     missing = {str(c): int(n) for c, n in frame.isna().sum().items() if n}
     types = {str(c): str(t) for c, t in frame.dtypes.items()}
     head = ", ".join(f"{c}:{t}" for c, t in list(types.items())[:12])
-    return {"path": path, "rows": len(frame), "columns": list(types), "types": types, "missing": missing,
+    return {"path": path, "rows": len(frame), "columns": list(types), "types": types,
+            "missing": missing,
             "summary": f"{len(frame)} rows x {len(types)} columns ({head}); "
                        f"{sum(missing.values())} missing values"}
 
@@ -249,13 +250,14 @@ OPS = {"fetch": fetch, "info": info, "split": split, "train": train, "predict": 
 
 
 def main() -> None:
-    request = json.load(sys.stdin)
-    try:
-        print("RESULT " + json.dumps(OPS[request["op"]](**request["args"])), flush=True)
-    except ImportError as exc:
-        print(f'ERROR {exc}. Install with: pip install "reflex-desktop[ml]"', flush=True)
-    except Exception as exc:
-        print(f"ERROR {type(exc).__name__}: {' '.join(str(exc).split())[:300]}", flush=True)
+    for line in sys.stdin:  # one request per line, until Reflex closes the pipe
+        request = json.loads(line)
+        try:
+            print("RESULT " + json.dumps(OPS[request["op"]](**request["args"])), flush=True)
+        except ImportError as exc:
+            print(f'ERROR {exc}. Install with: pip install "reflex-desktop[ml]"', flush=True)
+        except Exception as exc:
+            print(f"ERROR {type(exc).__name__}: {' '.join(str(exc).split())[:300]}", flush=True)
 
 
 if __name__ == "__main__":

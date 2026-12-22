@@ -49,7 +49,10 @@ def run_worker(op: str, ctx, **args) -> dict:
         raise
 
 
-def _run(op: str, ctx, args: dict) -> dict:
+_idle: list[tuple[subprocess.Popen, queue.Queue, threading.Thread]] = []  # warm, reused
+
+
+def _spawn() -> tuple[subprocess.Popen, queue.Queue, threading.Thread]:
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)  # no console flash under the GUI
     proc = subprocess.Popen([sys.executable, "-m", "reflex.ml.worker"], stdin=subprocess.PIPE,
                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
@@ -62,11 +65,27 @@ def _run(op: str, ctx, args: dict) -> dict:
             lines.put(line.rstrip("\n"))
         lines.put(None)
 
-    threading.Thread(target=pump, daemon=True).start()
-    deadline = time.monotonic() + ctx.config.task_timeout_s
+    reader = threading.Thread(target=pump, daemon=True)
+    reader.start()
+    return proc, lines, reader
+
+
+def _run(op: str, ctx, args: dict) -> dict:
+    """Send one request to a warm worker (importing pandas costs about 1.5 s once).
+
+    Only a worker that answered is kept; Stop, a time-out or an error kills it.
+    """
     try:
-        proc.stdin.write(json.dumps({"op": op, "args": args}))
-        proc.stdin.close()
+        proc, lines, reader = _idle.pop()
+    except IndexError:
+        proc, lines, reader = _spawn()
+    if proc.poll() is not None:
+        proc, lines, reader = _spawn()
+    deadline = time.monotonic() + ctx.config.task_timeout_s
+    answered = False
+    try:
+        proc.stdin.write(json.dumps({"op": op, "args": args}) + "\n")
+        proc.stdin.flush()
         while True:
             if ctx.cancelled():
                 raise Cancelled()
@@ -82,13 +101,19 @@ def _run(op: str, ctx, args: dict) -> dict:
             if kind == "PROGRESS":
                 ctx.progress(rest)
             elif kind == "RESULT":
+                answered = True
                 return json.loads(rest)
             elif kind == "ERROR":
                 raise WorkerError(rest)
     finally:
-        if proc.poll() is None:
+        if answered:
+            _idle.append((proc, lines, reader))
+        else:
             proc.kill()
-        proc.wait()
+            proc.wait()
+            # A venv python.exe is a launcher: its child dies a moment later. The pipe
+            # closes only then, so cleaning up before this could miss a late write.
+            reader.join(timeout=10)
 
 
 def _free(path: Path) -> Path:

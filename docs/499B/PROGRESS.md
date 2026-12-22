@@ -16,18 +16,18 @@ Last updated 22 December 2026.
 * Commit `14eafe8` plus one after it: half-written outputs are removed on Stop/failure,
   `--json` confirm text goes to stderr, scores on training rows are labelled "training".
 
+## Slice A finished (22 December)
+* Stop mid-training tested; `ai.ask` calls now counted (also on R0 replay).
+* Safety fix: a learned skill with fixed arguments replays only on a template match (similarity
+  would have replayed "80/10/10" for "70/15/15", score 0.89). Built-ins unchanged.
+* One warm data worker is reused; Stop waits for it to exit (a venv launcher race on Windows
+  left a half split). fetch + split + train act time 1.6 s (was 3.3 s cold).
+* `plan_validity --set web`: Qwen3 8B 8/8 (tools and key arguments), base set still 40/40 and
+  14/14. Extra steps are not penalised: the report.pdf plan also opens the file, the clustering
+  plan opens the CSV and writes a summary file (overwrite, so the Shield asks).
+* Real runs: GitHub CSV (penguins: test accuracy 0.971) and OpenML `titanic`, one call each.
+
 ## Next, in this order (advisor review, 22 December)
-A. Finish the slice:
-   1. Test Stop mid-training (mid-download and mid-split are tested now).
-   2. Count `ai.ask` model calls and tokens in the episode (now missing: an R0 replay with
-      `ai.ask` would report 0 calls).
-   3. Test R0 replay with a changed ratio, model and dataset; inspect the stored skill
-      (old values must not be reused; "target" must not become a slot in `$s1.target`).
-   4. Run a CSV URL and an OpenML name through Qwen.
-   5. Write about 8 new web/data requests and score them before touching the prompt again
-      (include a named target and a fetch that is not step s1).
-   6. Importing pandas/sklearn costs about 1.5 s per `data.*` step: keep one worker,
-      kill and restart it on Stop. (Repair outputs are already capped at 3000.)
 B. GUI: Tkinter (stdlib) over `build_reflex`, one long-lived process, `reflex gui`.
    Only the main thread touches Tk (queue + `after()`); Stop or closing the window answers a
    pending confirmation "no"; `handle()` resets the kill switch, so an early Stop must not be

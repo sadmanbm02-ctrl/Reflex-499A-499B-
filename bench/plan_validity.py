@@ -130,7 +130,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--grammar", choices=("both", "on"), default="both")
     args = parser.parse_args(argv)
     items = requests() if args.set == "base" else WEB
-    runs = [measure(m, c, items) for m in args.models.split(",") for c in ((True, False) if args.grammar == "both" else (True,))]
+    grammars = (True, False) if args.grammar == "both" else (True,)
+    runs = [measure(m, c, items) for m in args.models.split(",") for c in grammars]
     Path(args.out + ".json").write_text(json.dumps(runs, indent=1), encoding="utf-8")
     what = (f"{len(items)} requests ({len(items) - len(EXTRA)} from the dev tasks, {len(EXTRA)} "
             "extra requests written after the prompt was frozen)" if args.set == "base"

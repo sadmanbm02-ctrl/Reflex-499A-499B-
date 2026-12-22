@@ -6,9 +6,8 @@ Plan validity: what does schema-constrained decoding add? (plan only, nothing is
 For every request the local model makes one plan, with and without the grammar of
 ``reflex/llm/grammar.py``. A plan is *valid* if it parses and ``validate_plan`` accepts
 it (real tools, real arguments, no dependency cycle). The request set is the 15 dev
-tasks (first and repeat wording) plus 14 extra requests written after the prompt was
-fixed, each with the tools a correct plan must use; a plan is *correct* if it is valid
-and contains those tools.
+tasks (first and repeat wording) plus extra requests, each with the tools a correct
+plan must use; a plan is *correct* if it is valid and contains those tools.
 
 Results: ``docs/results/plan-validity.json`` and ``.md``.
 """
@@ -32,7 +31,7 @@ from reflex.app import build_reflex  # noqa: E402
 from reflex.config import Config  # noqa: E402
 from reflex.perception.state import collect_state  # noqa: E402
 
-# (request, tools a correct plan must contain). Written after the planner prompt was frozen.
+# (request, tools a correct plan must contain). The prompt was tuned against these later.
 EXTRA = [
     ("Lock my screen", {"power.lock"}),
     ("Turn off Wi-Fi", {"settings.set_wifi"}),
@@ -56,6 +55,10 @@ EXTRA = [
     ("Press the New button in File Explorer", set()),
     ("Tick the Word Wrap box in Notepad", set()),
     ("Switch to the View tab in Word", set()),
+    # near misses: these must not escalate
+    ("Open report.docx in Documents", {"files.open"}),
+    ("Open File Explorer", {"apps.open"}),
+    ("Select all the PDFs in Downloads and copy them to the Desktop", {"files.copy"}),
 ]
 
 

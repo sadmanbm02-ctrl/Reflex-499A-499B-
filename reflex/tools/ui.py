@@ -75,6 +75,9 @@ def _undo(inverse: dict, ctx) -> None:
                                f"'{element['name'][:60]}'). Use the app's own undo.")
         return outcome
 
+    if inverse["action"] == "click" and inverse["value"] is None:
+        raise NotSupported(f"'{inverse['element']['name'][:60]}' was only partly on before, which "
+                           "I cannot restore. Use the app's own undo.")
     if inverse.get("reselect"):  # a format button acts on the selection: put it back first
         element, line = inverse["reselect"]
         back(element, "select_line", line)

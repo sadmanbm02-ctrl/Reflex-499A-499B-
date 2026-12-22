@@ -328,3 +328,42 @@ def test_windows_reads_bold_from_the_text_not_the_button(monkeypatch):
     out = a11y_windows.act(1, bold, "click", True)  # plain text although the button says on
     assert (out["pressed"], out["checked"], state.presses) == (True, True, 1)
     assert a11y_windows.act(1, bold, "click", True)["pressed"] is False and state.presses == 1
+
+
+def test_a_partly_bold_line_can_be_turned_off(monkeypatch):
+    state = SimpleNamespace(CurrentToggleState=2, weight=None, presses=0)  # None: mixed
+
+    def press():
+        state.presses += 1
+        state.weight = 400 if state.weight == 700 else 700  # Word bolds a mixed line first
+
+    state.Toggle = press
+    selected = SimpleNamespace(GetText=lambda n: "x", GetAttributeValue=lambda i: state.weight)
+    text = SimpleNamespace(GetSelection=lambda: SimpleNamespace(Length=1,
+                                                                GetElement=lambda i: selected))
+    uia = MagicMock()
+    uia.CheckNotSupported.return_value = False
+    monkeypatch.setattr(a11y_windows, "_uia", lambda: (uia, _Lib()))
+    monkeypatch.setattr(a11y_windows, "_process_name", lambda pid: "winword.exe")
+    monkeypatch.setattr(a11y_windows, "_walk", lambda window: [
+        ("doc", {"runtime_id": [2], "text": True}), ("button", {"runtime_id": [1]})])
+    monkeypatch.setattr(a11y_windows, "_pattern", lambda target, name: (
+        state if name == "Toggle" else text if name == "Text" else None))
+    out = a11y_windows.act(1, {"name": "Bold", "runtime_id": [1]}, "click", False)
+    assert (out["before"], out["checked"], state.weight, state.presses) == (None, True, 400, 2)
+
+
+def test_undo_refuses_to_guess_a_partly_bold_line(tmp_path):
+    agent = build_reflex(Config(), sandbox=tmp_path)
+    act = agent.ctx.adapter.ui_act
+
+    def mixed(handle, element, action, value=None):
+        out = act(handle, element, action, value)
+        return {**out, "before": None} if action == "click" else out
+
+    agent.ctx.adapter.ui_act = mixed
+    agent.handle(BOLD)
+    result = agent.handle("undo that")
+    assert not result.success and "Could not undo" in result.message
+    assert agent.ctx.adapter.state()["document_first_line_bold"] is True
+    agent.close()

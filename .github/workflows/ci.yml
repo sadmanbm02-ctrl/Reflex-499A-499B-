@@ -32,7 +32,10 @@ jobs:
       - name: Bold a line and undo it
         env:
           REFLEX_REAL_DESKTOP: "1"
-        run: dbus-run-session -- xvfb-run -a .venv/bin/python -m pytest tests/test_real_adapter.py -k linux_bold -rs
+        # a skipped test exits 0, so look for the pass
+        run: |
+          dbus-run-session -- xvfb-run -a .venv/bin/python -m pytest tests/test_real_adapter.py -k linux_bold -rs | tee window.log
+          grep -q "1 passed" window.log
 
   test:
     name: ${{ matrix.os }} / Python ${{ matrix.python }}

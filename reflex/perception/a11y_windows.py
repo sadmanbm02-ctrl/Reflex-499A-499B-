@@ -202,15 +202,19 @@ def act(handle: int, element: dict[str, Any], action: str, value: Any = None) ->
         wanted = int(bool(value))  # (mixed: press)
         time.sleep(0.15)  # the app updates a button a moment after the selection moves
         before = after = read()
-        if before != wanted:
+        # a partly bold line turns all bold on the first press, so "off" needs a second one
+        for _press in range(2 if before == 2 else int(before != wanted)):
             toggle.Toggle()
             for _ in range(10):
                 after = read()
                 if after == wanted:
                     break
                 time.sleep(0.05)
-        return {"before": before == 1, "after": after == 1, "checked": after == wanted,
-                "pressed": before != wanted}
+            if after == wanted:
+                break
+        # a mixed state has no "before" to go back to
+        return {"before": None if before == 2 else before == 1, "after": after == 1,
+                "checked": after == wanted, "pressed": before != wanted}
     choose = _pattern(target, "SelectionItem")
     if choose is not None:
         choose.Select()

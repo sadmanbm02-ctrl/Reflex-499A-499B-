@@ -105,7 +105,7 @@ Every request climbs a four-rung ladder and stops at the cheapest rung that can 
 |---|---|---|---|---|
 | **R0 Reflex** | Replays a learned or built-in skill | 0 | < 1 s | ✅ done |
 | **R1 Plan** | One planning call over native OS tools, returning the whole plan as a dependency graph | 1 | 2–5 s | ✅ done |
-| **R2 Ground** | Picks controls from the app's accessibility tree (UIA / AT-SPI) | 1 per in-app step | 3–8 s | CSE499B (built on Windows; early on Ubuntu; fixes pending) |
+| **R2 Ground** | Picks controls from the app's accessibility tree (UIA / AT-SPI) | 1 per in-app step | 3–8 s | CSE499B (built on Windows; early on Ubuntu) |
 | **R3 See** | Screenshot with numbered marks, used as a last resort | 1 multimodal per step | 6–15 s | CSE499B (interface in place) |
 
 A request moves up only on a specific signal: no skill matches, a slot is missing, a pre-condition fails, verification fails, or the planner says it needs in-app control. Learning moves tasks *down*: after a verified R1 success, the **Reflex Compiler** turns the run into a parameterized skill, so the next run of that task starts and ends at R0.

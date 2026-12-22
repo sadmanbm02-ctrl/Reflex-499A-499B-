@@ -49,10 +49,8 @@ C. R2: **Windows slice done 22 December** (`4ea8938`): `perception/a11y_windows.
    `pick_window` is pure (reuse it on Linux). Checked live: Word (CLI and `reflex gui`), undo
    after moving the cursor, File Explorer select (done) and "New" button (asked, declined).
    Planner checks rerun 40/40, 14/14, 8/8; `results/r2-latency.md`.
-   Known limits (put in docs): "Select X in File Explorer" is planned as open X (asks first);
-   Qwen takes 2 R2 rounds on real Word; in the sandbox Qwen plans "open document" as
-   `files.open`, so `inapp-01` only passes with the offline planner (label it plumbing, B2 has no
-   ui tools); "open X then click Y" is not supported; risky-word list is English.
+   Known limits (in docs/CLI.md): Qwen takes 2 R2 rounds on real Word; "open X then click Y" is
+   not supported; the risky-word list and toggle names are English.
    **Linux side done 22 December** (`48c4c67`): `perception/a11y_linux.py` (gi Atspi),
    `perception/pick.py` shared, test `test_linux_bold_and_undo_in_a_real_window` PASSED in WSL:
    `REFLEX_REAL_DESKTOP=1 dbus-run-session -- xvfb-run -a pytest tests/test_real_adapter.py

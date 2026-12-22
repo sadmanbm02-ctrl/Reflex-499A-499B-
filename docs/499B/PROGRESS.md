@@ -155,7 +155,8 @@ E. DeskBench: freeze the 35 test tasks before final runs.
   Fixed schema, qwen3:8b: 2 right first try, 3 of 9 within two. Its new failures: argument
   names with hyphens (`text-scaling-factor`), rejected even when the code ignores them (so drop
   unused arguments *before* checking names, in `parse_draft`), and Windows code with syntax
-  errors. nemotron and mimo were still running; output (session scratch, may be cleared):
+  errors. **nemotron with the fixed schema: 6 of 9 right first try** (keeps `forge_model`;
+  the 3 misses are not yet looked at). mimo was still running; output (session scratch, may be cleared):
   `%TEMP%\claude\101f4eba90de2bb2\9c6d9730-eaa9-4c70-babe-ec636f52aaf7\tasks\bv7pu844x.output`
 * Read-only check done: all 8 Windows timeout values read back on this laptop (only the
   Balanced power plan exists).

@@ -2,7 +2,7 @@
 
 * **499A is frozen** at commit `71d367e` (branch `cse499a-final`). Everything done for 499B is
   `git log cse499a-final..499b`.
-* 499B work happens on branch `499b`; new measurements go in `docs/499B/results/`
+* 499B work happens on branch `499B`; new measurements go in `docs/499B/results/`
   (`docs/results/` stays as submitted).
 * **Planned dates are unchanged** from the proposal (Spring 2027, final deliverables by
   March 2027, v1.0). Work logged here carries the date it was really done.

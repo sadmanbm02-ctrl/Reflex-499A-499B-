@@ -49,10 +49,10 @@ E. DeskBench: freeze the 35 test tasks before final runs.
 ## Needs the user
 * One batch approval for large downloads: vision model(s), Ubuntu 26.04 ISO or WSL image,
   Playwright Chromium, LibreOffice if missing.
-* Push branches `499b` and `cse499a-final` with GitHub Desktop when ready.
+* Push branches `499B` and `cse499a-final` with GitHub Desktop when ready.
 
 ## Rules
 * Keep context under 60%: check with `mcp__ccd_session_mgmt__get_usage`, update this file,
   then ask the user to type `/compact`. Do not rely on autocompact.
-* Ponytail lite; commit on `499b` after each slice; never commit keys or `.env`.
+* Ponytail lite; commit on `499B` after each slice; never commit keys or `.env`.
 * No subagents for building unless the user asks (web-fetch for pages is fine).

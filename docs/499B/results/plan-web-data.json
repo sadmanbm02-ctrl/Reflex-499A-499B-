@@ -33,7 +33,7 @@
     "request": "Download https://raw.githubusercontent.com/mwaskom/seaborn-data/master/penguins.csv, split it 80/10/10 and train a model to predict species",
     "valid": true,
     "correct": true,
-    "ms": 1932.4508999998216,
+    "ms": 1897.2065999987535,
     "tokens_out": 123,
     "error": null
    },
@@ -56,7 +56,7 @@
     "request": "Fetch the titanic dataset from OpenML and show me its columns and missing values",
     "valid": true,
     "correct": true,
-    "ms": 952.5183000077959,
+    "ms": 956.1003999988316,
     "tokens_out": 57,
     "error": null
    },
@@ -88,7 +88,7 @@
     "request": "Make a folder called ML on the Desktop, then fetch the iris dataset into it and split it",
     "valid": true,
     "correct": true,
-    "ms": 1618.7099999951897,
+    "ms": 1637.2616000007838,
     "tokens_out": 103,
     "error": null
    },
@@ -118,7 +118,7 @@
     "request": "Create a folder called Data on the Desktop, fetch the wine dataset and train a random forest on it",
     "valid": true,
     "correct": true,
-    "ms": 1379.7825999936322,
+    "ms": 1373.9654999953927,
     "tokens_out": 87,
     "error": null
    },
@@ -141,7 +141,7 @@
     "request": "Read https://example.com and summarise it",
     "valid": true,
     "correct": true,
-    "ms": 952.6215000078082,
+    "ms": 951.5442999982042,
     "tokens_out": 59,
     "error": null
    },
@@ -164,7 +164,7 @@
     "request": "Download https://example.com/report.pdf into Documents",
     "valid": true,
     "correct": true,
-    "ms": 964.517500004149,
+    "ms": 963.8673000008566,
     "tokens_out": 60,
     "error": null
    },
@@ -202,7 +202,7 @@
     "request": "Cluster ~/Downloads/customers.csv into 4 groups",
     "valid": true,
     "correct": true,
-    "ms": 1948.5215000022436,
+    "ms": 1937.8436999977566,
     "tokens_out": 126,
     "error": null
    },
@@ -220,7 +220,7 @@
     "request": "Use the model ~/Downloads/model.joblib to predict the rows of ~/Downloads/new.csv",
     "valid": true,
     "correct": true,
-    "ms": 673.4111000114353,
+    "ms": 684.3794000014896,
     "tokens_out": 40,
     "error": null
    }

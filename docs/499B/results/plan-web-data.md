@@ -2,7 +2,7 @@ Plan-only test of 8 web and data requests (tools and key arguments checked). 202
 
 | Model | Grammar | Valid plans | Correct (extra requests) | Median ms per plan | Median tokens written |
 |---|---|---|---|---|---|
-| qwen3:8b | on | 8/8 | 8/8 | 1172 | 74 |
+| qwen3:8b | on | 8/8 | 8/8 | 1169 | 74 |
 
 Development set (the prompt was tuned against it). All 8 plans use the required tools and key
 arguments; 6 of 8 have no extra steps.

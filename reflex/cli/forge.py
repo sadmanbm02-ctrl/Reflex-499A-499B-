@@ -80,7 +80,7 @@ def _make(ui, ctx, db, request: str) -> int:
         ui.print("  Check that this is the setting you meant. Reflex cannot know that.")
         if not _yes("Try it now? Changes are made, checked and then put back."):
             return 1
-        report = forge.trial(draft.code, example, draft.changes, ctx)
+        report = forge.trial(draft.code, example, draft.changes, ctx, allowed=plan.settings)
         for line in report.log:
             ui.print(ui.c(f"    {line}", "dim"))
         if not report.ok:
@@ -93,9 +93,9 @@ def _make(ui, ctx, db, request: str) -> int:
         ui.print(f"  The tool's own answer (not checked): {report.summary[:500]}")
         if not _yes("Keep this tool?"):
             return 1
-        name = forge.save(db, draft, report.log)
+        name = forge.save(db, draft, report.log, plan.settings)
         ui.print(f'  Added forged.{name}. Now ask: reflex run "{request}"')
-        ui.print(f"  Remove it any time: reflex forge --forget {name}")
+        ui.print(f"  Wrong result later? reflex undo first, then: reflex forge --forget {name}")
         return 0
     ui.print("No working tool after three drafts.")
     return 1

@@ -73,6 +73,7 @@ for os_name, request, wanted in CASES:
             problem = broker.verdict(draft.changes)
             if problem and problem != forge.ALREADY:
                 result, feedback = f"rejected: {problem[:110]}", f"{problem}\n{draft.code}"
+                print(f"  draft {attempt} {result}")
                 continue
             if matches(broker.changes, wanted):
                 good[attempt - 1] += 1
@@ -82,5 +83,8 @@ for os_name, request, wanted in CASES:
             break
         except Exception as exc:  # a score, not a product
             result, feedback = f"rejected: {str(exc).splitlines()[0][:110]}", str(exc)
+            print(f"  draft {attempt} {result}")
+            if "cannot do this" in result:  # 'reflex forge' gives up here too
+                break
     print(f"[{os_name}] {request}: {result}  ({time.perf_counter() - start:.1f}s)", flush=True)
 print(f"{model}: {good[0]} right first try, {good[0] + good[1]} of {len(CASES)} within two")

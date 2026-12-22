@@ -6,7 +6,8 @@ Tool Forge - the agent extends its own tool library, safely (Section 4.6, C3).
     3 Trial        run it in a separate process, read every setting back,
                    then put every setting back as it was
     4 Approve      the user sees the code before the trial and the result after it
-    5 Adopt        the tool joins the registry in the Confirm tier; after
+    5 Adopt        it may change only the settings the preview showed; it joins the
+                   registry in the Confirm tier; after
                    ``forge_trust_uses`` (3) verified uses it no longer asks
 
 The forged code cannot touch the computer itself. It can only ask Reflex to run
@@ -124,8 +125,9 @@ def static_check(code: str) -> StaticReport:
 class Broker:
     """Runs the commands forged code asks for, and remembers how to take them back."""
 
-    def __init__(self, ctx, preview: bool = False):
+    def __init__(self, ctx, preview: bool = False, allowed: list | None = None):
         self.ctx = ctx
+        self.allowed = allowed  # settings the user approved; None only before approval
         self.preview = preview  # reads run, changes are only recorded
         self.ran = 0  # allowed commands that succeeded
         self.log: list[str] = []
@@ -161,6 +163,10 @@ class Broker:
             return out
         if len(self.changes) >= MAX_CHANGES:
             raise commands.CommandRefused(f"more than {MAX_CHANGES} changes in one run")
+        setting = list(commands.setting_of(argv))
+        if self.allowed is not None and setting not in self.allowed:
+            raise commands.CommandRefused(
+                f"it tried to change a setting you did not approve: {' '.join(setting)}")
         old = commands.current_value(argv, self._read)
         back = commands.restore_command(argv, old)
         commands.check_command(back, self.ctx.os_name)  # no change without a way back
@@ -258,9 +264,11 @@ class Trial:
     log: list[str]
     summary: str = ""  # the model's own claim, not a check
     changes: list[str] = field(default_factory=list)  # "setting: old -> new"
+    settings: list[list[str]] = field(default_factory=list)  # what it writes, for approval
 
 
-def trial(code: str, args: dict, changing: bool, ctx, preview: bool = False) -> Trial:
+def trial(code: str, args: dict, changing: bool, ctx, preview: bool = False,
+          allowed: list | None = None) -> Trial:
     """Run the tool once, check it, and put everything back.
 
     It passes only if every command was allowed and worked, and (for a tool that
@@ -268,7 +276,7 @@ def trial(code: str, args: dict, changing: bool, ctx, preview: bool = False) -> 
     before, and all were restored. With ``preview`` nothing is changed: it shows
     what would be.
     """
-    broker = Broker(ctx, preview=preview)
+    broker = Broker(ctx, preview=preview, allowed=allowed)
     problem, summary, lost = "", "", []
     try:
         summary = run_forged(code, args, broker)["summary"]
@@ -284,7 +292,8 @@ def trial(code: str, args: dict, changing: bool, ctx, preview: bool = False) -> 
     if lost:
         problem = lost_text(lost) + (f". Also: {problem}" if problem else "")
     changes = [commands.describe_change(argv, old) for argv, old in broker.changes]
-    return Trial(not problem, problem or "passed", broker.log, summary, changes)
+    settings = [list(commands.setting_of(argv)) for argv, _ in broker.changes]
+    return Trial(not problem, problem or "passed", broker.log, summary, changes, settings)
 
 
 # --------------------------------------------------------------------------- #
@@ -328,6 +337,7 @@ class Draft:
     code: str
     changes: bool  # False: it only reads
     os: str
+    settings: list[list[str]] = field(default_factory=list)  # all it may ever change
 
     def model(self) -> type[BaseModel]:
         fields = {}
@@ -422,14 +432,15 @@ def draft_tool(request: str, llm: LLMClient, ctx, feedback: str = "") -> Draft:
 
 # --------------------------------------------------------------------------- #
 # 5 Adopt
-def save(db, draft: Draft, log: list[str]) -> str:
+def save(db, draft: Draft, log: list[str], settings: list[list[str]]) -> str:
     """Store an approved tool. A name is never reused: the undo journal refers to it."""
     name, n = draft.name, 2
     while db.query("SELECT 1 FROM forged_tools WHERE name=?", (name,)):
         name, n = f"{draft.name}_{n}", n + 1
     db.execute("INSERT INTO forged_tools (name, code, static_check, dry_run_log, "
                "approved_by_user) VALUES (?, ?, 'ok', ?, 1)",
-               (name, json.dumps(asdict(replace(draft, name=name))), "\n".join(log)))
+               (name, json.dumps(asdict(replace(draft, name=name, settings=settings))),
+                "\n".join(log)))
     return name
 
 
@@ -467,6 +478,14 @@ def _tier(uses: int, config) -> Risk:
     return Risk.SAFE if uses >= config.forge_trust_uses else Risk.CONFIRM
 
 
+def _label(setting: list[str]) -> str:
+    """A setting in words the planner can match a request against."""
+    name = setting[-1]
+    if setting[0] == "timeout":
+        name = name.replace("-ac", " when plugged in").replace("-dc", " on battery")
+    return name
+
+
 def _tool(db, config, draft: Draft, uses: int) -> Tool:
     full = f"forged.{draft.name}"
 
@@ -479,12 +498,10 @@ def _tool(db, config, draft: Draft, uses: int) -> Tool:
         REGISTRY[full].risk = _tier(row[0]["verified_uses"], config)
 
     def run(args: BaseModel, ctx) -> ToolResult:
-        broker = Broker(ctx)
+        broker = Broker(ctx, allowed=draft.settings)
         try:
             summary = run_forged(draft.code, args.model_dump(), broker)["summary"]
             problem = "; ".join(broker.problems) or ("" if broker.ran else "it ran no command")
-            if broker.changes and not draft.changes:
-                problem = "it was approved as read-only but tried to change a setting"
         except Cancelled:
             lost = broker.restore()
             if lost:
@@ -497,9 +514,15 @@ def _tool(db, config, draft: Draft, uses: int) -> Tool:
             count(False)
             return ToolResult(ok=False, message=problem + (f". {lost_text(lost)}" if lost else ""))
         done = [commands.describe_change(argv, old) for argv, old in broker.changes]
+        if done and REGISTRY[full].risk is Risk.CONFIRM:
+            done.append(f"not what you meant? 'reflex undo', then 'reflex forge --forget "
+                        f"{draft.name}'")
         return ToolResult(
             output={"summary": summary, "commands": [argv for argv, _ in broker.changes],
-                    "unchecked": not broker.changes},  # a read proves nothing: never trusted
+                    "unchecked": not broker.changes,  # a read proves nothing: never trusted
+                    # setting what was already set proves nothing either
+                    "changed": any(not commands.same_value(old, commands.wanted_value(argv))
+                                   for argv, old in broker.changes)},
             message=" | ".join([*done, summary]),
             inverse={"restore": broker.restores()} if broker.changes else None)
 
@@ -512,7 +535,8 @@ def _tool(db, config, draft: Draft, uses: int) -> Tool:
             passed = not broker.unmet()
         except (commands.CommandRefused, commands.CommandError):
             passed = False
-        count(passed)
+        if result.output["changed"] or not passed:
+            count(passed)
         return passed
 
     def undo(inverse: dict, ctx) -> None:
@@ -520,6 +544,8 @@ def _tool(db, config, draft: Draft, uses: int) -> Tool:
         if lost:
             raise RuntimeError(lost_text(lost))
 
-    return Tool(name=full, description=draft.description, args=draft.model(),
+    sets = ", ".join(dict.fromkeys(_label(s) for s in draft.settings))
+    return Tool(name=full, args=draft.model(),
+                description=f"{draft.description} (sets {sets})" if sets else draft.description,
                 risk=_tier(uses, config), run=run, verify=verify, undo=undo,
                 os=frozenset({draft.os}), outputs=["summary"])

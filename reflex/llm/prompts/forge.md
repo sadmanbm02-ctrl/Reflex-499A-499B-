@@ -18,6 +18,7 @@ change next time, and nothing else.
 Set the exact state the request asks for; never toggle. Do not check or undo your change:
 the assistant reads the setting back and can restore it by itself.
 "description" says in a few words what the tool does, for example "Set the screen timeout".
+"code" holds the whole function: its first line is "def run(args, ctx):".
 "changes" is true if the tool changes a setting and false if it only reads.
 "Show" or "hide" something on the screen changes a setting; it is not a question.
 If the request is a question, parse the program output and answer it in "summary".

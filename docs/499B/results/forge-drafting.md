@@ -15,6 +15,7 @@ two drafts allowed. Preview only: settings were read, none was changed. RTX 5070
 | | mimo-v2.6:9b | 2 | 2 of 9 |
 | Unused arguments dropped before name check, one prompt line added | nemotron-3.5-bolt:e4b | 5 | 9 of 9 |
 | | qwen3:8b | 1 | 3 of 9 |
+| Two more prompt lines; the script stops where `reflex forge` does | nemotron-3.5-bolt:e4b | 8 | 9 of 9 |
 
 `forge_model` stays `nemotron-3.5-bolt:e4b`.
 

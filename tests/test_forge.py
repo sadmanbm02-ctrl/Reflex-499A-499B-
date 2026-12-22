@@ -301,7 +301,8 @@ def forged(make_agent):
 
 def adopt(agent, **more) -> str:
     draft = forge.draft_tool("change the look", Model(reply(**more)), agent.ctx)
-    name = forge.save(agent.db, draft, ["log"])
+    shown = forge.trial(draft.code, draft.example(), draft.changes, agent.ctx, preview=True)
+    name = forge.save(agent.db, draft, ["log"], shown.settings)
     forge.load(agent.db, agent.ctx)
     return name
 
@@ -389,3 +390,32 @@ def test_forge_command_needs_a_person(forged, monkeypatch, capsys):
     args = build_parser().parse_args(["forge", "change", "the", "look"])
     assert run_forge(Display(color=False), forged, args) == 1
     assert "needs a person" in capsys.readouterr().out
+
+
+def test_a_kept_tool_changes_only_what_was_shown(forged):
+    # The setting comes from an argument: approval covers the one in the preview only.
+    if OS == "linux":
+        code = body(f"ctx.cmd(['gsettings', 'set', '{FACE[0]}', args['key'], 'prefer-dark'])",
+                    "return {'summary': 'ok'}")
+        shown, other = FACE[1], "gtk-theme"
+    else:
+        code = body("ctx.cmd(['powercfg', '/change', args['key'], '7'])",
+                    "return {'summary': 'ok'}")
+        shown, other = "monitor-timeout-ac", "standby-timeout-ac"
+    name = adopt(forged, code=code, args=[
+        {"name": "key", "type": "str", "description": "which", "example": shown}])
+    tool = REGISTRY[f"forged.{name}"]
+    assert "(sets " in tool.description
+    forged.ctx.command_runner.ran.clear()
+    result = tool.run(tool.args(key=other), forged.ctx)
+    assert not result.ok and "did not approve" in result.message
+    assert not forged.ctx.command_runner.ran  # refused before anything ran
+
+
+def test_setting_what_is_already_set_earns_no_trust(forged):
+    name = adopt(forged)
+    step = Step(id="s1", tool=f"forged.{name}", args={})
+    for use in range(1, 6):  # the first use changes it; the rest change nothing
+        out = forged.executor.run(Plan(plan_id="p", steps=[step], rung="R1"), "change it", use)
+        assert out.ok, out.message
+    assert len(forged.asked) == 5

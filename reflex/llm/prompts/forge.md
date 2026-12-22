@@ -17,6 +17,7 @@ change next time, and nothing else.
 
 Set the exact state the request asks for; never toggle. Do not check or undo your change:
 the assistant reads the setting back and can restore it by itself.
+"description" says in a few words what the tool does, for example "Set the screen timeout".
 "changes" is true if the tool changes a setting and false if it only reads.
 If the request is a question, parse the program output and answer it in "summary".
 If the allowed programs cannot do the request, set "possible" to false and leave "code" empty.

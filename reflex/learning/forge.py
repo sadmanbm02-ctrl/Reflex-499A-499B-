@@ -299,23 +299,24 @@ ARG_TYPES: dict[str, tuple[type, dict]] = {
     "int": (int, {"ge": -100_000, "le": 1_000_000}),
     "bool": (bool, {}),
 }
+# The reply's shape. The order matters to a small model: the code comes before the list
+# of arguments, and Reflex names the tool itself (models put setting names there).
 DRAFT_SCHEMA = {
     "type": "object",
     "properties": {
         "possible": {"type": "boolean"},
-        "name": {"type": "string"},
         "description": {"type": "string", "maxLength": 120},
         "changes": {"type": "boolean"},
+        "code": {"type": "string"},
         "args": {"type": "array", "maxItems": 4, "items": {
             "type": "object",
             "properties": {"name": {"type": "string"},
                            "type": {"enum": list(ARG_TYPES)},
                            "description": {"type": "string"},
-                           "example": {"type": "string"}},
+                           "example": {"type": ["string", "integer", "boolean"]}},
             "required": ["name", "type", "description", "example"]}},
-        "code": {"type": "string"},
     },
-    "required": ["possible", "name", "description", "changes", "args", "code"],
+    "required": ["possible", "description", "changes", "code", "args"],
 }
 
 
@@ -345,21 +346,22 @@ def parse_draft(data: dict, os_name: str) -> Draft:
     def line(value: object) -> str:
         return " ".join(str(value).split())[:120]
 
-    name = str(data.get("name", ""))
-    if not re.fullmatch(r"[a-z][a-z0-9_]{2,40}", name):
-        raise ForgeError(f"bad tool name {name[:50]!r}")
+    description, code = line(data.get("description", "")), str(data.get("code", ""))
+    words = "_".join(re.findall(r"[a-z0-9]+", description.lower())[:6])[:40].strip("_")
+    name = words if re.fullmatch(r"[a-z][a-z0-9_]{2,}", words) else f"tool_{words}".strip("_")
     args = []
     for arg in list(data.get("args") or [])[:4]:
         if not (isinstance(arg, dict) and arg.get("type") in ARG_TYPES
                 and re.fullmatch(r"[a-z][a-z0-9_]{0,20}", str(arg.get("name", "")))):
             raise ForgeError(f"bad argument {str(arg)[:80]}")
+        if not re.search(rf"""args(\[|\.get\()\s*['"]{arg['name']}['"]""", code):
+            continue  # the code ignores it, so offering it to the planner would mislead
         args.append({"name": arg["name"], "type": arg["type"],
                      "description": line(arg.get("description", "")),
                      "example": str(arg.get("example", ""))[:80]})
     if len({a["name"] for a in args}) != len(args):
         raise ForgeError("two arguments share a name")
-    return Draft(name, line(data.get("description", "")), args, str(data.get("code", "")),
-                 bool(data.get("changes", True)), os_name)
+    return Draft(name, description, args, code, bool(data.get("changes", True)), os_name)
 
 
 def forge_client(config: LLMConfig) -> LLMClient:

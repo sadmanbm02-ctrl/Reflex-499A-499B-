@@ -1,6 +1,6 @@
 # 499B resume file (read this first after a /compact)
 
-Last updated 22 December 2026 (R3 finished).
+Last updated 22 December 2026 (Tool Forge built; see its section).
 
 ## Done
 * Commit `788cb04`: `web.read`, `web.download`, `data.fetch/info/split/train/predict`
@@ -136,8 +136,44 @@ E. DeskBench: freeze the 35 test tasks before final runs.
 * Limits: X11 window-manager code (`_NET_ACTIVE_WINDOW`, frames) never ran; no real Linux
   desktop; no two monitors. CI runs the fake-desktop tests (installs `mss`), not the real one.
 
-**Next: Tool Forge (`learning/forge.py`), then Playwright page actions** (playwright is in the venv,
-not yet in `pyproject.toml`); then 45+ tools, speculative perception if it pays, B1, DeskBench.
+### Tool Forge (22 December): built and committed, not yet run for real
+* Commits `4504e9a`, `c40c44b`, `f1ac1c4` plus the schema fix after them.
+  `safety/commands.py` (allow-list, run, read old value, restore), `learning/forge_worker.py`
+  (separate process), `learning/forge.py` (static allow-list, `Broker`, `trial` with preview,
+  draft, save/load/forget, trust), `cli/forge.py` (`reflex forge "..." | --list | --forget`),
+  `llm/prompts/forge.md`, `forge_model` setting, `tests/test_forge.py` (68 tests).
+  Full suite exit 0 on Windows before the schema fix; forge tests and ruff pass after it.
+* Deviations to record in `docs/CHANGES_FROM_PROPOSAL.md`: the model writes only `run()`;
+  Reflex builds verify and undo from the commands (a wrong model-written undo would leave the
+  computer changed); forged code has no file access, only listed commands; the user is asked
+  before the trial (after a preview that changes nothing) and again before keeping the tool.
+* Model scores on 9 dev requests (`python -m bench.forge_drafts MODEL`, preview only). With the
+  first schema: nemotron 3/9, qwen3:8b 0/9, mimo 0/9 ("cannot do this" every time), mostly
+  because of the reply schema. A rerun with the fixed schema was running when this was written:
+  rerun it, save the table in `docs/499B/results/forge-drafting.md`, then confirm `forge_model`
+  (now `nemotron-3.5-bolt:e4b`). Keep these 9 out of the 8-task forge suite.
+  Fixed schema, qwen3:8b: 2 right first try, 3 of 9 within two. Its new failures: argument
+  names with hyphens (`text-scaling-factor`), rejected even when the code ignores them (so drop
+  unused arguments *before* checking names, in `parse_draft`), and Windows code with syntax
+  errors. nemotron and mimo were still running; output (session scratch, may be cleared):
+  `%TEMP%\claude\101f4eba90de2bb2\9c6d9730-eaa9-4c70-babe-ec636f52aaf7\tasks\bv7pu844x.output`
+* Read-only check done: all 8 Windows timeout values read back on this laptop (only the
+  Balanced power plan exists).
+
+**Open for Tool Forge, in order:**
+1. Call the advisor (it asked to review after the second slice).
+2. After a tool's first real use, tell the user how to reject it (`reflex undo`,
+   `reflex forge --forget NAME`); advisor suggestion, not yet done.
+3. Real trial on Linux in WSL with a temporary `XDG_CONFIG_HOME` (first confirm that a plain
+   `gsettings set` then `get` persists). A bus-only `dbus-run-session` does not isolate settings.
+4. Real trial on Windows needs the user: `reflex forge "turn the screen off after 7 minutes
+   when plugged in"`, answer y, y.
+5. Check that the planner returns `unsupported` for such a request (that shows the hint).
+6. Full suite on Linux; docs (`CLI.md`, `SETUP.md` for the forge model, `499B/README.md`,
+   main README checklist). The window (GUI) cannot create tools yet; it only uses them.
+
+**After Tool Forge:** Playwright page actions (in the venv, not yet in `pyproject.toml`), then
+45+ tools, speculative perception if it pays, B1, DeskBench.
 
 ## Facts checked on 22 December 2026
 * Laptop: Windows 11 build 26300, Python 3.15.2 and 3.12.10 (venv is 3.12), RTX 5070 Ti

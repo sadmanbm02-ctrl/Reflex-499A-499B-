@@ -36,6 +36,7 @@ dependencies = [
 llm = ["anthropic>=2.14"]                      # optional hosted Claude, comparison only (the default planner is local)
 embeddings = ["sentence-transformers>=2.2"]    # semantic skill matching (large download)
 hotkey = ["pynput>=1.7"]                       # global kill-switch hotkey
+vision = ["mss>=10", "pynput>=1.7"]            # rung R3: screenshot and pointer
 windows = ["pycaw>=20230407", "comtypes>=1.2", "pywin32>=306; sys_platform == 'win32'",
            "pyperclip>=1.8"]
 linux = ["pyperclip>=1.8"]

@@ -99,6 +99,38 @@ C. R2: **Windows slice done 22 December** (`4ea8938`): `perception/a11y_windows.
 D. R3 + B1, then Tool Forge. The compiler must not save coordinates or element ids.
 E. DeskBench: freeze the 35 test tasks before final runs.
 
+## R3 decisions (22 December, advisor review)
+* **Point mode, not numbered marks** (a deviation from the proposal: a canvas app has nothing to
+  put marks on). Model `lfm3-vl:2b`, coordinates 0-1000, stays loaded beside qwen3:8b.
+  Synthetic page: 11/11 found, 0/8 absent ones reported, 0.27 s. Still to do: the crop check was
+  never seen to reject anything, and the page was too easy, so score about 50 targets on real
+  windows with UIA rectangles as ground truth; save numbers in `results/`.
+* Target phrase comes from the request; the model returns only `{found,x,y}`. Enter only from
+  `needs: vision`, an empty tree or a missing control; never after a decline or Shield block.
+  Reuse `pick_window` and R2's exclusions. Always ask (no undo, say so); after approval refocus,
+  check the window rectangle and re-capture before clicking. Physical pixels (DPI). Never report
+  "verified" from changed pixels, never compile R3 into a skill. Images go only to the local
+  model, never to disk or the log. Separate vision-model setting.
+* Acceptance test: a Tk Canvas window with drawn Export / Export all / Delete that logs the hit.
+* Linux: X11 only, clear `NotSupported` on Wayland (26.04 has no Xorg session: document it).
+* B1 is not in this slice. Open: where it runs (never loose on the real desktop; Xvfb in WSL
+  first; Windows B1 needs the user), and which model (choose on dev tasks, report if it differs
+  from Reflex's strongest; recheck mimo's raw points for a per-axis scale).
+
+### R3 progress (next step after the compact)
+* Done: `perception/screen.py` (`ollama_asker`, `locate`: two looks that must agree),
+  `tests/test_screen.py`, `bench/vision_grounding.py`, `[vision]` extra (mss, pynput; both are
+  installed in the venv). Real windows: 39/50 right, 6/30 absent ones still "found"
+  (`results/vision-grounding.md`), so a person must approve every click.
+* Next: move the pointer to the spot **before** asking, so the user sees what would be clicked
+  (CLI and GUI, nothing saved). Then: capture the `pick_window` window (mss, physical pixels,
+  DPI), a hidden CONFIRM tool `screen.click` (pynput) that re-checks the window rectangle after
+  approval, `Router` branch for `plan.needs == "vision"` (router.py, where it now returns
+  `needs_escalation`), also from R2 when the control is missing; config `vision_model =
+  "lfm3-vl:2b"` using `ollama_host`; terminals and Reflex's own window excluded as in R2; the
+  sandbox adapter needs a fake. Then the Tk Canvas acceptance test (Windows, then Xvfb/X11;
+  Wayland raises `NotSupported`), docs/CLI.md, README table.
+
 ## Facts checked on 22 December 2026
 * Laptop: Windows 11 build 26300, Python 3.15.2 and 3.12.10 (venv is 3.12), RTX 5070 Ti
   12 GB, Ollama 0.40.25 with qwen3:8b and qwen3:4b, WSL Ubuntu-24.04, 171 GB free.

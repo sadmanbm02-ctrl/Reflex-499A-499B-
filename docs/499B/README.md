@@ -13,10 +13,10 @@
 |---|---|---|
 | Supervisor | Browse the web, download files | **Done** (`web.read`, `web.download`) |
 | Supervisor | Download a dataset, split train/test/val, ML methods the user asks for | **Done** (`data.*`, 7 model types + k-means; images are split only) |
-| Supervisor | GUI as well as CLI, low latency compared with other agents | Not started |
+| Supervisor | GUI as well as CLI, low latency compared with other agents | **GUI done** (`reflex gui`); comparison with other agents not run |
 | Supervisor | Basic but critical PC work; heavy tasks | Partly (33 tools from 499A; long steps now stoppable) |
-| Supervisor | Latest Windows and Ubuntu, everything up to date | Not started |
-| Proposal | R2 accessibility (Windows UIA, Linux AT-SPI), `inapp-01` passes | Not started |
+| Supervisor | Latest Windows and Ubuntu, everything up to date | Partly (Windows 11 and WSL Ubuntu 24.04 tested; 26.04 not yet) |
+| Proposal | R2 accessibility (Windows UIA, Linux AT-SPI), `inapp-01` passes | **Done** (limits in `docs/CLI.md`) |
 | Proposal | R3 vision, speculative perception, B1 baseline | Not started |
 | Proposal | Tool Forge; Habit Radar and voice (stretch) | Not started |
 | Proposal | 45+ tools | 41 |

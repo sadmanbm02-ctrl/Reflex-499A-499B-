@@ -93,8 +93,8 @@ class Router:
         self.on_event = on_event or (lambda msg: None)  # progress messages for CLI and GUI
         ctx.cancelled = lambda: self.killswitch.triggered
         ctx.progress = lambda msg: self.on_event(msg)  # late-bound: the GUI swaps on_event
-        ctx.ask = None if llm.is_offline else (
-            lambda system, user: llm.complete(system, user, schema=False).text)
+        ctx.ask = None if llm.is_offline else self._ask
+        self._asked: list = []  # model calls made by tools (ai.ask) during one episode
         self._background = ThreadPoolExecutor(max_workers=1, thread_name_prefix="compiler")
         self._pending: list[Future] = []
 
@@ -105,6 +105,7 @@ class Router:
         """Run one request end to end and log it as an episode."""
         start = time.perf_counter()
         self.killswitch.reset()
+        self._asked.clear()
         request = request.strip()
         episode_id = self.episodes.start(request, self.ctx.os_name)
         timer = StageTimer()
@@ -115,6 +116,12 @@ class Router:
         else:
             result = self._climb_ladder(request, episode_id, timer)
 
+        for resp in self._asked:  # so an R0 replay that asks the model does not report 0 calls
+            calls, tin, tout, cost = self._account(resp, timer)
+            result.model_calls += calls
+            result.tokens_in += tin
+            result.tokens_out += tout
+            result.cost_usd = round(result.cost_usd + cost, 6)
         result.episode_id = episode_id
         result.total_ms = round((time.perf_counter() - start) * 1000, 2)
         result.stage_ms = timer.ms
@@ -125,6 +132,11 @@ class Router:
         if result.success and result.plan is not None and result.rung == "R1":
             self._learn(result)
         return result
+
+    def _ask(self, system: str, user: str) -> str:
+        resp = self.llm.complete(system, user, schema=False)
+        self._asked.append(resp)
+        return resp.text
 
     def warm_up(self) -> dict:
         """Load the local model and pre-read the planner prompt (no-op for other providers)."""

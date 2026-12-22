@@ -9,7 +9,10 @@ from pathlib import Path
 
 import pytest
 
-from reflex.core.schemas import Plan, Step
+from reflex.core.schemas import Plan, Step, StepRecord
+from reflex.learning.compiler import compile_run
+from reflex.llm.client import LLMResponse
+from reflex.memory.skills import Skill
 from reflex.tools.registry import REGISTRY
 from reflex.tools.web import safe_name
 
@@ -124,3 +127,59 @@ def test_stop_during_a_download_leaves_no_file(agent, server):
         Step(id="s1", tool="web.download", args={"url": f"{server}/big.bin"})]), "download", 4)
     assert out.status == "stopped"
     assert not list((agent.ctx.home / "Downloads").iterdir())
+
+
+def test_stop_during_training_leaves_no_model(agent):
+    pytest.importorskip("sklearn")
+    data = agent.ctx.home / "Downloads" / "toy.csv"
+    data.parent.mkdir(parents=True, exist_ok=True)
+    data.write_text("a,label\n" + "".join(f"{i},{i % 2}\n" for i in range(200)), encoding="utf-8")
+    agent.on_event = lambda message: agent.killswitch.trigger()  # "training ..." is first
+    out = agent.executor.run(Plan(plan_id="t", rung="R1", steps=[
+        Step(id="s1", tool="data.train", args={"path": str(data), "target": "label"})]),
+        "train", 5)
+    assert out.status == "stopped"
+    assert list(data.parent.iterdir()) == [data]
+    assert not (agent.ctx.config.data_dir / "models.json").exists()
+
+
+def test_replayed_ai_step_counts_as_a_model_call(agent, monkeypatch):
+    agent.skills.save(Skill("shout", ["shout hello"], {}, [
+        {"id": "s1", "tool": "ai.ask", "args": {"instruction": "shout", "text": "hello"},
+         "after": []}], ["windows", "linux"], "active"))
+    agent.ctx.ask = agent._ask  # tests run offline, so the router did not wire it
+    monkeypatch.setattr(agent.llm, "complete", lambda *a, **k: LLMResponse(
+        "HELLO", "fake", "fake", tokens_in=7, tokens_out=2))
+    for _ in range(2):  # the count is per episode, not cumulative
+        result = agent.handle("shout hello")
+        assert (result.rung, result.model_calls, result.tokens_in) == ("R0", 1, 7)
+
+
+def test_learned_skill_never_replays_old_values_on_a_different_request(agent):
+    steps = [{"id": "s1", "tool": "data.split", "args": {"path": "~/sales.csv", "train": 0.8,
+              "val": 0.1, "test": 0.1}, "after": []}]
+    agent.skills.save(Skill("split", ["split sales.csv into 80/10/10"], {}, steps,
+                            ["windows", "linux"], "active"))
+    assert agent.skills.match("split sales.csv into 80/10/10", agent.ctx.os_name)[0]
+    assert agent.skills.match("split sales.csv into 70/15/15", agent.ctx.os_name)[0] is None
+
+
+def test_compiled_dataset_skill_swaps_the_name_and_keeps_references(agent):
+    request = "Train a random forest on the wine dataset after splitting it 80/10/10"
+    steps = [
+        Step(id="s1", tool="data.fetch", args={"name": "wine"}),
+        Step(id="s2", tool="data.split", args={"path": "$s1.path", "train": 0.8, "val": 0.1,
+                                               "test": 0.1}, after=["s1"]),
+        Step(id="s3", tool="data.train", args={"path": "$s2.path", "target": "$s1.target",
+                                               "model": "random_forest"}, after=["s2"])]
+    records = [StepRecord(step_id=s.id, tool=s.tool, args=s.args, rung="R1", ok=True,
+                          verified=True) for s in steps]
+    skill = compile_run(request, Plan(plan_id="t", rung="R1", steps=steps), records, agent.skills)
+
+    match, _ = agent.skills.match(request.replace("wine", "iris"), agent.ctx.os_name)
+    plan = match.skill.to_plan(match.values)
+    assert plan.steps[0].args["name"] == "iris"
+    assert plan.steps[2].args["target"] == "$s1.target"
+    for changed in (("80/10/10", "70/15/15"), ("random forest", "knn")):
+        assert agent.skills.match(request.replace(*changed), agent.ctx.os_name)[0] is None
+    assert skill.name

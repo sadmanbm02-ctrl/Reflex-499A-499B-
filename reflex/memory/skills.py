@@ -16,7 +16,8 @@ Matching a new request (rung R0, no model call):
 1. **Template match** - every trigger is turned into a regular expression with
    one named group per slot. If the request matches, the slots are filled
    directly from the text. Confidence = 1.0.
-2. **Similarity match** - otherwise the request is compared with every
+2. **Similarity match** (built-ins, and learned skills without arguments) - otherwise
+   the request is compared with every
    trigger (fuzzy string similarity, or sentence-transformers embeddings when
    ``matcher = "embeddings"``). A match above ``skill_match_threshold`` (0.82)
    is used only if the skill needs no slots; otherwise a slot would be
@@ -295,6 +296,10 @@ class SkillStore:
         best: tuple[float, Skill | None] = (0.0, None)
         use_embeddings = self.matcher == "embeddings" and EmbeddingMatcher.available()
         for skill in skills:
+            # A learned skill with fixed values ("split 80/10/10", one dataset) must not
+            # answer a request that differs in them, however similar the sentence looks.
+            if skill.state != "builtin" and any(step["args"] for step in skill.steps):
+                continue
             for trig in skill.triggers:
                 plain = SLOT_RE.sub("", trig)
                 score = (EmbeddingMatcher.score(text, plain) if use_embeddings

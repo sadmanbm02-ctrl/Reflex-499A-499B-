@@ -48,7 +48,9 @@ PATH_KEYS = {"path", "dest", "root", "sources", "paths", "folder", "archive"}
 
 # Steps whose input must exist before a replay may start.
 READ_PATH_ARGS = {"files.find": "root", "files.read_text": "path", "files.open": "path",
-                  "files.organize_by_type": "folder", "files.rename": "path"}
+                  "files.organize_by_type": "folder", "files.rename": "path",
+                  "data.info": "path", "data.split": "path", "data.train": "path",
+                  "data.predict": "path"}
 
 # A token is a word, number or file name ("CSE499", "30", "notes.txt").
 TOKEN_RE = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9_\-.]*[A-Za-z0-9])?")

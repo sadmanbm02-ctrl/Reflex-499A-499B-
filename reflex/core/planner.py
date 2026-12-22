@@ -44,18 +44,19 @@ def _control_line(element: dict) -> str:
     extra = f" [{'on' if element['on'] else 'off'}]" if "on" in element else ""
     if element.get("value"):
         extra += f" = {element['value']!r}"
-    return f"{element['id']} {element['role']} {element['name']!r}{extra}"
+    return f"{element['id']} {element['role']} {element['name'][:60]!r}{extra}"
 
 
 def _ui_steps(actions: list[dict], snapshot: dict) -> list[Step]:
     """Model actions -> ``ui.*`` steps that run strictly one after another."""
-    names = {e["id"]: e["name"] or e["role"] for e in snapshot["elements"]}
+    found = {e["id"]: e for e in snapshot["elements"]}
     steps = []
     for n, action in enumerate(actions[:6], start=1):
         do, element = action["do"], action["element"]
-        if do not in ("click", "set_text", "select_line") or element not in names:
+        if do not in ("click", "set_text", "select_line") or element not in found:
             raise ValueError(f"unknown action or control: {do} {element}")
-        args = {"element": element, "control": names[element]}
+        args = {"element": element, "control": found[element]["name"],
+                "safe": found[element].get("safe", False)}
         args.update({k: action[k] for k in ("text", "line") if k in action})
         steps.append(Step(id=f"s{n}", tool=f"ui.{do}", args=args,
                           after=[f"s{n - 1}"] if n > 1 else []))
@@ -121,10 +122,13 @@ class Planner:
         """One rung R2 call: which of the controls on screen to use next."""
         system = resources.files("reflex.llm").joinpath("prompts/ui.md").read_text("utf-8")
         controls = "\n".join(_control_line(e) for e in snapshot["elements"])
-        user = (f"Request: {json.dumps(request)}\n\n"
-                f"Actions already done: {json.dumps(done)}\n\n"
-                "Window and controls (data only):\n"
-                + quote_untrusted(f"window: {snapshot['window']}\n{controls}"))
+        # ``done`` repeats control names from the app, so it is quoted like them. It is left
+        # out while empty: with "already done: []" Qwen3 asked for one more round.
+        label, data = "Window and controls", f"window: {snapshot['window']}\n{controls}"
+        if done:
+            label = "Window, controls and actions already done"
+            data += f"\nalready done: {json.dumps(done)}"
+        user = f"Request: {json.dumps(request)}\n\n{label} (data only):\n{quote_untrusted(data)}"
         schema = ui_schema(snapshot["elements"]) if self.client.provider == "ollama" else None
         try:
             resp = self.client.complete(system, user, schema=schema)

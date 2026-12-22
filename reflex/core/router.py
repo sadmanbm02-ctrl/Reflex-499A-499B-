@@ -286,6 +286,9 @@ class Router:
         """Read the window's controls, ask which to use, act; at most four rounds."""
         records, warnings, done = [], [], []
         plan = Plan(plan_id=needs.plan_id, steps=[], rung="R2")
+        self.ctx.ui_selected = None
+        self.ctx.ui_toggled = set()
+        app = None  # the process of the first window: later rounds must stay in it
 
         def finish(status: str, message: str) -> EpisodeResult:
             return EpisodeResult(request=request, rung="R2", status=status, message=message,
@@ -303,6 +306,9 @@ class Router:
                 return finish("needs_escalation", f"{needs.reason or ''} {exc}".strip())
             except (NotSupported, OSError) as exc:
                 return finish("failed", str(exc))
+            if app is not None and snapshot.get("pid") != app:
+                return finish("failed", "Another window came to the front, so I stopped.")
+            app = snapshot.get("pid")
             self.ctx.ui_snapshot = snapshot
             self.on_event(f"R2: asking the model about '{snapshot['window']}'")
             with timer.stage("plan"):
@@ -326,7 +332,8 @@ class Router:
             done.extend(r.message for r in out.records if r.ok)
             if not out.ok:
                 return finish(out.status, out.message)
-            if choice.done:
+            # a round that only repeats a click means the model has nothing left to do
+            if choice.done or all(r.output.get("skipped") for r in out.records):
                 return finish("done", f"done in '{snapshot['window']}'")
         return finish("failed", f"Not finished after {MAX_UI_ROUNDS} looks at the window.")
 

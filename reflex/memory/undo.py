@@ -38,7 +38,7 @@ class UndoJournal:
     def entries(self, episode_id: int) -> list[dict]:
         rows = self.db.query(
             "SELECT rowid, * FROM undo_journal WHERE episode_id=? AND undone_at IS NULL "
-            "ORDER BY seq DESC", (episode_id,))
+            "ORDER BY rowid DESC", (episode_id,))  # seq restarts in every R2 round
         for r in rows:
             r["inverse_action"] = json.loads(r["inverse_action"])
         return rows

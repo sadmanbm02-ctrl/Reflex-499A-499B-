@@ -20,7 +20,17 @@ from reflex.adapters.base import NotSupported
 
 # Typing or clicking here would get around the no-shell design.
 TERMINAL_PROCESSES = {"windowsterminal.exe", "cmd.exe", "powershell.exe", "pwsh.exe",
-                      "conhost.exe", "openconsole.exe", "mintty.exe", "wsl.exe"}
+                      "conhost.exe", "openconsole.exe", "mintty.exe", "wsl.exe", "wt.exe",
+                      "alacritty.exe", "wezterm-gui.exe", "putty.exe", "conemu.exe",
+                      "conemu64.exe", "hyper.exe", "tabby.exe"}
+# Editors with a built-in terminal: used only when the request names them.
+EDITORS = {"code.exe", "code - insiders.exe", "cursor.exe", "windsurf.exe", "devenv.exe",
+           "idea64.exe", "pycharm64.exe", "zed.exe"}
+KNOWN_APPS = ("word", "excel", "notepad", "explorer", "powerpoint", "edge", "chrome",
+              "firefox", "paint")
+# App names that are also everyday words ("the first word", "the left edge"): they count
+# as an app only when written like one.
+EVERYDAY = {"word", "edge", "paint"}
 SKIP_CLASSES = {"ConsoleWindowClass", "CASCADIA_HOSTING_WINDOW_CLASS", "Shell_TrayWnd",
                 "Shell_SecondaryTrayWnd", "Progman", "WorkerW"}
 ROLES = ["Document", "Edit", "Button", "CheckBox", "ComboBox", "Hyperlink", "ListItem",
@@ -54,35 +64,61 @@ def _process_name(pid: int) -> str:
         return ""
 
 
-def _target_window(request: str):
+def _named_apps(request: str) -> set[str]:
+    """The well-known apps the request names."""
+    text = request.lower()
+    words = set(re.findall(r"[a-z0-9]+", text))
+    return {app for app in KNOWN_APPS if app in words and (
+        app not in EVERYDAY or re.search(
+            rf"\b(?:in|on|with|microsoft|ms)\s+(?:the\s+)?{app}\b|\b{app}\s+(?:window|document)\b",
+            text))}
+
+
+def pick_window(request: str, windows: list[dict[str, Any]]) -> dict[str, Any]:
     """The window the request is about: the app it names, else the topmost usable one.
 
-    Never Reflex's own window or a terminal.
+    ``windows`` are front to back. Never Reflex's own window or a terminal. A named app
+    that is not open is an error, not a reason to use another window.
     """
+    usable = [w for w in windows
+              if w["title"] and w["pid"] != os.getpid() and w["class"] not in SKIP_CLASSES
+              and w["process"] not in TERMINAL_PROCESSES and not w["offscreen"]
+              # the Run dialog is a shell
+              and not (w["process"] == "explorer.exe" and w["title"] == "Run")]
+
+    def names(w):
+        stem = w["process"].removesuffix(".exe")
+        # "letter - Word" -> "word", "Documents - File Explorer" -> "file explorer"
+        return {stem, APP_ALIASES.get(stem, stem), w["title"].rsplit(" - ", 1)[-1].lower()}
+
+    named = _named_apps(request)
+    if named:
+        for w in usable:
+            if named & names(w):
+                return w
+        raise NotSupported(f"I could not find an open {sorted(named)[0]} window.")
+    words = set(re.findall(r"[a-z0-9]+", request.lower())) - set(KNOWN_APPS)
+    for w in usable:
+        if words & names(w):
+            return w
+    for w in usable:
+        if w["process"] not in EDITORS:
+            return w
+    raise NotSupported("There is no open window I can work in.")
+
+
+def _target_window(request: str):
     uia, _lib = _uia()
     found = uia.GetRootElement().FindAll(_lib.TreeScope_Children, uia.CreateTrueCondition())
-    words = set(re.findall(r"[a-z0-9]+", request.lower()))
-    first = None
+    windows = []
     for i in range(found.Length):  # front to back
-        window = found.GetElement(i)
-        title = window.CurrentName or ""
-        process = _process_name(window.CurrentProcessId)
-        if (not title or window.CurrentProcessId == os.getpid()
-                or window.CurrentClassName in SKIP_CLASSES or process in TERMINAL_PROCESSES
-                or window.CurrentIsOffscreen):
-            continue
-        stem = process.removesuffix(".exe")
-        app = title.rsplit(" - ", 1)[-1].lower()  # "letter - Word" -> "word"
-        if words & {stem, APP_ALIASES.get(stem, stem), app}:
-            return window
-        first = first or window
-    named = words & {"word", "excel", "notepad", "explorer", "powerpoint", "edge", "chrome",
-                     "firefox", "paint"}
-    if named:
-        raise NotSupported(f"I could not find an open {sorted(named)[0]} window.")
-    if first is None:
-        raise NotSupported("There is no open window I can work in.")
-    return first
+        element = found.GetElement(i)
+        windows.append({"element": element, "title": element.CurrentName or "",
+                        "pid": element.CurrentProcessId,
+                        "process": _process_name(element.CurrentProcessId),
+                        "class": element.CurrentClassName,
+                        "offscreen": bool(element.CurrentIsOffscreen)})
+    return pick_window(request, windows)["element"]
 
 
 def _walk(window) -> list[tuple[Any, dict[str, Any]]]:
@@ -90,7 +126,7 @@ def _walk(window) -> list[tuple[Any, dict[str, Any]]]:
     uia, lib = _uia()
     cache = uia.CreateCacheRequest()
     for prop in ("Name", "ControlType", "IsEnabled", "IsPassword", "RuntimeId",
-                 "IsTogglePatternAvailable", "ToggleToggleState",
+                 "IsTogglePatternAvailable", "ToggleToggleState", "IsSelectionItemPatternAvailable",
                  "IsValuePatternAvailable", "ValueValue", "IsTextPatternAvailable"):
         cache.AddProperty(getattr(lib, f"UIA_{prop}PropertyId"))
     condition = uia.CreateAndCondition(
@@ -111,9 +147,12 @@ def _walk(window) -> list[tuple[Any, dict[str, Any]]]:
             continue
         if not name and role not in ("Document", "Edit"):
             continue
-        item = {"role": role, "name": name[:60], "runtime_id": list(prop("RuntimeId") or [])}
+        # the name is kept whole so a risky word at its end is still seen
+        item = {"role": role, "name": name[:500], "runtime_id": list(prop("RuntimeId") or [])}
         if prop("IsTogglePatternAvailable"):
             item["on"] = prop("ToggleToggleState") == 1
+        # toggling and selecting can be taken back; anything else is asked first
+        item["safe"] = "on" in item or bool(prop("IsSelectionItemPatternAvailable"))
         if role in ("Edit", "ComboBox") and prop("IsValuePatternAvailable"):
             item["value"] = str(prop("ValueValue") or "")[:80]
         if prop("IsTextPatternAvailable") and role in ("Document", "Edit"):
@@ -130,7 +169,7 @@ def get_tree(request: str, max_nodes: int = 150) -> dict[str, Any]:
     for n, item in enumerate(items, start=1):
         item["id"] = f"e{n}"
     return {"window": window.CurrentName, "handle": window.CurrentNativeWindowHandle,
-            "elements": items}
+            "pid": window.CurrentProcessId, "elements": items}
 
 
 def _pattern(element, name: str):
@@ -182,6 +221,9 @@ def act(handle: int, element: dict[str, Any], action: str, value: Any = None) ->
     toggle = _pattern(target, "Toggle")
     if toggle is not None:
         before = toggle.CurrentToggleState
+        if value is not None and before == value:  # undo: the wanted state is already there
+            raise NotSupported(f"'{element['name']}' is already as it was here, so nothing was "
+                               "changed. Use the app's own undo.")
         toggle.Toggle()
         after = _pattern(target, "Toggle").CurrentToggleState
         return {"before": before, "after": after, "checked": before != after}

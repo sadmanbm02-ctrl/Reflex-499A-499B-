@@ -62,7 +62,8 @@ SYSTEM_DIRS = [
 RISKY_CONTROL = re.compile(
     r"\b(delete|remove|erase|discard|send|submit|post|publish|share|pay|buy|purchase|order|"
     r"install|uninstall|format drive|overwrite|replace|paste|cut|save|don.t save|close|exit|"
-    r"quit|sign out|log out|shut down|restart|accept|agree|allow|yes|ok|confirm|open|run)\b",
+    r"quit|sign out|log out|shut down|restart|accept|agree|allow|yes|ok|confirm|open|run|"
+    r"empty|recycle|reset|clear)\b",
     re.IGNORECASE)
 
 
@@ -136,7 +137,7 @@ class SafetyShield:
         # Rule: a click that cannot be taken back, or on a control we cannot name, is asked.
         if tool_name == "ui.click":
             control = str(args.get("control", ""))
-            if not control or RISKY_CONTROL.search(control):
+            if not args.get("safe") or not control or RISKY_CONTROL.search(control):
                 tier = Risk.max(tier, Risk.CONFIRM)
                 reasons.append(f"presses '{control or 'an unnamed control'}' in another app")
 
@@ -179,7 +180,7 @@ def _is_system_path(path: Path) -> bool:
 def describe_effect(tool_name: str, args: dict[str, Any], ctx) -> str:
     """Exact effect shown before a Confirm-tier step (file list, process name, ...)."""
     if tool_name == "ui.click":
-        return f"press '{args.get('control') or args.get('element')}' in the open window"
+        return f"press '{str(args.get('control') or args.get('element'))[:80]}' in the open window"
     if tool_name == "ui.set_text":
         return (f"replace the text of '{args.get('control') or args.get('element')}' with "
                 f"{str(args.get('text', ''))[:80]!r}")

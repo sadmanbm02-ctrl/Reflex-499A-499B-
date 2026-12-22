@@ -79,7 +79,7 @@ class SandboxAdapter(Adapter):
         bold = state["document_selected_line"] == 1 and state["document_first_line_bold"]
         elements = [
             {"id": "e1", "role": "Document", "name": "Text editor", "text": True},
-            {"id": "e2", "role": "Button", "name": "Bold", "on": bold},
+            {"id": "e2", "role": "Button", "name": "Bold", "on": bold, "safe": True},
             {"id": "e3", "role": "Button", "name": "Delete all"},
         ]
         return {"window": "notes - Text editor (simulated)", "handle": 1, "elements": elements}
@@ -94,6 +94,9 @@ class SandboxAdapter(Adapter):
                 before, after = "", state["document_lines"][int(value) - 1]
             elif action == "click" and name == "Bold" and state["document_selected_line"] == 1:
                 before = state["document_first_line_bold"]
+                if value is not None and before == value:
+                    raise NotSupported("'Bold' is already as it was here, so nothing was "
+                                       "changed. Use the app's own undo.")
                 after = state["document_first_line_bold"] = not before
             elif action == "click" and name == "Delete all":
                 before, after = state["document_lines"], []

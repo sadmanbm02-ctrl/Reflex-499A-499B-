@@ -131,7 +131,7 @@ class InfoArgs(BaseModel):
 
 
 @register("data.info", "Show rows, columns, types and missing values of a dataset.", InfoArgs,
-          outputs=["rows", "columns", "summary"])
+          outputs=["path", "rows", "columns", "summary"])
 def info(args: InfoArgs, ctx) -> ToolResult:
     return _result(run_worker("info", ctx, path=str(ctx.resolve(args.path))))
 

@@ -58,7 +58,8 @@ Request: "Read agenda.txt in Documents"
 
 Request: "Download https://example.org/sales.csv, split it 80/10/10 and train a model"
 {"steps":[{"id":"s1","tool":"web.download","args":{"url":"https://example.org/sales.csv"},"after":[]},{"id":"s2","tool":"data.split","args":{"path":"$s1.path","train":0.8,"val":0.1,"test":0.1},"after":["s1"]},{"id":"s3","tool":"data.train","args":{"path":"$s2.path"},"after":["s2"]}]}
-Leave out "target" and "stratify" unless the request names the column.
+Leave out "target" and "stratify" unless the request names the column. data.* tools read the file from its path themselves, so they
+need no extra step before or after them.
 
 Request: "Click the Save button in Word"
 {"steps":[],"needs":"in_app","reason":"Clicking a button inside an application window needs in-app control."}

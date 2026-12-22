@@ -53,6 +53,35 @@ EXTRA = [
 ]
 
 
+# CSE499B web and data requests (--set web): each tool with the argument values it must get.
+_PENGUINS = "https://raw.githubusercontent.com/mwaskom/seaborn-data/master/penguins.csv"
+WEB = [
+    (f"Download {_PENGUINS}, split it 80/10/10 and train a model to predict species",
+     {"web.download": {}, "data.split": {"train": 0.8, "val": 0.1, "test": 0.1},
+      "data.train": {"target": "species"}}),
+    ("Fetch the titanic dataset from OpenML and show me its columns and missing values",
+     {"data.fetch": {"name": "titanic"}, "data.info": {}}),
+    ("Make a folder called ML on the Desktop, then fetch the iris dataset into it and split it",
+     {"files.make_dir": {}, "data.fetch": {"folder": "~/Desktop/ML"}, "data.split": {}}),
+    ("Create a folder called Data on the Desktop, fetch the wine dataset and train a random "
+     "forest on it",
+     {"files.make_dir": {}, "data.fetch": {}, "data.train": {"model": "random_forest"}}),
+    ("Read https://example.com and summarise it", {"web.read": {}, "ai.ask": {}}),
+    ("Download https://example.com/report.pdf into Documents",
+     {"web.download": {"folder": "~/Documents"}}),
+    ("Cluster ~/Downloads/customers.csv into 4 groups",
+     {"data.train": {"model": "kmeans", "clusters": 4}}),
+    ("Use the model ~/Downloads/model.joblib to predict the rows of ~/Downloads/new.csv",
+     {"data.predict": {}}),
+]
+
+
+def _matches(expected: dict, steps) -> bool:
+    return all(any(s.tool == tool and all(str(s.args.get(k)).rstrip("/") == str(v)
+                                          for k, v in args.items()) for s in steps)
+               for tool, args in expected.items())
+
+
 def requests() -> list[tuple[str, set[str] | None]]:
     out: list[tuple[str, set[str] | None]] = []
     for path in sorted((ROOT / "tasks" / "dev").glob("*.yaml")):
@@ -79,11 +108,14 @@ def measure(model: str, constrain: bool, items) -> dict:
         tools = {s.tool for s in out.plan.steps} if valid else set()
         if expected is None:
             correct = None
+        elif isinstance(expected, dict):
+            correct = valid and not out.plan.needs and _matches(expected, out.plan.steps)
         elif not expected:  # must escalate
             correct = valid and out.plan.needs in ("in_app", "vision", "unsupported")
         else:
             correct = valid and expected <= tools and not out.plan.needs
-        rows.append({"request": request, "valid": valid, "correct": correct, "ms": ms,
+        plan = [[s.tool, s.args] for s in out.plan.steps] if valid else []
+        rows.append({"plan": plan, "request": request, "valid": valid, "correct": correct, "ms": ms,
                      "tokens_out": out.response.tokens_out if out.response else 0,
                      "error": out.error})
     agent.close()
@@ -94,13 +126,16 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--models", default="qwen3:4b,qwen3:8b")
     parser.add_argument("--out", default=str(ROOT.parent / "docs" / "results" / "plan-validity"))
+    parser.add_argument("--set", choices=("base", "web"), default="base")
+    parser.add_argument("--grammar", choices=("both", "on"), default="both")
     args = parser.parse_args(argv)
-    items = requests()
-    runs = [measure(m, c, items) for m in args.models.split(",") for c in (True, False)]
+    items = requests() if args.set == "base" else WEB
+    runs = [measure(m, c, items) for m in args.models.split(",") for c in ((True, False) if args.grammar == "both" else (True,))]
     Path(args.out + ".json").write_text(json.dumps(runs, indent=1), encoding="utf-8")
-    lines = [f"Plan-only test of {len(items)} requests ({len(items) - len(EXTRA)} from the dev "
-             f"tasks, {len(EXTRA)} extra requests written after the prompt was frozen). "
-             f"{time.strftime('%Y-%m-%d')}.", "",
+    what = (f"{len(items)} requests ({len(items) - len(EXTRA)} from the dev tasks, {len(EXTRA)} "
+            "extra requests written after the prompt was frozen)" if args.set == "base"
+            else f"{len(items)} web and data requests (tools and key arguments checked)")
+    lines = [f"Plan-only test of {what}. {time.strftime('%Y-%m-%d')}.", "",
              "| Model | Grammar | Valid plans | Correct (extra requests) | Median ms per plan | "
              "Median tokens written |", "|---|---|---|---|---|---|"]
     for run in runs:

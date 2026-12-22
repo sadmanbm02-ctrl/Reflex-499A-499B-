@@ -65,7 +65,7 @@ def info(path: str) -> dict:
     missing = {str(c): int(n) for c, n in frame.isna().sum().items() if n}
     types = {str(c): str(t) for c, t in frame.dtypes.items()}
     head = ", ".join(f"{c}:{t}" for c, t in list(types.items())[:12])
-    return {"rows": len(frame), "columns": list(types), "types": types, "missing": missing,
+    return {"path": path, "rows": len(frame), "columns": list(types), "types": types, "missing": missing,
             "summary": f"{len(frame)} rows x {len(types)} columns ({head}); "
                        f"{sum(missing.values())} missing values"}
 

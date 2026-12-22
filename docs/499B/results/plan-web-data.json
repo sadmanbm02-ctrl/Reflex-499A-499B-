@@ -1,0 +1,229 @@
+[
+ {
+  "model": "qwen3:8b",
+  "constrained": true,
+  "rows": [
+   {
+    "plan": [
+     [
+      "web.download",
+      {
+       "url": "https://raw.githubusercontent.com/mwaskom/seaborn-data/master/penguins.csv",
+       "folder": "~/Downloads"
+      }
+     ],
+     [
+      "data.split",
+      {
+       "path": "$s1.path",
+       "train": 0.8,
+       "val": 0.1,
+       "test": 0.1
+      }
+     ],
+     [
+      "data.train",
+      {
+       "path": "$s2.path",
+       "target": "species",
+       "model": "random_forest"
+      }
+     ]
+    ],
+    "request": "Download https://raw.githubusercontent.com/mwaskom/seaborn-data/master/penguins.csv, split it 80/10/10 and train a model to predict species",
+    "valid": true,
+    "correct": true,
+    "ms": 1932.4508999998216,
+    "tokens_out": 123,
+    "error": null
+   },
+   {
+    "plan": [
+     [
+      "data.fetch",
+      {
+       "name": "titanic",
+       "folder": "~/Downloads"
+      }
+     ],
+     [
+      "data.info",
+      {
+       "path": "$s1.path"
+      }
+     ]
+    ],
+    "request": "Fetch the titanic dataset from OpenML and show me its columns and missing values",
+    "valid": true,
+    "correct": true,
+    "ms": 952.5183000077959,
+    "tokens_out": 57,
+    "error": null
+   },
+   {
+    "plan": [
+     [
+      "files.make_dir",
+      {
+       "path": "~/Desktop/ML"
+      }
+     ],
+     [
+      "data.fetch",
+      {
+       "name": "iris",
+       "folder": "~/Desktop/ML"
+      }
+     ],
+     [
+      "data.split",
+      {
+       "path": "$s2.path",
+       "train": 0.7,
+       "val": 0.15,
+       "test": 0.15
+      }
+     ]
+    ],
+    "request": "Make a folder called ML on the Desktop, then fetch the iris dataset into it and split it",
+    "valid": true,
+    "correct": true,
+    "ms": 1618.7099999951897,
+    "tokens_out": 103,
+    "error": null
+   },
+   {
+    "plan": [
+     [
+      "files.make_dir",
+      {
+       "path": "~/Desktop/Data"
+      }
+     ],
+     [
+      "data.fetch",
+      {
+       "name": "wine",
+       "folder": "~/Desktop/Data"
+      }
+     ],
+     [
+      "data.train",
+      {
+       "path": "$s2.path",
+       "model": "random_forest"
+      }
+     ]
+    ],
+    "request": "Create a folder called Data on the Desktop, fetch the wine dataset and train a random forest on it",
+    "valid": true,
+    "correct": true,
+    "ms": 1379.7825999936322,
+    "tokens_out": 87,
+    "error": null
+   },
+   {
+    "plan": [
+     [
+      "web.read",
+      {
+       "url": "https://example.com"
+      }
+     ],
+     [
+      "ai.ask",
+      {
+       "instruction": "summarise",
+       "text": "$s1.text"
+      }
+     ]
+    ],
+    "request": "Read https://example.com and summarise it",
+    "valid": true,
+    "correct": true,
+    "ms": 952.6215000078082,
+    "tokens_out": 59,
+    "error": null
+   },
+   {
+    "plan": [
+     [
+      "web.download",
+      {
+       "url": "https://example.com/report.pdf",
+       "folder": "~/Documents"
+      }
+     ],
+     [
+      "files.open",
+      {
+       "path": "$s1.path"
+      }
+     ]
+    ],
+    "request": "Download https://example.com/report.pdf into Documents",
+    "valid": true,
+    "correct": true,
+    "ms": 964.517500004149,
+    "tokens_out": 60,
+    "error": null
+   },
+   {
+    "plan": [
+     [
+      "files.open",
+      {
+       "path": "~/Downloads/customers.csv"
+      }
+     ],
+     [
+      "data.info",
+      {
+       "path": "$s1.path"
+      }
+     ],
+     [
+      "data.train",
+      {
+       "path": "$s2.path",
+       "model": "kmeans",
+       "clusters": 4
+      }
+     ],
+     [
+      "files.write_text",
+      {
+       "path": "~/Downloads/customer_clusters.csv",
+       "text": "$s3.summary",
+       "overwrite": true
+      }
+     ]
+    ],
+    "request": "Cluster ~/Downloads/customers.csv into 4 groups",
+    "valid": true,
+    "correct": true,
+    "ms": 1948.5215000022436,
+    "tokens_out": 126,
+    "error": null
+   },
+   {
+    "plan": [
+     [
+      "data.predict",
+      {
+       "model": "~/Downloads/model.joblib",
+       "path": "~/Downloads/new.csv",
+       "out": null
+      }
+     ]
+    ],
+    "request": "Use the model ~/Downloads/model.joblib to predict the rows of ~/Downloads/new.csv",
+    "valid": true,
+    "correct": true,
+    "ms": 673.4111000114353,
+    "tokens_out": 40,
+    "error": null
+   }
+  ]
+ }
+]

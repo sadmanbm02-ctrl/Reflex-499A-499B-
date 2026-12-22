@@ -12,7 +12,8 @@ from reflex.config import Config
 from reflex.core.planner import GroundOutcome
 from reflex.core.schemas import Plan, Step
 from reflex.core.validate import PlanError, validate_plan
-from reflex.perception import a11y_windows
+from reflex.perception import a11y_linux, a11y_windows
+from reflex.perception import pick as choice
 from reflex.safety.scope import UNTRUSTED_CLOSE, UNTRUSTED_OPEN
 from reflex.tools.registry import catalogue
 
@@ -121,7 +122,7 @@ def test_window_choice():
     ]
 
     def pick(request):
-        return a11y_windows.pick_window(request, front)["process"]
+        return choice.pick_window(request, front)["process"]
 
     assert pick("make the first line bold in Word") == "winword.exe"
     assert pick("bold the first word in Notepad") == "notepad.exe"
@@ -130,7 +131,7 @@ def test_window_choice():
     with pytest.raises(NotSupported):
         pick("sum the column in Excel")
     with pytest.raises(NotSupported):
-        a11y_windows.pick_window("click save", front[:4])  # no terminal, Run box or editor
+        choice.pick_window("click save", front[:4])  # no terminal, Run box or editor
 
 
 class _Lib:
@@ -190,3 +191,17 @@ def test_undo_runs_newest_first_across_rounds(tmp_path):
         agent.journal.record(1, seq, "ui.click", {"tag": tag})
     assert [e["inverse_action"]["tag"] for e in agent.journal.entries(1)] == ["second", "first"]
     agent.close()
+
+
+def test_without_window_order_only_the_active_window_is_used_unnamed():
+    windows = [{**_window("a.txt - gedit", "gedit"), "active": False},
+               {**_window("Terminal", "gnome-terminal-server"), "active": True}]
+    assert choice.pick_window("bold the first line in gedit", windows)["process"] == "gedit"
+    with pytest.raises(NotSupported, match="Name the app"):
+        choice.pick_window("bold the first line", windows)
+
+
+def test_line_offsets_on_linux():
+    assert a11y_linux.line_span("ab\ncde\n", 2) == (3, 6)
+    with pytest.raises(NotSupported):
+        a11y_linux.line_span("ab", 2)

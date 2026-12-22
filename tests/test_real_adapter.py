@@ -21,11 +21,13 @@ Every setting they change is put back. A control the computer does not have
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
 import time
 import zipfile
+from pathlib import Path
 
 import pytest
 
@@ -191,3 +193,31 @@ def test_r1_then_r0_and_undo_on_the_real_disk(real_agent):
         "Make a folder called Lab5 on the Desktop and move every PDF from Downloads into it")
     assert again.success and again.rung == "R0" and again.model_calls == 0
     assert len(list((home / "Desktop" / "Lab5").glob("*.pdf"))) == 4
+
+
+@desktop_only
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="AT-SPI is Linux only")
+def test_linux_bold_and_undo_in_a_real_window(tmp_path):
+    """Rung R2 through AT-SPI on a small GTK editor (needs a display and an accessibility bus)."""
+    state = tmp_path / "state.json"
+    app = subprocess.Popen([sys.executable, str(Path(__file__).with_name("linux_textapp.py")),
+                            str(state)])
+    config = Config()
+    config.data_dir = tmp_path / "data"
+    agent = build_reflex(config)
+    try:
+        for _ in range(50):
+            if state.exists():
+                break
+            time.sleep(0.2)
+        time.sleep(1)  # the window registers with the accessibility bus
+        result = agent.handle("Make the first line bold in reflextest")
+        assert (result.rung, result.status) == ("R2", "done"), result.message
+        time.sleep(0.3)
+        assert json.loads(state.read_text())["bold_lines"] == [1]
+        agent.handle("undo that")
+        time.sleep(0.3)
+        assert json.loads(state.read_text())["bold_lines"] == []
+    finally:
+        agent.close()
+        app.kill()

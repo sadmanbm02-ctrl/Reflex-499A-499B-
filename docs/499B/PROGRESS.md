@@ -18,7 +18,7 @@ Last updated 22 December 2026.
 
 ## Next, in this order (advisor review, 22 December)
 A. Finish the slice:
-   1. Tests for Stop mid-download and mid-training (worker gone, no partial file).
+   1. Test Stop mid-training (mid-download and mid-split are tested now).
    2. Count `ai.ask` model calls and tokens in the episode (now missing: an R0 replay with
       `ai.ask` would report 0 calls).
    3. Test R0 replay with a changed ratio, model and dataset; inspect the stored skill
@@ -26,8 +26,8 @@ A. Finish the slice:
    4. Run a CSV URL and an OpenML name through Qwen.
    5. Write about 8 new web/data requests and score them before touching the prompt again
       (include a named target and a fetch that is not step s1).
-   6. Cap tool outputs passed to `planner.repair` (web.read can overflow num_ctx).
-   7. Time the pandas/sklearn import per `data.*` step; if it dominates, keep one worker.
+   6. Importing pandas/sklearn costs about 1.5 s per `data.*` step: keep one worker,
+      kill and restart it on Stop. (Repair outputs are already capped at 3000.)
 B. GUI: Tkinter (stdlib) over `build_reflex`, one long-lived process, `reflex gui`.
    Only the main thread touches Tk (queue + `after()`); Stop or closing the window answers a
    pending confirmation "no"; `handle()` resets the kill switch, so an early Stop must not be

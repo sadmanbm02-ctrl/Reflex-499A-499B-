@@ -30,6 +30,7 @@ def server(tmp_path_factory):
     httpd = http.server.ThreadingHTTPServer(
         ("127.0.0.1", 0), functools.partial(Quiet, directory=str(root)))
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    (root / "big.bin").write_bytes(bytes(12 * 1024 * 1024))
     yield f"http://127.0.0.1:{httpd.server_address[1]}"
     httpd.shutdown()
 
@@ -115,3 +116,11 @@ def test_stop_during_a_split_leaves_nothing_behind(agent):
         Step(id="s1", tool="data.split", args={"path": str(pets)})]), "split pets", 3)
     assert out.status == "stopped"
     assert not (pets.parent / "pets_split").exists()
+
+
+def test_stop_during_a_download_leaves_no_file(agent, server):
+    agent.on_event = lambda message: agent.killswitch.trigger()  # first progress = 5 MB in
+    out = agent.executor.run(Plan(plan_id="t", rung="R1", steps=[
+        Step(id="s1", tool="web.download", args={"url": f"{server}/big.bin"})]), "download", 4)
+    assert out.status == "stopped"
+    assert not list((agent.ctx.home / "Downloads").iterdir())

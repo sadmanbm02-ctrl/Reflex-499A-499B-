@@ -177,7 +177,7 @@ class Executor:
             # 7) verify by reading the state back
             passed, ms, note = verifier.verify(tool, parsed, result, self.ctx)
             record.stage_ms["verify"] = round(ms, 2)
-            record.verified = passed
+            record.verified = passed and not result.output.get("unchecked")
             if not passed:
                 raise _StepFailure("failed", f"{step.tool}: {note}")
             record.ok = True

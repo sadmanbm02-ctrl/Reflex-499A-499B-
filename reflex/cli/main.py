@@ -236,11 +236,12 @@ def make_confirm(ui: Display, auto_yes: bool):
         ui.print("  " + ui.c(f"[confirm] {decision.effect}", "yellow", "bold"))
         if decision.reason:
             ui.print("  " + ui.c(f"          reason: {decision.reason}", "yellow"))
-        if auto_yes:
+        if auto_yes and step.tool != "screen.click":  # the model may be wrong: a person looks
             ui.print("  " + ui.c("          approved (--yes)", "dim"))
             return True
         if not sys.stdin or not sys.stdin.isatty():
-            ui.print("  " + ui.c("          not approved (no terminal to ask; use --yes)", "dim"))
+            hint = "" if step.tool == "screen.click" else "; use --yes"
+            ui.print("  " + ui.c(f"          not approved (no terminal to ask{hint})", "dim"))
             return False
         try:
             answer = input("          Proceed? [y/N] ").strip().lower()

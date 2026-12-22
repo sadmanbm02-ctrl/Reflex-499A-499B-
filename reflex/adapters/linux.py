@@ -211,3 +211,8 @@ class LinuxAdapter(Adapter):
         from reflex.perception import a11y_linux
 
         return a11y_linux.act(handle, element, action, value)
+
+    def screen(self):
+        from reflex.perception.desktop import X11Desktop
+
+        return X11Desktop()

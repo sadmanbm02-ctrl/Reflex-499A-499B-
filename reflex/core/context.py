@@ -53,6 +53,7 @@ class RunContext:
     # Rung R2: the window and controls the current in-app actions refer to.
     ui_snapshot: dict = field(default_factory=dict)
     ui_selected: tuple | None = None  # (element, line) last selected, for undo
+    screen_found: dict | None = None  # R3: the spot found and shown, waiting for a yes
     # Standard folders that are not simply home/<name>, e.g. {"Desktop":
     # C:/Users/x/OneDrive/Desktop} when OneDrive backs up the Desktop. Empty in
     # the sandbox and in tests that pass their own home folder.

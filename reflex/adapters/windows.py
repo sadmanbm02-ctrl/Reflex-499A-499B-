@@ -203,6 +203,11 @@ class WindowsAdapter(Adapter):
 
         return a11y_windows.act(handle, element, action, value)
 
+    def screen(self):
+        from reflex.perception.desktop import WindowsDesktop
+
+        return WindowsDesktop()
+
     def open_app(self, name: str) -> dict[str, Any]:
         candidates = APP_ALIASES.get(name.lower().strip(), [name])
         # cmd.exe would read these as a second command ("calc&del x").

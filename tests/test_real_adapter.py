@@ -221,3 +221,55 @@ def test_linux_bold_and_undo_in_a_real_window(tmp_path):
     finally:
         agent.close()
         app.kill()
+
+
+@desktop_only
+def test_r3_clicks_a_drawn_button(tmp_path):
+    """R3 on a window that accessibility cannot see into. Needs lfm3-vl:2b in Ollama and a desktop
+    nobody else is using: it moves the real mouse."""
+    pytest.importorskip("mss")
+    pytest.importorskip("pynput")
+    log = tmp_path / "clicks.txt"
+    canvas = str(Path(__file__).with_name("canvas_app.py"))
+    cover = ("import tkinter as tk; r = tk.Tk(); r.geometry('640x360+120+120'); "
+             "r.attributes('-topmost', True); r.mainloop()")
+    apps = [subprocess.Popen([sys.executable, canvas, str(log)])]
+    meanwhile, answer = [lambda: None], [True]
+
+    def confirm(step, decision):
+        meanwhile[0]()
+        return answer[0]
+
+    def clicked():
+        time.sleep(0.5)
+        return log.read_text(encoding="utf-8").split("\n")[:-1] if log.exists() else []
+
+    config = Config()
+    config.llm.provider = "offline"  # the planner is not under test; the vision model is
+    config.compile_in_background = False
+    agent = build_reflex(config, sandbox=None, home=tmp_path, confirm=confirm)
+    try:
+        time.sleep(2)
+        result = agent.handle("click Export in the drawing board")
+        assert (result.rung, result.status) == ("R3", "done"), result.message
+        assert clicked() == ["Export"]
+
+        answer[0] = False
+        assert agent.handle("click Delete in the drawing board").status == "declined"
+        answer[0] = True
+
+        meanwhile[0] = lambda: (apps.append(subprocess.Popen([sys.executable, "-c", cover])),
+                                time.sleep(2))
+        result = agent.handle("click Export in the drawing board")
+        assert "did not click" in result.message, result.message
+        apps.pop().terminate()
+        meanwhile[0] = lambda: None
+        time.sleep(1)
+
+        result = agent.handle("click Import in the drawing board")
+        assert "could not find" in result.message, result.message
+        assert clicked() == ["Export"]
+    finally:
+        agent.close()
+        for app in apps:
+            app.terminate()

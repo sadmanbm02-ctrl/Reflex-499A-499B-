@@ -62,6 +62,8 @@ class LLMConfig:
     # provider = "ollama": a local model served by Ollama (https://ollama.com).
     # Everything runs on this computer: no key, no network, no cost.
     ollama_model: str = "qwen3:8b"
+    # rung R3 looks at the screen with this one; it must run on this computer
+    vision_model: str = "lfm3-vl:2b"
     ollama_host: str = "http://127.0.0.1:11434"
     # Context window. It must stay the same for every call: Ollama reloads the
     # model when it changes. It has to hold the planner prompt (instructions +

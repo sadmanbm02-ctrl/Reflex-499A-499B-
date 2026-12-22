@@ -73,9 +73,9 @@ class Adapter(ABC):
         """Rung R2: do one action on a control; returns {"before", "after", "checked"}."""
         raise NotAvailableYet("In-app control is not built for this system yet.")
 
-    def screenshot(self, window: str | None = None) -> bytes:
-        """Screenshot for rung R3 - arrives in CSE499B."""
-        raise NotAvailableYet("Vision fallback (R3) is planned for CSE499B.")
+    def screen(self) -> Any:
+        """Rung R3: the windows, pixels and mouse of this desktop (perception/desktop.py)."""
+        raise NotAvailableYet("There is no screen to look at here.")
 
     # ------------------------------------------------------------------ #
     # System settings

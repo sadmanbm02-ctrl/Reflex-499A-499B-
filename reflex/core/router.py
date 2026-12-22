@@ -7,7 +7,7 @@ finish it:
     R0 Reflex  replay a learned or built-in skill        0 model calls   target < 1 s
     R1 Plan    one planning call over native OS tools    1 model call    target 2-5 s
     R2 Ground  accessibility tree inside an app          CSE499B
-    R3 See     screenshot with numbered marks            CSE499B
+    R3 See     one click found on a screenshot           CSE499B
 
 A request moves up only on a specific signal (Table 4):
     R0 -> R1  no skill above the threshold, a slot is missing, a pre-condition
@@ -36,13 +36,14 @@ from reflex.adapters.base import NotAvailableYet, NotSupported
 from reflex.core.context import RunContext
 from reflex.core.executor import ConfirmFn, ExecOutcome, Executor
 from reflex.core.planner import Planner
-from reflex.core.schemas import EpisodeResult, Plan, Risk
+from reflex.core.schemas import EpisodeResult, Plan, Risk, Step
 from reflex.learning.compiler import compile_run
 from reflex.llm.client import LLMClient
 from reflex.memory.db import Database
 from reflex.memory.episodes import EpisodeLog
 from reflex.memory.skills import SkillMatch, SkillStore, render
 from reflex.memory.undo import UndoJournal
+from reflex.perception.screen import click_target, find, ollama_asker
 from reflex.perception.state import collect_state
 from reflex.safety.guard import check_request
 from reflex.safety.killswitch import KillSwitch
@@ -56,6 +57,15 @@ UNDO_RE = re.compile(r"(?:please\s+)?undo(?:\s+(?:that|it|this|last|the\s+last\s
 
 
 MAX_UI_ROUNDS = 4  # a menu reveals new controls; more rounds than this is not converging
+TITLE_BAR = {"system", "minimize", "maximize", "restore", "close"}
+
+
+def _draws_itself(request: str, snapshot: dict) -> bool:
+    """Accessibility shows nothing but title bar buttons, and the request is not about one."""
+    target = click_target(request)
+    return (target is not None and target[0].lower() not in TITLE_BAR
+            and all(e["role"] not in ("Document", "Edit") and e["name"].lower() in TITLE_BAR
+                    for e in snapshot["elements"]))
 
 
 class StageTimer:
@@ -94,6 +104,7 @@ class Router:
         self.executor = Executor(ctx, self.shield, self.journal, self.killswitch,
                                  confirm or (lambda step, decision: False))
         self.on_event = on_event or (lambda msg: None)  # progress messages for CLI and GUI
+        self.vision_ask = None  # tests put a fake here; else the local vision model
         ctx.cancelled = lambda: self.killswitch.triggered
         ctx.progress = lambda msg: self.on_event(msg)  # late-bound: the GUI swaps on_event
         ctx.ask = None if llm.is_offline else self._ask
@@ -238,11 +249,12 @@ class Router:
         used = {"model_calls": calls, "tokens_in": tin, "tokens_out": tout, "cost_usd": cost}
         if plan.needs == "in_app":  # controls inside a window: rung R2
             return self._run_r2(request, episode_id, plan, timer, used)
-        if plan.needs == "vision":
-            return EpisodeResult(
+        if plan.needs == "vision":  # something only the pixels show: rung R3
+            return self._run_r3(request, episode_id, plan, timer, used) or EpisodeResult(
                 request=request, rung="R3", status="needs_escalation", plan=plan,
-                message=f"{plan.reason or 'This needs to look at the screen.'} Rung R3 (vision) "
-                        "is not built yet, so Reflex stops here.", **used)
+                message=f"{plan.reason or 'This needs to look at the screen.'} Reflex can only "
+                        "look for one named control here, for example 'click Export in Paint'.",
+                **used)
         if plan.needs:
             return EpisodeResult(request=request, rung="R1", status="failed", plan=plan,
                                  message=plan.reason or "No tool can do this yet.",
@@ -301,13 +313,20 @@ class Router:
             try:
                 with timer.stage("perceive"):
                     snapshot = self.ctx.adapter.a11y_tree(request, self.ctx.config.a11y_node_cap)
-            except NotAvailableYet as exc:
-                return finish("needs_escalation", f"{needs.reason or ''} {exc}".strip())
             except (NotSupported, OSError) as exc:
+                # an app that accessibility cannot see may still be on the screen
+                if not records and (seen := self._run_r3(request, episode_id, needs, timer, used)):
+                    return seen
+                if isinstance(exc, NotAvailableYet):
+                    return finish("needs_escalation", f"{needs.reason or ''} {exc}".strip())
                 return finish("failed", str(exc))
             if app is not None and snapshot.get("pid") != app:
                 return finish("failed", "Another window came to the front, so I stopped.")
             app = snapshot.get("pid")
+            # only the title bar's own buttons: the app draws everything else itself
+            if not records and _draws_itself(request, snapshot) and (seen := self._run_r3(
+                    request, episode_id, needs, timer, used, snapshot["handle"])):
+                return seen
             self.ctx.ui_snapshot = snapshot
             self.on_event(f"R2: asking the model about '{snapshot['window']}'")
             with timer.stage("plan"):
@@ -319,6 +338,9 @@ class Router:
             if not choice.steps:
                 if done and choice.done:
                     return finish("done", "done")
+                if not records and (seen := self._run_r3(request, episode_id, needs, timer,
+                                                         used, snapshot["handle"])):
+                    return seen
                 return finish("failed", f"I could not find a control for this in "
                                         f"'{snapshot['window']}'.")
             step_plan = Plan(plan_id=needs.plan_id, steps=choice.steps, rung="R2")
@@ -335,6 +357,58 @@ class Router:
             if choice.done or all(r.output.get("skipped") for r in out.records):
                 return finish("done", f"done in '{snapshot['window']}'")
         return finish("failed", f"Not finished after {MAX_UI_ROUNDS} looks at the window.")
+
+    def _run_r3(self, request: str, episode_id: int, needs: Plan, timer: StageTimer,
+                used: dict, handle=None) -> EpisodeResult | None:
+        """Find one named control by looking, show it, and click it after a yes.
+
+        None when R3 does not apply (not one click, or no screen), so the caller's answer stands.
+        """
+        target = click_target(request)
+        if target is None:
+            return None
+        records: list = []
+        plan = Plan(plan_id=needs.plan_id, steps=[], rung="R3")
+
+        def finish(status: str, message: str) -> EpisodeResult:
+            return EpisodeResult(request=request, rung="R3", status=status, message=message,
+                                 success=status == "done", steps=records, plan=plan, **used)
+
+        name, kind = target
+        llm = self.ctx.config.llm
+        try:
+            try:
+                desk = self.ctx.adapter.screen()
+            except NotAvailableYet:
+                return None
+            ask = self.vision_ask or ollama_asker(llm.ollama_host, llm.vision_model)
+
+            def counted(png: bytes, prompt: str) -> dict:
+                used["model_calls"] += 1
+                return ask(png, prompt)
+
+            self.on_event(f"R3: looking for '{name}' on the screen ({llm.vision_model})")
+            with timer.stage("perceive"):
+                found = find(desk, request, handle, f'"{name}" {kind}', counted,
+                             self.ctx.cancelled)
+        except (NotSupported, OSError) as exc:
+            return finish("failed", str(exc))
+        if self.killswitch.triggered:
+            return finish("stopped", "Stopped by the kill switch.")
+        if found["point"] is None:
+            return finish("failed", f"I looked at '{found['title']}' and could not find "
+                                    f"'{name}' there.")
+        self.ctx.screen_found = {**found, "ask": counted}
+        x, y = found["point"]
+        plan.steps = [Step(id="s1", tool="screen.click", args={
+            "control": name, "window": found["title"], "x": x, "y": y})]
+        blocked = self._static_check(plan, request)
+        if blocked:
+            return finish("blocked", blocked)
+        out = self._execute(plan, request, episode_id, timer)
+        self.ctx.screen_found = None
+        records.extend(out.records)
+        return finish(out.status, out.records[0].message if out.ok else out.message)
 
     # ================================================================== #
     # Helpers

@@ -11,11 +11,14 @@ from __future__ import annotations
 
 import base64
 import json
+import re
+import time
 import urllib.request
 from collections.abc import Callable
 from urllib.parse import urlsplit
 
 from reflex.adapters.base import NotSupported
+from reflex.core.context import Cancelled
 
 PROMPT = ('Find the "{target}" in this screenshot. If it is not there, set found to false. '
           "Otherwise give the x and y of its centre.")
@@ -82,6 +85,93 @@ def locate(rgb: bytes, size: tuple[int, int], target: str, ask: Ask) -> tuple[in
     if second is None:
         return None
     x, y = second[0] + left, second[1] + top
-    if abs(x - first[0]) >= 30 or abs(y - first[1]) >= 20:
+    if not _near((x, y), first):
         return None
     return x, y
+
+
+def _near(a: tuple[int, int], b: tuple[int, int]) -> bool:
+    return abs(a[0] - b[0]) < 30 and abs(a[1] - b[1]) < 20
+
+
+# "click Export in Paint" -> "Export". The name comes from the user's words, never from a model.
+_VERB = r"(?:please\s+)?(?:click|press|tap|push|hit)(?:\s+on)?\s+(?:the\s+)?"
+_KIND = r"(button|icon|link|tab|checkbox|menu item)"
+_WHERE = r"(?:\s+(?:in|on|inside)\s+.+?)?[.!]?"
+_CLICK_FORMS = [re.compile(_VERB + form + _WHERE, re.IGNORECASE) for form in (
+    rf"[\"'](?P<name>[^\"']+)[\"'](?:\s+(?P<kind>{_KIND[1:-1]}))?",
+    rf"(?P<name>[^\"']+?)\s+(?P<kind>{_KIND[1:-1]})",
+    r"(?P<name>[^\"']+?)")]
+
+
+def click_target(request: str) -> tuple[str, str] | None:
+    """(name, kind) when the request is one click on one named control, else None."""
+    if re.search(r"\b(?:and|then)\b|[,;]", re.sub(r"\"[^\"]*\"|'[^']*'", "", request),
+                 re.IGNORECASE):
+        return None  # several steps: R3 does one click
+    for form in _CLICK_FORMS:
+        if match := form.fullmatch(request.strip()):
+            found = match.groupdict()
+            return found["name"].strip(), (found.get("kind") or "button").lower()
+    return None
+
+
+HOLD_S = 1.2  # long enough to see where the pointer went
+
+
+def _look(desk, handle: int, target: str, ask: Ask) -> tuple[tuple, tuple[int, int] | None]:
+    """The window's rectangle, and where the target is on the screen."""
+    rect = desk.rect(handle)
+    rgb, size = desk.grab(rect)
+    point = locate(rgb, size, target, ask)
+    return rect, point and (rect[0] + point[0], rect[1] + point[1])
+
+
+def _front(desk, handle: int, title: str) -> None:
+    if not desk.activate(handle):
+        raise NotSupported(f"I could not bring '{title}' to the front. Click on it once and ask "
+                           "again.")
+
+
+def find(desk, request: str, handle, target: str, ask: Ask,
+         cancelled: Callable[[], bool]) -> dict:
+    """Look for ``target``, show it with the pointer, then give the previous window back.
+
+    ``point`` is None when the model did not find it.
+    """
+    with desk.physical():
+        handle, title = desk.window(request, handle)
+        before = desk.foreground()
+        try:
+            _front(desk, handle, title)
+            rect, point = _look(desk, handle, target, ask)
+            if point and not cancelled():
+                desk.move(*point)
+                time.sleep(HOLD_S)
+        finally:
+            if before and before != handle:  # or the question stays hidden behind the window
+                desk.activate(before)
+    return {"handle": handle, "title": title, "target": target, "rect": rect, "point": point}
+
+
+def click(desk, found: dict, ask: Ask, cancelled: Callable[[], bool]) -> None:
+    """Check everything again after the yes, then click the approved spot. Never guesses."""
+    x, y = found["point"]
+    with desk.physical():
+        _front(desk, found["handle"], found["title"])
+        desk.move(x, y)
+        time.sleep(0.3)
+        if desk.rect(found["handle"]) != found["rect"]:
+            raise NotSupported("The window moved or changed size while I was waiting, so I did "
+                               "not click.")
+        _rect, again = _look(desk, found["handle"], found["target"], ask)
+        if again is None or not _near(again, (x, y)):
+            raise NotSupported("It is no longer where it was, so I did not click.")
+        if cancelled():
+            raise Cancelled
+        desk.move(x, y)  # the user may have moved the mouse while the model was looking
+        if desk.position() != (x, y):
+            raise NotSupported("The pointer did not go where I sent it, so I did not click.")
+        if not desk.on_top(found["handle"], x, y):
+            raise NotSupported("Another window is over that spot, so I did not click.")
+        desk.click()

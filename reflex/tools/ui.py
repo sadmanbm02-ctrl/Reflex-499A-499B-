@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 
 from reflex.adapters.base import NotSupported
 from reflex.core.schemas import Risk, ToolResult
+from reflex.perception import screen
 from reflex.tools.registry import register
 
 
@@ -103,3 +104,30 @@ def set_text(args: SetTextArgs, ctx) -> ToolResult:
           hidden=True)
 def select_line(args: SelectLineArgs, ctx) -> ToolResult:
     return _act(args, ctx, "select_line", args.line)
+
+
+# -- rung R3: one click on a spot found by looking ------------------------------------------
+
+
+class ScreenClickArgs(BaseModel):
+    control: str
+    window: str
+    x: int
+    y: int
+
+
+def _no_undo(inverse: dict, ctx) -> None:
+    raise NotSupported("A click found by looking cannot be undone. Use the app's own undo.")
+
+
+# An "undo" that says no, so that "undo that" does not reverse an earlier task instead.
+@register("screen.click", "Click a spot found by looking at the screen.", ScreenClickArgs,
+          risk=Risk.CONFIRM, undo=_no_undo, hidden=True)
+def screen_click(args: ScreenClickArgs, ctx) -> ToolResult:
+    found = ctx.screen_found
+    if not found or found["point"] != (args.x, args.y):
+        return ToolResult(ok=False, message="nothing was found on the screen for this step")
+    screen.click(ctx.adapter.screen(), found, found["ask"], ctx.cancelled)
+    return ToolResult(output={"control": args.control, "unchecked": True},
+                      message=f"clicked where '{args.control}' appears; I could not check the "
+                              "result", inverse={"control": args.control})

@@ -201,11 +201,19 @@ Claude through a script at the user's request, only for that exact change; **no 
 `y` at a forged-tool prompt yet.** The tool and its learned skill are kept in the user's Reflex.
 
 **Next, in order:**
-2. Before the Forge suite or DeskBench: dump the planner prompt in a fresh home and after
-   forge + forget. If they differ, find what leaks in; if not, it is model/server state and
-   runs need a fixed warm-up or repeats. Base/held-out scores were measured with no added
-   tool: rerun base plan-only with one forged tool loaded before claiming they still hold.
-3. Forge suite (8 tasks, none of the 9 dev requests; checkers read the setting themselves). The
+**Open checks, 23 December (done):**
+* Two plans for one request on Linux: prompt and state hashes, temperature 0 and seed were
+  the same. The answer depends on what the model processed just before (cold: refused;
+  repeated or after unrelated requests: dark mode + volume + lock; after "show seconds":
+  refused). A near tie plus llama.cpp's prompt-cache reuse is the likely cause. Plan scores
+  can move with request order: report repeats, and do not tune on single cases. Turning the
+  cache off would cost latency, so nothing was changed.
+* One added tool loaded (`results/plan-*-with-tool.md`): base 49/49 valid, 23/23 correct,
+  4 questioned (was 3); some plans got worse (apps opened twice). Impossible set: the tool
+  was wrongly used in 2 of 12; the check questioned both; 0 silent changes.
+
+**Next:**
+* Forge suite (8 tasks, none of the 9 dev requests; checkers read the setting themselves). The
    window (GUI) cannot create tools yet.
 
 **After Tool Forge:** Playwright page actions (in the venv, not yet in `pyproject.toml`), then

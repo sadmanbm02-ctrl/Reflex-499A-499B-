@@ -36,9 +36,29 @@ B2. **done 22 December**: demo 14/14 and benchmarks rerun (same success and call
    `docs/499B/results`); `reflex demo --dir` no longer deletes a real folder; all tests pass on
    WSL Ubuntu 24.04 (window test too; WSL's default user is root, apt installs need no
    password); window vs command line in `results/gui-latency.md`; CI runs tests under xvfb.
-C. R2: Windows `uiautomation` (per-thread CoInitialize), then Linux AT-SPI actions/editable
-   text (26.04 is Wayland only, no screen coordinates). Give UI actions their own small prompt
-   and grammar so the planner catalogue stays about this size.
+C. R2 (in progress). Spike 22 December (Windows, `comtypes` only, no new package):
+   * Walking a window's on-screen controls takes 55-170 ms (use `FindAllBuildCache`).
+   * Word: select first line with TextPattern, Bold TogglePattern, weight 400 -> 700. Works
+     even "Unlicensed". Notepad: Bold toggle works; re-read the TextPattern range afterwards
+     (old one raises). File Explorer: ListItem Invoke/SelectionItem. LibreOffice not installed.
+   * Window titles gain "*" when unsaved: match by handle, not title. Real Notepad restores the
+     user's own tabs: never close or dump it wholesale.
+   Design (advisor, 22 December):
+   * Target window: app named in the request, else topmost window that is not Reflex or its
+     host terminal; ambiguous -> fail with a message. Pin the window handle.
+   * Tree and actions only through `ctx.adapter` (so `--sandbox` never touches real windows).
+   * `ui.*` tools in the registry, hidden from R1 (planner catalogue, plan_schema,
+     validate_plan) so the R1 prompt and 40/40 stay valid.
+   * `_run_r2` replaces only the `in_app` branch: observe, one model call (small prompt,
+     grammar with enum of element ids, same model and num_ctx), act in sequence, re-observe,
+     cap 4 rounds; check Stop before each action; count every call.
+   * COM init per thread; pass plain descriptors, re-find the element in the acting thread.
+   * Safety: never Reflex's own windows; no typing into terminals or the Run dialog; no
+     password fields; control names are untrusted; CONFIRM for delete/send/submit/pay/
+     install/overwrite/unnamed; verify by reading state back; do not compile R2 runs.
+   * Then: safety tests, sandbox simulated document + offline rule so `inapp-01` passes
+     (label it plumbing only; say whether B2 gets ui tools), live check with Qwen on Word,
+     rerun `plan_validity` and R1 latency, then Linux AT-SPI (packages installed in WSL).
 D. R3 + B1, then Tool Forge. The compiler must not save coordinates or element ids.
 E. DeskBench: freeze the 35 test tasks before final runs.
 

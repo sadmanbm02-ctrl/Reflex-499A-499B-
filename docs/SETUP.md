@@ -40,7 +40,7 @@ pip install -e ".[windows]"
 pip install -e ".[linux]"
 ```
 
-For the dataset and model tools add `pip install -e ".[ml]"`. For the window (`reflex gui`) Ubuntu also needs `sudo apt install python3-tk`.
+For the dataset and model tools add `pip install -e ".[ml]"`. For the window (`reflex gui`) Ubuntu also needs `sudo apt install python3-tk`. To click inside apps on Ubuntu, install `sudo apt install python3-gi gir1.2-atspi-2.0 at-spi2-core` and create the environment with `python3 -m venv --system-site-packages .venv`.
 
 ## 3. Check the install
 

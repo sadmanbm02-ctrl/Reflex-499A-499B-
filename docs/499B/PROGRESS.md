@@ -53,11 +53,16 @@ C. R2: **Windows slice done 22 December** (`4ea8938`): `perception/a11y_windows.
    Qwen takes 2 R2 rounds on real Word; in the sandbox Qwen plans "open document" as
    `files.open`, so `inapp-01` only passes with the offline planner (label it plumbing, B2 has no
    ui tools); "open X then click Y" is not supported; risky-word list is English.
-   **Still to do in C:** (a) Linux AT-SPI in `perception/a11y_linux.py` (WSL packages installed;
-   no screen coordinates). Check first whether AT-SPI gives window order: if only an "active"
-   state exists it is usually the terminal, so require a named app or fail. (b) `inapp-01.yaml`
-   drop `requires: R2`; (c) docs: CLI.md, README scope table, `doctor` still lists pywinauto,
-   old "499B" notes in `perception/__init__.py`.
+   **Linux side done 22 December** (`48c4c67`): `perception/a11y_linux.py` (gi Atspi),
+   `perception/pick.py` shared, test `test_linux_bold_and_undo_in_a_real_window` PASSED in WSL:
+   `REFLEX_REAL_DESKTOP=1 dbus-run-session -- xvfb-run -a pytest tests/test_real_adapter.py
+   -k linux_bold` (venv ~/reflex-499b/venv now has system site packages; copy reflex/ tests/
+   bench/ into ~/reflex-499b/src first; installed gir1.2-gtk-3.0). Full Linux suite passed.
+   Not tried on Linux: a real GNOME desktop, GTK4 apps, set_text, list selection, Ubuntu 26.04.
+   `Atspi.Action.get_action_name` warns as deprecated; `get_name` does not exist in 2.52.
+   **Left from C:** drop `requires: R2` in `bench/tasks/dev/inapp-01.yaml` and rerun the dev
+   benchmark (label inapp as plumbing, see limits above); R2 in `docs/CLI.md`; add the Linux
+   window test to CI if the runner can give it gi + a display.
 D. R3 + B1, then Tool Forge. The compiler must not save coordinates or element ids.
 E. DeskBench: freeze the 35 test tasks before final runs.
 

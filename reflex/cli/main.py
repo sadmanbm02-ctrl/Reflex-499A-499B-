@@ -437,7 +437,8 @@ def _doctor(ui: Display, agent) -> int:
     optional = {"tkinter": "the window, `reflex gui` (Ubuntu: sudo apt install python3-tk)",
                 "anthropic": "hosted Claude (optional, comparison only)",
                 "sentence_transformers": "embedding matcher", "pynput": "global kill-switch "
-                "hotkey", "pycaw": "Windows volume", "pywinauto": "R2 on Windows (499B)",
+                "hotkey", "pycaw": "Windows volume", "comtypes": "clicking inside apps on Windows",
+                "gi": "clicking inside apps on Ubuntu (python3-gi, gir1.2-atspi-2.0)",
                 "keyring": "API keys in the OS keyring (hosted providers only)"}
     ui.heading("Optional packages")
     for module, why in optional.items():

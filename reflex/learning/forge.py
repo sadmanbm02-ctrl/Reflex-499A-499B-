@@ -1,42 +1,55 @@
 """
 Tool Forge - the agent extends its own tool library, safely (Section 4.6, C3).
 
-Pipeline (Figure in Section 4.6):
+    1 Draft        a local model writes one function, run(args, ctx)
+    2 Static check an allow-list: anything not listed is refused
+    3 Trial        run it in a separate process, read every setting back,
+                   then put every setting back as it was
+    4 Approve      the user sees the code before the trial and the result after it
+    5 Adopt        the tool joins the registry in the Confirm tier; after
+                   ``forge_trust_uses`` (3) verified uses it no longer asks
 
-    1 Draft       the strong model writes a Python tool from a template,
-                  including its own verify() and undo()           (CSE499B)
-    2 Static check an AST scan rejects banned calls               (implemented here)
-    3 Dry run     sandboxed subprocess with a timeout: read state, run the tool,
-                  verify it, run undo()                            (CSE499B)
-    4 Approve     the user sees code, risk tier and dry-run result (CSE499B)
-    5 Adopt       joins the registry as "unproven"; trusted after
-                  ``forge_trust_uses`` (3) verified uses           (CSE499B)
-
-Forged tools always start in the Confirm tier.
-
-Step 2 is implemented now because it is pure Python and easy to test: it
-catches the most dangerous drafts before anything is ever executed.
+The forged code cannot touch the computer itself. It can only ask Reflex to run
+a command from ``reflex/safety/commands.py``; undo and verify are built by
+Reflex from those commands, never written by the model.
 """
 
 from __future__ import annotations
 
 import ast
+import json
+import queue
+import time
 from dataclasses import dataclass, field
 
-from reflex.adapters.base import NotAvailableYet
+from reflex.core.context import Cancelled
+from reflex.learning.forge_worker import SAFE_NAMES
+from reflex.safety import commands
+from reflex.tools.data import spawn_worker
 
-# Calls a forged tool may never make.
-BANNED_CALLS = {
-    "eval", "exec", "compile", "__import__",  # running arbitrary code
-    "rmtree",  # recursive deletes
-    "system", "popen",  # unrestricted shells (os.system, os.popen)
-}
-# Modules that give network access or raw system access.
-BANNED_MODULES = {"socket", "requests", "urllib", "http", "ftplib", "smtplib", "ctypes",
-                  "winreg", "shutil.rmtree", "paramiko"}
-# Absolute locations outside the user's folders.
-FORBIDDEN_PATH_PREFIXES = ("c:\\windows", "c:/windows", "c:\\program files", "/etc", "/usr",
-                           "/bin", "/boot", "/sys", "/proc")
+MAX_CODE = 6000
+MAX_CHANGES = 4
+CALL_TIMEOUT_S = 30
+
+# Attribute names forged code may use: text, list, dict and set methods, and ctx.cmd.
+# No "format" (it can reach any attribute) and nothing that leads to a frame.
+SAFE_ATTRS = frozenset("""
+    cmd strip lstrip rstrip split rsplit splitlines partition rpartition lower upper casefold
+    title capitalize startswith endswith replace join find rfind index count isdigit isalpha
+    isalnum isspace zfill removeprefix removesuffix ljust rjust get items keys values
+    setdefault update pop append extend insert remove sort reverse add discard
+""".split())
+
+_NODES = (
+    ast.Module, ast.FunctionDef, ast.arguments, ast.arg, ast.Return, ast.Assign, ast.AugAssign,
+    ast.AnnAssign, ast.For, ast.While, ast.If, ast.Break, ast.Continue, ast.Pass, ast.Expr,
+    ast.Raise, ast.Try, ast.ExceptHandler, ast.BoolOp, ast.BinOp, ast.UnaryOp, ast.Lambda,
+    ast.IfExp, ast.Dict, ast.Set, ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp,
+    ast.comprehension, ast.Compare, ast.Call, ast.keyword, ast.Constant, ast.Attribute,
+    ast.Subscript, ast.Starred, ast.Name, ast.List, ast.Tuple, ast.Slice, ast.JoinedStr,
+    ast.FormattedValue, ast.NamedExpr, ast.expr_context, ast.boolop, ast.operator,
+    ast.unaryop, ast.cmpop,
+)
 
 
 @dataclass
@@ -46,37 +59,198 @@ class StaticReport:
 
 
 def static_check(code: str) -> StaticReport:
-    """Scan a drafted tool's source code without running it."""
+    """Check a drafted tool's source without running it. Only listed things pass."""
+    if len(code) > MAX_CODE:
+        return StaticReport(False, [f"longer than {MAX_CODE} characters"])
     try:
         tree = ast.parse(code)
-    except SyntaxError as exc:
-        return StaticReport(False, [f"syntax error: {exc.msg} (line {exc.lineno})"])
+    except (SyntaxError, ValueError) as exc:
+        return StaticReport(False, [f"syntax error: {exc}"])
     problems: list[str] = []
+    known = set(SAFE_NAMES) | {"find"}
     for node in ast.walk(tree):
-        if isinstance(node, ast.Call):
-            name = (node.func.attr if isinstance(node.func, ast.Attribute)
-                    else getattr(node.func, "id", ""))
-            if name in BANNED_CALLS:
-                problems.append(f"line {node.lineno}: call to {name}() is not allowed")
-        elif isinstance(node, ast.Import):
-            for alias in node.names:
-                if alias.name.split(".")[0] in BANNED_MODULES:
-                    problems.append(f"line {node.lineno}: import {alias.name} is not allowed")
-        elif isinstance(node, ast.ImportFrom):
-            if (node.module or "").split(".")[0] in BANNED_MODULES:
-                problems.append(f"line {node.lineno}: import from {node.module} is not allowed")
-        elif isinstance(node, ast.Constant) and isinstance(node.value, str):
-            low = node.value.lower()
-            if low.startswith(FORBIDDEN_PATH_PREFIXES):
-                problems.append(f"line {node.lineno}: writes outside the user's folders "
-                                f"({node.value!r})")
-    has = {n.name for n in tree.body if isinstance(n, ast.FunctionDef)}
-    for required in ("run", "verify", "undo"):
-        if required not in has:
-            problems.append(f"missing function {required}()")
+        if isinstance(node, ast.Name) and not isinstance(node.ctx, ast.Load):
+            known.add(node.id)
+        elif isinstance(node, ast.FunctionDef):
+            known.add(node.name)
+        elif isinstance(node, ast.arg):
+            known.add(node.arg)
+        elif isinstance(node, ast.ExceptHandler) and node.name:
+            known.add(node.name)
+    # Module-level code runs on load, so only functions (and a docstring) live there.
+    for node in tree.body:
+        docstring = isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant)
+        if not (isinstance(node, ast.FunctionDef) or docstring):
+            problems.append(f"line {node.lineno}: only functions may be at the top level")
+    for node in ast.walk(tree):
+        line = getattr(node, "lineno", 0)
+        if not isinstance(node, _NODES):
+            what = type(node).__name__
+            problems.append(f"line {line}: {what} is not allowed (no imports, classes, with)")
+            continue
+        names = [getattr(node, key, None) for key in ("id", "arg", "name", "attr")]
+        if any(isinstance(n, str) and n.startswith("_") for n in names):
+            problems.append(f"line {line}: names starting with _ are not allowed")
+        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load) and node.id not in known:
+            problems.append(f"line {line}: {node.id} is not available")
+        if isinstance(node, ast.Attribute):
+            if node.attr not in SAFE_ATTRS:
+                problems.append(f"line {line}: .{node.attr} is not allowed")
+            if not isinstance(node.ctx, ast.Load):
+                problems.append(f"line {line}: attributes cannot be changed")
+        if isinstance(node, ast.FunctionDef):
+            defaults = node.args.defaults + [d for d in node.args.kw_defaults if d]
+            if node.decorator_list or not all(isinstance(d, ast.Constant) for d in defaults):
+                problems.append(f"line {line}: no decorators or computed defaults")
+    runs = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "run"]
+    if len(runs) != 1 or len(runs[0].args.args) != 2:
+        problems.append("there must be exactly one function def run(args, ctx)")
     return StaticReport(not problems, problems)
 
 
-def draft_tool(description: str) -> str:
-    """Step 1 (model drafts a tool) - CSE499B."""
-    raise NotAvailableYet("Tool Forge drafting is planned for CSE499B (feature freeze 21 Feb).")
+# --------------------------------------------------------------------------- #
+class Broker:
+    """Runs the commands forged code asks for, and remembers how to take them back."""
+
+    def __init__(self, ctx):
+        self.ctx = ctx
+        self.log: list[str] = []
+        self.refused: list[str] = []
+        self.changes: list[tuple[list[str], str]] = []  # (argv, value before)
+
+    def _run(self, argv: list[str]) -> str:
+        runner = self.ctx.command_runner
+        if runner is None:
+            if self.ctx.sandbox:
+                raise commands.CommandError("sandbox: system commands are not run")
+            runner = commands.run_command
+        return runner(argv, self.ctx.os_name)
+
+    def _read(self, argv: list[str]) -> str:
+        commands.check_command(argv, self.ctx.os_name)
+        return self._run(argv)
+
+    def cmd(self, argv: list) -> str:
+        """One command from forged code."""
+        try:
+            if commands.check_command(argv, self.ctx.os_name) == "read":
+                out = self._run(argv)
+                self.log.append(f"read:   {' '.join(argv)}")
+                return out
+            if len(self.changes) >= MAX_CHANGES:
+                raise commands.CommandRefused(f"more than {MAX_CHANGES} changes in one run")
+            old = commands.current_value(argv, self._read)
+            back = commands.restore_command(argv, old)
+            commands.check_command(back, self.ctx.os_name)  # no change without a way back
+        except commands.CommandRefused as exc:
+            self.refused.append(str(exc))  # recorded even if the forged code swallows it
+            raise
+        self.changes.append((argv, old))  # before running: a failed command may half-apply
+        self.log.append(f"change: {' '.join(argv)}   (to undo: {' '.join(back)})")
+        return self._run(argv)
+
+    def restores(self) -> list[list[str]]:
+        """The commands that undo this run, newest change first."""
+        return [commands.restore_command(argv, old) for argv, old in reversed(self.changes)]
+
+    def unmet(self) -> list[str]:
+        """Changes whose setting does not now have the value asked for."""
+        last = {commands.setting_of(argv): argv for argv, _ in self.changes}
+        missed = []
+        for argv in last.values():
+            now = commands.current_value(argv, self._read)
+            if not commands.same_value(now, commands.wanted_value(argv)):
+                missed.append(f"{' '.join(argv)} left the value at {now}")
+        return missed
+
+    def restore(self) -> list[str]:
+        """Put every changed setting back. Returns the commands that did not work."""
+        failed = []
+        for back in self.restores():
+            try:
+                commands.check_command(back, self.ctx.os_name)
+                self._run(back)
+            except (commands.CommandRefused, commands.CommandError) as exc:
+                failed.append(f"{' '.join(back)} ({exc})")
+        return failed
+
+
+def run_forged(code: str, args: dict, broker: Broker) -> dict:
+    """Run ``run(args, ctx)`` of checked code in its own process. Returns its dict."""
+    report = static_check(code)
+    if not report.ok:
+        raise commands.CommandRefused("; ".join(report.problems))
+    proc, lines, reader = spawn_worker("reflex.learning.forge_worker")
+    deadline = time.monotonic() + CALL_TIMEOUT_S
+    try:
+        proc.stdin.write(json.dumps({"code": code, "args": args}) + "\n")
+        proc.stdin.flush()
+        while True:
+            if broker.ctx.cancelled():
+                raise Cancelled()
+            if time.monotonic() > deadline:
+                raise commands.CommandError("the tool ran longer than the time limit")
+            try:
+                line = lines.get(timeout=0.05)
+            except queue.Empty:
+                continue
+            if line is None:
+                raise commands.CommandError("the tool process ended without a result")
+            kind, _, rest = line.partition(" ")
+            if kind == "RESULT":
+                result = json.loads(rest)
+                if not (isinstance(result, dict) and isinstance(result.get("summary"), str)
+                        and result["summary"].strip()):
+                    raise commands.CommandError('run() must return {"summary": "..."}')
+                return result
+            if kind == "ERROR":
+                raise commands.CommandError(rest)
+            if kind == "CMD":
+                try:
+                    reply = {"ok": True, "out": broker.cmd(json.loads(rest))}
+                except (commands.CommandRefused, commands.CommandError) as exc:
+                    reply = {"ok": False, "out": str(exc)}
+                proc.stdin.write(json.dumps(reply) + "\n")
+                proc.stdin.flush()
+    finally:
+        proc.kill()
+        proc.wait()
+        reader.join(timeout=10)
+
+
+@dataclass
+class Trial:
+    ok: bool
+    message: str
+    log: list[str]
+    summary: str = ""
+
+
+def trial(code: str, args: dict, ctx) -> Trial:
+    """Run the tool once for real, check it, and put everything back.
+
+    It passes only if every command was allowed, every changed setting read back
+    as asked, at least one really differed from before, and all were restored.
+    """
+    broker = Broker(ctx)
+    problem, summary, lost = "", "", []
+    try:
+        summary = run_forged(code, args, broker)["summary"]
+        missed = broker.unmet()
+        if missed:
+            problem = "; ".join(missed)
+        elif broker.changes and all(
+                commands.same_value(old, commands.wanted_value(argv))
+                for argv, old in broker.changes):
+            problem = ("everything was already set that way, so the trial shows nothing "
+                       "(change the setting by hand first, then try again)")
+    except (commands.CommandRefused, commands.CommandError) as exc:
+        problem = str(exc)
+    finally:  # also on Stop and Ctrl+C: never leave a trial change behind
+        lost = broker.restore()
+    if broker.refused:
+        problem = "; ".join(broker.refused)
+    if lost:
+        problem = ("COULD NOT PUT A SETTING BACK. Run this yourself: " + "; ".join(lost)
+                   + (f". Also: {problem}" if problem else ""))
+    return Trial(not problem, problem or "passed", broker.log, summary)

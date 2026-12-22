@@ -54,6 +54,9 @@ class RunContext:
     ui_snapshot: dict = field(default_factory=dict)
     ui_selected: tuple | None = None  # (element, line) last selected, for undo
     screen_found: dict | None = None  # R3: the spot found and shown, waiting for a yes
+    # Tool Forge: runs an allowed system command (argv, os_name). None = the real one,
+    # which a sandbox never uses. Tests put a fake here.
+    command_runner: Callable[[list[str], str], str] | None = None
     # Standard folders that are not simply home/<name>, e.g. {"Desktop":
     # C:/Users/x/OneDrive/Desktop} when OneDrive backs up the Desktop. Empty in
     # the sandbox and in tests that pass their own home folder.

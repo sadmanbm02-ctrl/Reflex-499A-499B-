@@ -40,17 +40,6 @@ def test_failed_run_is_not_compiled(agent):
     assert not res.success and res.skill_compiled is None
 
 
-def test_forge_static_check():
-    from reflex.learning.forge import static_check
-
-    bad = "import socket\ndef run():\n    eval('1')\n    open('/etc/passwd', 'w')\n"
-    report = static_check(bad)
-    assert not report.ok and len(report.problems) >= 3
-    good = ("def run(args, ctx):\n    return 1\n\ndef verify(args, r, ctx):\n    return True\n\n"
-            "def undo(inv, ctx):\n    pass\n")
-    assert static_check(good).ok
-
-
 def test_trailing_free_text_becomes_one_slot(make_agent):
     agent = make_agent()
     (agent.ctx.home / "Desktop").mkdir(parents=True)

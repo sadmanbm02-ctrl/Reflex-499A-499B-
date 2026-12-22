@@ -52,9 +52,10 @@ def run_worker(op: str, ctx, **args) -> dict:
 _idle: list[tuple[subprocess.Popen, queue.Queue, threading.Thread]] = []  # warm, reused
 
 
-def _spawn() -> tuple[subprocess.Popen, queue.Queue, threading.Thread]:
+def spawn_worker(module: str) -> tuple[subprocess.Popen, queue.Queue, threading.Thread]:
+    """Start ``python -m module`` with its output lines arriving on a queue."""
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)  # no console flash under the GUI
-    proc = subprocess.Popen([sys.executable, "-m", "reflex.ml.worker"], stdin=subprocess.PIPE,
+    proc = subprocess.Popen([sys.executable, "-m", module], stdin=subprocess.PIPE,
                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
                             encoding="utf-8", creationflags=flags,
                             env={**os.environ, "PYTHONIOENCODING": "utf-8"})
@@ -78,9 +79,9 @@ def _run(op: str, ctx, args: dict) -> dict:
     try:
         proc, lines, reader = _idle.pop()
     except IndexError:
-        proc, lines, reader = _spawn()
+        proc, lines, reader = spawn_worker("reflex.ml.worker")
     if proc.poll() is not None:
-        proc, lines, reader = _spawn()
+        proc, lines, reader = spawn_worker("reflex.ml.worker")
     deadline = time.monotonic() + ctx.config.task_timeout_s
     answered = False
     try:

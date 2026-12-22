@@ -102,17 +102,17 @@ Ask for something in a window that is already open, for example `reflex run "Mak
 
 ## Clicking something only the screen shows (CSE499B, rung R3)
 
-Some apps draw their own buttons, so there are no controls to read. For one click on one named thing, for example `reflex run "click Export in the drawing board"`, Reflex takes a picture of that window, asks a local vision model where the thing is, puts the mouse pointer on it and asks you. Only after a yes does it look again and click.
+Some apps draw their own buttons, so there are no controls to read. For one click on one named thing, for example `reflex run "click Export in the drawing board"`, Reflex takes a picture of that window, asks a local vision model where the thing is, rests the mouse pointer on it for about a second, gives your window back and then asks you. Only after a yes does it look again and click.
 
 Set it up once: `pip install -e ".[vision]"` and `ollama pull lfm3-vl:2b` (1.5 GB). The model is `vision_model` in `reflex.toml`.
 
-* Look where the pointer is before you say yes. In our test the model found 39 of 50 real controls and wrongly "found" 6 of 30 that were not there.
+* Watch the pointer: the spot is shown before the question, and your window may cover it once the question appears. In our test the model found 39 of 50 real controls and wrongly "found" 6 of 30 that were not there.
 * `-y` does not approve this click, and it cannot be undone. Reflex cannot check what the click did.
 * It does not click if the window moved, something covers the spot, or the model no longer finds the thing there.
-* It is used when you ask to click or press one thing and rung R2 finds no control for it. Put a name with spaces or "and" in quotes if it is not understood.
+* It is used when you ask to click or press one thing and rung R2 finds no control for it. Put a name in quotes if it is not understood, for example one with "and" in it. "press Enter" and other keys are not clicks.
 * The picture stays in memory and goes only to Ollama on this computer. It is never saved, and a remote model is refused.
 * Windows, and Linux on X11. Not on Wayland, which includes the Ubuntu 26.04 desktop.
-* Tried: a test window with drawn buttons on Windows 11 and on a virtual X11 screen in WSL Ubuntu 24.04. Not tried: a real Linux desktop, other display scaling than 100%, two monitors.
+* Tried: a test window with drawn buttons on Windows 11 and on a virtual X11 screen in WSL Ubuntu 24.04. The Windows tests ran at 150% display scaling on one monitor. Not tried: other scaling, two monitors, a real Linux desktop. The yes was given by the test itself, not yet typed by a person.
 
 ## Using a model
 

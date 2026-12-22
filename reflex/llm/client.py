@@ -33,6 +33,7 @@ import urllib.error
 import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass
+from urllib.parse import urlsplit
 
 from reflex.config import LLMConfig
 
@@ -270,7 +271,7 @@ class LLMClient:
             req = urllib.request.Request(url, data=data,
                                          headers={"Content-Type": "application/json", **headers})
             try:
-                with urllib.request.urlopen(req, timeout=timeout) as resp:
+                with local_urlopen(req, timeout) as resp:
                     return json.loads(resp.read())
             except TimeoutError:
                 # A server sometimes stops answering. The time spent is real
@@ -476,3 +477,14 @@ def _retry_after(exc: urllib.error.HTTPError) -> float | None:
         return float(exc.headers.get("Retry-After", ""))
     except (TypeError, ValueError, AttributeError):
         return None
+
+_DIRECT = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+
+def local_urlopen(request: urllib.request.Request, timeout: float):
+    """urlopen, but a server on this computer is never reached through a proxy: the request
+    (and for rung R3 the picture of the screen) would leave the machine."""
+    local = urlsplit(request.full_url).hostname in ("127.0.0.1", "localhost", "::1")
+    if local and urllib.request.getproxies():
+        return _DIRECT.open(request, timeout=timeout)
+    return urllib.request.urlopen(request, timeout=timeout)

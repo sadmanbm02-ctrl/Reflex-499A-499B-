@@ -19,6 +19,7 @@ from urllib.parse import urlsplit
 
 from reflex.adapters.base import NotSupported
 from reflex.core.context import Cancelled
+from reflex.llm.client import local_urlopen
 
 PROMPT = ('Find the "{target}" in this screenshot. If it is not there, set found to false. '
           "Otherwise give the x and y of its centre.")
@@ -40,7 +41,7 @@ def ollama_asker(host: str, model: str, timeout: float = 60.0) -> Ask:
         request = urllib.request.Request(f"{host.rstrip('/')}/api/chat", json.dumps(body).encode(),
                                          {"Content-Type": "application/json"})
         try:
-            with urllib.request.urlopen(request, timeout=timeout) as reply:
+            with local_urlopen(request, timeout) as reply:
                 return json.loads(json.load(reply)["message"]["content"])
         except (OSError, ValueError, KeyError) as exc:
             raise NotSupported(f"The vision model did not answer. Is '{model}' installed? "
@@ -95,25 +96,35 @@ def _near(a: tuple[int, int], b: tuple[int, int]) -> bool:
 
 
 # "click Export in Paint" -> "Export". The name comes from the user's words, never from a model.
-_VERB = r"(?:please\s+)?(?:click|press|tap|push|hit)(?:\s+on)?\s+(?:the\s+)?"
-_KIND = r"(button|icon|link|tab|checkbox|menu item)"
-_WHERE = r"(?:\s+(?:in|on|inside)\s+.+?)?[.!]?"
-_CLICK_FORMS = [re.compile(_VERB + form + _WHERE, re.IGNORECASE) for form in (
-    rf"[\"'](?P<name>[^\"']+)[\"'](?:\s+(?P<kind>{_KIND[1:-1]}))?",
-    rf"(?P<name>[^\"']+?)\s+(?P<kind>{_KIND[1:-1]})",
-    r"(?P<name>[^\"']+?)")]
+_VERB = r"(?:please\s+)?(?P<verb>click|press|tap|push|hit)(?:\s+on)?\s+(?:the\s+)?"
+_KIND = r"(?P<kind>button|icon|link|tab|checkbox|menu item)"
+# "on" starts a place only before the/this/my, so "Turn on notifications" stays whole
+_PLACE = r"\s+(?:in|inside|on(?=\s+(?:the|this|my)\s))(?=\s)"  # "in in" matches twice
+_QUOTED = r"\"[^\"]+\"|(?<!\w)'[^']+'(?!\w)"
+_KEYS = (r"(?:enter|return|escape|esc|tab|space(?:bar)?|backspace|delete|f\d\d?|"
+         r"(?:ctrl|control|alt|shift|win|cmd)\b.*)")
 
 
 def click_target(request: str) -> tuple[str, str] | None:
     """(name, kind) when the request is one click on one named control, else None."""
-    if re.search(r"\b(?:and|then)\b|[,;]", re.sub(r"\"[^\"]*\"|'[^']*'", "", request),
-                 re.IGNORECASE):
+    if re.search(r"\b(?:and|then)\b|[,;]", re.sub(_QUOTED, "", request), re.IGNORECASE):
         return None  # several steps: R3 does one click
-    for form in _CLICK_FORMS:
-        if match := form.fullmatch(request.strip()):
-            found = match.groupdict()
-            return found["name"].strip(), (found.get("kind") or "button").lower()
-    return None
+    text = request.strip().rstrip(".!")
+
+    def match(pattern: str, against: str):
+        return re.fullmatch(_VERB + pattern, against, re.IGNORECASE)
+
+    if found := match(rf"(?P<name>{_QUOTED})(?:\s+{_KIND})?(?:{_PLACE}.+)?", text):
+        return found["name"][1:-1].strip(), (found["kind"] or "button").lower()
+    # "Zoom in button": with the kind said, the name is everything before it
+    if found := match(rf"(?P<name>.+?)\s+{_KIND}(?:{_PLACE}.+)?", text):
+        return found["name"], found["kind"].lower()
+    places = list(re.finditer(_PLACE, text, re.IGNORECASE))
+    found = match(r"(?P<name>.+)", text[:places[-1].start()] if places else text)
+    if not found or (found["verb"].lower() != "click"
+                     and re.fullmatch(_KEYS, found["name"], re.IGNORECASE)):
+        return None  # "press Enter" is a key, not something on the screen
+    return found["name"], "button"
 
 
 HOLD_S = 1.2  # long enough to see where the pointer went

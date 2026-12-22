@@ -182,8 +182,9 @@ def describe_effect(tool_name: str, args: dict[str, Any], ctx) -> str:
     if tool_name == "ui.click":
         return f"press '{str(args.get('control') or args.get('element'))[:80]}' in the open window"
     if tool_name == "screen.click":
-        return (f"click '{str(args.get('control'))[:80]}' where the mouse pointer showed it, in "
-                f"'{str(args.get('window'))[:80]}' (found by looking; this cannot be undone)")
+        return (f"click '{str(args.get('control'))[:80]}' at the spot the pointer showed just "
+                f"before this question, in '{str(args.get('window'))[:80]}' (found by looking; "
+                "this cannot be undone)")
     if tool_name == "ui.set_text":
         return(f"replace the text of '{args.get('control') or args.get('element')}' with "
                 f"{str(args.get('text', ''))[:80]!r}")

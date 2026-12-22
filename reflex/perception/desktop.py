@@ -29,9 +29,12 @@ class _Desktop:
         except ImportError as exc:
             raise NotSupported(INSTALL) from exc
         left, top, width, height = rect
-        with mss.MSS() as screen:
-            shot = screen.grab({"left": left, "top": top, "width": width, "height": height})
-            return shot.rgb, (shot.width, shot.height)
+        try:
+            with mss.MSS() as screen:
+                shot = screen.grab({"left": left, "top": top, "width": width, "height": height})
+                return shot.rgb, (shot.width, shot.height)
+        except mss.exception.ScreenShotError as exc:
+            raise NotSupported(f"I could not take a picture of the screen ({exc}).") from exc
 
     def _mouse(self):
         try:

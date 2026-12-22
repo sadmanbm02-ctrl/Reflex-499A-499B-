@@ -2,6 +2,10 @@
 
 import contextlib
 import io
+import json
+import threading
+import urllib.request
+from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 
@@ -48,6 +52,15 @@ def test_a_remote_model_is_never_given_the_screen():
     ("click Export and then click Delete", None),
     ("what is on my screen", None),
     ("double click the photo", None),
+    ("click Turn on notifications in Settings", ("Turn on notifications", "button")),
+    ("click Sign in in Chrome", ("Sign in", "button")),
+    ("click Sign in", ("Sign in", "button")),
+    ("click the Zoom in button", ("Zoom in", "button")),
+    ('click "Don\'t save"', ("Don't save", "button")),
+    ("click Export on the drawing board", ("Export", "button")),
+    ("press Enter", None),
+    ("press Ctrl+S", None),
+    ("press the Delete button", ("Delete", "button")),
 ])
 def test_click_target_comes_from_the_request(request_, wanted):
     assert screen.click_target(request_) == wanted
@@ -154,6 +167,34 @@ def test_yes_flag_does_not_approve_a_screen_click(monkeypatch):
     decision = Decision(Risk.CONFIRM, "", "click")
     assert not confirm(Step(id="s1", tool="screen.click"), decision)
     assert confirm(Step(id="s1", tool="files.trash"), decision)
+
+
+def test_a_system_proxy_never_sees_the_screen(monkeypatch):
+    class Model(BaseHTTPRequestHandler):
+        def do_POST(self):
+            self.rfile.read(int(self.headers["Content-Length"]))
+            body = json.dumps({"message": {"content": '{"found": false}'}}).encode()
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Model)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    for name in ("HTTP_PROXY", "http_proxy"):
+        monkeypatch.setenv(name, "http://127.0.0.1:1")  # nothing listens there
+    for name in ("NO_PROXY", "no_proxy"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(urllib.request, "_opener", None)
+    try:
+        ask = screen.ollama_asker(f"http://127.0.0.1:{server.server_port}", "any", timeout=5)
+        assert ask(b"png", "find it") == {"found": False}
+    finally:
+        server.shutdown()
+        server.server_close()
 
 
 def test_wayland_is_refused(monkeypatch):

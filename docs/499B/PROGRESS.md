@@ -176,16 +176,20 @@ name check; "undo first, then forget" message. nemotron now 8 of 9 first try, 9 
   13: 8 refused, 4 asked (the 5th went to in_app); held-out 8 run once: 6 refused, 1 asked,
   1 timeout, 0 changed without a question; 10/10 supported ones correct, not asked. Check
   adds ~0.23 s; next plan not slowed.
-* Windows full test suite passes (16 skipped). **Linux suite not rerun.**
+* Windows full test suite passes (16 skipped). Linux: below.
 
 **Linux, 23 December (done):** full suite 391 passed, 13 skipped (needs Ollama with
 `lfm3-vl:2b` for the R3 test: scratchpad-style second server over the Windows models).
 Forge chain in WSL, throwaway settings: nemotron drafted it first try; two approvals; trial
 put back; run 1 asks, run 2 replays at R0 and still asks; undo; `--forget` leaves no skill.
+Every approval was a scripted `y`, not a person; the check read the gsettings value in WSL
+Ubuntu 24.04, not a visible GNOME clock.
 Two limits seen:
 * "show the weekday in the top bar clock" with no tool: the planner proposes dark mode,
-  volume 50 and **screen lock** (4/4 cold runs). Lock is Safe tier, so only the plan check
-  stops it; it asked every time. Not tuned on.
+  volume 50 and **screen lock**: 5 of 5 times with a fresh Reflex home (chain run, then 1 cold
+  and 3 warm repeats). Lock is Safe tier, so only the plan check stops it; it asked each time.
+  The same request at the end of the chain (after forge and `--forget`) was refused correctly.
+  Why they differ is unknown. Not tuned on.
 * With the tool added, "show seconds in the top bar clock" reached for the weekday tool
   (plus two more steps). The check asked; answered no. A forged tool is not limited to its
   own request; it always asks, showing what it sets.
@@ -193,7 +197,11 @@ Two limits seen:
 **Next, in order:**
 1. User's Windows trial: `reflex forge "turn the screen off after 7 minutes when plugged in"`,
    answer y, y (current plugged-in timeout is 0).
-2. Forge suite (8 tasks, none of the 9 dev requests; checkers read the setting themselves). The
+2. Before the Forge suite or DeskBench: dump the planner prompt in a fresh home and after
+   forge + forget. If they differ, find what leaks in; if not, it is model/server state and
+   runs need a fixed warm-up or repeats. Base/held-out scores were measured with no added
+   tool: rerun base plan-only with one forged tool loaded before claiming they still hold.
+3. Forge suite (8 tasks, none of the 9 dev requests; checkers read the setting themselves). The
    window (GUI) cannot create tools yet.
 
 **After Tool Forge:** Playwright page actions (in the venv, not yet in `pyproject.toml`), then

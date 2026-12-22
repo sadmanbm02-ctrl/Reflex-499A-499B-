@@ -60,7 +60,8 @@ C. R2: **Windows slice done 22 December** (`4ea8938`): `perception/a11y_windows.
    bench/ into ~/reflex-499b/src first; installed gir1.2-gtk-3.0). Full Linux suite passed.
    Not tried on Linux: a real GNOME desktop, GTK4 apps, set_text, list selection, Ubuntu 26.04.
    `Atspi.Action.get_action_name` warns as deprecated; `get_name` does not exist in 2.52.
-   **Second Opus review: items 1-4 and 6 fixed 22 December** (tests, ruff, Linux window test pass):
+   **Second Opus review: items 2-4 and 6 fixed 22 December; item 1 only partly** (tests, ruff, Linux
+   window test pass):
    1. A toggle click carries the wanted state (`on`); it is pressed only if it differs and checked
       against that state. `ui_toggled` is gone. `ui.md` needed care: rewording it made Qwen press
       Italic for "bold" (9/16 on a saved Word window); the shipped wording scores 16/16.
@@ -77,7 +78,20 @@ C. R2: **Windows slice done 22 December** (`4ea8938`): `perception/a11y_windows.
    **Word online (Chrome, user's account, new blank "Document 8"):** UIA lists the ribbon, but the
    editor gives no selection through TextPattern, so formatting fails closed; document unchanged.
    Web pages belong to D (Playwright).
-   **Left, do first:**
+   **Left, do first, in this order (third advisor review). Item 1 is REOPENED and blocks D:**
+   * 1a. Word's Bold button can be stale after a selection change (`repeat.py` run 1: line 2 plain,
+     button still read on after 0.5 s; `act` waits 0.15 s and trusts it). For Bold/Italic/Underline
+     on Windows read before/after from the selected range (FontWeight, IsItalic, UnderlineStyle;
+     mixed = differs), keep the button reading for other toggles. Check that line 1 already bold
+     then means no press.
+   * 1b. In code, not prompt: a toggle whose name is not in the request is not `safe`, so it asks
+     ("unbold" still matches Bold). Stops a stray Italic reported as done.
+   * 1c. Better live test: 10+ rounds alternating on true/false, cursor to line 2 before each, no
+     added sleeps, check weight and italic on both lines; ask the user not to touch Word. The
+     "6/6" above was one press and five no-ops. The 16/16 score covers first-round prompts on one
+     saved window only; live Word still pressed Italic for "bold" twice with the shipped wording.
+   Then item 5 (try widening `planner.md` rule 4 to changing/selecting something in an open
+   window; rerun base + web after every wording change):
    5. R1-to-R2 routing is weak: Qwen did not escalate "open document", "Select the file beta",
       "... in Chrome" (planned apps.open chrome) or "... of the open document" with a web page in
       front (planned files.open); all asked first. Add 5-6 must-escalate requests to

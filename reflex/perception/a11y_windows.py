@@ -140,14 +140,39 @@ def _line(element, number: int):
     return text_range
 
 
+def _text_state(found: list, name: str) -> int | None:
+    """Bold, italic or underline as the selected text has it: 0 off, 1 on, 2 mixed.
+
+    A ribbon button can still show the state of the previous selection. None means
+    the text cannot tell (another button, no selection, not reported)."""
+    attribute, is_on = {"bold": ("FontWeight", lambda v: v >= 600),
+                        "italic": ("IsItalic", bool),
+                        "underline": ("UnderlineStyle", bool),
+                        }.get(name.split(" (")[0].strip().lower(), (None, None))
+    if attribute is None:
+        return None
+    uia, lib = _uia()
+    for node, item in found:  # documents come first
+        if not item.get("text"):
+            continue
+        selected = _pattern(node, "Text").GetSelection()
+        if not selected.Length or not selected.GetElement(0).GetText(1):
+            continue  # only a caret here
+        got = selected.GetElement(0).GetAttributeValue(getattr(lib, f"UIA_{attribute}AttributeId"))
+        if uia.CheckNotSupported(got):
+            return None
+        return int(is_on(got)) if isinstance(got, (int, float)) else 2
+    return None
+
+
 def act(handle: int, element: dict[str, Any], action: str, value: Any = None) -> dict[str, Any]:
     """Do one action and report what could be read back: {"before", "after", "checked"}."""
     uia, _lib = _uia()
     window = uia.ElementFromHandle(handle)
     if _process_name(window.CurrentProcessId) in TERMINAL_PROCESSES:
         raise NotSupported("Reflex does not control terminals.")
-    target = next((e for e, item in _walk(window)
-                   if item["runtime_id"] == element["runtime_id"]), None)
+    found = _walk(window)
+    target = next((e for e, item in found if item["runtime_id"] == element["runtime_id"]), None)
     if target is None:
         raise NotSupported(f"The control '{element['name']}' is not on screen any more.")
 
@@ -170,14 +195,17 @@ def act(handle: int, element: dict[str, Any], action: str, value: Any = None) ->
     # click: the gentlest pattern the control has (selecting a file never opens it)
     toggle = _pattern(target, "Toggle")
     if toggle is not None:
-        wanted = int(bool(value))  # 0 off, 1 on (2 = mixed: press)
-        time.sleep(0.15)  # the app updates the button a moment after the selection moves
-        before = _pattern(target, "Toggle").CurrentToggleState
-        after = before
+        def read() -> int:  # 0 off, 1 on, 2 mixed
+            state = _text_state(found, element["name"])
+            return _pattern(target, "Toggle").CurrentToggleState if state is None else state
+
+        wanted = int(bool(value))  # (mixed: press)
+        time.sleep(0.15)  # the app updates a button a moment after the selection moves
+        before = after = read()
         if before != wanted:
             toggle.Toggle()
             for _ in range(10):
-                after = _pattern(target, "Toggle").CurrentToggleState
+                after = read()
                 if after == wanted:
                     break
                 time.sleep(0.05)

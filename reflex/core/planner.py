@@ -47,7 +47,15 @@ def _control_line(element: dict) -> str:
     return f"{element['id']} {element['role']} {element['name'][:60]!r}{extra}"
 
 
-def _ui_steps(actions: list[dict], snapshot: dict) -> list[Step]:
+def _asked_for(request: str, name: str) -> bool:
+    """Is this toggle named in the request? "unbold" and "underlining" count."""
+    word = name.split(" (")[0].strip().lower()
+    if len(word) > 4:
+        word = word.removesuffix("e")
+    return len(word) > 2 and word in request.lower()
+
+
+def _ui_steps(actions: list[dict], snapshot: dict, request: str) -> list[Step]:
     """Model actions -> ``ui.*`` steps that run strictly one after another."""
     found = {e["id"]: e for e in snapshot["elements"]}
     steps = []
@@ -55,8 +63,10 @@ def _ui_steps(actions: list[dict], snapshot: dict) -> list[Step]:
         do, element = action["do"], action["element"]
         if do not in ("click", "set_text", "select_line") or element not in found:
             raise ValueError(f"unknown action or control: {do} {element}")
-        args = {"element": element, "control": found[element]["name"],
-                "safe": found[element].get("safe", False)}
+        safe = found[element].get("safe", False)
+        if "on" in found[element]:  # a toggle you did not name is asked about first
+            safe = safe and _asked_for(request, found[element]["name"])
+        args = {"element": element, "control": found[element]["name"], "safe": safe}
         args.update({k: action[k] for k in ("text", "line") if k in action})
         if do == "click" and "on" in found[element]:
             args["on"] = action["on"]  # a toggle without a wanted state is not run
@@ -138,7 +148,8 @@ class Planner:
             return GroundOutcome([], False, None, str(exc))
         try:
             data = first_json_object(resp.text)
-            return GroundOutcome(_ui_steps(data["actions"], snapshot), bool(data["done"]), resp)
+            steps = _ui_steps(data["actions"], snapshot, request)
+            return GroundOutcome(steps, bool(data["done"]), resp)
         except (KeyError, TypeError, ValueError) as exc:
             return GroundOutcome([], False, resp, f"invalid actions from the model: {exc}")
 

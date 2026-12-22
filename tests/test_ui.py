@@ -246,7 +246,7 @@ def test_a_toggle_click_needs_the_wanted_state():
               for s in shapes if s["properties"]["do"]["const"] == "click"}
     assert clicks == {("e1",): True, ("e2",): False}
     with pytest.raises(KeyError):
-        _ui_steps([{"do": "click", "element": "e1"}], {"elements": elements})
+        _ui_steps([{"do": "click", "element": "e1"}], {"elements": elements}, "bold")
 
 
 def test_undo_says_so_when_the_app_does_not_follow(tmp_path):
@@ -288,3 +288,43 @@ def test_linux_only_skips_the_question_for_items_its_parent_can_select():
     assert a11y_linux._selects(node("list item", object()))
     assert not a11y_linux._selects(node("list item", None))
     assert not a11y_linux._selects(node("menu item", object()))
+
+
+def test_a_toggle_the_request_does_not_name_is_asked_about():
+    elements = [{"id": "e1", "role": "Button", "name": name, "on": False, "safe": True}
+                for name in ("Bold", "Italic", "Underline")]
+
+    def safe(request, element):
+        step = _ui_steps([{"do": "click", "element": "e1", "on": True}],
+                         {"elements": [element]}, request)[0]
+        return step.args["safe"]
+
+    bold, italic, underline = elements
+    assert safe("Unbold the first line", bold)
+    assert safe("try underlining the title", underline)
+    assert not safe("make the first line bold", italic)
+
+
+def test_windows_reads_bold_from_the_text_not_the_button(monkeypatch):
+    state = SimpleNamespace(CurrentToggleState=1, presses=0, weight=400)  # a stale button
+
+    def press():
+        state.presses += 1
+        state.weight = 1100 - state.weight  # 400 <-> 700
+
+    state.Toggle = press
+    selected = SimpleNamespace(GetText=lambda n: "x", GetAttributeValue=lambda i: state.weight)
+    text = SimpleNamespace(GetSelection=lambda: SimpleNamespace(Length=1,
+                                                                GetElement=lambda i: selected))
+    uia = MagicMock()
+    uia.CheckNotSupported.return_value = False
+    monkeypatch.setattr(a11y_windows, "_uia", lambda: (uia, _Lib()))
+    monkeypatch.setattr(a11y_windows, "_process_name", lambda pid: "winword.exe")
+    monkeypatch.setattr(a11y_windows, "_walk", lambda window: [
+        ("doc", {"runtime_id": [2], "text": True}), ("button", {"runtime_id": [1]})])
+    monkeypatch.setattr(a11y_windows, "_pattern", lambda target, name: (
+        state if name == "Toggle" else text if name == "Text" else None))
+    bold = {"name": "Bold", "runtime_id": [1]}
+    out = a11y_windows.act(1, bold, "click", True)  # plain text although the button says on
+    assert (out["pressed"], out["checked"], state.presses) == (True, True, 1)
+    assert a11y_windows.act(1, bold, "click", True)["pressed"] is False and state.presses == 1

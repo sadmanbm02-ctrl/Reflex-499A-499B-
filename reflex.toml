@@ -37,6 +37,7 @@ bdt_per_usd = 122
 provider = "auto"
 ollama_model = "qwen3:8b"          # picked by our own benchmark, see docs/results/local-model-comparison.md
 ollama_host = "http://127.0.0.1:11434"
+vision_model = "lfm3-vl:2b"        # rung R3 looks at the screen with this one (always on this computer)
 ollama_num_ctx = 8192              # context window; keep it fixed (a change reloads the model)
 ollama_think = false               # Qwen3 thinking off: the plan is short JSON
 ollama_keep_alive = "30m"          # keep the model in GPU memory between requests

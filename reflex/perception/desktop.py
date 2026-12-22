@@ -157,6 +157,18 @@ class X11Desktop(_Desktop):
     def _window(self, handle: int):
         return self._display.create_resource_object("window", handle)
 
+    def _pid(self, window) -> int | None:
+        """The X server's own record of the process; Tk, for one, does not publish it."""
+        from Xlib.ext import res
+
+        if self._display.has_extension("X-Resource"):
+            asked = [{"client": window.id, "mask": res.LocalClientPIDMask}]
+            for found in self._display.res_query_client_ids(asked).ids:
+                if found.value:
+                    return int(found.value[0])
+        said = self._property(window, "_NET_WM_PID")
+        return None if said is None else int(said[0])
+
     def _windows(self) -> list[dict]:
         """Front to back, for ``pick_window``."""
         stacked = self._property(self._root, "_NET_CLIENT_LIST_STACKING")
@@ -169,14 +181,14 @@ class X11Desktop(_Desktop):
                 window = self._window(handle)
                 if window.get_attributes().map_state != self._x.IsViewable:
                     continue
-                pid = self._property(window, "_NET_WM_PID")
+                pid = self._pid(window)
                 if pid is None:  # cannot tell whether it is a terminal: never a target
                     continue
                 title = self._property(window, "_NET_WM_NAME") or window.get_wm_name() or ""
-                out.append({"handle": int(handle), "pid": int(pid[0]), "class": "",
+                out.append({"handle": int(handle), "pid": pid, "class": "",
                             "title": title.decode("utf-8", "replace")
                             if isinstance(title, bytes) else str(title),
-                            "process": psutil.Process(int(pid[0])).name().lower(),
+                            "process": psutil.Process(pid).name().lower(),
                             "offscreen": False,
                             "active": active is None or int(handle) == active})
             except (self._error, psutil.Error):  # it closed while being read

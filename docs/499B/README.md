@@ -17,7 +17,8 @@
 | Supervisor | Basic but critical PC work; heavy tasks | Partly (33 tools from 499A; long steps now stoppable) |
 | Supervisor | Latest Windows and Ubuntu, everything up to date | Partly (Windows 11 and WSL Ubuntu 24.04 tested; 26.04 not yet) |
 | Proposal | R2 accessibility (Windows UIA, Linux AT-SPI), `inapp-01` passes | **Done** (limits in `docs/CLI.md`) |
-| Proposal | R3 vision, speculative perception, B1 baseline | Not started |
+| Proposal | R3 vision (one approved click per request) | **Done** on Windows and X11 (limits in `docs/CLI.md`) |
+| Proposal | Speculative perception, B1 baseline | Not started |
 | Proposal | Tool Forge; Habit Radar and voice (stretch) | Not started |
-| Proposal | 45+ tools | 41 |
+| Proposal | 45+ tools | 41 (plus 4 in-app and screen actions the planner does not see) |
 | Proposal | DeskBench-50 (35 frozen test tasks), safety/forge suites, 840 runs, report, demo, v1.0 | Not started |

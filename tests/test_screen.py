@@ -9,6 +9,7 @@ from reflex.adapters.base import NotSupported
 from reflex.cli.main import Display, make_confirm
 from reflex.core.schemas import Risk, Step
 from reflex.perception import screen
+from reflex.perception.desktop import X11Desktop
 from reflex.safety.policy import Decision
 
 SIZE = (1000, 600)
@@ -153,3 +154,9 @@ def test_yes_flag_does_not_approve_a_screen_click(monkeypatch):
     decision = Decision(Risk.CONFIRM, "", "click")
     assert not confirm(Step(id="s1", tool="screen.click"), decision)
     assert confirm(Step(id="s1", tool="files.trash"), decision)
+
+
+def test_wayland_is_refused(monkeypatch):
+    monkeypatch.setenv("XDG_SESSION_TYPE", "wayland")
+    with pytest.raises(NotSupported, match="Wayland"):
+        X11Desktop()

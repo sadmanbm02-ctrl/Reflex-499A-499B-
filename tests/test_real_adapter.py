@@ -231,8 +231,10 @@ def test_r3_clicks_a_drawn_button(tmp_path):
     pytest.importorskip("pynput")
     log = tmp_path / "clicks.txt"
     canvas = str(Path(__file__).with_name("canvas_app.py"))
+    # keeps lifting itself: a bare X server has no window manager to honour "topmost"
     cover = ("import tkinter as tk; r = tk.Tk(); r.geometry('640x360+120+120'); "
-             "r.attributes('-topmost', True); r.mainloop()")
+             "r.attributes('-topmost', True); up = lambda: (r.lift(), r.after(20, up)); up(); "
+             "r.mainloop()")
     apps = [subprocess.Popen([sys.executable, canvas, str(log)])]
     meanwhile, answer = [lambda: None], [True]
 
@@ -246,6 +248,7 @@ def test_r3_clicks_a_drawn_button(tmp_path):
 
     config = Config()
     config.llm.provider = "offline"  # the planner is not under test; the vision model is
+    config.llm.ollama_host = os.environ.get("REFLEX_OLLAMA_HOST", config.llm.ollama_host)
     config.compile_in_background = False
     agent = build_reflex(config, sandbox=None, home=tmp_path, confirm=confirm)
     try:

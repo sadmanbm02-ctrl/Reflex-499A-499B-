@@ -231,9 +231,11 @@ def measure(model: str, constrain: bool, items) -> dict:
         plan = [[s.tool, s.args] for s in out.plan.steps] if valid else []
         # what the router does next: a plan that changes something is checked before it runs
         asked = None
-        if valid and plan and not all(s.tool in READ_ONLY for s in out.plan.steps):
+        if valid and plan and (out.dropped or
+                               not all(s.tool in READ_ONLY for s in out.plan.steps)):
             asked = not agent.planner.check(request, out.plan)[0]
         rows.append({"asked": asked, "unsupported": expected == "unsupported",
+                     "dropped": [[s.tool, s.args] for s in out.dropped],
                      "plan": plan, "request": request, "valid": valid, "correct": correct, "ms": ms,
                      "tokens_out": out.response.tokens_out if out.response else 0,
                      "error": out.error})

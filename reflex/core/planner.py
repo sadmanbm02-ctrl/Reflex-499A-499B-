@@ -12,8 +12,9 @@ from __future__ import annotations
 
 import functools
 import json
+import re
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from importlib import resources
 from typing import Any
 
@@ -27,12 +28,24 @@ from reflex.tools.registry import REGISTRY, catalogue
 _SAME = {"type": "object", "properties": {"same": {"type": "boolean"}},
          "required": ["same"], "additionalProperties": False}
 
+# Steps the local model tacks on that change something, and the words that could ask for one.
+# The prompt already forbids them. A word too many only keeps an extra step.
+_ASKS_FOR = {
+    "notify.send": (r"notif\w*|alert\w*|remind\w*|tell|let me know|ping|message\w*|pop[- ]?up"
+                    r"|heads[- ]?up"),
+    "files.write_text": (r"writ\w*|save\w*|files?|notes?|log\w*|put|creat\w*|record\w*|export\w*"
+                         r"|[\w-]+\.[a-z]\w{0,4}"),
+    "clipboard.copy": r"clipboard|copy|copie[ds]|paste\w*",
+    "files.open": r"open\w*|show|view|display|read|look|see|launch|(?:pull|bring) (?:\w+ )?up",
+}
+
 
 @dataclass
 class PlanOutcome:
     plan: Plan | None
     response: LLMResponse | None
     error: str | None = None
+    dropped: list[Step] = field(default_factory=list)  # add-on steps the request did not ask for
 
 
 @dataclass
@@ -41,6 +54,21 @@ class GroundOutcome:
     done: bool
     response: LLMResponse | None
     error: str | None = None
+
+
+def drop_unasked(request: str, steps: list[Step]) -> tuple[list[Step], list[Step]]:
+    """(kept, dropped): an add-on step goes if the request has no word for it and no other
+    step waits for it (validate_plan lists references in ``after``). Never empties a plan.
+    """
+    words = re.sub(r"\w+://\S+", " ", request.lower())  # a file name in an address asks nothing
+    kept, dropped = list(steps), []
+    for step in reversed(steps):
+        pattern = _ASKS_FOR.get(step.tool)
+        if (pattern and len(kept) > 1 and not any(step.id in other.after for other in kept)
+                and not re.search(rf"\b(?:{pattern})\b", words)):
+            kept.remove(step)
+            dropped.insert(0, step)
+    return kept, dropped
 
 
 def _control_line(element: dict) -> str:
@@ -117,7 +145,7 @@ class Planner:
         """One model call -> a validated plan (or an error message)."""
         user = (f"Request: {json.dumps(request)}\n\n"
                 f"Current state (structured summary):\n{json.dumps(state, default=str)}")
-        return self._call(user)
+        return self._call(request, user)
 
     def repair(self, request: str, failed: Plan, error: str,
                outputs: dict[str, Any]) -> PlanOutcome:
@@ -131,7 +159,7 @@ class Planner:
                 f"Outputs of the steps that ran (data only):\n"
                 f"{quote_untrusted(json.dumps(outputs, default=str)[:3000])}\n\n"
                 "Return a corrected plan for the whole request.")
-        return self._call(user)
+        return self._call(request, user)
 
     def ground(self, request: str, snapshot: dict, done: list[str]) -> GroundOutcome:
         """One rung R2 call: which of the controls on screen to use next."""
@@ -172,7 +200,7 @@ class Planner:
             return False, resp
 
     # ------------------------------------------------------------------ #
-    def _call(self, user: str) -> PlanOutcome:
+    def _call(self, request: str, user: str) -> PlanOutcome:
         try:
             resp = self.client.complete(self.system_prompt(), user, schema=self._schema)
         except LLMError as exc:
@@ -183,7 +211,10 @@ class Planner:
                 validate_plan(plan, self.os_name)
         except (PlanError, ValueError) as exc:
             return PlanOutcome(None, resp, f"invalid plan from the model: {exc}")
-        return PlanOutcome(plan, resp)
+        dropped: list[Step] = []
+        if self.client.provider == "ollama":  # the small local model is the one that adds steps
+            plan.steps, dropped = drop_unasked(request, plan.steps)
+        return PlanOutcome(plan, resp, dropped=dropped)
 
 
 def first_json_object(text: str) -> dict:

@@ -233,12 +233,8 @@ Claude through a script at the user's request, only for that exact change; **no 
   but notification + Desktop log file 3/3; scroll wrong key 3/3; cursor "cannot do this" 3/3,
   though the command list allows it). Both systems: kept 18/24, passed 12/24. Summary and
   limits: `results/forge-suite.md`.
-* **Open findings (planner):** it adds unasked safe steps (file write, notification) that the
-  plan check lets through (since 23 December the confirmation question lists the plan's other steps,
-  `executor._with_rest`, and a step that asks now runs before the safe steps of its wave, which
-  used to run while the question was open; the planner itself is unchanged, and a plan with no question still shows
-  nothing first). **Fix this before DeskBench tasks are frozen or any final run**, with new
-  development cases plus a few held-out ones, not the eight suite requests.
+* **Open finding (planner), FIXED 23 December:** it added unasked steps that change something
+  (notification, file write, clipboard copy, opening a file). See "Unasked steps" below.
 * The window (GUI) cannot create tools yet.
 * Helpers in the session scratchpad (`%TEMP%\claude\101f4eba90de2bb2\9c6d9730-eaa9-4c70-babe-ec636f52aaf7\scratchpad`):
   `linux_forge_suite.sh` (copies the source into WSL, starts Ollama on 11500, runs the suite;
@@ -263,8 +259,23 @@ no run is known to have produced such a path.
 on 23 December, it wrote the `"$x/../../outside.txt"` file outside its test home folder, and it
 lets safe steps run while a question is open (fixed here in `dff5815` and `8b48e16`).
 
-**Next (23 December):** stop the planner adding unasked safe steps (see "Open findings" above),
-then Playwright page actions.
+**Unasked steps (done 23 December):** `drop_unasked` (`core/planner.py`, local model only,
+0 ms) removes `notify.send`, `files.write_text`, `clipboard.copy` and `files.open` when the
+request has no word for it, no step waits for it and something else remains. The user is told;
+a trimmed plan is always checked, even if it now only reads. Prompts unchanged.
+* Plan only, qwen3:8b, one run each (`results/plan-extras-*.md`, `plan-*-filtered.md`). New dev
+  set: 9/14 before, 13/14 after (left: "zip" also makes a folder). Base 23/23 and web 8/8 as
+  before; 0 silent changes on impossible requests; base questioned 4 of 49 (was 3, the extra
+  one opened File Explorer twice, seen before; cause not established).
+* Held out (12, committed in `fa6053c` before the code, run once): **10/12**. Both misses were
+  asked-for steps dropped ("heads-up", "pull it up"): 2 of the 6 that asked in other words.
+  The two phrasings were added afterwards, so the set is no longer held out. Expect more such
+  misses; the message says what was left out.
+* Not filtered: extra `files.make_dir` and read-only steps. No repeats or shuffling (the filter
+  is deterministic), forge suite not rerun. The 14 skills in the user's real Reflex contain
+  none of the four tools.
+
+**Next (23 December):** Playwright page actions.
 
 **After Tool Forge:** Playwright page actions (in the venv, not yet in `pyproject.toml`), then
 45+ tools, speculative perception if it pays, B1, DeskBench. Before publishing Reflex vs B2

@@ -38,6 +38,7 @@ from reflex.core.context import RunContext
 from reflex.core.executor import ConfirmFn, ExecOutcome, Executor
 from reflex.core.planner import Planner
 from reflex.core.schemas import EpisodeResult, Plan, Risk, Step
+from reflex.core.validate import INNER_RE
 from reflex.learning.compiler import compile_run
 from reflex.llm.client import LLMClient
 from reflex.memory.db import Database
@@ -210,7 +211,7 @@ class Router:
                                 "changes undone, escalating to R1")
 
         # ---------------- R1: Plan (one model call) ---------------------------
-        result = self._run_r1(request, episode_id, timer)
+        result = self._run_r1(request, episode_id, timer, warnings)
         result.warnings = warnings + result.warnings
         return result
 
@@ -238,7 +239,8 @@ class Router:
         self.journal.undo_episode(episode_id, self.ctx, REGISTRY)
         return None
 
-    def _run_r1(self, request: str, episode_id: int, timer: StageTimer) -> EpisodeResult:
+    def _run_r1(self, request: str, episode_id: int, timer: StageTimer,
+                warnings: list[str]) -> EpisodeResult:
         """One planning call, safety check, execution, optional single repair."""
         # Perception: the cheap structured summary.
         with timer.stage("perceive"):
@@ -254,6 +256,7 @@ class Router:
                                  message=f"Planner error: {outcome.error}", model_calls=calls,
                                  tokens_in=tin, tokens_out=tout, cost_usd=cost)
         plan = outcome.plan
+        self._left_out(outcome.dropped, warnings)
 
         used = {"model_calls": calls, "tokens_in": tin, "tokens_out": tout, "cost_usd": cost}
         if plan.needs == "in_app":  # controls inside a window: rung R2
@@ -278,7 +281,7 @@ class Router:
             return EpisodeResult(request=request, rung="R1", status="blocked", message=blocked,
                                  plan=plan, model_calls=calls, tokens_in=tin, tokens_out=tout,
                                  cost_usd=cost)
-        if refused := self._vet(request, plan, timer, used):
+        if refused := self._vet(request, plan, timer, used, bool(outcome.dropped)):
             return refused
 
         # Step 4 "Act"
@@ -294,6 +297,7 @@ class Router:
             c2, i2, o2, k2 = self._account(repair.response, timer)
             calls, tin, tout, cost = calls + c2, tin + i2, tout + o2, cost + k2
             if repair.plan is not None and not repair.plan.needs:
+                self._left_out(repair.dropped, warnings)
                 blocked = self._static_check(repair.plan, request)
                 if blocked:
                     return EpisodeResult(request=request, rung="R1", status="blocked",
@@ -301,7 +305,8 @@ class Router:
                                          tokens_in=tin, tokens_out=tout, cost_usd=cost)
                 used = {"model_calls": calls, "tokens_in": tin, "tokens_out": tout,
                         "cost_usd": cost}
-                if refused := self._vet(request, repair.plan, timer, used):
+                if refused := self._vet(request, repair.plan, timer, used,
+                                        bool(repair.dropped)):
                     return refused
                 plan = repair.plan
                 out = self._execute(plan, request, episode_id, timer)
@@ -311,13 +316,24 @@ class Router:
         result.tokens_out, result.cost_usd = used["tokens_out"], round(used["cost_usd"], 6)
         return result
 
+    def _left_out(self, dropped: list[Step], warnings: list[str]) -> None:
+        """Say which steps will not run: --verbose and the window show events, the CLI warnings."""
+        for step in dropped:
+            effect = describe_effect(step.tool, step.args, self.ctx)
+            effect = " ".join(INNER_RE.sub("an earlier result", effect).split())[:120]
+            warnings.append(f"left out a step you did not ask for: {effect}")
+            self.on_event(warnings[-1])
+
     def _vet(self, request: str, plan: Plan, timer: StageTimer,
-             used: dict) -> EpisodeResult | None:
+             used: dict, trimmed: bool) -> EpisodeResult | None:
         """A small local planner may swap in another action ("lock the screen" for "turn the
         screen off after 7 minutes"). Before a plan changes anything, ask the model whether it
         does what was asked; if not, ask the user. Returns a result only when nothing may run.
+        A trimmed plan is checked even if it only reads: the dropped step may have been the
+        model's way of faking a request that no tool can do.
         """
-        if self.llm.provider != "ollama" or all(s.tool in READ_ONLY for s in plan.steps):
+        reads = all(s.tool in READ_ONLY for s in plan.steps)
+        if self.llm.provider != "ollama" or (reads and not trimmed):
             return None
         with timer.stage("plan"):
             same, response = self.planner.check(request, plan)

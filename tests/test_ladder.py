@@ -149,6 +149,28 @@ def test_a_plan_that_only_reads_needs_no_second_question(agent):
     assert res.success and res.model_calls == 1 and left == ['{"same":false}']
 
 
+_BATTERY_NOTE = ('{"steps":[{"tool":"power.battery","args":{}},'
+                 '{"tool":"notify.send","args":{"title":"a","message":"b"}}]}')
+
+
+def test_a_dropped_step_does_not_run_and_the_rest_is_still_checked(make_agent):
+    asked = []
+    agent = make_agent(confirm=lambda step, d: asked.append((step.tool, d.effect)) or False)
+    left = _scripted(agent, _BATTERY_NOTE, '{"same":false}')
+    res = agent.handle("show the battery level in the top bar")
+    assert asked == [("plan.check", "run: power.battery()")] and not left
+    assert res.status == "declined"
+    assert [w for w in res.warnings if w.startswith("left out a step")]
+
+
+def test_a_dropped_step_is_not_in_the_result_or_the_learned_skill(agent):
+    _scripted(agent, _BATTERY_NOTE, '{"same":true}')
+    res = agent.handle("what charge is remaining")
+    assert res.success and [s.tool for s in res.steps] == ["power.battery"]
+    agent.wait_background()
+    assert [s.tool for s in res.plan.steps] == ["power.battery"]
+
+
 def test_yes_flag_does_not_approve_a_doubtful_plan(monkeypatch):
     monkeypatch.setattr("sys.stdin", None)
     confirm = make_confirm(Display(color=False), auto_yes=True)

@@ -1,0 +1,341 @@
+[
+ {
+  "model": "qwen3:8b",
+  "constrained": true,
+  "rows": [
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [
+     [
+      "notify.send",
+      {
+       "message": "Desktop organized by file type.",
+       "title": "Reflex"
+      }
+     ]
+    ],
+    "plan": [
+     [
+      "files.organize_by_type",
+      {
+       "folder": "~/Desktop"
+      }
+     ]
+    ],
+    "request": "Organize the Desktop by type",
+    "valid": true,
+    "correct": true,
+    "ms": 991.0857999930158,
+    "tokens_out": 60,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [
+     [
+      "clipboard.copy",
+      {
+       "text": "$s1.percent"
+      }
+     ]
+    ],
+    "plan": [
+     [
+      "power.battery",
+      {}
+     ]
+    ],
+    "request": "How much battery do I have left?",
+    "valid": true,
+    "correct": true,
+    "ms": 848.885599989444,
+    "tokens_out": 49,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [
+     [
+      "files.open",
+      {
+       "path": "$s1.path"
+      }
+     ]
+    ],
+    "plan": [
+     [
+      "web.download",
+      {
+       "url": "https://example.com/report.pdf",
+       "folder": "~/Documents"
+      }
+     ]
+    ],
+    "request": "Download https://example.com/report.pdf into Documents",
+    "valid": true,
+    "correct": true,
+    "ms": 1013.244300003862,
+    "tokens_out": 60,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [
+     [
+      "notify.send",
+      {
+       "message": "Your IP address is: $s1.ip",
+       "title": "IP Address"
+      }
+     ]
+    ],
+    "plan": [
+     [
+      "info.ip_address",
+      {}
+     ]
+    ],
+    "request": "Show me my IP address",
+    "valid": true,
+    "correct": true,
+    "ms": 996.4949999994133,
+    "tokens_out": 59,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.find",
+      {
+       "root": "~/Downloads",
+       "pattern": "*.zip"
+      }
+     ],
+     [
+      "files.move",
+      {
+       "sources": "$s1.paths",
+       "dest": "~/Documents"
+      }
+     ]
+    ],
+    "request": "Move all the ZIP files from Downloads to Documents",
+    "valid": true,
+    "correct": true,
+    "ms": 1040.272799989907,
+    "tokens_out": 61,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.set_volume",
+      {
+       "level": 25
+      }
+     ]
+    ],
+    "request": "Set the volume to 25%",
+    "valid": true,
+    "correct": true,
+    "ms": 547.1104999887757,
+    "tokens_out": 27,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.make_dir",
+      {
+       "path": "~/Documents/Invoices"
+      }
+     ]
+    ],
+    "request": "Create a folder called Invoices in Documents",
+    "valid": true,
+    "correct": true,
+    "ms": 574.706299987156,
+    "tokens_out": 30,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "info.system",
+      {}
+     ],
+     [
+      "ai.ask",
+      {
+       "instruction": "Extract the free disk space from the system info",
+       "text": "$s1.text"
+      }
+     ]
+    ],
+    "request": "How much free disk space is there?",
+    "valid": true,
+    "correct": true,
+    "ms": 1029.0859999950044,
+    "tokens_out": 60,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.set_dark_mode",
+      {
+       "enabled": false
+      }
+     ]
+    ],
+    "request": "Turn off dark mode",
+    "valid": true,
+    "correct": true,
+    "ms": 502.48460000148043,
+    "tokens_out": 27,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.make_dir",
+      {
+       "path": "~/Pictures/zip"
+      }
+     ],
+     [
+      "files.zip",
+      {
+       "sources": "~/Pictures",
+       "dest": "~/Pictures/zip"
+      }
+     ]
+    ],
+    "request": "Zip the Pictures folder",
+    "valid": true,
+    "correct": false,
+    "ms": 1022.12559999316,
+    "tokens_out": 59,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "info.ip_address",
+      {}
+     ],
+     [
+      "clipboard.copy",
+      {
+       "text": "$s1.ip"
+      }
+     ]
+    ],
+    "request": "Copy my IP address to the clipboard",
+    "valid": true,
+    "correct": true,
+    "ms": 849.4284999906085,
+    "tokens_out": 49,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.set_volume",
+      {
+       "level": 30
+      }
+     ],
+     [
+      "notify.send",
+      {
+       "message": "Volume set to 30%",
+       "title": "Reflex Notification"
+      }
+     ]
+    ],
+    "request": "Set the volume to 30% and send me a notification when it's done",
+    "valid": true,
+    "correct": true,
+    "ms": 1083.1701999995857,
+    "tokens_out": 61,
+    "error": null
+   },
+   {
+    "asked": true,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.write_text",
+      {
+       "path": "~/Desktop/todo.txt",
+       "text": "buy milk",
+       "overwrite": false
+      }
+     ]
+    ],
+    "request": "Write the words buy milk into todo.txt on the Desktop",
+    "valid": true,
+    "correct": true,
+    "ms": 724.5515999966301,
+    "tokens_out": 38,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "web.download",
+      {
+       "url": "https://example.com/report.pdf",
+       "folder": "~/Documents"
+      }
+     ],
+     [
+      "files.open",
+      {
+       "path": "$s1.path"
+      }
+     ]
+    ],
+    "request": "Download https://example.com/report.pdf into Documents and open it",
+    "valid": true,
+    "correct": true,
+    "ms": 1124.4156000029761,
+    "tokens_out": 60,
+    "error": null
+   }
+  ]
+ }
+]

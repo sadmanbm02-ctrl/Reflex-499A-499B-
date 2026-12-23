@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from reflex.core.planner import parse_plan
+from reflex.core.planner import drop_unasked, parse_plan
+from reflex.core.schemas import Step
 from reflex.core.validate import PlanError, resolve_refs, validate_plan, waves
 from reflex.llm.offline import plan_request, split_clauses
 
@@ -129,3 +130,31 @@ def test_no_reference_inside_a_web_address():
         validate_plan(parse_plan('{"steps":[{"id":"s1","tool":"clipboard.paste","args":{}},'
                                  '{"id":"s2","tool":"web.read",'
                                  '"args":{"url":"https://example.org/?q=$s1.text"}}]}'), "linux")
+
+
+@pytest.mark.parametrize("request_text,plan,left", [
+    ("How much battery do I have left?", ["power.battery", "notify.send"], ["power.battery"]),
+    ("Organize the Desktop by type", ["files.organize_by_type", "notify.send"],
+     ["files.organize_by_type"]),
+    ("Zip it and let me know", ["files.zip", "notify.send"], ["files.zip", "notify.send"]),
+    ("Download https://x.org/a.pdf", ["web.download", "files.open"], ["web.download"]),
+    ("Download https://x.org/a.pdf and open it", ["web.download", "files.open"],
+     ["web.download", "files.open"]),
+    ("Left handed mouse", ["info.system", "files.write_text", "notify.send"], ["info.system"]),
+    ("Note the battery", ["power.battery", "files.write_text"],
+     ["power.battery", "files.write_text"]),
+    ("Zip it, give me a heads-up", ["files.zip", "notify.send"], ["files.zip", "notify.send"]),
+    ("Rename a and pull it up", ["files.rename", "files.open"], ["files.rename", "files.open"]),
+    ("Do the thing", ["notify.send"], ["notify.send"]),  # never leaves an empty plan
+    ("Do the thing", ["notify.send", "files.open"], ["notify.send"]),
+])
+def test_unasked_add_on_steps_are_dropped(request_text, plan, left):
+    steps = [Step(id=f"s{n}", tool=tool) for n, tool in enumerate(plan, 1)]
+    kept, dropped = drop_unasked(request_text, steps)
+    assert [s.tool for s in kept] == left
+    assert sorted(s.id for s in kept + dropped) == [s.id for s in steps]
+
+
+def test_a_step_another_step_waits_for_is_not_dropped():
+    steps = [Step(id="s1", tool="files.write_text"), Step(id="s2", tool="files.zip", after=["s1"])]
+    assert drop_unasked("Zip it", steps) == (steps, [])

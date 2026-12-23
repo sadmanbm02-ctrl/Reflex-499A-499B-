@@ -7,6 +7,23 @@
 * **Planned dates are unchanged** from the proposal (Spring 2027, final deliverables by
   March 2027, v1.0). Work logged here carries the date it was really done.
 
+## Planner check with all 50 tools (24 December 2026, Qwen3 8B on the laptop, one run each)
+
+| Request set | Right tools | Median per plan | First, unseen run |
+|---|---|---|---|
+| Everyday requests | 23/23 | 794 ms | |
+| Requests no tool covers | 14/18 | 548 ms | |
+| More wordings | 18/18 | 638 ms | |
+| Extra steps not asked for | 12/14 and 12/12 | 890 and 1049 ms | |
+| Web and datasets | 8/8 | 1242 ms | |
+| Nine new tools | 20/21 and 18/20 | 627 and 723 ms | 14/20 (second set) |
+| "Later" and power requests | 17/18 | 834 ms | 16/18 |
+| Reminder times | 8/8 | 638 ms | 8/8 |
+
+The code was improved after the unseen runs, so only the last column shows how Reflex does on
+requests it was not tuned on. The check compares tool names, not every argument. Files:
+`results/plan-*-50tools.md` and `results/plan-*-after.md`.
+
 ## Requirements
 
 | Source | Requirement | Status |

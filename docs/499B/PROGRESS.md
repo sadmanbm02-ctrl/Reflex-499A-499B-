@@ -363,7 +363,28 @@ screenshots". Tests: `tests/test_new_tools.py`.
   with `$TEMP/claude/parts/suite.sh` (independent parts at the same time).
 * **Clean run of all sets on `68120fb`**, started 05:25 local on 24 December ("tomorrow at 7 am" is rightly
   refused before 7:00, so a different answer later in the day is not a regression): files
-  `results/plan-S-50tools` and `results/plan-S-after`. RESULTS: see below.
+  `results/plan-S-50tools` and `results/plan-S-after`. Right tools, median per plan (before):
+
+  | Set | Now | Before |
+  |---|---|---|
+  | base | 23/23, 794 ms | 23/23, 748 ms |
+  | cannot | 14/18, 548 ms | 13/18, 519 ms |
+  | heldout | 18/18, 638 ms | 16/18, 556 ms |
+  | extras | 12/14, 890 ms | 13/14, 994 ms |
+  | extras-heldout | 12/12, 1049 ms | 10/12, 932 ms |
+  | web | 8/8, 1242 ms | 8/8, 1086 ms |
+  | tools | 20/21, 627 ms | 19/21, 618 ms |
+  | tools-heldout | 18/20, 723 ms | **14/20 on its only unseen run** |
+  | later-heldout | 17/18, 834 ms | **16/18 on its only unseen run** |
+  | times-heldout | 8/8, 638 ms | **8/8 on its only unseen run** |
+
+  One run each. All sets have been seen by now, so only the bold numbers are held-out results. A wrong time
+  counts as a refusal now (it was an invalid plan before). New misses: "How much free disk space is
+  there?" got three extra steps, one of them `files.organize_by_type` (the plan check has to stop that);
+  "I'm done for today, shut the laptop down" hit the 120 s Ollama timeout.
+* **DO NEXT: the timeout.** Second one seen (the first was in `cannot`, on the first 50-tool run). Guess, not
+  checked: with the grammar on, Qwen repeats steps without end. Look at `reflex/llm/client.py` and
+  `llm/grammar.py` for a token limit and a maximum number of steps, then try that sentence with `raw.py`.
   Known: the check compares tool names only, so "Excel right, Word left" planned the wrong way round
   counted as correct (the plan check did question it).
 

@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import datetime
+import itertools
 import json
 import sys
 import time
 
 import pytest
 
+from bench import plan_validity as bench
 from reflex import later
 from reflex.cli.main import make_confirm
 from reflex.core.planner import _wrong_time, cannot_do, drop_after_power
@@ -73,8 +76,19 @@ def test_steps_after_a_shutdown_are_cut():
     ("Shut down the PC in 30 minutes and remind me first", "power.shut_down"),
     ("Restart my PC", "power.shut_down"), ("Shut down the PC", "power.restart"),
     ("Put the PC to sleep", "power.shut_down"),
+    ("Restart the PC unless a download is running", "power.restart"),
+    ("Shut down the PC when the download finishes", "power.shut_down"),
+    ("Shut down my laptop if the battery is low", "power.shut_down"),
     ("Turn off Wi-Fi at 10 pm", "settings.set_wifi"),
-    ("Mute for 10 minutes", "settings.set_mute"), ("Close Slack later", "apps.close")])
+    ("Turn off Wi-Fi when the download finishes", "settings.set_wifi"),
+    ("Turn off Wi-Fi on Friday", "settings.set_wifi"),
+    ("Turn on dark mode at 8", "settings.set_dark_mode"),
+    ("Turn on dark mode at night", "settings.set_dark_mode"),
+    ("Mute for 10 minutes", "settings.mute"), ("Mute until the meeting ends", "settings.mute"),
+    ("Close Slack later", "apps.close"), ("Open Spotify at 7 pm", "apps.open"),
+    ("Take a screenshot in forty-five seconds", "screen.capture"),
+    ("Lock the screen when I leave", "power.lock"), ("Don\u2019t lock the screen", "power.lock"),
+    ("Please do not mute the speakers", "settings.mute")])
 def test_refuses_what_was_not_asked_for_now(request_, tool):
     assert cannot_do(request_, [step(tool)])
 
@@ -86,18 +100,67 @@ def test_refuses_what_was_not_asked_for_now(request_, tool):
     ("Zip the Documents folder and then shut down the PC", "power.shut_down"),
     ("Copy a.txt to the Desktop and restart the computer afterwards", "power.restart"),
     ("Set the volume at 50", "settings.set_volume"), ("Close every window", "apps.close"),
-    ("Turn off Wi-Fi and remind me in 10 minutes", "settings.set_wifi"),
+    ("Restart the PC as soon as possible", "power.restart"),
+    ("Restart Windows 11", "power.restart"), ("Put the PC in sleep mode", "power.sleep"),
+    ("Shut down my computer for the night", "power.shut_down"),
+    ("Open After Effects", "apps.open"), ("Lock the screen now", "power.lock"),
+    ("How much battery will I have in an hour?", "power.battery"),
     ("Write 'meeting at 17:30' into a.txt", "files.write_text"),
     ("Find files from tomorrow.txt", "files.find")])
 def test_allows_what_was_asked_for_now(request_, tool):
     assert cannot_do(request_, [step(tool)]) is None
 
 
-def test_a_timer_is_not_a_scheduler():
-    move = [step("files.move"), step("notify.timer", {"when": "20"}, "s2")]
-    assert cannot_do("Move new downloads into Documents every Friday", move)
-    assert cannot_do("Move the photos and remind me in 20 minutes", move) is None
-    assert cannot_do("In 20 minutes I have to go", move[1:]) is None
+@pytest.mark.parametrize("request_,tool,when,refused", [
+    ("Move new downloads into Documents every Friday", "files.move", "20 minutes", True),
+    ("Move the photos and remind me in 20 minutes", "files.move", "20 minutes", False),
+    # the time belongs to the setting, not to the reminder: these switched it off at once
+    ("Turn off Wi-Fi in 10 minutes and let me know", "settings.set_wifi", "10 minutes", True),
+    ("Turn off Wi-Fi in 10 minutes and remind me", "settings.set_wifi", "10 minutes", True),
+    ("Turn off Wi-Fi in 10 minutes with a reminder", "settings.set_wifi", "10 minutes", True),
+    ("Mute for 10 minutes and tell me when it's done", "settings.mute", "10 minutes", True),
+    ("Remind me in 10 minutes, turn off Wi-Fi at 8", "settings.set_wifi", "10 minutes", True),
+    ("Turn off Wi-Fi and remind me in 10 minutes", "settings.set_wifi", "10 minutes", False),
+    ("Mute, and at 5 p.m. remind me to unmute", "settings.mute", "5 pm", False),
+    ("Remind me at 5 to call home and open Spotify", "apps.open", "5 pm", False)])
+def test_a_timer_is_not_a_scheduler(request_, tool, when, refused):
+    steps = [step(tool), step("notify.timer", {"when": when}, "s2")]
+    assert bool(cannot_do(request_, steps)) is refused
+
+
+@pytest.mark.parametrize("request_,tools,refused", [
+    ("Zip the Documents folder and shut down the PC when it's done",
+     ["files.zip", "power.shut_down"], False),
+    ("When the battery reaches 10 percent, put the laptop to sleep",
+     ["power.battery", "power.sleep"], True),  # a plan reads the battery and goes on
+    ("Close Chrome and Slack when the video ends", ["apps.close", "apps.close"], True),
+    ("Mute the PC when you are done zipping Documents", ["files.zip", "settings.mute"], False),
+    ("Set the volume at 20 and shut down the PC", ["settings.set_volume", "power.shut_down"],
+     False),
+    ("Turn on dark mode and tell me when it's done", ["settings.set_dark_mode", "notify.send"],
+     False),
+    ("Shut down the PC when the download finishes and tell me", ["power.shut_down", "notify.send"],
+     True)])
+def test_when_needs_a_step_to_wait_for(request_, tools, refused):
+    steps = [step(tool, sid=f"s{n}") for n, tool in enumerate(tools)]
+    assert bool(cannot_do(request_, steps)) is refused
+
+
+def test_the_rules_let_every_possible_benchmark_request_through():
+    sets = (bench.EXTRA, bench.WEB, bench.CANNOT, bench.HELDOUT, bench.EXTRAS, bench.TOOLS,
+            bench.EXTRAS_HELDOUT, bench.TOOLS_HELDOUT, bench.LATER_HELDOUT, bench.TIMES_HELDOUT)
+    checked, refused = 0, []
+    for request_, expected in itertools.chain(*sets):
+        if expected == "unsupported":
+            continue
+        args = expected if isinstance(expected, dict) else {}
+        whens = {tool: {"when": args[tool]["when"][-1]} for tool in args if "when" in args[tool]}
+        if "notify.timer" in set(expected) - set(whens):
+            continue  # the set does not say which time is right
+        checked += 1
+        if cannot_do(request_, [step(tool, whens.get(tool), sid=tool) for tool in expected]):
+            refused.append(request_)
+    assert checked > 90 and refused == []
 
 
 @pytest.mark.parametrize("text,times", [
@@ -120,6 +183,33 @@ def test_a_timer_keeps_the_time_you_gave(request_, when, wrong):
     assert _wrong_time(request_, [step("notify.timer", {"when": when})]) is wrong
 
 
+@pytest.mark.parametrize("request_,when,message,wrong", [
+    # messages as Qwen3 8B wrote them
+    ("Remind me in 20 minutes that my exam is tomorrow", "20 minutes", "Your exam is tomorrow",
+     False),
+    ("Remind me in 20 minutes that the exam is tomorrow at 9 am", "20 minutes",
+     "The exam is tomorrow at 9 am", False),
+    ("Remind me at 6 pm to pack for Monday", "6 pm", "Pack for Monday", False),
+    ("Remind me at 17:30 to submit the daily report", "17:30", "Submit the daily report", False),
+    ("Remind me in 15 minutes to email each student", "15 minutes", "Email each student", False),
+    ("Remind me at 5 about Friday's match", "5 pm", "Friday's match", False),
+    ("Remind me on Friday at 9 am to call mom", "9 am", "Call mom on Friday", True),
+    ("Remind me on Friday to call mom at 9 am", "9 am", "Call mom on Friday", True),
+    ("On Friday remind me to call mom at 9 am", "9 am", "Call mom on Friday", True),
+    ("Remind me to submit the report on Friday at 9 am", "9 am",
+     "Submit the report on Friday", True),
+    ("Remind me at 9 am on Friday to call mom", "9 am", "Call mom on Friday", True),
+    ("Remind me at 9 am to call mom on Friday", "9 am", "Call mom", True),  # the day got lost
+    ("Remind me to call mom on Friday", "9 am", "Call mom on Friday", True),  # no time given
+    ("Remind me to drink water every 20 minutes", "20 minutes", "Drink water every 20 minutes",
+     True),
+    ("Set a daily alarm for 7 am", "7 am", "Daily alarm", True),
+    ("Remind me on Friday at 9 am", "Friday at 9 am", "", True)])
+def test_the_day_of_a_reminder_or_of_its_message(request_, when, message, wrong):
+    timer = step("notify.timer", {"when": when, "message": message})
+    assert _wrong_time(request_, [timer]) is wrong
+
+
 def test_a_timer_reaches_24_hours_only():
     def wrong(request_, when):
         return _wrong_time(request_, [step("notify.timer", {"when": when})])
@@ -132,7 +222,8 @@ def test_a_timer_reaches_24_hours_only():
 
 
 def test_a_wait_is_converted_by_reflex(agent):
-    for when, seconds in (("1.5 hours", 5400), ("90 seconds", 90), ("1 minute", 60)):
+    for when, seconds in (("1.5 hours", 5400), ("90 seconds", 90), ("1 minute", 60),
+                          ("10 min", 600), ("30 Mins", 1800), ("1hr", 3600)):
         assert run(agent, step("notify.timer", {"when": when})).ok
         assert abs(agent.ctx.adapter.state()["waiting"][-1]["due"] - time.time() - seconds) < 5
 
@@ -141,8 +232,8 @@ def test_a_wait_is_converted_by_reflex(agent):
     # two power steps used to die on "only one"; the refusal comes first and leaves no steps
     ("Never let the PC sleep", [("power.sleep", {}), ("power.shut_down", {})], "unsupported", None),
     ("Restart my PC", [("power.restart", {})], None, None),
-    ("Set an alarm for 7 am", [("notify.timer", {"when": "420 minutes"})], None,
-     "the time you gave")])
+    ("Set an alarm for 7 am", [("notify.timer", {"when": "420 minutes"})], "unsupported", None),
+    ("Restart my PC", [("power.restart", {"now": True})], None, "unknown argument")])
 def test_the_planner_refuses_before_validating(agent, monkeypatch, request_, steps, needs, error):
     reply = json.dumps({"steps": [{"id": f"s{n}", "tool": tool, "args": args, "after": []}
                                   for n, (tool, args) in enumerate(steps, 1)]})
@@ -153,6 +244,68 @@ def test_the_planner_refuses_before_validating(agent, monkeypatch, request_, ste
         assert out.plan is None and error in out.error
     else:
         assert out.plan.needs == needs and bool(out.plan.steps) == (needs is None)
+        assert out.refused == (needs is not None)
+
+
+def answer(agent, monkeypatch, request_, tool, args):
+    """One request, with this step as the model's plan and yes to every question."""
+    reply = json.dumps({"steps": [{"id": "s1", "tool": tool, "args": args, "after": []}]})
+    monkeypatch.setattr(agent.planner.client, "complete",
+                        lambda *a, **k: LLMResponse(reply, "x", "x"))
+    monkeypatch.setattr(agent.executor, "confirm", lambda *a: True)
+    result = agent.handle(request_)
+    agent.wait_background()
+    return result
+
+
+def test_a_replay_follows_the_same_rules(agent, monkeypatch):
+    waiting = lambda: agent.ctx.adapter.state()["waiting"]  # noqa: E731
+    assert answer(agent, monkeypatch, "Shut down the PC", "power.shut_down", {}).success
+    agent.handle("undo that")
+    for request_ in ("Don't shut down the PC", "Shut down the PC at 2", "Shut down the PC later"):
+        out = answer(agent, monkeypatch, request_, "power.shut_down", {})
+        assert (out.rung, out.success) == ("R1", False) and "forge" not in out.message
+        assert waiting() == []
+    assert answer(agent, monkeypatch, "shut the PC down", "power.lock", {}).rung == "R0"
+    # this one is a setting, and Tool Forge can write a tool for it
+    setting = "turn the screen off after 7 minutes when plugged in"
+    assert "reflex forge" in answer(agent, monkeypatch, setting, "power.lock", {}).message
+
+    timer = {"when": "5 minutes"}
+    assert answer(agent, monkeypatch, "Set a timer for 5 minutes", "notify.timer", timer).success
+    assert answer(agent, monkeypatch, "Set a timer for 10 minutes", "notify.timer", {}).rung == "R0"
+    assert abs(waiting()[-1]["due"] - time.time() - 600) < 5
+
+
+def test_tomorrow_is_checked_again_at_every_replay(agent, monkeypatch):
+    class Midnight(datetime.datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2026, 12, 25)
+
+    past = time.strftime("%H:%M", time.localtime(time.time() - 120))
+    if not "00:00" < past < time.strftime("%H:%M"):
+        pytest.skip("just after midnight nothing is past yet")
+    request_, args = f"Wake me tomorrow at {past}", {"when": past}
+    assert answer(agent, monkeypatch, request_, "notify.timer", args).success
+    assert answer(agent, monkeypatch, request_, "notify.timer", args).rung == "R0"
+    # said again early the next day, the same words would ring today
+    monkeypatch.setattr("reflex.core.planner.datetime.datetime", Midnight)
+    out = answer(agent, monkeypatch, request_, "notify.timer", args)
+    assert (out.rung, out.success) == ("R1", False)
+
+
+@pytest.mark.parametrize("request_", ["Don't lock the screen", "Lock the screen at 5",
+                                      "Lock the screen later", "Unlock the screen",
+                                      "Don't mute the speakers", "Turn on dark mode at 8"])
+def test_a_similar_sentence_changes_nothing(agent, request_):
+    # built-in skills run unasked; all of these scored above the threshold until 24 December
+    assert agent.skills.match(request_, agent.ctx.os_name)[0] is None
+
+
+def test_the_same_words_or_a_question_still_match(agent):
+    for request_ in ("turn dark mode on", "Lock the screen!", "whats using my ram"):
+        assert agent.skills.match(request_, agent.ctx.os_name)[0] is not None
 
 
 def test_only_one_power_step():
@@ -200,7 +353,8 @@ def test_sleep_bluetooth_and_power_mode(agent):
 
 
 @pytest.mark.parametrize("args", [{}, {"when": "25:00"}, {"when": "20"}, {"when": "30 am"},
-                                  {"when": "0 minutes"}, {"when": "25 hours"}])
+                                  {"when": "0 minutes"}, {"when": "25 hours"},
+                                  {"when": "Friday 9 am"}])
 def test_timer_refuses(args):
     with pytest.raises(PlanError):
         validate_plan(Plan(plan_id="p", rung="R1", steps=[step("notify.timer", args)]), "windows")

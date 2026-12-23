@@ -113,7 +113,7 @@ def _scripted(agent, *replies):
 
 
 _LOCK = '{"steps":[{"tool":"power.lock","args":{}}]}'
-_ASK = "turn the screen off after 7 minutes when plugged in"
+_ASK = "turn the screen off"
 
 
 @pytest.mark.parametrize("verdict", ['{"same":false}', "no idea", LLMError("timed out")])

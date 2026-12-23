@@ -40,6 +40,7 @@ def clock_times(text: str) -> set[tuple[int, int]]:
 
 
 _SECONDS = {"s": 1, "m": 60, "h": 3600}
+_SHORT = {"sec": "seconds", "min": "minutes", "hr": "hours"}
 
 
 def _wait_s(when: str) -> float:
@@ -54,6 +55,14 @@ class TimerArgs(BaseModel):
                       description='The time as the user said it, not converted: "20 minutes", '
                                   '"1.5 hours", "7 am", "8:15 pm" or "17:30"')
     message: str = Field("Time is up", description="What to remind the user of")
+
+    @field_validator("when", mode="before")
+    @classmethod
+    def _one_spelling(cls, when: object) -> str:
+        """ "7 a.m.", "8:15PM", "10 mins" and "tomorrow at 7 am" (the next 7 am, see cannot_do)."""
+        text = re.sub(r"([ap])\.m\b\.?", r"\1m", str(when).lower().strip())
+        text = re.sub(r"^tomorrow(?: at)? | tomorrow$", "", re.sub(r"(\d)([a-z])", r"\1 \2", text))
+        return re.sub(r"\b(sec|min|hr)s?$", lambda m: _SHORT[m[1]], text)
 
     @field_validator("when")
     @classmethod

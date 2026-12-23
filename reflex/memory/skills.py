@@ -40,6 +40,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from reflex.core.schemas import Plan, Step
+from reflex.core.validate import READ_ONLY
 
 try:  # imported once: a failed import inside the matching loop would be slow
     from rapidfuzz import fuzz as _fuzz
@@ -300,8 +301,13 @@ class SkillStore:
             # answer a request that differs in them, however similar the sentence looks.
             if skill.state != "builtin" and any(step["args"] for step in skill.steps):
                 continue
+            reads = all(step["tool"] in READ_ONLY for step in skill.steps)
             for trig in skill.triggers:
                 plain = SLOT_RE.sub("", trig)
+                # "don't lock the screen" scores 0.83 against "lock the screen", so a skill that
+                # changes something needs the same words, in any order
+                if not reads and similarity(text, plain) < 1:
+                    continue
                 score = (EmbeddingMatcher.score(text, plain) if use_embeddings
                          else similarity(text, plain))
                 if score > best[0]:

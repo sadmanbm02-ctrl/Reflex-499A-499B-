@@ -19,12 +19,14 @@ from dataclasses import dataclass, field
 from importlib import resources
 from typing import Any
 
+from pydantic import ValidationError
+
 from reflex.core.schemas import Plan, Step
-from reflex.core.validate import POWERS_OFF, PlanError, validate_plan
+from reflex.core.validate import POWERS_OFF, READ_ONLY, PlanError, validate_plan
 from reflex.llm.client import LLMClient, LLMError, LLMResponse
 from reflex.llm.grammar import plan_schema, ui_schema
 from reflex.safety.scope import quote_untrusted
-from reflex.tools.notify import clock_times
+from reflex.tools.notify import TimerArgs, clock_times
 from reflex.tools.registry import REGISTRY, catalogue
 
 _SAME = {"type": "object", "properties": {"same": {"type": "boolean"}},
@@ -46,25 +48,40 @@ _ASKS_FOR = {
 # A reminder is the only thing Reflex can do later. The local model plans the rest as "now",
 # sometimes with a timer beside it, and picks a power tool for "Restart Chrome".
 _REMINDS = rf"\b(?:{_ASKS_FOR['notify.send']}|timer|alarm|wake|nudge|buzz|countdown)\b"
-_SOME = (r"(?:about |another )?(?:\d+(?:\.\d+)?|an?|half an?|one|two|three|five|ten|fifteen|twenty"
-         r"|thirty|a few|a couple of) ?(?:sec(?:ond)?|min(?:ute)?|hour|hr|day|week)s?")
+_REMINDER = r"\b(?:remind\w*|timer|alarm|wake|nudge|ping|buzz|countdown)\b"
+_SOME = (r"(?:about |another |the next )?(?:\d+(?:\.\d+)?|an?|half an?|one|two|three|four|five|six"
+         r"|seven|eight|nine|ten|fifteen|twenty|thirty|forty|fifty|sixty|ninety|a few|a couple of)"
+         r"(?:[ -]five)? ?(?:sec(?:ond)?|min(?:ute)?|hour|hr|day|week)s?")
 _CLOCK = r"(?:\d{1,2}:\d\d|\d{1,2} ?[ap]\.?m|noon|midnight|\d{1,2} o'?clock)"
-_LATER = (rf"\b(?:(?:in|after|for) {_SOME}|{_SOME} from now|(?:at|by|until|till|from) {_CLOCK}"
+_WEEKDAY = r"(?:mon|tues|wednes|thurs|fri|satur|sun)days?"
+_LATER = (rf"\b(?:(?:in|after|for) (?:{_SOME}|a (?:bit|while|moment))|{_SOME} from now"
+          rf"|(?:at|by|until|till|from) {_CLOCK}|{_WEEKDAY}|next (?:week|month)"
+          r"|(?:at|in the|this) (?:night|sunset|sunrise|morning|afternoon|evening)"
           r"|tonight|tomorrow|later|nightly|daily|weekly|hourly|(?:once|twice) an? \w+"
           r"|(?:every|each) (?:\d+|other|minute|hour|day|night|morning|evening|week\w*|month"
           r"|\w+day))\b")
+# "when it is done" is fine after a step that does something, never on its own
+_WAITS = (r"\b(?:when(?:ever)?|once(?= (?!more|again)\w)|after(?! effects)|until|till"
+          r"|as soon as(?! possible| you can))\b")
+_NEVER = r"\b(?:never|not|don'?t|cancel|awake|unless|if(?! possible| you can))\b"
+_DONT = r"^(?:please )?(?:don'?t|do not|never)\b"
+_PARTS = r"\b(?:and|but|then)\b|[,;]|(?<!\.m)\.\s"
 _ENDS = (r"(?=\s*(?:$|[.,;!?]|(?:now|please|and|then|after\w*|again|for me|once|when|so|if|before"
-         r"|because|immediately|right|completely|off|down|to sleep|go|sleep)\b))")
+         r"|because|immediately|right|completely|off|down|to sleep|go|sleep|in(?:to)? sleep"
+         r"|for the (?:night|day)|as soon as)\b))")
 _WHOLE_PC = (r"\b(?:shut|power|turn|switch|restart|reboot|suspend|put|send|make|let)\s+"
              r"(?:(?:down|off)\s+)?(?:(?:my|the|this|whole|entire)\s+)*(?:\w+\s+)?"
-             rf"(?:pc|computer|laptop|notebook|machine|system|windows|ubuntu){_ENDS}"
+             r"(?:pc|computer|laptop|notebook|machine|system|windows(?: 1[01])?"
+             rf"|ubuntu(?: [\d.]+)?){_ENDS}"
              rf"|\b(?:shut ?down|restart|reboot|power (?:off|down)){_ENDS}"
              r"|^(?:please )?(?:go to )?sleep\b")
 _POWER_WORD = {"power.sleep": r"sleep|suspend|hibernate|standby",
                "power.restart": r"re-?start\w*|re-?boot\w*", "power.shut_down": r"shut\w*|off|down"}
-_OTHER_DAY = (r"\b(?:(?:mon|tues|wednes|thurs|fri|satur|sun)days?|every|each|daily|nightly|weekly"
-              r"|next (?:week|month))\b")
-_NOT_NOW = rf"{_LATER}|\bat \d|\b(?:never|not|don'?t|cancel|awake)\b"
+_DAY = rf"\b(?:{_WEEKDAY}|every|each|daily|nightly|weekly|next (?:week|month)|tomorrow)\b"
+_REPEATS = rf"\b(?:every|each) {_SOME}"
+# the day of the reminder itself, not one in its message ("that the exam is tomorrow")
+_ITS_DAY = (rf"^\W*(?:on )?{_DAY}|{_REMINDER}(?: me| up)*(?: for| on)? {_DAY}|{_REPEATS}"
+            rf"|{_DAY}(?: \w+)?(?: at| by| for)? {_CLOCK}|{_CLOCK}[.,]?(?: on)? {_DAY}")
 
 
 @dataclass
@@ -73,6 +90,7 @@ class PlanOutcome:
     response: LLMResponse | None
     error: str | None = None
     dropped: list[Step] = field(default_factory=list)  # add-on steps the request did not ask for
+    refused: bool = False  # by cannot_do, not by the model
 
 
 @dataclass
@@ -99,22 +117,41 @@ def drop_unasked(request: str, steps: list[Step]) -> tuple[list[Step], list[Step
 
 
 def cannot_do(request: str, steps: list[Step]) -> str | None:
-    """Why a plan does something now that was asked for later, or to the PC instead of an app.
+    """Why steps do something now that was asked for later, or to the PC instead of an app.
 
+    Asked for a new plan and before a skill is replayed.
     shortcut: English word lists; a wrong refusal costs a rephrase, and power steps are still
     asked about. Upgrade when Reflex can schedule actions.
     """
     words = re.sub(r"\w+://\S+", " ", request.lower()).replace("\u2019", "'")
     tools = {s.tool for s in steps}
+    timer = "notify.timer" in tools
+    work = {s.tool for s in drop_after_power(steps)[0]} - READ_ONLY - {"notify.send",
+                                                                       "notify.timer"}
+    # each part of the sentence has its own time: "mute, and tell me when it is done"
+    parts = re.split(_PARTS, words)
+    waits = len(work) < 2 and any(re.search(_WAITS, part) and not re.search(_REMINDS, part)
+                                  for part in parts)
+    now = any(t.startswith(("settings.", "power.", "apps.", "screen.")) for t in work)
+    if now and re.search(_DONT, words):
+        return "You asked for this not to happen. Reflex does things, it cannot prevent them."
+    levels = tools & {"settings.set_volume", "settings.set_brightness"}  # "set it at 50"
+    later = _LATER if levels else rf"(?:{_LATER}|\bat \d)"
     power = tools & set(POWERS_OFF)
-    if power and (re.search(_NOT_NOW, words) or not re.search(_WHOLE_PC, words)
+    if power and (waits or re.search(rf"{later}|{_NEVER}", words)
+                  or not re.search(_WHOLE_PC, words)
                   or not all(re.search(rf"\b(?:{_POWER_WORD[t]})\b", words) for t in power)):
         return ("Reflex can only put the whole computer to sleep, restart it or shut it down now, "
                 "and this does not clearly ask for that.")
-    now = any(t.startswith(("settings.", "power.")) or t == "apps.close" for t in tools)
-    if not re.search(_REMINDS, words) and (("notify.timer" in tools and len(tools) > 1)
-                                           or (now and re.search(_LATER, words))):
-        return "Reflex can remind you later, but cannot do this at a later time or for a while."
+    late = [part for part in parts if re.search(later, part)]
+    timed = rf"^\W*{later}.*{_REMINDER}|{_REMINDER}.*{later}"
+    if (now and (waits or late and not (timer and all(re.search(timed, part) for part in late)))
+            or timer and len(tools) > 1 and not re.search(_REMINDS, words)):
+        return ("Reflex can remind you later, but cannot do this at a later time or for a while. "
+                "If you meant a setting, try: reflex forge \"your request\".")
+    if _wrong_time(words, steps):
+        return ("Reflex can remind you once, within 24 hours, at a time you give, like "
+                "\"in 20 minutes\" or \"at 7 pm\".")
     return None
 
 
@@ -128,11 +165,18 @@ def _wrong_time(request: str, steps: list[Step]) -> bool:
         asked |= {((hour + 12) % 24, minute) for hour, minute in asked if hour <= 12}
     for step in steps:
         if step.tool == "notify.timer":
-            planned = clock_times(str(step.args.get("when")))
-            if re.search(_OTHER_DAY, words) or "tomorrow" in words and (  # fires within 24 hours
-                    not planned or max(planned) > (now.hour, now.minute)):
+            try:
+                args = TimerArgs(**step.args)
+            except ValidationError:
                 return True
-            if planned and (not planned <= asked if asked else wait):
+            planned, own = clock_times(args.when), words
+            if asked or wait or re.search(r"\bat \d", words):
+                own = " ".join(m[0] for m in re.finditer(_ITS_DAY if planned else _REPEATS, words))
+            other = set(re.findall(_DAY, words)) - set(re.findall(_DAY, args.message.lower()))
+            days = other | set(re.findall(_DAY, own))
+            if planned and max(planned) <= (now.hour, now.minute):
+                days.discard("tomorrow")  # the next 7 am is tomorrow's
+            if days or planned and (not planned <= asked if asked else wait):
                 return True
             if not planned and re.search(rf"\b{_CLOCK}\b", words) and not wait:
                 return True
@@ -289,13 +333,12 @@ class Planner:
         except LLMError as exc:
             return PlanOutcome(None, None, str(exc))
         dropped: list[Step] = []
+        reason = None
         try:
             plan = parse_plan(resp.text)
             if plan.needs is None and (reason := cannot_do(request, plan.steps)):
                 plan.steps, plan.needs, plan.reason = [], "unsupported", reason
             if plan.needs is None:
-                if _wrong_time(request, plan.steps):
-                    raise PlanError("a timer works once, within 24 hours, at the time you gave")
                 plan.steps, dropped = drop_after_power(plan.steps)
                 validate_plan(plan, self.os_name)
         except (PlanError, ValueError) as exc:
@@ -304,7 +347,7 @@ class Planner:
         if plan.needs is None and self.client.provider == "ollama":
             plan.steps, unasked = drop_unasked(request, plan.steps)
             dropped += unasked
-        return PlanOutcome(plan, resp, dropped=dropped)
+        return PlanOutcome(plan, resp, dropped=dropped, refused=reason is not None)
 
 
 def first_json_object(text: str) -> dict:

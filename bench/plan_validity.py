@@ -29,7 +29,7 @@ sys.path.insert(0, str(ROOT.parent))
 
 from reflex.app import build_reflex  # noqa: E402
 from reflex.config import Config  # noqa: E402
-from reflex.core.router import READ_ONLY  # noqa: E402
+from reflex.core.validate import READ_ONLY  # noqa: E402
 from reflex.perception.state import collect_state  # noqa: E402
 
 # (request, tools a correct plan must contain). The prompt was tuned against these later.

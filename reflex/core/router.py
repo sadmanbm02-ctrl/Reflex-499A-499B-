@@ -36,9 +36,9 @@ from contextlib import contextmanager
 from reflex.adapters.base import NotAvailableYet, NotSupported
 from reflex.core.context import RunContext
 from reflex.core.executor import ConfirmFn, ExecOutcome, Executor
-from reflex.core.planner import Planner
+from reflex.core.planner import Planner, cannot_do
 from reflex.core.schemas import EpisodeResult, Plan, Risk, Step
-from reflex.core.validate import INNER_RE
+from reflex.core.validate import INNER_RE, READ_ONLY
 from reflex.learning.compiler import compile_run
 from reflex.llm.client import LLMClient
 from reflex.memory.db import Database
@@ -61,11 +61,6 @@ UNDO_RE = re.compile(r"(?:please\s+)?undo(?:\s+(?:that|it|this|last|the\s+last\s
 
 MAX_UI_ROUNDS = 4  # a menu reveals new controls; more rounds than this is not converging
 TITLE_BAR = {"system", "minimize", "maximize", "restore", "close"}
-# These change nothing, so a plan made only of them needs no second question.
-READ_ONLY = frozenset({
-    "ai.ask", "apps.list", "apps.windows", "clipboard.paste", "data.info", "files.find",
-    "files.read_text", "info.ip_address", "info.system", "info.top_processes", "power.battery",
-    "settings.get_volume", "web.read"})
 
 
 def _draws_itself(request: str, snapshot: dict) -> bool:
@@ -204,7 +199,7 @@ class Router:
             match, why = self.skills.match(request, self.ctx.os_name,
                                            allow_candidates=self.ctx.config.candidate_replay)
         if match is not None:
-            failed_pre = self._failed_precondition(match)
+            failed_pre = self._failed_precondition(match, request)
             if failed_pre:
                 warnings.append(f"skill '{match.skill.name}' skipped: {failed_pre}")
             else:
@@ -274,7 +269,7 @@ class Router:
                 **used)
         if plan.needs:
             message = plan.reason or "No tool can do this yet."
-            if plan.needs == "unsupported":
+            if plan.needs == "unsupported" and not outcome.refused:
                 message += ' Reflex can try to write one: reflex forge "your request".'
             return EpisodeResult(request=request, rung="R1", status="failed", plan=plan,
                                  message=message,
@@ -559,7 +554,10 @@ class Router:
                 return f"Blocked ({step.tool}): {decision.reason}"
         return None
 
-    def _failed_precondition(self, match: SkillMatch) -> str | None:
+    def _failed_precondition(self, match: SkillMatch, request: str) -> str | None:
+        # the same rules as for a new plan: "wake me tomorrow at 7 am" may now mean today
+        if reason := cannot_do(request, match.skill.to_plan(match.values).steps):
+            return reason
         for pre in match.skill.preconditions:
             if pre.get("type") == "path_exists":
                 values = {k: (int(v) if match.skill.slots.get(k) == "int" else v)

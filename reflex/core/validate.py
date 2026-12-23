@@ -32,6 +32,12 @@ INNER_RE = re.compile(_REF)
 # These end everything else, so they wait for every other step (and a failed step cancels them).
 POWERS_OFF = ("power.sleep", "power.restart", "power.shut_down")
 
+# These change nothing, so a plan made only of them needs no second question.
+READ_ONLY = frozenset({
+    "ai.ask", "apps.list", "apps.windows", "clipboard.paste", "data.info", "files.find",
+    "files.read_text", "info.ip_address", "info.system", "info.top_processes", "power.battery",
+    "settings.get_volume", "web.read"})
+
 
 class PlanError(ValueError):
     """The plan is malformed (unknown tool, bad argument, cycle, ...)."""

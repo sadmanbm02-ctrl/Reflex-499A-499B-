@@ -250,15 +250,21 @@ Claude through a script at the user's request, only for that exact change; **no 
 **References inside longer text (done 23 December):** `"Battery $s1.percent%"` is filled in and
 the step waits for `s1` (`core/validate.py`). A whole-argument reference keeps the raw value;
 `$5.00`, unknown ids and text already inserted are left alone; a reference inside a `url` is
-refused (`web.read` and `web.open_url` run without asking). Not tried with the real model yet.
+refused (`web.read` and `web.open_url` run without asking). The saved power-plan step from the
+forge suite now fills in; not rerun with the model. The `url` refusal is not a complete guard
+against text leaving the PC (`web.search` also runs unasked and sends its `query` to DuckDuckGo).
 
 **Safety hole fixed the same day (`dff5815`):** right before a step ran, a value starting with
 `$` still counted as an unfilled reference, so `"$x/../../outside.txt"` was rated SAFE and
 written outside the home folder, and the scope check was skipped. Found while reading the code;
 no run is known to have produced such a path.
 
-The 499A code (`cse499a-final`, submitted) has this hole and the parallel-step flaw fixed in
-`8b48e16`; it is frozen and unchanged.
+**499A still has both flaws.** The submitted code (`cse499a-final`) is frozen and unchanged: run
+on 23 December, it wrote the `"$x/../../outside.txt"` file outside its test home folder, and it
+lets safe steps run while a question is open (fixed here in `dff5815` and `8b48e16`).
+
+**Next (23 December):** stop the planner adding unasked safe steps (see "Open findings" above),
+then Playwright page actions.
 
 **After Tool Forge:** Playwright page actions (in the venv, not yet in `pyproject.toml`), then
 45+ tools, speculative perception if it pays, B1, DeskBench. Before publishing Reflex vs B2

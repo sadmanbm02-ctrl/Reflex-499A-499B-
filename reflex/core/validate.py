@@ -66,6 +66,8 @@ def validate_plan(plan: Plan, os_name: str) -> Plan:
         extra = set(step.args) - allowed
         if extra:
             raise PlanError(f"step {step.id}: unknown argument(s) {sorted(extra)} for {step.tool}")
+        if _ref_inside_url(step.args.get("url"), known - {step.id}):
+            raise PlanError(f"step {step.id}: {_NO_URL_REF}")
         refs = find_refs(step.args, known - {step.id})
         for ref in refs:
             if ref not in known:
@@ -121,13 +123,19 @@ def resolve_refs(value: Any, outputs: dict[str, dict[str, Any]]) -> Any:
     if isinstance(value, list):
         return [resolve_refs(v, outputs) for v in value]
     if isinstance(value, dict):
-        url = value.get("url")
-        # web.read and web.open_url run unasked: text put into an address would leave the PC.
-        if (isinstance(url, str) and not REF_RE.match(url)
-                and any(step_id in outputs for step_id, _ in INNER_RE.findall(url))):
-            raise PlanError("a reference inside a web address is not allowed")
+        if _ref_inside_url(value.get("url"), outputs):  # again: replays skip validate_plan
+            raise PlanError(_NO_URL_REF)
         return {k: resolve_refs(v, outputs) for k, v in value.items()}
     return value
+
+
+_NO_URL_REF = "a reference inside a web address is not allowed"
+
+
+def _ref_inside_url(url: Any, ids) -> bool:
+    """web.read and web.open_url run unasked: text put into an address would leave the PC."""
+    return (isinstance(url, str) and not REF_RE.match(url)
+            and any(step_id in ids for step_id, _ in INNER_RE.findall(url)))
 
 
 def _field(current: Any, part: str, ref: str) -> Any:

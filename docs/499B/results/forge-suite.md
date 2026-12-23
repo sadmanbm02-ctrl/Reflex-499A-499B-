@@ -59,7 +59,9 @@ Per-run tables and the generated code: `forge-suite-windows.*`, `forge-suite-lin
   the suite meaningless. Changed after these runs: the question now also lists the plan's other
   steps, so a person can see them before answering.
 * A reference to an earlier step was filled in only when it was the whole argument; inside a
-  longer sentence it was printed as written. Changed after these runs: it is now filled in.
+  longer sentence it was printed as written. Changed after these runs: it is now filled in
+  (checked on the saved step, not rerun with the model; the extra notification would still make
+  that request count as wrong).
 * A wrong setting is caught only if the person reads the preview before typing `y`. The script
   always did; people may not.
 * Approvals were scripted. Ubuntu ran in WSL on a throwaway settings store: values were read

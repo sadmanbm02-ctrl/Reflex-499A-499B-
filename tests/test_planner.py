@@ -125,3 +125,7 @@ def test_no_reference_inside_a_web_address():
     assert resolve_refs({"url": "$s1.url"}, outputs) == {"url": "https://example.org/a"}
     with pytest.raises(PlanError):
         resolve_refs({"url": "https://example.org/?q=$s1.text"}, outputs)
+    with pytest.raises(PlanError):  # and before anything runs
+        validate_plan(parse_plan('{"steps":[{"id":"s1","tool":"clipboard.paste","args":{}},'
+                                 '{"id":"s2","tool":"web.read",'
+                                 '"args":{"url":"https://example.org/?q=$s1.text"}}]}'), "linux")

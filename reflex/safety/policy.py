@@ -125,7 +125,9 @@ class SafetyShield:
         # Rule: paths written to must stay inside the user's home, away from system folders.
         for key in WRITE_PATH_ARGS.get(tool_name, []):
             for raw in _as_list(args.get(key)):
-                if _is_reference(raw):
+                # Only a plan-time check (ref_roots given) has unfilled references.
+                # At run time a leading "$" is just text and is checked like any path.
+                if ref_roots is not None and _is_reference(raw):
                     continue
                 path = self.ctx.resolve(raw)
                 if _is_system_path(path):

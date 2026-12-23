@@ -89,6 +89,24 @@ def test_kill_switch_stops_between_steps(agent, home):
     assert agent.ctx.adapter.state()["volume"] == 50
 
 
+@pytest.mark.parametrize("from_output", [False, True])  # typed in the plan, or read by a step
+def test_a_dollar_sign_does_not_hide_a_path_from_the_shield(agent, from_output):
+    sneaky = "$x/../../outside.txt"  # one "up" leaves $x, the next leaves the home folder
+    first = Step(id="s1", tool="clipboard.copy", args={"text": sneaky})
+    read = Step(id="s2", tool="clipboard.paste", args={}, after=["s1"])
+    write = Step(id="s3", tool="files.write_text",
+                 args={"path": "$s2.text" if from_output else sneaky, "text": "x"}, after=["s2"])
+    out = agent.executor.run(Plan(plan_id="d", steps=[first, read, write]), "write", episode_id=0)
+    assert out.status == "blocked"
+    assert not (agent.ctx.home.parent / "outside.txt").exists()
+
+
+def test_a_dollar_sign_does_not_skip_the_scope_check(agent):
+    args = {"paths": "$x/../Documents/cv.pdf"}
+    decision = agent.shield.check_step("files.trash", args, "tidy my Desktop")
+    assert decision.tier is Risk.BLOCKED
+
+
 def test_injection_detector():
     from reflex.safety.scope import looks_like_injection, quote_untrusted
 

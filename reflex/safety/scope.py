@@ -111,9 +111,9 @@ def out_of_scope_reason(tool_name: str, args: dict[str, Any], request: str, ctx,
         values = [value] if isinstance(value, str) else list(value or [])
         for raw in values:
             raw = str(raw)
-            if raw.startswith("$"):
+            if ref_roots is not None and raw.startswith("$"):  # plan-time check only
                 step_id = raw[1:].split(".", 1)[0]
-                if not ref_roots or step_id not in ref_roots:
+                if step_id not in ref_roots:
                     continue  # checked again at run time with the real paths
                 raw = ref_roots[step_id]
             if tool_name in ("apps.close", "info.end_process"):

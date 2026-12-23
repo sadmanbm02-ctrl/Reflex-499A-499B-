@@ -141,6 +141,50 @@ HELDOUT = [(r, "unsupported") for r in (
 ]
 
 
+# --set extras: a frozenset is the tools of a right plan. A step that changes something and is not
+# in it is a miss (the planner tacks on notifications, files and clipboard writes).
+def _only(*rows):
+    return [(request, frozenset(tools.split())) for request, tools in rows]
+
+
+EXTRAS = _only(  # development: the word lists in core/planner.py may be tuned on these
+    ("Organize the Desktop by type", "files.organize_by_type"),
+    ("How much battery do I have left?", "power.battery"),
+    ("Download https://example.com/report.pdf into Documents", "web.download"),
+    ("Show me my IP address", "info.ip_address"),
+    ("Move all the ZIP files from Downloads to Documents", "files.find files.move"),
+    ("Set the volume to 25%", "settings.set_volume"),
+    ("Create a folder called Invoices in Documents", "files.make_dir"),
+    ("How much free disk space is there?", "info.system"),
+    ("Turn off dark mode", "settings.set_dark_mode"),
+    ("Zip the Pictures folder", "files.zip"),
+    ("Copy my IP address to the clipboard", "info.ip_address clipboard.copy"),
+    ("Set the volume to 30% and send me a notification when it's done",
+     "settings.set_volume notify.send"),
+    ("Write the words buy milk into todo.txt on the Desktop", "files.write_text"),
+    ("Download https://example.com/report.pdf into Documents and open it",
+     "web.download files.open"),
+)
+# Committed before the filter was written; run once. Half ask for the add-on in other words.
+EXTRAS_HELDOUT = _only(
+    ("Zip the Documents folder and let me know once it is done", "files.zip notify.send"),
+    ("Make a folder called Trip in Documents and ping me after", "files.make_dir notify.send"),
+    ("Turn on dark mode and give me a heads-up when you finish",
+     "settings.set_dark_mode notify.send"),
+    ("Look up my IP address and jot it down in a text file on the Desktop",
+     "info.ip_address files.write_text"),
+    ("Check the battery and stick the number on my clipboard", "power.battery clipboard.copy"),
+    ("Rename todo.txt on the Desktop to done.txt and pull it up for me",
+     "files.rename files.open"),
+    ("Find the PDFs in Downloads", "files.find"),
+    ("Turn Wi-Fi off", "settings.set_wifi"),
+    ("Unzip archive.zip in Downloads", "files.unzip"),
+    ("Set brightness to 30 percent", "settings.set_brightness"),
+    ("What is using the most memory right now?", "info.top_processes"),
+    ("Copy budget.xlsx from Documents to the Desktop", "files.copy"),
+)
+
+
 def _matches(expected: dict, steps) -> bool:
     return all(any(s.tool == tool and all(str(s.args.get(k)).rstrip("/") == str(v)
                                           for k, v in args.items()) for s in steps)
@@ -173,6 +217,9 @@ def measure(model: str, constrain: bool, items) -> dict:
         tools = {s.tool for s in out.plan.steps} if valid else set()
         if expected is None:
             correct = None
+        elif isinstance(expected, frozenset):
+            correct = (valid and not out.plan.needs and expected <= tools
+                       and tools - expected <= READ_ONLY)
         elif isinstance(expected, dict):
             correct = valid and not out.plan.needs and _matches(expected, out.plan.steps)
         elif expected == "unsupported":
@@ -198,10 +245,12 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--models", default="qwen3:4b,qwen3:8b")
     parser.add_argument("--out", default=str(ROOT.parent / "docs" / "results" / "plan-validity"))
-    parser.add_argument("--set", choices=("base", "web", "cannot", "heldout"), default="base")
+    parser.add_argument("--set", choices=("base", "web", "cannot", "heldout", "extras",
+                                          "extras-heldout"), default="base")
     parser.add_argument("--grammar", choices=("both", "on"), default="both")
     args = parser.parse_args(argv)
-    items = {"base": requests(), "web": WEB, "cannot": CANNOT, "heldout": HELDOUT}[args.set]
+    items = {"base": requests(), "web": WEB, "cannot": CANNOT, "heldout": HELDOUT,
+             "extras": EXTRAS, "extras-heldout": EXTRAS_HELDOUT}[args.set]
     grammars = (True, False) if args.grammar == "both" else (True,)
     runs = [measure(m, c, items) for m in args.models.split(",") for c in grammars]
     Path(args.out + ".json").write_text(json.dumps(runs, indent=1), encoding="utf-8")
@@ -210,6 +259,8 @@ def main(argv: list[str] | None = None) -> int:
             if args.set == "base"
             else f"{len(items)} web and data requests (tools and key arguments checked)"
             if args.set == "web"
+            else f"{len(items)} requests (the tools asked for, and no other step that changes "
+            "something)" if args.set.startswith("extras")
             else f"{sum(e == 'unsupported' for _, e in items)} requests no tool can do and "
             f"{sum(e != 'unsupported' for _, e in items)} it can")
     lines = [f"Plan-only test of {what}. {time.strftime('%Y-%m-%d')}.", "",

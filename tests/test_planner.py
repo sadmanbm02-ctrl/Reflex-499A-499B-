@@ -81,3 +81,47 @@ def test_first_json_object_takes_the_first_of_several():
 
     assert first_json_object('```json\n{"a": 1}{"b": 2}\n```') == {"a": 1}
     assert first_json_object('Plan: {"steps": []} done') == {"steps": []}
+
+
+def test_a_reference_inside_text_waits_for_its_step_and_is_filled_in():
+    plan = parse_plan('''{"steps":[
+      {"id":"s1","tool":"power.battery","args":{}},
+      {"id":"s2","tool":"clipboard.copy","args":{"text":"Battery $s1.percent%, costs $5.00"}},
+      {"id":"s3","tool":"clipboard.copy","args":{"text":"$5.00 and $HOME.bak"}}]}''')
+    validate_plan(plan, "linux")
+    assert plan.steps[1].after == ["s1"] and plan.steps[2].after == []
+    outputs = {"s1": {"percent": 80}}
+    assert resolve_refs(plan.steps[1].args, outputs) == {"text": "Battery 80%, costs $5.00"}
+    assert resolve_refs("$5.00", outputs) == "$5.00"
+
+
+@pytest.mark.parametrize("text,filled", [
+    ("Plan: $s1.summary.", "Plan: Balanced."),
+    ("$s1.summary.", "Balanced."),
+    ("$s1.summary.txt", None),  # whole argument: unchanged, no such output
+    ("copy of $s1.summary.txt", "copy of Balanced.txt"),
+    ("files: $s1.paths", "files: /a, /b"),
+    ("first $s1.paths.0 of $s1.results.0.url", "first /a of http://x"),
+    ("said: $s1.quoted", "said: $s1.summary"),  # inserted text is not expanded again
+])
+def test_resolve_refs_inside_text(text, filled):
+    outputs = {"s1": {"summary": "Balanced", "paths": ["/a", "/b"], "quoted": "$s1.summary",
+                      "results": [{"url": "http://x"}]}}
+    if filled is None:
+        with pytest.raises(PlanError):
+            resolve_refs(text, outputs)
+    else:
+        assert resolve_refs(text, outputs) == filled
+    assert resolve_refs("$s1.paths", outputs) == ["/a", "/b"]  # whole argument keeps the list
+
+
+def test_a_missing_output_inside_text_is_an_error():
+    with pytest.raises(PlanError):
+        resolve_refs("got $s1.nothing", {"s1": {"summary": "x"}})
+
+
+def test_no_reference_inside_a_web_address():
+    outputs = {"s1": {"text": "secret", "url": "https://example.org/a"}}
+    assert resolve_refs({"url": "$s1.url"}, outputs) == {"url": "https://example.org/a"}
+    with pytest.raises(PlanError):
+        resolve_refs({"url": "https://example.org/?q=$s1.text"}, outputs)

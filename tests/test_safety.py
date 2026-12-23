@@ -101,6 +101,18 @@ def test_a_dollar_sign_does_not_hide_a_path_from_the_shield(agent, from_output):
     assert not (agent.ctx.home.parent / "outside.txt").exists()
 
 
+def test_a_reference_inside_a_path_is_checked_once_filled_in(agent):
+    copy = Step(id="s1", tool="clipboard.copy", args={"text": "../outside.txt"})
+    read = Step(id="s2", tool="clipboard.paste", args={}, after=["s1"])
+    write = Step(id="s3", tool="files.write_text",
+                 args={"path": "~/$s2.text", "text": "x"}, after=["s2"])
+    plan = Plan(plan_id="e", steps=[copy, read, write])
+    assert all(d.tier is not Risk.BLOCKED for _, d in agent.shield.check_plan(plan, "write"))
+    out = agent.executor.run(plan, "write", episode_id=0)
+    assert out.status == "blocked"
+    assert not (agent.ctx.home.parent / "outside.txt").exists()
+
+
 def test_a_dollar_sign_does_not_skip_the_scope_check(agent):
     args = {"paths": "$x/../Documents/cv.pdf"}
     decision = agent.shield.check_step("files.trash", args, "tidy my Desktop")

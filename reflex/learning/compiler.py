@@ -29,6 +29,7 @@ import re
 from typing import Any
 
 from reflex.core.schemas import Plan, StepRecord
+from reflex.core.validate import INNER_RE, REF_RE
 from reflex.memory.skills import Skill, SkillStore, normalize_request, render, trigger_regex
 from reflex.tools.registry import REGISTRY
 
@@ -112,7 +113,7 @@ class _Generalizer:
                     return "{" + self._slot(tok, key, tool, "int") + "}"
             return value
         if isinstance(value, str):
-            if value.startswith("$"):  # references stay as they are
+            if REF_RE.match(value):  # references stay as they are
                 return value
             # Free text at the end of the request ("... saying finish the report",
             # "search for OSWorld benchmark") becomes ONE text slot, so a new
@@ -121,8 +122,14 @@ class _Generalizer:
             if (" " in phrase and self.request.endswith(" " + phrase)
                     and key not in PATH_KEYS):
                 return "{" + self._slot(phrase, key, tool, "str") + "}"
-            out = value
             marks: dict[str, str] = {}
+
+            def hold(found: re.Match) -> str:  # a reference is not made of request words
+                mark = f"\x00{len(marks)}\x00"
+                marks[mark] = found[0]
+                return mark
+
+            out = INNER_RE.sub(hold, value)
             for tok in self.tokens:
                 if tok.isdigit():
                     continue  # numbers inside strings are too ambiguous to generalize
@@ -191,7 +198,7 @@ def compile_run(request: str, plan: Plan, records: list[StepRecord], store: Skil
     for s in steps:
         key = READ_PATH_ARGS.get(s["tool"])
         value = s["args"].get(key) if key else None
-        if isinstance(value, str) and not value.startswith("$") and value not in created:
+        if isinstance(value, str) and not INNER_RE.search(value) and value not in created:
             preconditions.append({"type": "path_exists", "path": value})
 
     # 3) Index: reuse / replace an existing skill with the same trigger

@@ -216,3 +216,15 @@ def test_waiting_for_approval_is_not_counted_as_latency(make_agent):
     assert result.success, result.message
     assert result.stage_ms["confirm_wait"] >= 450
     assert result.total_ms < 450 and result.stage_ms["act"] < 450
+
+
+def test_a_request_word_inside_a_reference_does_not_become_a_slot(agent):
+    request = "copy the battery percent with the word percent"
+    steps = [Step(id="s1", tool="power.battery", args={}),
+             Step(id="s2", tool="clipboard.copy", args={"text": "percent: $s1.percent"},
+                  after=["s1"])]
+    records = [StepRecord(step_id=s.id, tool=s.tool, args=s.args, rung="R1", ok=True,
+                          verified=True) for s in steps]
+    skill = compile_run(request, Plan(plan_id="t", rung="R1", steps=steps), records, agent.skills)
+    assert skill.steps[1]["args"]["text"].endswith(": $s1.percent")
+    assert "{" in skill.steps[1]["args"]["text"]  # the word outside the reference still is one

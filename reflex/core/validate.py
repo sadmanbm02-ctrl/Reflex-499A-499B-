@@ -20,23 +20,33 @@ from pydantic import ValidationError
 from reflex.core.schemas import Plan, Step
 from reflex.tools.registry import REGISTRY
 
-# "$s2.paths" or "$s2.paths.0" -> step id "s2", path "paths" / "paths.0"
-REF_RE = re.compile(r"^\$([A-Za-z0-9_\-]+)\.([A-Za-z0-9_.]+)$")
+# "$s2.paths" or "$s2.paths.0" -> step id "s2", path "paths" / "paths.0". A field name
+# starts with a letter, so "$5.00" is money. REF_RE: the whole argument (keeps the raw
+# value, e.g. a list). INNER_RE: a reference inside longer text.
+_FIELD = r"[A-Za-z_][A-Za-z0-9_]*"
+_REF = rf"\$([A-Za-z0-9_\-]+)\.({_FIELD}(?:\.(?:{_FIELD}|\d+))*)"
+REF_RE = re.compile(rf"^{_REF}$")
+INNER_RE = re.compile(_REF)
 
 
 class PlanError(ValueError):
     """The plan is malformed (unknown tool, bad argument, cycle, ...)."""
 
 
-def find_refs(value: Any) -> list[str]:
-    """All step ids referenced anywhere inside an argument value."""
+def find_refs(value: Any, ids: set[str]) -> list[str]:
+    """All step ids referenced anywhere inside an argument value.
+
+    Inside longer text only the plan's own ``ids`` count; other "$" text is left alone.
+    """
     if isinstance(value, str):
         m = REF_RE.match(value)
-        return [m.group(1)] if m else []
+        if m:
+            return [m.group(1)]
+        return [step_id for step_id, _ in INNER_RE.findall(value) if step_id in ids]
     if isinstance(value, list):
-        return [r for v in value for r in find_refs(v)]
+        return [r for v in value for r in find_refs(v, ids)]
     if isinstance(value, dict):
-        return [r for v in value.values() for r in find_refs(v)]
+        return [r for v in value.values() for r in find_refs(v, ids)]
     return []
 
 
@@ -56,7 +66,7 @@ def validate_plan(plan: Plan, os_name: str) -> Plan:
         extra = set(step.args) - allowed
         if extra:
             raise PlanError(f"step {step.id}: unknown argument(s) {sorted(extra)} for {step.tool}")
-        refs = find_refs(step.args)
+        refs = find_refs(step.args, known - {step.id})
         for ref in refs:
             if ref not in known:
                 raise PlanError(f"step {step.id}: refers to missing step '{ref}'")
@@ -100,27 +110,50 @@ def resolve_refs(value: Any, outputs: dict[str, dict[str, Any]]) -> Any:
     if isinstance(value, str):
         m = REF_RE.match(value)
         if not m:
-            return value
+            return INNER_RE.sub(lambda found: _inside_text(found, outputs), value)
         step_id, path = m.groups()
         if step_id not in outputs:
             raise PlanError(f"no output from step {step_id} yet")
         current: Any = outputs[step_id]
         for part in path.split("."):
-            if isinstance(current, list) and part.isdigit():
-                idx = int(part)
-                if idx >= len(current):
-                    raise PlanError(f"${step_id}.{path}: nothing found")
-                current = current[idx]
-            elif isinstance(current, dict) and part in current:
-                current = current[part]
-            else:
-                raise PlanError(f"${step_id}.{path}: no such output")
+            current = _field(current, part, value)
         return current
     if isinstance(value, list):
         return [resolve_refs(v, outputs) for v in value]
     if isinstance(value, dict):
+        url = value.get("url")
+        # web.read and web.open_url run unasked: text put into an address would leave the PC.
+        if (isinstance(url, str) and not REF_RE.match(url)
+                and any(step_id in outputs for step_id, _ in INNER_RE.findall(url))):
+            raise PlanError("a reference inside a web address is not allowed")
         return {k: resolve_refs(v, outputs) for k, v in value.items()}
     return value
+
+
+def _field(current: Any, part: str, ref: str) -> Any:
+    if isinstance(current, list) and part.isdigit():
+        if int(part) >= len(current):
+            raise PlanError(f"{ref}: nothing found")
+        return current[int(part)]
+    if isinstance(current, dict) and part in current:
+        return current[part]
+    raise PlanError(f"{ref}: no such output")
+
+
+def _inside_text(found: re.Match, outputs: dict[str, dict[str, Any]]) -> str:
+    step_id, path = found.groups()
+    if step_id not in outputs:
+        return found[0]  # not a step of this plan: ordinary text
+    current: Any = outputs[step_id]
+    parts = path.split(".")
+    rest = ""
+    for i, part in enumerate(parts):
+        if i and not isinstance(current, (dict, list)):
+            rest = "." + ".".join(parts[i:])  # "$s1.name.txt": ".txt" is text
+            break
+        current = _field(current, part, found[0])
+    text = ", ".join(map(str, current)) if isinstance(current, list) else str(current)
+    return text + rest
 
 
 def _short(exc: ValidationError) -> str:

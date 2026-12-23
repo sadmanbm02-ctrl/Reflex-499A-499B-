@@ -237,10 +237,8 @@ Claude through a script at the user's request, only for that exact change; **no 
   plan check lets through (since 23 December the confirmation question lists the plan's other steps,
   `executor._with_rest`, and a step that asks now runs before the safe steps of its wave, which
   used to run while the question was open; the planner itself is unchanged, and a plan with no question still shows
-  nothing first); and `$s1.summary` inside a longer string is
-  printed literally (only whole-argument references resolve). **Fix both before DeskBench tasks
-  are frozen or any final run**, with new development cases plus a few held-out ones, not the
-  eight suite requests.
+  nothing first). **Fix this before DeskBench tasks are frozen or any final run**, with new
+  development cases plus a few held-out ones, not the eight suite requests.
 * The window (GUI) cannot create tools yet.
 * Helpers in the session scratchpad (`%TEMP%\claude\101f4eba90de2bb2\9c6d9730-eaa9-4c70-babe-ec636f52aaf7\scratchpad`):
   `linux_forge_suite.sh` (copies the source into WSL, starts Ollama on 11500, runs the suite;
@@ -249,15 +247,18 @@ Claude through a script at the user's request, only for that exact change; **no 
   `forge-suite-linux-as-root.json` (the invalid first run). If the scratchpad is gone, the
   script is short to rewrite; the background task's output is in `..\tasks\b9gz7ojzh.output`.
 
-**Next after compact (23 December): references inside a longer string** (`"Plan: $s1.summary"`
-is printed as written). Change `find_refs` and `resolve_refs` (`core/validate.py`) together, so
-the step also waits for the step it quotes. Replace only references to a step id that is in the
-plan; leave other `$` text alone (`$5.00`); a whole-argument reference keeps the raw value (lists
-stay lists). First check the other users (`policy._is_reference`, skill compiler,
-`baselines/tool_react.py`). Tests: embedded reference, literal `$5.00`, whole-argument list. Also
-check that taint/untrusted-content rules still see an embedded reference.
-The 499A code (`cse499a-final`, submitted) has the parallel-step flaw fixed in `8b48e16`; it is
-frozen and unchanged.
+**References inside longer text (done 23 December):** `"Battery $s1.percent%"` is filled in and
+the step waits for `s1` (`core/validate.py`). A whole-argument reference keeps the raw value;
+`$5.00`, unknown ids and text already inserted are left alone; a reference inside a `url` is
+refused (`web.read` and `web.open_url` run without asking). Not tried with the real model yet.
+
+**Safety hole fixed the same day (`dff5815`):** right before a step ran, a value starting with
+`$` still counted as an unfilled reference, so `"$x/../../outside.txt"` was rated SAFE and
+written outside the home folder, and the scope check was skipped. Found while reading the code;
+no run is known to have produced such a path.
+
+The 499A code (`cse499a-final`, submitted) has this hole and the parallel-step flaw fixed in
+`8b48e16`; it is frozen and unchanged.
 
 **After Tool Forge:** Playwright page actions (in the venv, not yet in `pyproject.toml`), then
 45+ tools, speculative perception if it pays, B1, DeskBench. Before publishing Reflex vs B2

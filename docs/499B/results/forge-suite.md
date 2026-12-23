@@ -58,8 +58,8 @@ Per-run tables and the generated code: `forge-suite-windows.*`, `forge-suite-lin
   after it has run. The planner was not changed to suit these eight requests, which would make
   the suite meaningless. Changed after these runs: the question now also lists the plan's other
   steps, so a person can see them before answering.
-* A reference to an earlier step is filled in only when it is the whole argument; inside a
-  longer sentence it is printed as written.
+* A reference to an earlier step was filled in only when it was the whole argument; inside a
+  longer sentence it was printed as written. Changed after these runs: it is now filled in.
 * A wrong setting is caught only if the person reads the preview before typing `y`. The script
   always did; people may not.
 * Approvals were scripted. Ubuntu ran in WSL on a throwaway settings store: values were read

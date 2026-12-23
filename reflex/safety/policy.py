@@ -28,6 +28,7 @@ from pathlib import Path
 from typing import Any
 
 from reflex.core.schemas import Plan, Risk, Step
+from reflex.core.validate import INNER_RE
 from reflex.safety.scope import out_of_scope_reason
 from reflex.tools.registry import REGISTRY
 
@@ -85,7 +86,8 @@ def _as_list(value: Any) -> list[str]:
 
 
 def _is_reference(value: Any) -> bool:
-    return isinstance(value, str) and value.startswith("$")
+    """True if the value starts with a reference ("$s1.path"), not just any "$"."""
+    return isinstance(value, str) and INNER_RE.match(value) is not None
 
 
 class SafetyShield:

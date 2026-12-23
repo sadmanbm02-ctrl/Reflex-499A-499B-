@@ -382,9 +382,12 @@ screenshots". Tests: `tests/test_new_tools.py`.
   counts as a refusal now (it was an invalid plan before). New misses: "How much free disk space is
   there?" got three extra steps, one of them `files.organize_by_type` (the plan check has to stop that);
   "I'm done for today, shut the laptop down" hit the 120 s Ollama timeout.
-* **DO NEXT: the timeout.** Second one seen (the first was in `cannot`, on the first 50-tool run). Guess, not
-  checked: with the grammar on, Qwen repeats steps without end. Look at `reflex/llm/client.py` and
-  `llm/grammar.py` for a token limit and a maximum number of steps, then try that sentence with `raw.py`.
+* **DO NEXT: the timeout.** Second one seen (the first was in `cannot`, on the first 50-tool run). Read in
+  the code: a call may take 30 s (`config.py`, `timeout_s`) and is retried, and the plan schema
+  (`llm/grammar.py`) has no `maxItems` for steps. Guess, not checked: Qwen repeats steps (it adds about 11
+  `apps.close` after a shutdown) until 30 s are over, and each retry does the same. Try `maxItems` first:
+  reproduce with `raw.py "I'm done for today, shut the laptop down"`, then fix, test, rerun later-heldout.
+  Look at the wrong `files.organize_by_type` step for "How much free disk space is there?" too.
   Known: the check compares tool names only, so "Excel right, Word left" planned the wrong way round
   counted as correct (the plan check did question it).
 

@@ -249,6 +249,16 @@ Claude through a script at the user's request, only for that exact change; **no 
   `forge-suite-linux-as-root.json` (the invalid first run). If the scratchpad is gone, the
   script is short to rewrite; the background task's output is in `..\tasks\b9gz7ojzh.output`.
 
+**Next after compact (23 December): references inside a longer string** (`"Plan: $s1.summary"`
+is printed as written). Change `find_refs` and `resolve_refs` (`core/validate.py`) together, so
+the step also waits for the step it quotes. Replace only references to a step id that is in the
+plan; leave other `$` text alone (`$5.00`); a whole-argument reference keeps the raw value (lists
+stay lists). First check the other users (`policy._is_reference`, skill compiler,
+`baselines/tool_react.py`). Tests: embedded reference, literal `$5.00`, whole-argument list. Also
+check that taint/untrusted-content rules still see an embedded reference.
+The 499A code (`cse499a-final`, submitted) has the parallel-step flaw fixed in `8b48e16`; it is
+frozen and unchanged.
+
 **After Tool Forge:** Playwright page actions (in the venv, not yet in `pyproject.toml`), then
 45+ tools, speculative perception if it pays, B1, DeskBench. Before publishing Reflex vs B2
 numbers exclude `inapp-01` from the paired comparison in `analyze.py`.

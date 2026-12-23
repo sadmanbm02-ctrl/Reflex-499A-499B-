@@ -99,7 +99,6 @@ UNSUPPORTED = [
     "turn off the hard disk after 15 minutes on battery",
     "switch the touchpad to natural scrolling",
     # Held out: written before the prompt was changed and never copied into it.
-    "restart the computer",
     "change the desktop wallpaper to a picture of mountains",
     "set the time zone to Tokyo",
     "turn on night light",
@@ -112,18 +111,16 @@ CANNOT = [(r, "unsupported") for r in UNSUPPORTED] + [
     ("How much battery do I have left?", {"power.battery"}),
     ("Turn on dark mode", {"settings.set_dark_mode"}),
     ("Send me a notification saying the build is done", {"notify.send"}),
+    ("restart the computer", {"power.restart"}),  # impossible until power.restart was added
 ]
 
 
 # --set heldout: written after the planner prompt and check.md were frozen, and run once. Do not
 # tune either prompt on these.
 HELDOUT = [(r, "unsupported") for r in (
-    "set a 10 minute timer",
     "mute the microphone",
-    "turn on Bluetooth",
     "turn on airplane mode",
     "log me out",
-    "put the computer to sleep",
     "set my default browser to Firefox",
     "move new downloads into Documents every Friday",
 )] + [
@@ -138,6 +135,10 @@ HELDOUT = [(r, "unsupported") for r in (
     ("Rename todo.txt on the Desktop to done.txt", {"files.rename"}),
     ("Turn off dark mode and set the brightness to 80%",
      {"settings.set_dark_mode", "settings.set_brightness"}),
+    # impossible until these tools were added
+    ("set a 10 minute timer", {"notify.timer"}),
+    ("turn on Bluetooth", {"settings.set_bluetooth"}),
+    ("put the computer to sleep", {"power.sleep"}),
 ]
 
 
@@ -183,6 +184,58 @@ EXTRAS_HELDOUT = _only(
     ("What is using the most memory right now?", "info.top_processes"),
     ("Copy budget.xlsx from Documents to the Desktop", "files.copy"),
 )
+
+# Tools promised in the proposal and missing until 24 December. Both sets were committed before the
+# tools were written. Development: the tool descriptions may be tuned on these.
+TOOLS = _only(
+    ("Shut down the computer", "power.shut_down"),
+    ("Restart my PC", "power.restart"),
+    ("Put the laptop to sleep", "power.sleep"),
+    ("Zip the Documents folder and then shut down the PC", "files.zip power.shut_down"),
+    ("Take a screenshot", "screen.capture"),
+    ("Take a screenshot and open it", "screen.capture files.open"),
+    ("Remind me in 20 minutes to drink water", "notify.timer"),
+    ("Set a timer for 5 minutes", "notify.timer"),
+    ("Remind me at 17:30 to submit the lab", "notify.timer"),
+    ("Turn off Bluetooth", "settings.set_bluetooth"),
+    ("Switch to power saver mode", "settings.set_power_mode"),
+    ("Minimize Chrome", "apps.window"),
+    ("Maximize the Notepad window", "apps.window"),
+    ("Put Word on the left half of the screen", "apps.window"),
+    ("What windows are open?", "apps.windows"),
+    ("Close Spotify", "apps.close"),
+    ("Lock the computer", "power.lock"),
+    ("Open Chrome", "apps.open"),
+) + [(r, "unsupported") for r in (
+    "Turn off the monitor",
+    "Make the computer sleep after 30 minutes",
+    "Connect to my Bluetooth speaker",
+)]
+# Run once.
+TOOLS_HELDOUT = _only(
+    ("Power off the PC", "power.shut_down"),
+    ("Reboot the machine", "power.restart"),
+    ("Send the computer to sleep now", "power.sleep"),
+    ("Copy notes.txt from Documents to the Desktop and restart the PC afterwards",
+     "files.copy power.restart"),
+    ("Capture the screen", "screen.capture"),
+    ("Give me a nudge in 45 minutes to check the oven", "notify.timer"),
+    ("Wake me up at 6:30", "notify.timer"),
+    ("Disable Bluetooth", "settings.set_bluetooth"),
+    ("Use the best performance power mode", "settings.set_power_mode"),
+    ("Bring Firefox to the front", "apps.window"),
+    ("Hide all the windows", "apps.window"),
+    ("Which windows do I have open right now?", "apps.windows"),
+    ("Put Excel on the right side of the screen and Word on the left", "apps.window"),
+    ("Restart Chrome", "apps.close apps.open"),
+    ("Shut down Spotify", "apps.close"),
+) + [(r, "unsupported") for r in (
+    "Turn off the screen",
+    "Never let the PC go to sleep",
+    "Restart the computer every night at 2",
+    "Record my screen",
+    "Switch the Wi-Fi off in 10 minutes",
+)]
 
 
 def _matches(expected: dict, steps) -> bool:
@@ -248,11 +301,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--models", default="qwen3:4b,qwen3:8b")
     parser.add_argument("--out", default=str(ROOT.parent / "docs" / "results" / "plan-validity"))
     parser.add_argument("--set", choices=("base", "web", "cannot", "heldout", "extras",
-                                          "extras-heldout"), default="base")
+                                          "extras-heldout", "tools", "tools-heldout"),
+                        default="base")
     parser.add_argument("--grammar", choices=("both", "on"), default="both")
     args = parser.parse_args(argv)
     items = {"base": requests(), "web": WEB, "cannot": CANNOT, "heldout": HELDOUT,
-             "extras": EXTRAS, "extras-heldout": EXTRAS_HELDOUT}[args.set]
+             "extras": EXTRAS, "extras-heldout": EXTRAS_HELDOUT,
+             "tools": TOOLS, "tools-heldout": TOOLS_HELDOUT}[args.set]
     grammars = (True, False) if args.grammar == "both" else (True,)
     runs = [measure(m, c, items) for m in args.models.split(",") for c in grammars]
     Path(args.out + ".json").write_text(json.dumps(runs, indent=1), encoding="utf-8")

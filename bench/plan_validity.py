@@ -236,6 +236,32 @@ TOOLS_HELDOUT = _only(
     "Record my screen",
     "Switch the Wi-Fi off in 10 minutes",
 )]
+# Committed before the rules about later times and power steps were written; run once. The first
+# half are requests those rules could refuse by mistake.
+LATER_HELDOUT = [
+    ("Set an alarm for 8:15 pm", {"notify.timer": {"when": "20:15"}}),
+    ("Remind me at 9 am to call the bank", {"notify.timer": {"when": "09:00"}}),
+    ("Ping me in an hour and a half", {"notify.timer": {"when": "90"}}),
+    ("Turn on dark mode and remind me in 30 minutes to turn it off",
+     {"settings.set_dark_mode": {"enabled": True}, "notify.timer": {"when": "30"}}),
+    ("Write meeting at 17:30 into plan.txt on the Desktop", {"files.write_text": {}}),
+] + _only(
+    ("Rename draft.txt on the Desktop to final.txt and then reboot",
+     "files.rename power.restart"),
+    ("I'm done for today, shut the laptop down", "power.shut_down"),
+    ("Exit Discord completely", "apps.close"),
+    ("Close and reopen VLC", "apps.close apps.open"),
+    ("Relaunch Edge", "apps.close apps.open"),
+) + [(r, "unsupported") for r in (
+    "Shut down the PC at midnight",
+    "Restart the laptop once a week",
+    "Mute the sound at 22:00",
+    "Don't let my laptop fall asleep",
+    "Dim the brightness to 20% in half an hour",
+    "Reboot the router",
+    "Turn the display off",
+    "Open Spotify tomorrow morning",
+)]
 
 
 def _matches(expected: dict, steps) -> bool:
@@ -301,13 +327,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--models", default="qwen3:4b,qwen3:8b")
     parser.add_argument("--out", default=str(ROOT.parent / "docs" / "results" / "plan-validity"))
     parser.add_argument("--set", choices=("base", "web", "cannot", "heldout", "extras",
-                                          "extras-heldout", "tools", "tools-heldout"),
+                                          "extras-heldout", "tools", "tools-heldout",
+                                          "later-heldout"),
                         default="base")
     parser.add_argument("--grammar", choices=("both", "on"), default="both")
     args = parser.parse_args(argv)
     items = {"base": requests(), "web": WEB, "cannot": CANNOT, "heldout": HELDOUT,
              "extras": EXTRAS, "extras-heldout": EXTRAS_HELDOUT,
-             "tools": TOOLS, "tools-heldout": TOOLS_HELDOUT}[args.set]
+             "tools": TOOLS, "tools-heldout": TOOLS_HELDOUT,
+             "later-heldout": LATER_HELDOUT}[args.set]
     grammars = (True, False) if args.grammar == "both" else (True,)
     runs = [measure(m, c, items) for m in args.models.split(",") for c in grammars]
     Path(args.out + ".json").write_text(json.dumps(runs, indent=1), encoding="utf-8")

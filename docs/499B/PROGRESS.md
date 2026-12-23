@@ -233,8 +233,11 @@ Claude through a script at the user's request, only for that exact change; **no 
   but notification + Desktop log file 3/3; scroll wrong key 3/3; cursor "cannot do this" 3/3,
   though the command list allows it). Both systems: kept 18/24, passed 12/24. Summary and
   limits: `results/forge-suite.md`.
-* **Open finding:** the planner adds unasked safe steps (file write, notification) and the plan
-  check lets them through. Any fix needs its own cases, not these eight.
+* **Open findings (planner):** it adds unasked safe steps (file write, notification) that the
+  plan check lets through, not shown before they run; and `$s1.summary` inside a longer string is
+  printed literally (only whole-argument references resolve). **Fix both before DeskBench tasks
+  are frozen or any final run**, with new development cases plus a few held-out ones, not the
+  eight suite requests.
 * The window (GUI) cannot create tools yet.
 * Helpers in the session scratchpad (`%TEMP%\claude\101f4eba90de2bb2\9c6d9730-eaa9-4c70-babe-ec636f52aaf7\scratchpad`):
   `linux_forge_suite.sh` (copies the source into WSL, starts Ollama on 11500, runs the suite;

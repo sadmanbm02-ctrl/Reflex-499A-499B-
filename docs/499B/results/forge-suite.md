@@ -7,7 +7,9 @@ committed (`16cc507`) before any model saw them. Models: `nemotron-3.5-bolt:e4b`
 tool, `qwen3:8b` plans, both local. Command: `python -m bench.forge_suite --repeats 3`.
 
 Per run, in a fresh Reflex home: `reflex forge`, `reflex run`, `reflex undo`. A script answered
-yes only when the screen showed exactly the expected change, and read the settings itself.
+the questions and read the settings itself. In `reflex forge` it said yes only when the preview
+showed exactly the expected change. In `reflex run` it said yes when the question was about one
+added tool; it did not check the value again, or the other steps of the plan.
 
 ## Summary
 
@@ -27,16 +29,22 @@ right result using that tool and no other step.
 | Set the mouse pointer size to 48 | Ubuntu | 0/3 | 0/3 |
 | **Total** | | **18/24** | **12/24** |
 
-Windows: tool kept 12/12, passed 9/12. Ubuntu: tool kept 6/12, passed 3/12.
-Every trial (24/24) left the settings as they were. Each run used one draft.
+Every request ended the same way in all three repeats, so read this as **8 requests: 6 got a
+tool and 4 passed**. Windows: 4 of 4 got a tool, 3 passed (runs: 12/12 and 9/12). Ubuntu: 2 of 4
+got a tool, 1 passed (runs: 6/12 and 3/12).
+
+All 18 trials left the settings as they were. In the other 6 runs nothing was tried, although the
+per-run Ubuntu table shows "yes" for them too. `reflex undo` restored the settings in all 15 runs
+that changed one. Each run used one draft.
 Per-run tables and the generated code: `forge-suite-windows.*`, `forge-suite-linux.*`.
 
 ## Why runs failed
 
-* **Power plan (3 runs):** the answer (Balanced) was right, but the planner also sent a
-  notification nobody asked for. The scoring rule set beforehand counts that as a miss.
+* **Power plan (3 runs):** the tool's answer (Balanced) was right, but the planner also sent a
+  notification nobody asked for, whose text showed `$s1.summary` instead of the plan. The rule
+  set beforehand also requires no other step, so the per-run table says "Right result: no".
 * **Mouse buttons (3 runs):** the setting was changed correctly, but the planner also tried a
-  notification and **wrote `~/Desktop/mouse_config.log`, with no question about that step.**
+  notification and **wrote `~/Desktop/mouse_config.log`. Neither step was shown before it ran.**
 * **Natural scrolling (3 runs):** the model wrote a tool for the wrong setting
   (`two-finger-scrolling-enabled`). The preview showed it and the script answered no.
 * **Pointer size (3 runs):** the model said the allowed commands cannot do this. They can
@@ -46,8 +54,11 @@ Per-run tables and the generated code: `forge-suite-windows.*`, `forge-suite-lin
 
 * The planner can add steps of its own around a new tool. The plan check asks whether the
   request gets done, not whether there are extra steps. Writing a new file counts as a safe,
-  undoable step, so it runs without a question. Not fixed here: changing the planner to suit
-  these eight requests would make the suite meaningless.
+  undoable step: the command line asks about the added tool only, and lists the file write
+  after it has run. Not fixed here: changing the planner to suit these eight requests would
+  make the suite meaningless.
+* A reference to an earlier step is filled in only when it is the whole argument; inside a
+  longer sentence it is printed as written.
 * A wrong setting is caught only if the person reads the preview before typing `y`. The script
   always did; people may not.
 * Approvals were scripted. Ubuntu ran in WSL on a throwaway settings store: values were read
@@ -55,7 +66,8 @@ Per-run tables and the generated code: `forge-suite-windows.*`, `forge-suite-lin
   laptop and put them back.
 * The requests sit inside the list of allowed commands and resemble the development requests,
   so this says nothing about requests further away.
-* 24 runs on 8 requests is small, and repeats of one request mostly behaved alike.
+* Eight requests is a small sample.
 * The first Ubuntu run was invalid and is not counted: it ran as root, whose home counts as a
   system folder, so any plan that also wrote a file was blocked whole. The runner was changed
-  to use an ordinary temporary home and all Ubuntu requests were run again.
+  to use an ordinary temporary home and all Ubuntu requests were run again. Its totals were the
+  same (6/12 kept, 3/12 passed).

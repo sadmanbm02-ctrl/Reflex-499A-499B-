@@ -69,7 +69,7 @@ def plain(value):
 
 def gate(question, printed, expect):
     """True only if what was printed is exactly the change (or tool) we expect."""
-    if "Proceed?" in question:  # `reflex run`: the added tool and no other step
+    if "Proceed?" in question:  # `reflex run`: one added tool asked; other steps unchecked
         asked = [line.strip() for line in printed.splitlines() if "[confirm]" in line][-1:]
         return bool(asked) and asked[0].endswith("}") and bool(
             re.match(r"\[confirm\] (run: )?run the tool you added, 'forged\.", asked[0])

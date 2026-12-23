@@ -59,10 +59,13 @@ class TimerArgs(BaseModel):
     @field_validator("when", mode="before")
     @classmethod
     def _one_spelling(cls, when: object) -> str:
-        """ "7 a.m.", "8:15PM", "10 mins" and "tomorrow at 7 am" (the next 7 am, see cannot_do)."""
+        """ "7 a.m.", "8:15PM", "10 mins", "1 hour and 30 minutes" and "tomorrow at 7 am" (the
+        next 7 am, see cannot_do)."""
         text = re.sub(r"([ap])\.m\b\.?", r"\1m", str(when).lower().strip())
         text = re.sub(r"^tomorrow(?: at)? | tomorrow$", "", re.sub(r"(\d)([a-z])", r"\1 \2", text))
-        return re.sub(r"\b(sec|min|hr)s?$", lambda m: _SHORT[m[1]], text)
+        text = re.sub(r"\b(sec|min|hr)s?\b", lambda m: _SHORT[m[1]], text)
+        return re.sub(r"^(\d+) hours?(?: and)? (\d+) minutes?$",
+                      lambda m: f"{int(m[1]) * 60 + int(m[2])} minutes", text)
 
     @field_validator("when")
     @classmethod

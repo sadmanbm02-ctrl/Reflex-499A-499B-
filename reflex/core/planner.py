@@ -42,30 +42,43 @@ _ASKS_FOR = {
     "clipboard.copy": r"clipboard|copy|copie[ds]|paste\w*",
     "apps.window": (r"front|focus|switch|window\w*|minimi[sz]e\w*|maximi[sz]e\w*|restore|hide|show"
                     r"|bring|put|move|snap|left|right|half|side|full ?screen|bigger|smaller"),
-    "files.open": r"open\w*|show|view|display|read|look|see|launch|(?:pull|bring) (?:\w+ )?up",
+    "files.open": (r"open\w*|show|view|display|read|look|see|launch|play\w*|watch|start"
+                   r"|(?:pull|bring) (?:\w+ )?up"),
 }
 
 # A reminder is the only thing Reflex can do later. The local model plans the rest as "now",
 # sometimes with a timer beside it, and picks a power tool for "Restart Chrome".
 _REMINDS = rf"\b(?:{_ASKS_FOR['notify.send']}|timer|alarm|wake|nudge|buzz|countdown)\b"
 _REMINDER = r"\b(?:remind\w*|timer|alarm|wake|nudge|ping|buzz|countdown)\b"
-_SOME = (r"(?:about |another |the next )?(?:\d+(?:\.\d+)?|an?|half an?|one|two|three|four|five|six"
-         r"|seven|eight|nine|ten|fifteen|twenty|thirty|forty|fifty|sixty|ninety|a few|a couple of)"
-         r"(?:[ -]five)? ?(?:sec(?:ond)?|min(?:ute)?|hour|hr|day|week)s?")
+_HOUR = r"one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve"
+_NUMBER = (rf"(?:\d+(?:\.\d+)?|an?|half an?|{_HOUR}|fifteen|twenty|thirty|forty|fifty|sixty|ninety"
+           r"|a few|a couple of)(?:[ -]five)?(?: and a half)?")
+_SOME = (rf"(?:a |about |another |the next )?{_NUMBER}[ -]?"
+         r"(?:sec(?:ond)?|min(?:ute)?|hour|hr|day|week|month|year)s?")
 _CLOCK = r"(?:\d{1,2}:\d\d|\d{1,2} ?[ap]\.?m|noon|midnight|\d{1,2} o'?clock)"
+_AT = (rf"\b(?:at|around) (?:about |exactly )?(?:\d|(?:{_HOUR}|half past|(?:a )?quarter)\b)")
 _WEEKDAY = r"(?:mon|tues|wednes|thurs|fri|satur|sun)days?"
+_MONTH = (r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?"
+          r"|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)")
+_DATE = (rf"(?:on the \d{{1,2}}(?:st|nd|rd|th)|\d{{1,2}}(?:st|nd|rd|th)?(?: of)? {_MONTH}"
+         rf"|{_MONTH} \d{{1,2}}(?:st|nd|rd|th)?)")
 _LATER = (rf"\b(?:(?:in|after|for) (?:{_SOME}|a (?:bit|while|moment))|{_SOME} from now"
-          rf"|(?:at|by|until|till|from) {_CLOCK}|{_WEEKDAY}|next (?:week|month)"
+          rf"|(?:at|by|until|till|from) {_CLOCK}|{_WEEKDAY}|{_DATE}|next (?:week|month)"
           r"|(?:at|in the|this) (?:night|sunset|sunrise|morning|afternoon|evening)"
           r"|tonight|tomorrow|later|nightly|daily|weekly|hourly|(?:once|twice) an? \w+"
           r"|(?:every|each) (?:\d+|other|minute|hour|day|night|morning|evening|week\w*|month"
           r"|\w+day))\b")
-# "when it is done" is fine after a step that does something, never on its own
-_WAITS = (r"\b(?:when(?:ever)?|once(?= (?!more|again)\w)|after(?! effects)|until|till"
-          r"|as soon as(?! possible| you can))\b")
+# "when it is done" needs a step of the plan whose end Reflex sees
+_WAITS = (r"\b(?:when(?:ever)?|once(?= (?!more|again)\w)|after(?! effects| that| this)|until|till"
+          r"|wait(?:ing)?|as soon as(?! possible| you can))\b")
+_TAKES_TIME = r"files\.(?!open)|data\.|web\.download"
 _NEVER = r"\b(?:never|not|don'?t|cancel|awake|unless|if(?! possible| you can))\b"
-_DONT = r"^(?:please )?(?:don'?t|do not|never)\b"
-_PARTS = r"\b(?:and|but|then)\b|[,;]|(?<!\.m)\.\s"
+_DONT = (r"^\W*(?:(?:please|no|hey|ok(?:ay)?)\W+)*(?:don'?t|do not|never)\b"
+         r"(?! (?:forget|mind|worry))")
+_PARTS = r"\b(?:and(?! a half| \d+ (?:sec|min))|but|then)\b|[,;]|(?<!\.m)\.\s"
+# nothing but a time before the reminder word: what follows is its message
+_ONLY_REMINDS = (rf"^(?:\W|(?:please|can|could|you|set|start|make|create|give|me|an?|the|and)\b"
+                 rf"|{_LATER}|{_AT}\S*|{_SOME}\b)*(?:{_REMINDER}|$)")
 _ENDS = (r"(?=\s*(?:$|[.,;!?]|(?:now|please|and|then|after\w*|again|for me|once|when|so|if|before"
          r"|because|immediately|right|completely|off|down|to sleep|go|sleep|in(?:to)? sleep"
          r"|for the (?:night|day)|as soon as)\b))")
@@ -77,11 +90,12 @@ _WHOLE_PC = (r"\b(?:shut|power|turn|switch|restart|reboot|suspend|put|send|make|
              r"|^(?:please )?(?:go to )?sleep\b")
 _POWER_WORD = {"power.sleep": r"sleep|suspend|hibernate|standby",
                "power.restart": r"re-?start\w*|re-?boot\w*", "power.shut_down": r"shut\w*|off|down"}
-_DAY = rf"\b(?:{_WEEKDAY}|every|each|daily|nightly|weekly|next (?:week|month)|tomorrow)\b"
+_DAY = (rf"\b(?:{_WEEKDAY}|every|each|daily|nightly|weekly|next (?:week|month)|day after tomorrow"
+        rf"|tomorrow|in {_NUMBER} (?:days|weeks?|months?|years?)|{_DATE})\b")
 _REPEATS = rf"\b(?:every|each) {_SOME}"
 # the day of the reminder itself, not one in its message ("that the exam is tomorrow")
-_ITS_DAY = (rf"^\W*(?:on )?{_DAY}|{_REMINDER}(?: me| up)*(?: for| on)? {_DAY}|{_REPEATS}"
-            rf"|{_DAY}(?: \w+)?(?: at| by| for)? {_CLOCK}|{_CLOCK}[.,]?(?: on)? {_DAY}")
+_ITS_DAY = (rf"^\W*(?:on |the )?{_DAY}|{_REMINDER}(?: me| up)*(?: for| on)?(?: the)? {_DAY}"
+            rf"|{_REPEATS}|{_DAY}(?: \w+)?(?: at| by| for)? {_CLOCK}|{_CLOCK}[.,]?(?: on)? {_DAY}")
 
 
 @dataclass
@@ -101,11 +115,16 @@ class GroundOutcome:
     error: str | None = None
 
 
+def _words(request: str) -> str:
+    """The request without addresses: a file name in an address asks for nothing."""
+    return re.sub(r"\w+://\S+", " ", request.lower()).replace("\u2019", "'")
+
+
 def drop_unasked(request: str, steps: list[Step]) -> tuple[list[Step], list[Step]]:
     """(kept, dropped): an add-on step goes if the request has no word for it and no other
     step waits for it (validate_plan lists references in ``after``). Never empties a plan.
     """
-    words = re.sub(r"\w+://\S+", " ", request.lower())  # a file name in an address asks nothing
+    words = _words(request)
     kept, dropped = list(steps), []
     for step in reversed(steps):
         pattern = _ASKS_FOR.get(step.tool)
@@ -116,6 +135,18 @@ def drop_unasked(request: str, steps: list[Step]) -> tuple[list[Step], list[Step
     return kept, dropped
 
 
+def drop_reminded(request: str, steps: list[Step]) -> tuple[list[Step], list[Step]]:
+    """(kept, dropped): "remind me in 10 minutes to turn off the Wi-Fi" asks for a message only.
+    Qwen3 also turned it off, at once."""
+    if (not any(s.tool == "notify.timer" for s in steps)
+            or not all(re.search(_ONLY_REMINDS, p) for p in re.split(_PARTS, _words(request)))):
+        return steps, []
+    kept = [s for s in steps if s.tool == "notify.timer" or s.tool in READ_ONLY]
+    for s in kept:
+        s.after = [i for i in s.after if any(i == other.id for other in kept)]
+    return kept, [s for s in steps if s not in kept]
+
+
 def cannot_do(request: str, steps: list[Step]) -> str | None:
     """Why steps do something now that was asked for later, or to the PC instead of an app.
 
@@ -123,20 +154,20 @@ def cannot_do(request: str, steps: list[Step]) -> str | None:
     shortcut: English word lists; a wrong refusal costs a rephrase, and power steps are still
     asked about. Upgrade when Reflex can schedule actions.
     """
-    words = re.sub(r"\w+://\S+", " ", request.lower()).replace("\u2019", "'")
+    words = _words(request)
     tools = {s.tool for s in steps}
     timer = "notify.timer" in tools
-    work = {s.tool for s in drop_after_power(steps)[0]} - READ_ONLY - {"notify.send",
-                                                                       "notify.timer"}
+    work = ({s.tool for s in drop_unasked(request, drop_after_power(steps)[0])[0]}
+            - READ_ONLY - {"notify.send", "notify.timer"})
+    if work and re.search(_DONT, words):
+        return "Reflex can do things, but it cannot stop something from happening."
     # each part of the sentence has its own time: "mute, and tell me when it is done"
     parts = re.split(_PARTS, words)
-    waits = len(work) < 2 and any(re.search(_WAITS, part) and not re.search(_REMINDS, part)
-                                  for part in parts)
+    waits = not any(re.match(_TAKES_TIME, t) for t in work) and any(
+        re.search(_WAITS, part) and not re.search(_REMINDS, part) for part in parts)
     now = any(t.startswith(("settings.", "power.", "apps.", "screen.")) for t in work)
-    if now and re.search(_DONT, words):
-        return "You asked for this not to happen. Reflex does things, it cannot prevent them."
     levels = tools & {"settings.set_volume", "settings.set_brightness"}  # "set it at 50"
-    later = _LATER if levels else rf"(?:{_LATER}|\bat \d)"
+    later = _LATER if levels else rf"(?:{_LATER}|{_AT})"
     power = tools & set(POWERS_OFF)
     if power and (waits or re.search(rf"{later}|{_NEVER}", words)
                   or not re.search(_WHOLE_PC, words)
@@ -170,7 +201,7 @@ def _wrong_time(request: str, steps: list[Step]) -> bool:
             except ValidationError:
                 return True
             planned, own = clock_times(args.when), words
-            if asked or wait or re.search(r"\bat \d", words):
+            if asked or wait or re.search(_AT, words):
                 own = " ".join(m[0] for m in re.finditer(_ITS_DAY if planned else _REPEATS, words))
             other = set(re.findall(_DAY, words)) - set(re.findall(_DAY, args.message.lower()))
             days = other | set(re.findall(_DAY, own))
@@ -336,10 +367,12 @@ class Planner:
         reason = None
         try:
             plan = parse_plan(resp.text)
+            plan.steps, dropped = drop_reminded(request, plan.steps)
             if plan.needs is None and (reason := cannot_do(request, plan.steps)):
                 plan.steps, plan.needs, plan.reason = [], "unsupported", reason
             if plan.needs is None:
-                plan.steps, dropped = drop_after_power(plan.steps)
+                plan.steps, too_late = drop_after_power(plan.steps)
+                dropped += too_late
                 validate_plan(plan, self.os_name)
         except (PlanError, ValueError) as exc:
             return PlanOutcome(None, resp, f"invalid plan from the model: {exc}")

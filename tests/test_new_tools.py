@@ -13,7 +13,7 @@ import pytest
 from bench import plan_validity as bench
 from reflex import later
 from reflex.cli.main import make_confirm
-from reflex.core.planner import _wrong_time, cannot_do, drop_after_power
+from reflex.core.planner import _wrong_time, cannot_do, drop_after_power, drop_reminded
 from reflex.core.schemas import Plan, Step
 from reflex.core.validate import PlanError, validate_plan
 from reflex.llm.client import LLMResponse
@@ -21,6 +21,14 @@ from reflex.tools.notify import clock_times
 from reflex.tools.registry import REGISTRY
 
 ON_WINDOWS = sys.platform == "win32"
+
+
+def at_hour(hour):
+    class Clock(datetime.datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2026, 12, 25, hour)
+    return Clock
 
 
 def step(tool, args=None, sid="s1", after=()):
@@ -88,7 +96,18 @@ def test_steps_after_a_shutdown_are_cut():
     ("Close Slack later", "apps.close"), ("Open Spotify at 7 pm", "apps.open"),
     ("Take a screenshot in forty-five seconds", "screen.capture"),
     ("Lock the screen when I leave", "power.lock"), ("Don\u2019t lock the screen", "power.lock"),
-    ("Please do not mute the speakers", "settings.mute")])
+    ("Please do not mute the speakers", "settings.mute"),
+    ("No, don't lock the screen", "power.lock"), ("Don't delete the old reports", "files.delete"),
+    ("Do not disturb", "settings.set_volume"),  # Qwen3 set the volume to 0
+    ("Wait 10 minutes, then lock the screen", "power.lock"),
+    ("Wait for the download to finish, then shut down the PC", "power.shut_down"),
+    ("Turn on dark mode at eight", "settings.set_dark_mode"),
+    ("Turn off Wi-Fi around half past ten", "settings.set_wifi"),
+    ("Mute for one and a half hours", "settings.mute"),
+    ("Turn off Bluetooth for a 10-minute break", "settings.set_bluetooth"),
+    ("Turn off Wi-Fi on 5 January", "settings.set_wifi"),
+    ("Shut down the PC on the 28th", "power.shut_down"),
+    ("Close Slack in a month", "apps.close")])
 def test_refuses_what_was_not_asked_for_now(request_, tool):
     assert cannot_do(request_, [step(tool)])
 
@@ -104,6 +123,9 @@ def test_refuses_what_was_not_asked_for_now(request_, tool):
     ("Restart Windows 11", "power.restart"), ("Put the PC in sleep mode", "power.sleep"),
     ("Shut down my computer for the night", "power.shut_down"),
     ("Open After Effects", "apps.open"), ("Lock the screen now", "power.lock"),
+    ("Don't forget to lock the screen", "power.lock"),
+    ("Never mind that, lock the screen", "power.lock"),
+    ("After that, lock the screen", "power.lock"), ("Close the windows one by one", "apps.close"),
     ("How much battery will I have in an hour?", "power.battery"),
     ("Write 'meeting at 17:30' into a.txt", "files.write_text"),
     ("Find files from tomorrow.txt", "files.find")])
@@ -140,10 +162,46 @@ def test_a_timer_is_not_a_scheduler(request_, tool, when, refused):
     ("Turn on dark mode and tell me when it's done", ["settings.set_dark_mode", "notify.send"],
      False),
     ("Shut down the PC when the download finishes and tell me", ["power.shut_down", "notify.send"],
-     True)])
+     True),
+    ("Mute the speakers and lock the screen when the movie ends", ["settings.mute", "power.lock"],
+     True),
+    ("Close Chrome and shut down the PC when the download finishes",
+     ["apps.close", "power.shut_down"], True),
+    ("Play movie.mp4 and shut down the PC when it ends", ["files.open", "power.shut_down"], True),
+    ("Shut down the PC when the download finishes", ["files.write_text", "power.shut_down"],
+     True),  # a step nobody asked for is nothing to wait for
+    ("Open Spotify, after that mute the speakers", ["apps.open", "settings.mute"], False)])
 def test_when_needs_a_step_to_wait_for(request_, tools, refused):
     steps = [step(tool, sid=f"s{n}") for n, tool in enumerate(tools)]
     assert bool(cannot_do(request_, steps)) is refused
+
+
+@pytest.mark.parametrize("request_,tool,keeps", [
+    ("Remind me in 10 minutes to turn off the Wi-Fi", "settings.set_wifi", False),  # as Qwen3 did
+    ("Please remind me at 10 pm to shut down the PC", "power.shut_down", False),
+    ("In 1 hour and 30 minutes remind me to close Chrome", "apps.close", False),
+    ("Set a 10-minute timer to lock the screen, please", "power.lock", False),
+    ("Remind me in 10 minutes to stretch", "notify.send", False),
+    ("Remind me in 10 minutes to check the battery", "power.battery", True),  # changes nothing
+    ("Turn off Wi-Fi and remind me in 10 minutes", "settings.set_wifi", True),
+    ("Turn off Wi-Fi in 10 minutes with a reminder", "settings.set_wifi", True),  # then refused
+    ("Remind me at 5 to call home and open Spotify", "apps.open", True)])
+def test_a_reminder_does_not_do_the_thing(request_, tool, keeps):
+    timer = step("notify.timer", {"when": "10 minutes"}, "s2", ["s1"])
+    kept, dropped = drop_reminded(request_, [step(tool), timer])
+    assert [s.tool for s in kept] == ([tool] if keeps else []) + ["notify.timer"]
+    assert len(dropped) == (not keeps) and timer.after == (["s1"] if keeps else [])
+
+
+def test_the_planner_drops_what_a_reminder_only_mentions(agent, monkeypatch):
+    reply = json.dumps({"steps": [
+        {"tool": "notify.timer", "args": {"when": "10 minutes", "message": "Turn off the Wi-Fi"}},
+        {"tool": "settings.set_wifi", "args": {"enabled": False}}]})
+    monkeypatch.setattr(agent.planner.client, "complete",
+                        lambda *a, **k: LLMResponse(reply, "x", "x"))
+    out = agent.planner.plan("Remind me in 10 minutes to turn off the Wi-Fi", {})
+    assert [s.tool for s in out.plan.steps] == ["notify.timer"]
+    assert [s.tool for s in out.dropped] == ["settings.set_wifi"] and not out.refused
 
 
 def test_the_rules_let_every_possible_benchmark_request_through():
@@ -210,6 +268,24 @@ def test_the_day_of_a_reminder_or_of_its_message(request_, when, message, wrong)
     assert _wrong_time(request_, [timer]) is wrong
 
 
+@pytest.mark.parametrize("request_,when,message,wrong", [
+    ("Wake me tomorrow at 7 am", "7 am", "", False),  # it is noon: the next 7 am
+    ("Wake me the day after tomorrow at 7 am", "7 am", "", True),
+    ("The day after tomorrow at 7 am remind me to pack", "7 am", "Pack the day after tomorrow",
+     True),
+    ("Remind me in 3 days at 9 am", "9 am", "", True),
+    ("Remind me on 5 January at 9 am to pay", "9 am", "Pay on 5 January", True),
+    ("Remind me at 9 am on January 5th", "9 am", "", True),
+    ("Remind me on the 28th at 9 am", "9 am", "", True),
+    ("Remind me at 9 am about the trip in 3 days", "9 am", "The trip in 3 days", False),
+    ("Remind me at 9 am that the exam is on 5 January", "9 am", "The exam is on 5 January",
+     False)])
+def test_a_date_is_not_the_next_morning(monkeypatch, request_, when, message, wrong):
+    monkeypatch.setattr("reflex.core.planner.datetime.datetime", at_hour(12))
+    timer = step("notify.timer", {"when": when, "message": message})
+    assert _wrong_time(request_, [timer]) is wrong
+
+
 def test_a_timer_reaches_24_hours_only():
     def wrong(request_, when):
         return _wrong_time(request_, [step("notify.timer", {"when": when})])
@@ -223,7 +299,8 @@ def test_a_timer_reaches_24_hours_only():
 
 def test_a_wait_is_converted_by_reflex(agent):
     for when, seconds in (("1.5 hours", 5400), ("90 seconds", 90), ("1 minute", 60),
-                          ("10 min", 600), ("30 Mins", 1800), ("1hr", 3600)):
+                          ("10 min", 600), ("30 Mins", 1800), ("1hr", 3600),
+                          ("1 hour and 30 minutes", 5400), ("2 hrs 5 min", 7500)):
         assert run(agent, step("notify.timer", {"when": when})).ok
         assert abs(agent.ctx.adapter.state()["waiting"][-1]["due"] - time.time() - seconds) < 5
 
@@ -278,11 +355,6 @@ def test_a_replay_follows_the_same_rules(agent, monkeypatch):
 
 
 def test_tomorrow_is_checked_again_at_every_replay(agent, monkeypatch):
-    class Midnight(datetime.datetime):
-        @classmethod
-        def now(cls, tz=None):
-            return cls(2026, 12, 25)
-
     past = time.strftime("%H:%M", time.localtime(time.time() - 120))
     if not "00:00" < past < time.strftime("%H:%M"):
         pytest.skip("just after midnight nothing is past yet")
@@ -290,7 +362,7 @@ def test_tomorrow_is_checked_again_at_every_replay(agent, monkeypatch):
     assert answer(agent, monkeypatch, request_, "notify.timer", args).success
     assert answer(agent, monkeypatch, request_, "notify.timer", args).rung == "R0"
     # said again early the next day, the same words would ring today
-    monkeypatch.setattr("reflex.core.planner.datetime.datetime", Midnight)
+    monkeypatch.setattr("reflex.core.planner.datetime.datetime", at_hour(0))
     out = answer(agent, monkeypatch, request_, "notify.timer", args)
     assert (out.rung, out.success) == ("R1", False)
 

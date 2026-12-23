@@ -116,17 +116,19 @@ Ask for something in a window that is already open, for example `reflex run "Mak
 
 ## Clicking and typing on web pages (CSE499B)
 
-Name the website and what to do, for example `reflex run "go to wikipedia.org, type Dhaka in the search box and press Search"`. Reflex opens the page in its own browser window, reads its controls, asks the local model which to use, and tells you where the page ended up and how its text starts.
+Name the website and what to do, for example `reflex run "go to wikipedia.org, type Dhaka in the search box and press Search"`. Reflex opens the page in its own browser window, reads its controls, asks the local model which to use, and tells you where the page ended up and how its text starts. "The steps ran" does not mean the page did what you wanted: read where it ended up.
 
 Set it up once: `pip install -e ".[web]"` and `playwright install chromium`.
 
-* It is used when the request has a website (`https://...`, `www....` or a name ending such as `.com` or `.org`) and one of the words click, press, tap, fill, type, tick, untick, select or choose. "open wikipedia.org" still opens your normal browser.
+* It is used when the request has a website (`https://...`, `www....` or a name ending such as `.com` or `.org`, at the start or after "on", "at", "to", "open" or "visit") and one of the words click, press, tap, fill, type, tick, untick, select or choose. "open wikipedia.org" still opens your normal browser.
+* The browser window opens in front of your terminal; click back to the terminal to answer a question.
 * The browser starts empty, so you are not logged in anywhere, and it closes when the request ends. The next request starts again from the address.
 * It asks before typing into a field and before pressing a button or a link to another site. `-y` does not approve those presses. Following the site's own links is not asked.
-* A button that sends or buys something ("Submit", "Order", "Sign up") is left out unless your request says to.
+* A button that sends or buys something ("Submit", "Order", "Sign up") is left out unless your request says to. It goes by a list of words, so a sending button called "Go" or "Continue" is only asked about.
 * It stops if the page moves to a site you did not name, or if a control changes after you approved it. It never looks at your screen for a web page.
 * Not covered: logins, password and file fields, downloads (use "download ..."), pressing Enter when there is no button, frames, and follow-up requests on the same page. What was done on a page cannot be undone.
-* Tried once each with Qwen3 8B: searches on Wikipedia and DuckDuckGo, links on example.com and python.org, and a test order form on httpbin.org. Not tried: Ubuntu.
+* A button that appears only after you type can be missed. On DuckDuckGo the model typed the search and then pressed an unrelated button, so the search did not run.
+* Tried with Qwen3 8B on Windows 11: a Wikipedia search, links on example.com and python.org and a test order form on httpbin.org ended as asked; the DuckDuckGo search did not. Not tried: the window (`reflex gui`), Ubuntu.
 
 ## Clicking something only the screen shows (CSE499B, rung R3)
 

@@ -27,9 +27,12 @@ INSTALL = ('Web page actions need Playwright: pip install -e ".[web]" and then '
 _ADDRESS = re.compile(
     r"(?<![\w@./\\-])"
     r"(?:https?://[^\s\"'<>]+"
-    r"|(?:www\.[\w-]+|[\w-]+(?:\.[\w-]+)*\.(?:com|org|net|edu|gov|io|dev|ai|bd|uk|in))"
+    r"|(?:www\.[\w-]+|[\w-]+(?:\.[\w-]+)*\.(?:com|org|net|edu|gov|io|dev|bd|uk|in))"
     r"(?![\w@.-]*[\w@])(?:/[^\s\"'<>]*)?)",
     re.IGNORECASE)
+# It is a place to go only at the start or after such a word: "type ASP.NET in Notepad" is not.
+_PLACE = re.compile(r"(?:^|\b(?:on|at|to|open|visit|website|site)(?:\s+the)?)\s*$", re.IGNORECASE)
+_NEGATED = re.compile(r"\b(?:don['’]?t|do not|without|never)\b[^,.;]*", re.IGNORECASE)
 _ACTION = re.compile(r"\b(?:click|press|tap|fill|type(?!\s+of\b)|tick|untick|select|choose)\b",
                      re.IGNORECASE)
 
@@ -39,7 +42,8 @@ def address_to_act_on(request: str) -> str | None:
 
     Decided in code from the user's own words, never by the model or a page.
     """
-    found = _ADDRESS.search(request)
+    found = next((m for m in _ADDRESS.finditer(request) if _PLACE.search(request[:m.start()])),
+                 None)
     if found is None or not _ACTION.search(request.replace(found[0], " ")):
         return None
     url = found[0].rstrip(".,;:!?)")
@@ -54,7 +58,8 @@ _SENDS = re.compile(r"\b(submit|send|post|publish|pay|buy|order|purchase|check ?
 def sends_unasked(request: str, control: str) -> bool:
     """Would this button send something the request never mentioned?"""
     words = {w.lower() for w in _SENDS.findall(control)}
-    asked = request.lower()
+    # "/apply" in the address and "don't submit" are not the user asking for it
+    asked = _NEGATED.sub(" ", _ADDRESS.sub(" ", request)).lower()
     return (bool(words) and control.lower() not in asked
             and not re.search(r"\b(submit|send)\b", asked)
             and not any(re.search(rf"\b{w}\b", asked) for w in words))
@@ -194,9 +199,7 @@ class WebPage:
         for n, i in enumerate(keep, start=1):
             element = {"id": f"e{n}", **infos[i]}
             href = element["href"]
-            # putting the cursor in a field and following the site's own links change nothing
-            element["safe"] = element["role"] in ("Edit", "ComboBox") or (
-                element["role"] == "Hyperlink" and self._on_site(href))
+            element["safe"] = element["role"] == "Hyperlink" and self._on_site(href)
             elements.append(element)
             self._nodes[element["id"]] = nodes[str(i)].as_element()
         return {"handle": self, "window": self._page.title()[:100] or site, "site": site,

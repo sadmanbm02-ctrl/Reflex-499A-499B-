@@ -397,7 +397,7 @@ class Router:
         def finish(status: str, message: str) -> EpisodeResult:
             if page and status == "done":  # the browser closes, so say what it showed
                 try:
-                    message = f"done on {page.summary()}"
+                    message = f"the steps ran; the page is now {page.summary()}"
                 except NotSupported:
                     pass
                 if looks_like_injection(message):
@@ -430,6 +430,8 @@ class Router:
             if not (records or page) and _draws_itself(request, snapshot) and (seen := self._run_r3(
                     request, episode_id, needs, timer, used, snapshot["handle"])):
                 return seen
+            if page and not snapshot["elements"]:
+                return finish("failed", "I found no controls on this page.")
             self.ctx.ui_snapshot = snapshot
             self.on_event(f"R2: asking the model about '{snapshot['window']}'")
             with timer.stage("plan"):
@@ -438,10 +440,18 @@ class Router:
                 used[key] += value
             if choice.error:
                 return finish("failed", f"Planner error: {choice.error}")
+            look_again = False
             if page:
+                planned = len(choice.steps)
                 choice.steps = self._stop_before_sending(request, choice.steps, warnings)
-                if not choice.steps and records:
+                if records and planned and not choice.steps:  # all that was left was cut
                     return finish("done", "done")
+                # what was planned after a link belongs to the next page: do not ask about it yet
+                links = {e["id"] for e in snapshot["elements"] if e["role"] == "Hyperlink"}
+                for n, step in enumerate(choice.steps[:-1]):
+                    if step.args["element"] in links:
+                        choice.steps, look_again = choice.steps[:n + 1], True
+                        break
             if not choice.steps:
                 if done and choice.done:
                     return finish("done", "done")
@@ -460,7 +470,7 @@ class Router:
             done.extend(r.message for r in out.records if r.ok)
             if not out.ok:
                 return finish(out.status, out.message)
-            if any(r.output.get("moved") for r in out.records):
+            if look_again or any(r.output.get("moved") for r in out.records):
                 continue  # the page changed under the plan: look again before claiming anything
             # a round that only asks for states already there means the model has nothing left to do
             if choice.done or all(r.output.get("skipped") for r in out.records):

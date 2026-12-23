@@ -288,14 +288,22 @@ of 8 such requests. The planner prompt and catalogue are unchanged, so planner r
 Limits and safety rules: `docs/CLI.md`. Tests: `tests/test_page.py` (local pages, real Chromium,
 scripted model).
 
-Live with Qwen3 8B, one run each (Windows 11, headless, confirmations approved by a script):
-Wikipedia search, DuckDuckGo search, example.com link, python.org Downloads, httpbin form. Two
-faults seen and fixed: asked to type a name and tick a box it also pressed "Submit order" (now such
-buttons are left out unless asked), and a second click planned for a page that had already changed
-failed (now it waits for a new look). The button filter is a word list, so an unasked button named
-"Go" or "Continue" still reaches the question.
+Live with Qwen3 8B on six public pages (Windows 11, confirmations approved by a script), last run
+on the committed code: Wikipedia search, example.com link, python.org Downloads and two httpbin
+form requests ended as asked (2.6-6.2 s). **DuckDuckGo search failed:** its Search button appears
+only after typing, so the model pressed an unrelated button ("Chrome", then "Firefox"); the status
+still said done. The message now says "the steps ran" and shows where the page ended up. A second
+look after typing would cost one more model call on every form; not built.
 
-Not done: a headed run watched by a person, the GUI, Ubuntu, a typed yes at a real prompt.
+Faults seen and fixed: an unasked "Submit order" (now left out; a word list, so "Go" or "Continue"
+still reach the question), a click planned for a page already left, the search field clicked instead
+of the button (fields are now only typed into), a later missing control reported as done, and
+"type ASP.NET in Notepad" read as a website (an address now counts only at the start or after a
+place word).
+
+One headed run on example.com worked; the browser window came in front of the terminal at the
+question. Not done: the GUI (whether its question shows above the browser), Ubuntu, a typed yes at
+a real prompt, repeat runs.
 
 **Next:** tools up to 45+ (proposal), then speculative perception if it pays, B1, DeskBench.
 

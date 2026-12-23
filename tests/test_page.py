@@ -18,7 +18,8 @@ from reflex.cli.display import Display
 from reflex.cli.main import make_confirm
 from reflex.core.planner import GroundOutcome, _ui_steps
 from reflex.core.schemas import Step
-from reflex.perception.page import WebPage, address_to_act_on
+from reflex.llm.grammar import ui_schema
+from reflex.perception.page import WebPage, address_to_act_on, sends_unasked
 from reflex.safety.policy import Decision, Risk
 
 INDEX = """<title>Town finder</title>
@@ -29,6 +30,7 @@ INDEX = """<title>Town finder</title>
 <label><input type="checkbox"> Bacon</label>
 <button onclick="out.textContent = 'Results for ' + city.value">Search</button>
 <button onclick="out.textContent = 'Order sent'">Submit order</button>
+<button onclick="location.href = 'more.html'">Go on</button>
 <p id="out">Nothing yet</p>
 <a href="more.html">More information</a>
 <a href="http://localhost:PORT/more.html">Elsewhere</a>
@@ -113,6 +115,9 @@ def type_in(name, text):
     ("type a mail to bob@example.com", None),
     ("what type of site is example.com", None),
     ("click Save in Word", None),
+    ("type ASP.NET in Notepad", None),
+    ("select logo.ai in Pictures", None),
+    ("type example.com in the search box on duckduckgo.com", "https://duckduckgo.com"),
 ])
 def test_only_a_named_website_with_an_action_word_is_a_page_action(request_, address):
     assert address_to_act_on(request_) == address
@@ -169,18 +174,47 @@ def test_nothing_is_sent_unless_the_request_says_so(web, site, request_, steps):
     assert any("left out" in w for w in res.warnings) is not sent
 
 
-def test_steps_planned_for_a_page_that_has_moved_on_wait_for_a_new_look(web, site):
+def test_nothing_planned_after_a_link_is_asked_before_the_next_look(web, site):
     script(web, ([click("More information"), click("Search")], True), ([], True))
     res = web.handle(f"click More information on {site}")
+    assert res.success, res.message
+    assert len(res.steps) == 1 and web.asked == []
+
+
+def test_steps_planned_for_a_page_that_has_moved_on_wait_for_a_new_look(web, site):
+    script(web, ([click("Go on"), click("Search")], True), ([], True))
+    res = web.handle(f"click Go on on {site}")
     assert res.success, res.message
     assert "waits for a new look" in res.steps[1].message
     assert "Opening hours" in res.message
 
 
-def test_clicking_into_a_field_is_not_asked_about(web, site):
-    script(web, ([click("City")], True))
-    assert web.handle(f"click City on {site}").success
-    assert web.asked == []
+def test_a_field_is_only_typed_into_and_text_only_goes_into_fields():
+    elements = [{"id": "e1", "role": "Edit", "name": "City"},
+                {"id": "e2", "role": "Button", "name": "Search"}]
+    shapes = ui_schema(elements, lines=False)["properties"]["actions"]["items"]["anyOf"]
+    offered = {s["properties"]["do"]["const"]: s["properties"]["element"]["enum"] for s in shapes}
+    assert offered == {"set_text": ["e1"], "click": ["e2"]}
+
+
+def test_a_control_that_is_not_there_later_is_not_reported_as_done(web, site):
+    script(web, ([click("More information")], False), ([], False))
+    res = web.handle(f"click More information on {site} and then click Buy")
+    assert not res.success
+    assert "could not find" in res.message
+
+
+@pytest.mark.parametrize("request_, control, unasked", [
+    ("fill the name on https://example.com/apply", "Apply now", True),
+    ("fill in the name but don't submit on example.com", "Submit order", True),
+    ("fill in the name without sending it", "Send", True),
+    ("fill the form and submit it", "Submit order", False),
+    ("click Sign up on github.com", "Sign up", False),
+    ("place the order", "Submit order", False),
+    ("press Search", "Search", False),
+])
+def test_sends_unasked(request_, control, unasked):
+    assert sends_unasked(request_, control) is unasked
 
 
 def test_password_and_file_fields_are_not_offered(site):

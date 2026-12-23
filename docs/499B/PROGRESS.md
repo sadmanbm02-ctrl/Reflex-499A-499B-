@@ -234,6 +234,12 @@ Claude through a script at the user's request, only for that exact change; **no 
   `results/forge-suite.md` with limits (scripted approvals; Linux read in WSL, not seen on
   GNOME; tasks sit inside the command list and near the dev set), advisor review, commit.
 * The window (GUI) cannot create tools yet.
+* Helpers in the session scratchpad (`%TEMP%\claude\101f4eba90de2bb2\9c6d9730-eaa9-4c70-babe-ec636f52aaf7\scratchpad`):
+  `linux_forge_suite.sh` (copies the source into WSL, starts Ollama on 11500, runs the suite;
+  rerun with `wsl -d Ubuntu-24.04 -- bash <it> --repeats 3 --out <repo>/docs/499B/results/forge-suite-linux`),
+  `make_drafts.py <dir>` (hand-written right and wrong drafts for `--drafts`),
+  `forge-suite-linux-as-root.json` (the invalid first run). If the scratchpad is gone, the
+  script is short to rewrite; the background task's output is in `..\tasks\b9gz7ojzh.output`.
 
 **After Tool Forge:** Playwright page actions (in the venv, not yet in `pyproject.toml`), then
 45+ tools, speculative perception if it pays, B1, DeskBench. Before publishing Reflex vs B2

@@ -25,16 +25,29 @@ def test_desktop_launch_requires_consent(make_agent, tool, args, target):
     assert target in asked[0].effect
 
 
-def test_the_question_names_the_other_steps(make_agent):
+@pytest.mark.parametrize("after", [["s1"], []])  # [] = the two steps would run side by side
+def test_a_no_stops_the_other_steps_the_question_names(make_agent, after):
     asked = []
     agent = make_agent(confirm=lambda step, decision: asked.append(decision.effect) or False)
     agent.ctx.sandbox = False  # makes apps.open ask; it is declined, so nothing starts
     plan = Plan(plan_id="p", steps=[
         Step(id="s1", tool="apps.open", args={"name": "calculator"}),
         Step(id="s2", tool="files.write_text", args={"path": "~/Desktop/log.txt", "text": "x"},
-             after=["s1"])])
+             after=after)])
     assert agent.executor.run(plan, "open calculator", episode_id=0).status == "declined"
-    assert "this plan also has: write " in asked[0] and "log.txt" in asked[0]
+    assert "this plan will also: write " in asked[0] and "log.txt" in asked[0]
+    assert not (agent.ctx.home / "Desktop" / "log.txt").exists()
+
+
+def test_the_question_leaves_out_steps_already_done(make_agent):
+    asked = []
+    agent = make_agent(confirm=lambda step, decision: asked.append(decision.effect) or False)
+    agent.ctx.sandbox = False
+    plan = Plan(plan_id="p", steps=[
+        Step(id="s1", tool="files.write_text", args={"path": "~/Desktop/log.txt", "text": "x"}),
+        Step(id="s2", tool="apps.open", args={"name": "calculator"}, after=["s1"])])
+    agent.executor.run(plan, "open calculator", episode_id=0)
+    assert "will also" not in asked[0]
 
 
 def test_bulk_move_needs_confirmation_and_decline_stops(make_agent):

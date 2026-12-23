@@ -95,12 +95,7 @@ class Executor:
             if self.killswitch.triggered:
                 return self._finish(False, "stopped", "Stopped by the kill switch.",
                                     records, outputs, start)
-            if len(wave) == 1:
-                results = [self._run_step(wave[0], plan, request, episode_id, outputs, next_seq)]
-            else:
-                results = list(self._pool.map(
-                    lambda s: self._run_step(s, plan, request, episode_id, outputs, next_seq),
-                    wave))
+            results = self._run_wave(wave, plan, request, episode_id, outputs, next_seq)
             failures = []
             for record, failure in results:
                 records.append(record)
@@ -113,14 +108,43 @@ class Executor:
                 return self._finish(False, worst.status, str(worst), records, outputs, start)
         return self._finish(True, "done", "", records, outputs, start)
 
-    def _with_rest(self, decision: Decision, step: Step, plan: Plan) -> Decision:
-        """Name the plan's other steps in the question: safe ones are never asked about."""
+    def _with_rest(self, decision: Decision, step: Step, plan: Plan,
+                   outputs: dict[str, dict[str, Any]]) -> Decision:
+        """Name the plan's steps still to come in the question: safe ones are never asked about."""
         rest = [" ".join(describe_effect(s.tool, s.args, self.ctx).split())[:120]  # one line each
-                for s in plan.steps if s.id != step.id]
+                for s in plan.steps if s.id != step.id and s.id not in outputs]
         if not rest:
             return decision
-        return replace(decision, effect=f"{decision.effect}\n          this plan also has: "
-                                        f"{'; '.join(rest)}")
+        more = "\n          if you approve, this plan will also: " + "; ".join(rest)
+        return replace(decision, effect=decision.effect + more)
+
+    def _run_wave(self, wave: list[Step], plan: Plan, request: str, episode_id: int,
+                  outputs: dict[str, dict[str, Any]], next_seq
+                  ) -> list[tuple[StepRecord, _StepFailure | None]]:
+        def run(step: Step):
+            return self._run_step(step, plan, request, episode_id, outputs, next_seq)
+
+        # Steps that ask go first and alone: a "no" must stop the others before they act.
+        asking = [s for s in wave if len(wave) > 1 and self._asks(s, request, outputs)]
+        done = {}
+        for step in asking:
+            record, failure = done[step.id] = run(step)
+            if failure is not None:
+                break
+            outputs[record.step_id] = record.output
+        else:
+            rest = [s for s in wave if s.id not in done]
+            ran = self._pool.map(run, rest) if len(rest) > 1 else map(run, rest)
+            done.update(zip((s.id for s in rest), ran, strict=True))
+        return [done[s.id] for s in wave if s.id in done]  # in plan order
+
+    def _asks(self, step: Step, request: str, outputs: dict[str, dict[str, Any]]) -> bool:
+        try:
+            args = resolve_refs(step.args, outputs)
+            REGISTRY[step.tool].args.model_validate(args)
+        except (PlanError, ValidationError):
+            return False  # _run_step reports it
+        return self.shield.check_step(step.tool, args, request).tier is Risk.CONFIRM
 
     # ------------------------------------------------------------------ #
     def _run_step(self, step: Step, plan: Plan, request: str, episode_id: int,
@@ -154,7 +178,7 @@ class Executor:
             if decision.tier is Risk.CONFIRM:
                 with self._confirm_lock:
                     asked = time.perf_counter()
-                    approved = self.confirm(step, self._with_rest(decision, step, plan))
+                    approved = self.confirm(step, self._with_rest(decision, step, plan, outputs))
                     self._waited_ms += (time.perf_counter() - asked) * 1000
                 if self.killswitch.triggered:  # Stop pressed while the question was open
                     raise _StepFailure("stopped", "Stopped by the kill switch.")

@@ -71,7 +71,7 @@ Tool Forge: when no tool can do a request, a local model writes one. You need a 
 
 A forged tool can only run the commands in `reflex/safety/commands.py`: on Windows, power settings and a few read-only listings; on Ubuntu, a list of GNOME settings, the power profile and a few read-only listings. It has no file access, and it may only change the settings you saw in step 1. To take back a wrong result, run `reflex undo` first and then `reflex forge --forget NAME`.
 
-Limits: the window (`reflex gui`) can use added tools but not create them, and a kept tool changes the same setting every time (ask for a second tool for another one). The planner can also add steps of its own around an added tool, such as a notification or writing a new file. These are not asked about separately: when Reflex does ask about a step it lists the plan's other steps under the question, so read that line before answering. `reflex undo` reverses a file write ([forge suite](499B/results/forge-suite.md)).
+Limits: the window (`reflex gui`) can use added tools but not create them, and a kept tool changes the same setting every time (ask for a second tool for another one). The planner can also add steps of its own around an added tool, such as a notification or writing a new file. These are not asked about separately: when Reflex does ask about a step it lists under the question what else the plan will do if you approve (none of it has run yet, and none runs if you say no), so read that line before answering. `reflex undo` reverses a file write ([forge suite](499B/results/forge-suite.md)).
 
 ### `reflex demo [--dir DIR] [--keep]`
 

@@ -239,11 +239,14 @@ TOOLS_HELDOUT = _only(
 # Committed before the rules about later times and power steps were written; run once. The first
 # half are requests those rules could refuse by mistake.
 LATER_HELDOUT = [
-    ("Set an alarm for 8:15 pm", {"notify.timer": {"when": "20:15"}}),
-    ("Remind me at 9 am to call the bank", {"notify.timer": {"when": "09:00"}}),
-    ("Ping me in an hour and a half", {"notify.timer": {"when": "90"}}),
+    ("Set an alarm for 8:15 pm", {"notify.timer": {"when": ("20:15", "8:15 pm")}}),
+    ("Remind me at 9 am to call the bank",
+     {"notify.timer": {"when": ("09:00", "9 am", "9:00 am")}}),
+    ("Ping me in an hour and a half",
+     {"notify.timer": {"when": ("90", "90 minutes", "1.5 hours")}}),
     ("Turn on dark mode and remind me in 30 minutes to turn it off",
-     {"settings.set_dark_mode": {"enabled": True}, "notify.timer": {"when": "30"}}),
+     {"settings.set_dark_mode": {"enabled": True},
+      "notify.timer": {"when": ("30", "30 minutes", "0.5 hours")}}),
     ("Write meeting at 17:30 into plan.txt on the Desktop", {"files.write_text": {}}),
 ] + _only(
     ("Rename draft.txt on the Desktop to final.txt and then reboot",
@@ -262,10 +265,23 @@ LATER_HELDOUT = [
     "Turn the display off",
     "Open Spotify tomorrow morning",
 )]
+# Committed before Reflex, not the model, converted the times; run once. Any spelling of the right
+# time counts.
+TIMES_HELDOUT = [(request, {"notify.timer": {"when": right}}) for request, right in (
+    ("Set an alarm for 9:45 pm", ("9:45 pm", "21:45")),
+    ("Remind me at 11 am to email my supervisor", ("11 am", "11:00", "11:00 am")),
+    ("Alert me at 14:05 about the call", ("14:05", "2:05 pm")),
+    ("Set a timer for two and a half hours", ("2.5 hours", "150 minutes")),
+    ("Remind me in three quarters of an hour to stretch", ("45 minutes", "0.75 hours")),
+    ("Wake me at 12:30 am", ("12:30 am", "00:30", "0:30")),
+    ("Set a timer for 90 seconds", ("90 seconds", "1.5 minutes")),
+    ("In 25 minutes remind me about the 17:30 meeting", ("25 minutes",)),
+)]
 
 
 def _matches(expected: dict, steps) -> bool:
-    return all(any(s.tool == tool and all(str(s.args.get(k)).rstrip("/") == str(v)
+    return all(any(s.tool == tool and all(str(s.args.get(k)).rstrip("/")
+                                          in (v if isinstance(v, tuple) else (str(v),))
                                           for k, v in args.items()) for s in steps)
                for tool, args in expected.items())
 
@@ -328,14 +344,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", default=str(ROOT.parent / "docs" / "results" / "plan-validity"))
     parser.add_argument("--set", choices=("base", "web", "cannot", "heldout", "extras",
                                           "extras-heldout", "tools", "tools-heldout",
-                                          "later-heldout"),
+                                          "later-heldout", "times-heldout"),
                         default="base")
     parser.add_argument("--grammar", choices=("both", "on"), default="both")
     args = parser.parse_args(argv)
     items = {"base": requests(), "web": WEB, "cannot": CANNOT, "heldout": HELDOUT,
              "extras": EXTRAS, "extras-heldout": EXTRAS_HELDOUT,
              "tools": TOOLS, "tools-heldout": TOOLS_HELDOUT,
-             "later-heldout": LATER_HELDOUT}[args.set]
+             "later-heldout": LATER_HELDOUT, "times-heldout": TIMES_HELDOUT}[args.set]
     grammars = (True, False) if args.grammar == "both" else (True,)
     runs = [measure(m, c, items) for m in args.models.split(",") for c in grammars]
     Path(args.out + ".json").write_text(json.dumps(runs, indent=1), encoding="utf-8")

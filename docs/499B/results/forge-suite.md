@@ -55,8 +55,9 @@ Per-run tables and the generated code: `forge-suite-windows.*`, `forge-suite-lin
 * The planner can add steps of its own around a new tool. The plan check asks whether the
   request gets done, not whether there are extra steps. Writing a new file counts as a safe,
   undoable step: the command line asks about the added tool only, and lists the file write
-  after it has run. Not fixed here: changing the planner to suit these eight requests would
-  make the suite meaningless.
+  after it has run. The planner was not changed to suit these eight requests, which would make
+  the suite meaningless. Changed after these runs: the question now also lists the plan's other
+  steps, so a person can see them before answering.
 * A reference to an earlier step is filled in only when it is the whole argument; inside a
   longer sentence it is printed as written.
 * A wrong setting is caught only if the person reads the preview before typing `y`. The script

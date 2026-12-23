@@ -21,6 +21,7 @@ Tier of a step = the riskier of:
 
 from __future__ import annotations
 
+import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -227,5 +228,7 @@ def describe_effect(tool_name: str, args: dict[str, Any], ctx) -> str:
     if tool_name == "files.organize_by_type":
         return f"sort every file in {where(args.get('folder'))} into sub-folders"
     if tool_name == "files.write_text":
-        return f"overwrite {where(args.get('path'))}"
+        path = args.get("path")
+        there = not _is_reference(path) and os.path.exists(ctx.resolve(str(path)))
+        return f"{'overwrite' if there else 'write'} {where(path)}"
     return f"{tool_name}({', '.join(f'{k}={v!r}' for k, v in args.items())})"

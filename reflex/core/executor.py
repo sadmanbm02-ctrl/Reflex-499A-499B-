@@ -23,7 +23,7 @@ import threading
 import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from pydantic import ValidationError
@@ -35,7 +35,7 @@ from reflex.core.schemas import Plan, Risk, Step, StepRecord
 from reflex.core.validate import PlanError, resolve_refs, waves
 from reflex.memory.undo import UndoJournal
 from reflex.safety.killswitch import KillSwitch
-from reflex.safety.policy import Decision, SafetyShield
+from reflex.safety.policy import Decision, SafetyShield, describe_effect
 from reflex.tools.registry import REGISTRY
 
 # Called for Confirm-tier steps; returns True if the user approves.
@@ -113,6 +113,15 @@ class Executor:
                 return self._finish(False, worst.status, str(worst), records, outputs, start)
         return self._finish(True, "done", "", records, outputs, start)
 
+    def _with_rest(self, decision: Decision, step: Step, plan: Plan) -> Decision:
+        """Name the plan's other steps in the question: safe ones are never asked about."""
+        rest = [" ".join(describe_effect(s.tool, s.args, self.ctx).split())[:120]  # one line each
+                for s in plan.steps if s.id != step.id]
+        if not rest:
+            return decision
+        return replace(decision, effect=f"{decision.effect}\n          this plan also has: "
+                                        f"{'; '.join(rest)}")
+
     # ------------------------------------------------------------------ #
     def _run_step(self, step: Step, plan: Plan, request: str, episode_id: int,
                   outputs: dict[str, dict[str, Any]], next_seq
@@ -145,7 +154,7 @@ class Executor:
             if decision.tier is Risk.CONFIRM:
                 with self._confirm_lock:
                     asked = time.perf_counter()
-                    approved = self.confirm(step, decision)
+                    approved = self.confirm(step, self._with_rest(decision, step, plan))
                     self._waited_ms += (time.perf_counter() - asked) * 1000
                 if self.killswitch.triggered:  # Stop pressed while the question was open
                     raise _StepFailure("stopped", "Stopped by the kill switch.")

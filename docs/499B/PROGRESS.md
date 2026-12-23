@@ -234,7 +234,9 @@ Claude through a script at the user's request, only for that exact change; **no 
   though the command list allows it). Both systems: kept 18/24, passed 12/24. Summary and
   limits: `results/forge-suite.md`.
 * **Open findings (planner):** it adds unasked safe steps (file write, notification) that the
-  plan check lets through, not shown before they run; and `$s1.summary` inside a longer string is
+  plan check lets through (since 23 December the confirmation question lists the plan's other steps,
+  `executor._with_rest`; the planner itself is unchanged, and a plan with no question still shows
+  nothing first); and `$s1.summary` inside a longer string is
   printed literally (only whole-argument references resolve). **Fix both before DeskBench tasks
   are frozen or any final run**, with new development cases plus a few held-out ones, not the
   eight suite requests.

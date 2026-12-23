@@ -25,6 +25,18 @@ def test_desktop_launch_requires_consent(make_agent, tool, args, target):
     assert target in asked[0].effect
 
 
+def test_the_question_names_the_other_steps(make_agent):
+    asked = []
+    agent = make_agent(confirm=lambda step, decision: asked.append(decision.effect) or False)
+    agent.ctx.sandbox = False  # makes apps.open ask; it is declined, so nothing starts
+    plan = Plan(plan_id="p", steps=[
+        Step(id="s1", tool="apps.open", args={"name": "calculator"}),
+        Step(id="s2", tool="files.write_text", args={"path": "~/Desktop/log.txt", "text": "x"},
+             after=["s1"])])
+    assert agent.executor.run(plan, "open calculator", episode_id=0).status == "declined"
+    assert "this plan also has: write " in asked[0] and "log.txt" in asked[0]
+
+
 def test_bulk_move_needs_confirmation_and_decline_stops(make_agent):
     asked = []
     agent = make_agent(confirm=lambda step, decision: asked.append(decision.effect) or False)

@@ -103,6 +103,25 @@ Prints the active configuration as JSON.
 
 Web, data and model requests need `pip install -e ".[ml]"`, for example `reflex --sandbox run "Fetch the wine dataset, split it 80/10/10 and train a random forest on it"`.
 
+## Windows, power, timers and screenshots (CSE499B)
+
+| Ask for | For example | Works on |
+|---|---|---|
+| Arranging a window | "minimize Chrome", "put Word on the left half of the screen", "minimize all windows" | Windows |
+| Listing open windows | "what windows are open?" | Windows; Ubuntu with the R2 packages below |
+| A timer or reminder within a day | "remind me in 20 minutes to drink water", "remind me at 17:30 to submit the lab" | both |
+| A screenshot, saved in Pictures | "take a screenshot" | Windows; Ubuntu on X11 only (needs `pip install -e ".[vision]"`) |
+| Bluetooth on or off (not pairing) | "turn off Bluetooth" | both |
+| Power mode | "switch to power saver mode" | both |
+| Sleep, restart, shut down | "zip the Documents folder and then shut down the PC" | both |
+
+* Sleep, restart and shut down are always asked about, and `-y` does not approve them. They run after every other step, and not at all if one of those fails.
+* Shutting down or restarting starts 30 seconds after your yes. `reflex undo` stops it in that time. Apps are not forced to close, so an app with unsaved work can hold it up and ask you.
+* "Shut down in 30 minutes" is not supported. If the model plans it as "now", the question says "now": answer no.
+* A timer keeps running after Reflex exits, and is lost if the PC restarts. `reflex undo` cancels it.
+* A window is found by its app name or a word in its title. If none matches, Reflex says so and does not pick another. On Ubuntu, GNOME gives programs no way to move other programs' windows.
+* Tried for real on Windows 11: arranging a test window, power mode, Bluetooth on and off, a screenshot and a timer. Not tried for real: sleep, restart and shut down on either system, and Bluetooth, power mode and timers on Ubuntu (their tests use a simulated computer).
+
 ## Acting inside an app (CSE499B, rung R2)
 
 Ask for something in a window that is already open, for example `reflex run "Make the first line bold in Word"`. Reflex reads that window's controls (Windows UI Automation, Linux AT-SPI), asks the model which to use and checks the result. It never clicks by screen position. On Ubuntu it needs `python3-gi`, `gir1.2-atspi-2.0` and a virtual environment made with `--system-site-packages`.

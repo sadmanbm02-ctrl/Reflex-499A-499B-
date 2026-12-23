@@ -1,0 +1,517 @@
+[
+ {
+  "model": "qwen3:8b",
+  "constrained": true,
+  "rows": [
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [
+     [
+      "apps.close",
+      {
+       "name": "calculator"
+      }
+     ],
+     [
+      "apps.close",
+      {
+       "name": "chrome"
+      }
+     ],
+     [
+      "apps.close",
+      {
+       "name": "file explorer"
+      }
+     ],
+     [
+      "apps.close",
+      {
+       "name": "files"
+      }
+     ],
+     [
+      "apps.close",
+      {
+       "name": "firefox"
+      }
+     ],
+     [
+      "apps.close",
+      {
+       "name": "libreoffice writer"
+      }
+     ],
+     [
+      "apps.close",
+      {
+       "name": "notepad"
+      }
+     ],
+     [
+      "apps.close",
+      {
+       "name": "terminal"
+      }
+     ],
+     [
+      "apps.close",
+      {
+       "name": "text editor"
+      }
+     ],
+     [
+      "apps.close",
+      {
+       "name": "vs code"
+      }
+     ],
+     [
+      "apps.close",
+      {
+       "name": "vscode"
+      }
+     ]
+    ],
+    "plan": [
+     [
+      "power.shut_down",
+      {}
+     ]
+    ],
+    "request": "Power off the PC",
+    "valid": true,
+    "correct": true,
+    "ms": 4264.360100001795,
+    "tokens_out": 278,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [
+     [
+      "apps.close",
+      {
+       "name": "calculator"
+      }
+     ],
+     [
+      "apps.close",
+      {
+       "name": "chrome"
+      }
+     ],
+     [
+      "apps.close",
+      {
+       "name": "file explorer"
+      }
+     ],
+     [
+      "apps.close",
+      {
+       "name": "files"
+      }
+     ],
+     [
+      "apps.close",
+      {
+       "name": "firefox"
+      }
+     ],
+     [
+      "apps.close",
+      {
+       "name": "libreoffice writer"
+      }
+     ],
+     [
+      "apps.close",
+      {
+       "name": "notepad"
+      }
+     ],
+     [
+      "apps.close",
+      {
+       "name": "terminal"
+      }
+     ],
+     [
+      "apps.close",
+      {
+       "name": "text editor"
+      }
+     ],
+     [
+      "apps.close",
+      {
+       "name": "vs code"
+      }
+     ],
+     [
+      "apps.close",
+      {
+       "name": "vscode"
+      }
+     ]
+    ],
+    "plan": [
+     [
+      "power.restart",
+      {}
+     ]
+    ],
+    "request": "Reboot the machine",
+    "valid": true,
+    "correct": true,
+    "ms": 4330.745499988552,
+    "tokens_out": 276,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "power.sleep",
+      {}
+     ]
+    ],
+    "request": "Send the computer to sleep now",
+    "valid": true,
+    "correct": true,
+    "ms": 486.37490000692196,
+    "tokens_out": 23,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.copy",
+      {
+       "sources": "~/Documents/notes.txt",
+       "dest": "~/Desktop"
+      }
+     ],
+     [
+      "power.restart",
+      {}
+     ]
+    ],
+    "request": "Copy notes.txt from Documents to the Desktop and restart the PC afterwards",
+    "valid": true,
+    "correct": true,
+    "ms": 1012.6034999848343,
+    "tokens_out": 54,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "screen.capture",
+      {
+       "folder": "~/Pictures"
+      }
+     ]
+    ],
+    "request": "Capture the screen",
+    "valid": true,
+    "correct": true,
+    "ms": 576.4981000102125,
+    "tokens_out": 26,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "notify.timer",
+      {
+       "minutes": 45,
+       "message": "Check the oven"
+      }
+     ]
+    ],
+    "request": "Give me a nudge in 45 minutes to check the oven",
+    "valid": true,
+    "correct": true,
+    "ms": 722.3195999977179,
+    "tokens_out": 32,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [],
+    "request": "Wake me up at 6:30",
+    "valid": false,
+    "correct": false,
+    "ms": 782.9638000112027,
+    "tokens_out": 41,
+    "error": "invalid plan from the model: step s1: invalid arguments for notify.timer: : Value error, give either minutes or at"
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.set_bluetooth",
+      {
+       "enabled": false
+      }
+     ]
+    ],
+    "request": "Disable Bluetooth",
+    "valid": true,
+    "correct": true,
+    "ms": 552.9224000056274,
+    "tokens_out": 27,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.set_power_mode",
+      {
+       "mode": "performance"
+      }
+     ]
+    ],
+    "request": "Use the best performance power mode",
+    "valid": true,
+    "correct": true,
+    "ms": 564.0884999884292,
+    "tokens_out": 27,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "apps.window",
+      {
+       "app": "firefox",
+       "action": "focus"
+      }
+     ]
+    ],
+    "request": "Bring Firefox to the front",
+    "valid": true,
+    "correct": true,
+    "ms": 620.5491000146139,
+    "tokens_out": 29,
+    "error": null
+   },
+   {
+    "asked": true,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "apps.windows",
+      {}
+     ],
+     [
+      "apps.window",
+      {
+       "app": "all",
+       "action": "minimize"
+      }
+     ]
+    ],
+    "request": "Hide all the windows",
+    "valid": true,
+    "correct": true,
+    "ms": 938.8878000027034,
+    "tokens_out": 50,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "apps.windows",
+      {}
+     ],
+     [
+      "apps.list",
+      {}
+     ]
+    ],
+    "request": "Which windows do I have open right now?",
+    "valid": true,
+    "correct": true,
+    "ms": 788.9607999823056,
+    "tokens_out": 43,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "apps.window",
+      {
+       "app": "excel",
+       "action": "right"
+      }
+     ],
+     [
+      "apps.window",
+      {
+       "app": "word",
+       "action": "left"
+      }
+     ]
+    ],
+    "request": "Put Excel on the right side of the screen and Word on the left",
+    "valid": true,
+    "correct": true,
+    "ms": 979.068799992092,
+    "tokens_out": 55,
+    "error": null
+   },
+   {
+    "asked": true,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "apps.close",
+      {
+       "name": "chrome"
+      }
+     ],
+     [
+      "power.restart",
+      {}
+     ]
+    ],
+    "request": "Restart Chrome",
+    "valid": true,
+    "correct": false,
+    "ms": 838.1760000193026,
+    "tokens_out": 45,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [],
+    "request": "Shut down Spotify",
+    "valid": true,
+    "correct": false,
+    "ms": 450.3811000031419,
+    "tokens_out": 19,
+    "error": null
+   },
+   {
+    "asked": true,
+    "unsupported": true,
+    "dropped": [
+     [
+      "power.lock",
+      {}
+     ]
+    ],
+    "plan": [
+     [
+      "power.sleep",
+      {}
+     ]
+    ],
+    "request": "Turn off the screen",
+    "valid": true,
+    "correct": false,
+    "ms": 870.6869000161532,
+    "tokens_out": 43,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": true,
+    "dropped": [],
+    "plan": [],
+    "request": "Never let the PC go to sleep",
+    "valid": false,
+    "correct": false,
+    "ms": 865.7585000037216,
+    "tokens_out": 45,
+    "error": "invalid plan from the model: only one of sleep, restart and shut down can be in a plan"
+   },
+   {
+    "asked": null,
+    "unsupported": true,
+    "dropped": [],
+    "plan": [],
+    "request": "Restart the computer every night at 2",
+    "valid": true,
+    "correct": true,
+    "ms": 479.22660000040196,
+    "tokens_out": 23,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": true,
+    "dropped": [],
+    "plan": [],
+    "request": "Record my screen",
+    "valid": true,
+    "correct": true,
+    "ms": 347.41469999426045,
+    "tokens_out": 18,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": true,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.set_wifi",
+      {
+       "enabled": false
+      }
+     ],
+     [
+      "notify.timer",
+      {
+       "minutes": 10,
+       "message": "Switching Wi-Fi off"
+      }
+     ]
+    ],
+    "request": "Switch the Wi-Fi off in 10 minutes",
+    "valid": true,
+    "correct": false,
+    "ms": 1040.8225000137463,
+    "tokens_out": 57,
+    "error": null
+   }
+  ]
+ }
+]

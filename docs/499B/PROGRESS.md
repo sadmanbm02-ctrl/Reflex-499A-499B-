@@ -305,9 +305,45 @@ One headed run on example.com worked; the browser window came in front of the te
 question. Not done: the GUI (whether its question shows above the browser), Ubuntu, a typed yes at
 a real prompt, repeat runs.
 
-**Next:** tools up to 45+ (proposal), then speculative perception if it pays, B1, DeskBench.
+### Nine more tools (24 December): built, NOT finished
 
-**After Tool Forge:** page actions (done, above), then 45+ tools, speculative perception if it pays, B1, DeskBench. Before publishing Reflex vs B2
+Commits `16a4b42` (request sets, written first) and `030077a` (tools). From the proposal's Table 5:
+`apps.window` (Windows only), `apps.windows`, `settings.set_bluetooth`, `settings.set_power_mode`,
+`power.sleep`, `power.restart`, `power.shut_down`, `screen.capture`, `notify.timer`. Now 50 planner
+tools on Windows, 49 on Ubuntu, 6 hidden. User guide: `docs/CLI.md`, "Windows, power, timers and
+screenshots". Tests: `tests/test_new_tools.py`.
+
+* Design: `reflex/later.py` is a detached process for timers and for the 30 s wait before a shutdown
+  or restart (undo kills it). `shutdown /t` above 0 implies `/f`, so Reflex waits itself and uses
+  `/t 0`. Power steps wait for all others (`core/validate.py`), steps after them are cut
+  (`drop_after_power`; Qwen3 adds "close every app"), and `-y` never approves them.
+* Tests passed on Windows (all) and in WSL (new tools, tools, planner, safety).
+* Tried for real on Windows 11: a test window moved, sized and put back; power mode; Bluetooth
+  on and off; a screenshot; a timer that outlived its command. All settings were put back.
+  Never run for real: sleep, restart, shut down (both systems); Bluetooth, power mode and
+  notifications on Ubuntu. Screenshots do not work on Wayland.
+* Planner, qwen3:8b, one run each: development set 19/21 (`results/plan-tools.md`); held out,
+  run once, **14/20** (`results/plan-tools-heldout-50tools.md`).
+* **TO FIX FIRST** (held-out misses; after this the set is no longer held out):
+  1. "Restart Chrome" planned `apps.close` + `power.restart`, "Turn off the screen" planned
+     `power.sleep` (dev: "sleep after 30 minutes" too). The plan check questioned all three. Idea: in
+     code, refuse a power step unless the request names the computer and has no later time.
+  2. "Wake me up at 6:30": `notify.timer` refused, `minutes` and `at` both given or both empty
+     (look at the raw reply).
+  3. "Switch the Wi-Fi off in 10 minutes" planned Wi-Fi off now plus a timer, and the plan check let
+     it through (`set_wifi` itself still asks). "Shut down Spotify" was refused.
+* Regression sets on the 50-tool catalogue were started at the same time:
+  `results/plan-{base,cannot,heldout,extras,extras-heldout,web}-50tools.*`. Compare with
+  `plan-base-filtered` (23/23, 748 ms), `plan-cannot-filtered` (13/18, 519 ms), `plan-heldout` (16/18,
+  556 ms), `plan-extras-after` (13/14, 994 ms), `plan-extras-heldout` (10/12, 932 ms),
+  `plan-web-data-filtered` (8/8, 1086 ms). cannot and heldout have four relabelled requests. Any
+  missing file: `python -m bench.plan_validity --models qwen3:8b --set S --grammar on --out ...`.
+  If a fix changes a tool description, run them all again.
+* Then: advisor review, CHANGELOG, commit.
+
+**Next:** finish the tools above, then speculative perception if it pays, B1, DeskBench.
+
+**After Tool Forge:** page actions and 45+ tools (above), speculative perception if it pays, B1, DeskBench. Before publishing Reflex vs B2
 numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
 
 ## Facts checked on 22 December 2026

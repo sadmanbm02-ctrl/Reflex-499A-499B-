@@ -16,7 +16,7 @@ import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from reflex.config import Config
 
@@ -52,6 +52,7 @@ class RunContext:
     ask: Callable[[str, str], str] | None = None
     # Rung R2: the window and controls the current in-app actions refer to.
     ui_snapshot: dict = field(default_factory=dict)
+    page: Any = None  # the open web page (perception/page.py), instead of a window
     ui_selected: tuple | None = None  # (element, line) last selected, for undo
     screen_found: dict | None = None  # R3: the spot found and shown, waiting for a yes
     # Tool Forge: runs an allowed system command (argv, os_name). None = the real one,

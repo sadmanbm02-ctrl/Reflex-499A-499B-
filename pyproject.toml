@@ -41,6 +41,7 @@ windows = ["pycaw>=20230407", "comtypes>=1.2", "pywin32>=306; sys_platform == 'w
            "pyperclip>=1.8"]
 linux = ["pyperclip>=1.8"]
 ml = ["scikit-learn>=1.6", "pandas>=2.2"]      # dataset split and model training (data.* tools)
+web = ["playwright>=1.66"]                     # click and type on web pages (then: playwright install chromium)
 dev = ["pytest>=7.4", "ruff>=0.4"]
 
 [project.scripts]

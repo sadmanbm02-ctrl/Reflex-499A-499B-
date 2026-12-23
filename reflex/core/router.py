@@ -45,6 +45,7 @@ from reflex.memory.db import Database
 from reflex.memory.episodes import EpisodeLog
 from reflex.memory.skills import SkillMatch, SkillStore, render
 from reflex.memory.undo import UndoJournal
+from reflex.perception.page import WebPage, address_to_act_on, sends_unasked
 from reflex.perception.screen import click_target, find, ollama_asker
 from reflex.perception.state import collect_state
 from reflex.safety.guard import check_request
@@ -193,6 +194,10 @@ class Router:
         if refusal is not None:
             return EpisodeResult(request=request, rung="R0", status="blocked",
                                  message=refusal.message)
+
+        # A click or typing on a named website goes straight to rung R2 on that page.
+        if url := address_to_act_on(request):
+            return self._run_page(request, url, episode_id, timer)
 
         # ---------------- R0: Reflex (no model) ------------------------------
         with timer.stage("match"):
@@ -358,6 +363,28 @@ class Router:
             message="Nothing was changed: the steps I planned may not do what you asked. If I "
                     'have no tool for it, try: reflex forge "your request".', **used)
 
+    def _run_page(self, request: str, url: str, episode_id: int,
+                  timer: StageTimer) -> EpisodeResult:
+        """Rung R2 on a web page: open it in Reflex's own browser, for this request only."""
+        def failed(message: str) -> EpisodeResult:
+            return EpisodeResult(request=request, rung="R2", status="failed", message=message)
+
+        if self.llm.is_offline:
+            return failed("Acting on a web page needs the local model (Ollama).")
+        self.on_event(f"R2: opening {url} in Reflex's browser")
+        try:
+            with timer.stage("perceive"):
+                self.ctx.page = WebPage(url, self.ctx.config.web_headless)
+        except NotSupported as exc:
+            return failed(str(exc))
+        used = {"model_calls": 0, "tokens_in": 0, "tokens_out": 0, "cost_usd": 0.0}
+        try:
+            return self._run_r2(request, episode_id,
+                                Plan(plan_id=f"web_{episode_id}", steps=[]), timer, used)
+        finally:
+            self.ctx.page.close()
+            self.ctx.page = None
+
     def _run_r2(self, request: str, episode_id: int, needs: Plan, timer: StageTimer,
                 used: dict) -> EpisodeResult:
         """Read the window's controls, ask which to use, act; at most four rounds."""
@@ -365,8 +392,17 @@ class Router:
         plan = Plan(plan_id=needs.plan_id, steps=[], rung="R2")
         self.ctx.ui_selected = None
         app = None  # the process of the first window: later rounds must stay in it
+        page = self.ctx.page  # a web page instead of a desktop window: never look at the screen
 
         def finish(status: str, message: str) -> EpisodeResult:
+            if page and status == "done":  # the browser closes, so say what it showed
+                try:
+                    message = f"done on {page.summary()}"
+                except NotSupported:
+                    pass
+                if looks_like_injection(message):
+                    warnings.append("the page contains instruction-like text. It was treated as "
+                                    "data only.")
             return EpisodeResult(request=request, rung="R2", status=status, message=message,
                                  success=status == "done", steps=records, plan=plan,
                                  warnings=warnings, **used)
@@ -377,10 +413,12 @@ class Router:
             self.on_event("R2: reading the controls of the window")
             try:
                 with timer.stage("perceive"):
-                    snapshot = self.ctx.adapter.a11y_tree(request, self.ctx.config.a11y_node_cap)
+                    snapshot = (page or self.ctx.adapter).a11y_tree(
+                        request, self.ctx.config.a11y_node_cap)
             except (NotSupported, OSError) as exc:
                 # an app that accessibility cannot see may still be on the screen
-                if not records and (seen := self._run_r3(request, episode_id, needs, timer, used)):
+                if not (records or page) and (seen := self._run_r3(
+                        request, episode_id, needs, timer, used)):
                     return seen
                 if isinstance(exc, NotAvailableYet):
                     return finish("needs_escalation", f"{needs.reason or ''} {exc}".strip())
@@ -389,7 +427,7 @@ class Router:
                 return finish("failed", "Another window came to the front, so I stopped.")
             app = snapshot.get("pid")
             # only the title bar's own buttons: the app draws everything else itself
-            if not records and _draws_itself(request, snapshot) and (seen := self._run_r3(
+            if not (records or page) and _draws_itself(request, snapshot) and (seen := self._run_r3(
                     request, episode_id, needs, timer, used, snapshot["handle"])):
                 return seen
             self.ctx.ui_snapshot = snapshot
@@ -400,11 +438,15 @@ class Router:
                 used[key] += value
             if choice.error:
                 return finish("failed", f"Planner error: {choice.error}")
+            if page:
+                choice.steps = self._stop_before_sending(request, choice.steps, warnings)
+                if not choice.steps and records:
+                    return finish("done", "done")
             if not choice.steps:
                 if done and choice.done:
                     return finish("done", "done")
-                if not records and (seen := self._run_r3(request, episode_id, needs, timer,
-                                                         used, snapshot["handle"])):
+                if not (records or page) and (seen := self._run_r3(
+                        request, episode_id, needs, timer, used, snapshot["handle"])):
                     return seen
                 return finish("failed", f"I could not find a control for this in "
                                         f"'{snapshot['window']}'.")
@@ -418,10 +460,23 @@ class Router:
             done.extend(r.message for r in out.records if r.ok)
             if not out.ok:
                 return finish(out.status, out.message)
+            if any(r.output.get("moved") for r in out.records):
+                continue  # the page changed under the plan: look again before claiming anything
             # a round that only asks for states already there means the model has nothing left to do
             if choice.done or all(r.output.get("skipped") for r in out.records):
                 return finish("done", f"done in '{snapshot['window']}'")
         return finish("failed", f"Not finished after {MAX_UI_ROUNDS} looks at the window.")
+
+    def _stop_before_sending(self, request: str, steps: list[Step],
+                             warnings: list[str]) -> list[Step]:
+        """Cut a page plan before a button that would send something nobody asked to send."""
+        for n, step in enumerate(steps):
+            if step.tool == "page.click" and sends_unasked(request, str(step.args["control"])):
+                warnings.append("left out a step you did not ask for: "
+                                + describe_effect(step.tool, step.args, self.ctx))
+                self.on_event(warnings[-1])
+                return steps[:n]
+        return steps
 
     def _run_r3(self, request: str, episode_id: int, needs: Plan, timer: StageTimer,
                 used: dict, handle=None) -> EpisodeResult | None:

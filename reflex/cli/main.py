@@ -245,7 +245,8 @@ def make_confirm(ui: Display, auto_yes: bool):
         ui.print("  " + ui.c(f"[confirm] {decision.effect}", "yellow", "bold"))
         if decision.reason:
             ui.print("  " + ui.c(f"          reason: {decision.reason}", "yellow"))
-        person = step.tool in ("screen.click", "plan.check")  # the model may be wrong
+        # the model may be wrong, or a web page may have steered it
+        person = step.tool in ("screen.click", "plan.check", "page.click")
         if auto_yes and not person:
             ui.print("  " + ui.c("          approved (--yes)", "dim"))
             return True

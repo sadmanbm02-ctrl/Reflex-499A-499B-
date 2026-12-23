@@ -107,12 +107,26 @@ Web, data and model requests need `pip install -e ".[ml]"`, for example `reflex 
 
 Ask for something in a window that is already open, for example `reflex run "Make the first line bold in Word"`. Reflex reads that window's controls (Windows UI Automation, Linux AT-SPI), asks the model which to use and checks the result. It never clicks by screen position. On Ubuntu it needs `python3-gi`, `gir1.2-atspi-2.0` and a virtual environment made with `--system-site-packages`.
 
-* Desktop apps only, not web pages: it cannot select text in a browser's editor.
+* Desktop apps only: it cannot select text in a browser's editor. For web pages see the next section.
 * Name the app in the request. It never acts on terminals or on its own window, and skips password fields.
 * It asks first before pressing an ordinary button, replacing text, or using a toggle your request does not name.
 * `reflex undo` puts toggles and text fields back, and says so when the app does not follow.
 * Tried: Word and File Explorer on Windows 11, and a small GTK 3 test window on Ubuntu 24.04. Not tried: a real GNOME desktop, GTK 4 apps, Ubuntu 26.04.
 * Limits: the local model can add a click you did not ask for, "open X, then click Y" does not work yet, and control names are matched in English.
+
+## Clicking and typing on web pages (CSE499B)
+
+Name the website and what to do, for example `reflex run "go to wikipedia.org, type Dhaka in the search box and press Search"`. Reflex opens the page in its own browser window, reads its controls, asks the local model which to use, and tells you where the page ended up and how its text starts.
+
+Set it up once: `pip install -e ".[web]"` and `playwright install chromium`.
+
+* It is used when the request has a website (`https://...`, `www....` or a name ending such as `.com` or `.org`) and one of the words click, press, tap, fill, type, tick, untick, select or choose. "open wikipedia.org" still opens your normal browser.
+* The browser starts empty, so you are not logged in anywhere, and it closes when the request ends. The next request starts again from the address.
+* It asks before typing into a field and before pressing a button or a link to another site. `-y` does not approve those presses. Following the site's own links is not asked.
+* A button that sends or buys something ("Submit", "Order", "Sign up") is left out unless your request says to.
+* It stops if the page moves to a site you did not name, or if a control changes after you approved it. It never looks at your screen for a web page.
+* Not covered: logins, password and file fields, downloads (use "download ..."), pressing Enter when there is no button, frames, and follow-up requests on the same page. What was done on a page cannot be undone.
+* Tried once each with Qwen3 8B: searches on Wikipedia and DuckDuckGo, links on example.com and python.org, and a test order form on httpbin.org. Not tried: Ubuntu.
 
 ## Clicking something only the screen shows (CSE499B, rung R3)
 

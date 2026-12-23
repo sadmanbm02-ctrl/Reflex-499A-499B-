@@ -11,7 +11,7 @@
 
 | Source | Requirement | Status |
 |---|---|---|
-| Supervisor | Browse the web, download files | **Done** (`web.read`, `web.download`) |
+| Supervisor | Browse the web, download files | **Done** (`web.read`, `web.download`; click and type on a page in Reflex's own browser, limits in `docs/CLI.md`) |
 | Supervisor | Download a dataset, split train/test/val, ML methods the user asks for | **Done** (`data.*`, 7 model types + k-means; images are split only) |
 | Supervisor | GUI as well as CLI, low latency compared with other agents | **GUI done** (`reflex gui`); comparison with other agents not run |
 | Supervisor | Basic but critical PC work; heavy tasks | Partly (33 tools from 499A; long steps now stoppable) |
@@ -21,5 +21,5 @@
 | Proposal | Speculative perception, B1 baseline | Not started |
 | Proposal | Tool Forge | **Built** (`reflex forge`, limits in `docs/CLI.md`); forge suite: of 8 requests, 6 got a tool and 4 passed, each three times ([results](results/forge-suite.md)) |
 | Proposal | Habit Radar and voice (stretch) | Not started |
-| Proposal | 45+ tools | 41 (plus 4 in-app and screen actions the planner does not see) |
+| Proposal | 45+ tools | 41 (plus 6 in-app, screen and web page actions the planner does not see) |
 | Proposal | DeskBench-50 (35 frozen test tasks), safety suite, 840 runs, report, demo, v1.0 | Not started |

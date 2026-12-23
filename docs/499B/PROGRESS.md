@@ -1,6 +1,6 @@
 # 499B resume file (read this first after a /compact)
 
-Last updated 22 December 2026 (Tool Forge built; see its section).
+Last updated 24 December 2026 (web page actions built; see its section).
 
 ## Done
 * Commit `788cb04`: `web.read`, `web.download`, `data.fetch/info/split/train/predict`
@@ -279,10 +279,27 @@ R0 replay by this. Prompts unchanged.
   with request order. Forge suite not rerun. The 14 skills in the user's real Reflex contain
   none of the four tools.
 
-**Next (23 December):** Playwright page actions.
+### Web page actions (24 December): built
 
-**After Tool Forge:** Playwright page actions (in the venv, not yet in `pyproject.toml`), then
-45+ tools, speculative perception if it pays, B1, DeskBench. Before publishing Reflex vs B2
+A request that names a website and says click, type, tick and the like runs rung R2 on that page in
+Reflex's own Chromium (`reflex/perception/page.py`, hidden tools `page.click`, `page.set_text`).
+Routed in code, not by the planner: asked through the planner, Qwen3 returned `in_app` for only 5
+of 8 such requests. The planner prompt and catalogue are unchanged, so planner results stand.
+Limits and safety rules: `docs/CLI.md`. Tests: `tests/test_page.py` (local pages, real Chromium,
+scripted model).
+
+Live with Qwen3 8B, one run each (Windows 11, headless, confirmations approved by a script):
+Wikipedia search, DuckDuckGo search, example.com link, python.org Downloads, httpbin form. Two
+faults seen and fixed: asked to type a name and tick a box it also pressed "Submit order" (now such
+buttons are left out unless asked), and a second click planned for a page that had already changed
+failed (now it waits for a new look). The button filter is a word list, so an unasked button named
+"Go" or "Continue" still reaches the question.
+
+Not done: a headed run watched by a person, the GUI, Ubuntu, a typed yes at a real prompt.
+
+**Next:** tools up to 45+ (proposal), then speculative perception if it pays, B1, DeskBench.
+
+**After Tool Forge:** page actions (done, above), then 45+ tools, speculative perception if it pays, B1, DeskBench. Before publishing Reflex vs B2
 numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
 
 ## Facts checked on 22 December 2026
@@ -295,8 +312,8 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
   are not tested yet.
 * `%USERPROFILE%\Downloads\reflex-wsl\ubuntu-26.04.1-wsl-amd64.wsl` (418 MB, sha256 matches
   releases.ubuntu.com). Not installed; `wsl --import` needs no new user account.
-* playwright 1.66.1 in the venv and its Chromium (161.0.8219.4) start headless. Not yet in
-  `pyproject.toml`.
+* playwright 1.66.1 in the venv and its Chromium (161.0.8219.4) start headless. Added to
+  `pyproject.toml` (extra `web`) on 24 December.
 
 ## Needs the user
 * Push branches `499B` and `cse499a-final` with GitHub Desktop when ready.

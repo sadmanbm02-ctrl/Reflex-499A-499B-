@@ -140,11 +140,12 @@ class SafetyShield:
                     reasons.append(f"{raw} is outside your user folders")
 
         # Rule: a click that cannot be taken back, or on a control we cannot name, is asked.
-        if tool_name == "ui.click":
+        if tool_name in ("ui.click", "page.click"):
             control = str(args.get("control", ""))
             if not args.get("safe") or not control or RISKY_CONTROL.search(control):
                 tier = Risk.max(tier, Risk.CONFIRM)
-                reasons.append(f"presses '{control or 'an unnamed control'}' in another app")
+                where = "on a web page" if tool_name == "page.click" else "in another app"
+                reasons.append(f"presses '{control or 'an unnamed control'}' {where}")
 
         # Rule: bulk file operations need confirmation.
         bulk_key = BULK_ARGS.get(tool_name)
@@ -190,6 +191,12 @@ def describe_effect(tool_name: str, args: dict[str, Any], ctx) -> str:
                 f"with {str(args)[:200]}")
     if tool_name == "ui.click":
         return f"press '{str(args.get('control') or args.get('element'))[:80]}' in the open window"
+    if tool_name.startswith("page."):
+        control = str(args.get("control") or args.get("element"))[:80]
+        where = f"on the web page at {args.get('site')}"
+        if tool_name == "page.set_text":
+            return f"type {str(args.get('text', ''))[:80]!r} into '{control}' {where}"
+        return f"press '{control}' {where}"
     if tool_name == "screen.click":
         return (f"click '{str(args.get('control'))[:80]}' at the spot the pointer showed just "
                 f"before this question, in '{str(args.get('window'))[:80]}' (found by looking; "

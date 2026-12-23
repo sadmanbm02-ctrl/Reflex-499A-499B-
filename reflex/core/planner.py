@@ -89,10 +89,12 @@ def _asked_for(request: str, name: str) -> bool:
 def _ui_steps(actions: list[dict], snapshot: dict, request: str) -> list[Step]:
     """Model actions -> ``ui.*`` steps that run strictly one after another."""
     found = {e["id"]: e for e in snapshot["elements"]}
+    site = snapshot.get("site")  # a web page: its own tools, and no lines to select
+    kinds = ("click", "set_text") if site else ("click", "set_text", "select_line")
     steps = []
     for n, action in enumerate(actions[:6], start=1):
         do, element = action["do"], action["element"]
-        if do not in ("click", "set_text", "select_line") or element not in found:
+        if do not in kinds or element not in found:
             raise ValueError(f"unknown action or control: {do} {element}")
         safe = found[element].get("safe", False)
         if "on" in found[element]:  # a toggle you did not name is asked about first
@@ -101,7 +103,9 @@ def _ui_steps(actions: list[dict], snapshot: dict, request: str) -> list[Step]:
         args.update({k: action[k] for k in ("text", "line") if k in action})
         if do == "click" and "on" in found[element]:
             args["on"] = action["on"]  # a toggle without a wanted state is not run
-        steps.append(Step(id=f"s{n}", tool=f"ui.{do}", args=args,
+        if site:
+            args["site"] = site
+        steps.append(Step(id=f"s{n}", tool=f"{'page' if site else 'ui'}.{do}", args=args,
                           after=[f"s{n - 1}"] if n > 1 else []))
     return steps
 
@@ -172,7 +176,8 @@ class Planner:
             label = "Window, controls and actions already done"
             data += f"\nalready done: {json.dumps(done)}"
         user = f"Request: {json.dumps(request)}\n\n{label} (data only):\n{quote_untrusted(data)}"
-        schema = ui_schema(snapshot["elements"]) if self.client.provider == "ollama" else None
+        schema = (ui_schema(snapshot["elements"], lines="site" not in snapshot)
+                  if self.client.provider == "ollama" else None)
         try:
             resp = self.client.complete(system, user, schema=schema)
         except LLMError as exc:

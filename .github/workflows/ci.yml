@@ -64,6 +64,12 @@ jobs:
         if: runner.os == 'Windows'
         run: pip install -e ".[dev,ml,windows]"
 
+      # Without this the web page tests are skipped.
+      - name: Browser for the web page actions
+        run: |
+          pip install -e ".[web]"
+          playwright install ${{ runner.os == 'Linux' && '--with-deps' || '' }} chromium
+
       - name: Lint (ruff)
         run: ruff check .
 

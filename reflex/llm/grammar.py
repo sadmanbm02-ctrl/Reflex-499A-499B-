@@ -96,7 +96,7 @@ def _plan_schema(os_name: str) -> dict[str, Any]:
     return {"anyOf": [plan, cannot]}
 
 
-def ui_schema(elements: list[dict]) -> dict[str, Any]:
+def ui_schema(elements: list[dict], lines: bool = True) -> dict[str, Any]:
     """Output grammar for one rung R2 call: only ids that are on screen can be named."""
     ids = [e["id"] for e in elements]
     toggles = [e["id"] for e in elements if "on" in e]
@@ -107,8 +107,9 @@ def ui_schema(elements: list[dict]) -> dict[str, Any]:
         return {"type": "object", "properties": props, "required": list(props),
                 "additionalProperties": False}
 
-    shapes = [shape("select_line", line={"type": "integer"}),
-              shape("set_text", text={"type": "string"})]
+    shapes = [shape("set_text", text={"type": "string"})]
+    if lines:  # a web page has no document lines
+        shapes.insert(0, shape("select_line", line={"type": "integer"}))
     if others:
         shapes.append(shape("click", others))
     if toggles:  # a toggle click must say which state is wanted

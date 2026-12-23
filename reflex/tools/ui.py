@@ -34,7 +34,8 @@ class SelectLineArgs(ElementArgs):
     line: int = Field(ge=1)
 
 
-def _act(args: ElementArgs, ctx, action: str, value=None) -> ToolResult:
+def _act(args: ElementArgs, ctx, action: str, value=None, source=None) -> ToolResult:
+    source = source or ctx.adapter  # or a web page
     snapshot = ctx.ui_snapshot
     element = next((e for e in snapshot["elements"] if e["id"] == args.element), None)
     if element is None:
@@ -45,7 +46,11 @@ def _act(args: ElementArgs, ctx, action: str, value=None) -> ToolResult:
     toggle = action == "click" and "on" in element
     if toggle and value is None:
         return ToolResult(ok=False, message=f"say whether '{name}' should be on or off")
-    outcome = ctx.adapter.ui_act(snapshot["handle"], element, action, value)
+    outcome = source.ui_act(snapshot["handle"], element, action, value)
+    if outcome.get("moved"):
+        return ToolResult(output={"control": name, "checked": True, "skipped": True,
+                                  "moved": True},
+                          message=f"the page had changed, so '{name}' waits for a new look")
     if not outcome.get("pressed", True):
         return ToolResult(output={"control": name, "checked": True, "skipped": True},
                           message=f"'{name}' was already {'on' if value else 'off'}, "
@@ -104,6 +109,44 @@ def set_text(args: SetTextArgs, ctx) -> ToolResult:
           hidden=True)
 def select_line(args: SelectLineArgs, ctx) -> ToolResult:
     return _act(args, ctx, "select_line", args.line)
+
+
+# -- web pages: the same actions in Reflex's own browser (CSE499B) ------------------------
+
+
+class PageClickArgs(ClickArgs):
+    site: str = ""  # filled in by the router, shown in the question
+
+
+class PageTextArgs(SetTextArgs):
+    site: str = ""
+
+
+def _page_act(args, ctx, action: str, value) -> ToolResult:
+    if ctx.page is None:
+        return ToolResult(ok=False, message="no web page is open")
+    result = _act(args, ctx, action, value, source=ctx.page)
+    # Always journalled, so that "undo that" says no instead of undoing an earlier task.
+    changed = result.ok and not result.output.get("skipped")
+    result.inverse = {"site": args.site} if changed else None
+    return result
+
+
+def _no_page_undo(inverse: dict, ctx) -> None:
+    raise NotSupported(f"What was done on a web page ({inverse['site']}) cannot be undone from "
+                       "Reflex.")
+
+
+@register("page.click", "Press, tick or choose a control on a web page.", PageClickArgs,
+          verify=_verify, undo=_no_page_undo, hidden=True)
+def page_click(args: PageClickArgs, ctx) -> ToolResult:
+    return _page_act(args, ctx, "click", args.on)
+
+
+@register("page.set_text", "Type into a field on a web page.", PageTextArgs, risk=Risk.CONFIRM,
+          verify=_verify, undo=_no_page_undo, hidden=True)
+def page_set_text(args: PageTextArgs, ctx) -> ToolResult:
+    return _page_act(args, ctx, "set_text", args.text)
 
 
 # -- rung R3: one click on a spot found by looking ------------------------------------------

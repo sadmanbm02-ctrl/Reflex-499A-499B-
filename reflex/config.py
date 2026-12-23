@@ -106,6 +106,7 @@ class Config:
     confirm_bulk_threshold: int = 3  # moving more files than this needs confirmation
     max_download_mb: int = 2048  # web.download refuses anything larger
     task_timeout_s: int = 3600  # data.* worker processes are stopped after this long
+    web_headless: bool = False  # page actions: hide the browser window (tests)
     candidate_replay: bool = True  # let freshly compiled skills replay (verified)
     compile_in_background: bool = True
 

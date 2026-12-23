@@ -212,7 +212,8 @@ class Planner:
         except (PlanError, ValueError) as exc:
             return PlanOutcome(None, resp, f"invalid plan from the model: {exc}")
         dropped: list[Step] = []
-        if self.client.provider == "ollama":  # the small local model is the one that adds steps
+        # only the small local model adds steps; a plan with "needs" has no steps to run
+        if plan.needs is None and self.client.provider == "ollama":
             plan.steps, dropped = drop_unasked(request, plan.steps)
         return PlanOutcome(plan, resp, dropped=dropped)
 

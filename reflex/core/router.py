@@ -116,7 +116,7 @@ class Router:
         ctx.progress = lambda msg: self.on_event(msg)  # late-bound: the GUI swaps on_event
         ctx.ask = None if llm.is_offline else self._ask
         self._asked: list = []  # model calls made by tools (ai.ask) during one episode
-        self._doubted = False  # the check said the plan may not do what was asked
+        self._doubted = False  # plan questioned by the check, or trimmed: do not learn it
         self._background = ThreadPoolExecutor(max_workers=1, thread_name_prefix="compiler")
         self._pending: list[Future] = []
 
@@ -317,7 +317,10 @@ class Router:
         return result
 
     def _left_out(self, dropped: list[Step], warnings: list[str]) -> None:
-        """Say which steps will not run: --verbose and the window show events, the CLI warnings."""
+        """Say which steps will not run. A wrong drop must not become a skill that repeats it
+        without saying anything.
+        """
+        self._doubted = self._doubted or bool(dropped)
         for step in dropped:
             effect = describe_effect(step.tool, step.args, self.ctx)
             effect = " ".join(INNER_RE.sub("an earlier result", effect).split())[:120]

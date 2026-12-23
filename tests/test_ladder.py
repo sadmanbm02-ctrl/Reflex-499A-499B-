@@ -163,12 +163,12 @@ def test_a_dropped_step_does_not_run_and_the_rest_is_still_checked(make_agent):
     assert [w for w in res.warnings if w.startswith("left out a step")]
 
 
-def test_a_dropped_step_is_not_in_the_result_or_the_learned_skill(agent):
+def test_a_trimmed_plan_runs_without_the_step_and_is_not_learned(agent):
     _scripted(agent, _BATTERY_NOTE, '{"same":true}')
     res = agent.handle("what charge is remaining")
     assert res.success and [s.tool for s in res.steps] == ["power.battery"]
     agent.wait_background()
-    assert [s.tool for s in res.plan.steps] == ["power.battery"]
+    assert res.skill_compiled is None
 
 
 def test_yes_flag_does_not_approve_a_doubtful_plan(monkeypatch):

@@ -262,17 +262,21 @@ lets safe steps run while a question is open (fixed here in `dff5815` and `8b48e
 **Unasked steps (done 23 December):** `drop_unasked` (`core/planner.py`, local model only,
 0 ms) removes `notify.send`, `files.write_text`, `clipboard.copy` and `files.open` when the
 request has no word for it, no step waits for it and something else remains. The user is told;
-a trimmed plan is always checked, even if it now only reads. Prompts unchanged.
+a trimmed plan is always checked, even if it now only reads, and is never learned as a skill
+(a wrong drop would replay silently at R0), so such requests stay at R1. No dev task loses its
+R0 replay by this. Prompts unchanged.
 * Plan only, qwen3:8b, one run each (`results/plan-extras-*.md`, `plan-*-filtered.md`). New dev
   set: 9/14 before, 13/14 after (left: "zip" also makes a folder). Base 23/23 and web 8/8 as
   before; 0 silent changes on impossible requests; base questioned 4 of 49 (was 3, the extra
   one opened File Explorer twice, seen before; cause not established).
 * Held out (12, committed in `fa6053c` before the code, run once): **10/12**. Both misses were
-  asked-for steps dropped ("heads-up", "pull it up"): 2 of the 6 that asked in other words.
-  The two phrasings were added afterwards, so the set is no longer held out. Expect more such
-  misses; the message says what was left out.
-* Not filtered: extra `files.make_dir` and read-only steps. No repeats or shuffling (the filter
-  is deterministic), forge suite not rerun. The 14 skills in the user's real Reflex contain
+  asked-for steps dropped ("heads-up", "pull it up"): 2 of the 6 that asked in other words,
+  and the plan check caught neither. **With the dropped steps put back the same plans score
+  12/12**: the planner added nothing unasked in this set, so here the filter only did harm (on
+  the dev set the same comparison is 9/14 without, 13/14 with). The two phrasings were added
+  afterwards, so the set is no longer held out. Expect more such misses.
+* Not filtered: extra `files.make_dir` and read-only steps. One run per set, so scores can move
+  with request order. Forge suite not rerun. The 14 skills in the user's real Reflex contain
   none of the four tools.
 
 **Next (23 December):** Playwright page actions.

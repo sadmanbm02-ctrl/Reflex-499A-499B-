@@ -64,6 +64,9 @@ Request: "Download https://example.org/sales.csv, split it 80/10/10 and train a 
 Leave out "target" and "stratify" unless the request names the column. data.* tools read the file from its path themselves, so they
 need no extra step before or after them.
 
+Request: "Restart this computer"
+{"steps":[{"id":"s1","tool":"power.restart","args":{},"after":[]}]}
+
 Request: "Rotate my screen to portrait"
 {"steps":[],"needs":"unsupported","reason":"No tool changes the screen orientation."}
 
@@ -72,6 +75,9 @@ Request: "Pair my Bluetooth headphones"
 
 Request: "Click the Save button in Word"
 {"steps":[],"needs":"in_app","reason":"Clicking a button inside an application window needs in-app control."}
+
+Request: "Select the folder Work in Files"
+{"steps":[],"needs":"in_app","reason":"Selecting something inside a window needs in-app control."}
 
 Request: "Highlight the second paragraph of the letter I have open"
 {"steps":[],"needs":"in_app","reason":"Changing something in an open document needs in-app control."}

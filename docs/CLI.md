@@ -117,7 +117,9 @@ Web, data and model requests need `pip install -e ".[ml]"`, for example `reflex 
 
 * Sleep, restart and shut down are always asked about, and `-y` does not approve them. They run after every other step, and not at all if one of those fails.
 * Shutting down or restarting starts 30 seconds after your yes. `reflex undo` stops it in that time. Apps are not forced to close, so an app with unsaved work can hold it up and ask you.
-* "Shut down in 30 minutes" is not supported. If the model plans it as "now", the question says "now": answer no.
+* Only a reminder can happen later. Reflex refuses "shut down in 30 minutes", "turn off the Wi-Fi at 22:00" or "mute for an hour". It recognises such times by a list of English words, so read the question before you answer yes.
+* Sleep, restart and shut down are refused unless the request clearly means the whole computer, so "restart Chrome" is refused. Say "close Chrome and open it again".
+* A timer works once and within the next 24 hours, so Reflex refuses "remind me on Friday". The answer shows the time it will go off.
 * A timer keeps running after Reflex exits, and is lost if the PC restarts. `reflex undo` cancels it.
 * A window is found by its app name or a word in its title. If none matches, Reflex says so and does not pick another. On Ubuntu, GNOME gives programs no way to move other programs' windows.
 * Tried for real on Windows 11: arranging a test window, power mode, Bluetooth on and off, a screenshot and a timer. Not tried for real: sleep, restart and shut down on either system, and Bluetooth, power mode and timers on Ubuntu (their tests use a simulated computer).

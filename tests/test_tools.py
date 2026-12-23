@@ -56,7 +56,7 @@ SAMPLE_ARGS = {
     "web.open_url": {"url": "https://example.com"},
     "web.search": {"query": "north south university"},
     "notify.send": {"title": "Reflex", "message": "test"},
-    "notify.timer": {"minutes": 5, "message": "test"},
+    "notify.timer": {"when": "5 minutes", "message": "test"},
     "apps.windows": {},
     "apps.window": {"app": "calculator", "action": "minimize"},
     "power.sleep": {},

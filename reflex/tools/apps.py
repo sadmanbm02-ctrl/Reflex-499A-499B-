@@ -53,7 +53,7 @@ def _verify_close_app(args: AppArgs, result: ToolResult, ctx) -> bool:
     return not ctx.adapter.is_app_running(args.name)
 
 
-@register("apps.close", "Close an application (may lose unsaved work).", AppArgs,
+@register("apps.close", "Close or quit an application (may lose unsaved work).", AppArgs,
           risk=Risk.CONFIRM, verify=_verify_close_app, outputs=["closed"])
 def close_app(args: AppArgs, ctx) -> ToolResult:
     closed = ctx.adapter.close_app(args.name)
@@ -74,7 +74,8 @@ def _undo_window(inverse: dict, ctx) -> None:
     ctx.adapter.restore_windows(inverse["windows"])
 
 
-@register("apps.window", "Move or size a window that is open, or bring it to the front.",
+@register("apps.window", "Move or size a whole open window, or bring it to the "
+          "front. To click or select something inside it, use needs in_app.",
           WindowArgs, undo=_undo_window, os=frozenset({"windows"}), outputs=["count"])
 def arrange_window(args: WindowArgs, ctx) -> ToolResult:
     # Windows only: GNOME on Wayland gives programs no way to move another program's window.

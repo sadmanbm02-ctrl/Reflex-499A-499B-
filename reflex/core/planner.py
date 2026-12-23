@@ -10,6 +10,7 @@ only once, with the error attached (Reflexion-style repair).
 
 from __future__ import annotations
 
+import datetime
 import functools
 import json
 import re
@@ -23,6 +24,7 @@ from reflex.core.validate import POWERS_OFF, PlanError, validate_plan
 from reflex.llm.client import LLMClient, LLMError, LLMResponse
 from reflex.llm.grammar import plan_schema, ui_schema
 from reflex.safety.scope import quote_untrusted
+from reflex.tools.notify import clock_times
 from reflex.tools.registry import REGISTRY, catalogue
 
 _SAME = {"type": "object", "properties": {"same": {"type": "boolean"}},
@@ -36,8 +38,33 @@ _ASKS_FOR = {
     "files.write_text": (r"writ\w*|save\w*|files?|notes?|log\w*|put|creat\w*|record\w*|export\w*"
                          r"|[\w-]+\.[a-z]\w{0,4}"),
     "clipboard.copy": r"clipboard|copy|copie[ds]|paste\w*",
+    "apps.window": (r"front|focus|switch|window\w*|minimi[sz]e\w*|maximi[sz]e\w*|restore|hide|show"
+                    r"|bring|put|move|snap|left|right|half|side|full ?screen|bigger|smaller"),
     "files.open": r"open\w*|show|view|display|read|look|see|launch|(?:pull|bring) (?:\w+ )?up",
 }
+
+# A reminder is the only thing Reflex can do later. The local model plans the rest as "now",
+# sometimes with a timer beside it, and picks a power tool for "Restart Chrome".
+_REMINDS = rf"\b(?:{_ASKS_FOR['notify.send']}|timer|alarm|wake|nudge|buzz|countdown)\b"
+_SOME = (r"(?:about |another )?(?:\d+(?:\.\d+)?|an?|half an?|one|two|three|five|ten|fifteen|twenty"
+         r"|thirty|a few|a couple of) ?(?:sec(?:ond)?|min(?:ute)?|hour|hr|day|week)s?")
+_CLOCK = r"(?:\d{1,2}:\d\d|\d{1,2} ?[ap]\.?m|noon|midnight|\d{1,2} o'?clock)"
+_LATER = (rf"\b(?:(?:in|after|for) {_SOME}|{_SOME} from now|(?:at|by|until|till|from) {_CLOCK}"
+          r"|tonight|tomorrow|later|nightly|daily|weekly|hourly|(?:once|twice) an? \w+"
+          r"|(?:every|each) (?:\d+|other|minute|hour|day|night|morning|evening|week\w*|month"
+          r"|\w+day))\b")
+_ENDS = (r"(?=\s*(?:$|[.,;!?]|(?:now|please|and|then|after\w*|again|for me|once|when|so|if|before"
+         r"|because|immediately|right|completely|off|down|to sleep|go|sleep)\b))")
+_WHOLE_PC = (r"\b(?:shut|power|turn|switch|restart|reboot|suspend|put|send|make|let)\s+"
+             r"(?:(?:down|off)\s+)?(?:(?:my|the|this|whole|entire)\s+)*(?:\w+\s+)?"
+             rf"(?:pc|computer|laptop|notebook|machine|system|windows|ubuntu){_ENDS}"
+             rf"|\b(?:shut ?down|restart|reboot|power (?:off|down)){_ENDS}"
+             r"|^(?:please )?(?:go to )?sleep\b")
+_POWER_WORD = {"power.sleep": r"sleep|suspend|hibernate|standby",
+               "power.restart": r"re-?start\w*|re-?boot\w*", "power.shut_down": r"shut\w*|off|down"}
+_OTHER_DAY = (r"\b(?:(?:mon|tues|wednes|thurs|fri|satur|sun)days?|every|each|daily|nightly|weekly"
+              r"|next (?:week|month))\b")
+_NOT_NOW = rf"{_LATER}|\bat \d|\b(?:never|not|don'?t|cancel|awake)\b"
 
 
 @dataclass
@@ -69,6 +96,47 @@ def drop_unasked(request: str, steps: list[Step]) -> tuple[list[Step], list[Step
             kept.remove(step)
             dropped.insert(0, step)
     return kept, dropped
+
+
+def cannot_do(request: str, steps: list[Step]) -> str | None:
+    """Why a plan does something now that was asked for later, or to the PC instead of an app.
+
+    shortcut: English word lists; a wrong refusal costs a rephrase, and power steps are still
+    asked about. Upgrade when Reflex can schedule actions.
+    """
+    words = re.sub(r"\w+://\S+", " ", request.lower()).replace("\u2019", "'")
+    tools = {s.tool for s in steps}
+    power = tools & set(POWERS_OFF)
+    if power and (re.search(_NOT_NOW, words) or not re.search(_WHOLE_PC, words)
+                  or not all(re.search(rf"\b(?:{_POWER_WORD[t]})\b", words) for t in power)):
+        return ("Reflex can only put the whole computer to sleep, restart it or shut it down now, "
+                "and this does not clearly ask for that.")
+    now = any(t.startswith(("settings.", "power.")) or t == "apps.close" for t in tools)
+    if not re.search(_REMINDS, words) and (("notify.timer" in tools and len(tools) > 1)
+                                           or (now and re.search(_LATER, words))):
+        return "Reflex can remind you later, but cannot do this at a later time or for a while."
+    return None
+
+
+def _wrong_time(request: str, steps: list[Step]) -> bool:
+    """A timer at another time than the request names, or on a day it cannot reach."""
+    words = request.lower()
+    now = datetime.datetime.now()
+    asked, wait = clock_times(words), re.search(rf"\b{_SOME}\b", words)
+    # "at 6:30" may mean the evening
+    if not re.search(r"\d ?[ap]\.?m\b|\b(?:noon|midnight)\b", words):
+        asked |= {((hour + 12) % 24, minute) for hour, minute in asked if hour <= 12}
+    for step in steps:
+        if step.tool == "notify.timer":
+            planned = clock_times(str(step.args.get("when")))
+            if re.search(_OTHER_DAY, words) or "tomorrow" in words and (  # fires within 24 hours
+                    not planned or max(planned) > (now.hour, now.minute)):
+                return True
+            if planned and (not planned <= asked if asked else wait):
+                return True
+            if not planned and re.search(rf"\b{_CLOCK}\b", words) and not wait:
+                return True
+    return False
 
 
 def drop_after_power(steps: list[Step]) -> tuple[list[Step], list[Step]]:
@@ -223,7 +291,11 @@ class Planner:
         dropped: list[Step] = []
         try:
             plan = parse_plan(resp.text)
+            if plan.needs is None and (reason := cannot_do(request, plan.steps)):
+                plan.steps, plan.needs, plan.reason = [], "unsupported", reason
             if plan.needs is None:
+                if _wrong_time(request, plan.steps):
+                    raise PlanError("a timer works once, within 24 hours, at the time you gave")
                 plan.steps, dropped = drop_after_power(plan.steps)
                 validate_plan(plan, self.os_name)
         except (PlanError, ValueError) as exc:

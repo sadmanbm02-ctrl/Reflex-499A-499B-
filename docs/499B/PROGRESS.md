@@ -1,6 +1,6 @@
 # 499B resume file (read this first after a /compact)
 
-Last updated 24 December 2026 (web page actions built; see its section).
+Last updated 24 December 2026 (nine tools: read "TO DO NOW" in their section).
 
 ## Done
 * Commit `788cb04`: `web.read`, `web.download`, `data.fetch/info/split/train/predict`
@@ -324,22 +324,42 @@ screenshots". Tests: `tests/test_new_tools.py`.
   notifications on Ubuntu. Screenshots do not work on Wayland.
 * Planner, qwen3:8b, one run each: development set 19/21 (`results/plan-tools.md`); held out,
   run once, **14/20** (`results/plan-tools-heldout-50tools.md`).
-* **TO FIX FIRST** (held-out misses; after this the set is no longer held out):
-  1. "Restart Chrome" planned `apps.close` + `power.restart`, "Turn off the screen" planned
-     `power.sleep` (dev: "sleep after 30 minutes" too). The plan check questioned all three. Idea: in
-     code, refuse a power step unless the request names the computer and has no later time.
-  2. "Wake me up at 6:30": `notify.timer` refused, `minutes` and `at` both given or both empty
-     (look at the raw reply).
-  3. "Switch the Wi-Fi off in 10 minutes" planned Wi-Fi off now plus a timer, and the plan check let
-     it through (`set_wifi` itself still asks). "Shut down Spotify" was refused.
-* Regression sets on the 50-tool catalogue were started at the same time:
-  `results/plan-{base,cannot,heldout,extras,extras-heldout,web}-50tools.*`. Compare with
-  `plan-base-filtered` (23/23, 748 ms), `plan-cannot-filtered` (13/18, 519 ms), `plan-heldout` (16/18,
-  556 ms), `plan-extras-after` (13/14, 994 ms), `plan-extras-heldout` (10/12, 932 ms),
-  `plan-web-data-filtered` (8/8, 1086 ms). cannot and heldout have four relabelled requests. Any
-  missing file: `python -m bench.plan_validity --models qwen3:8b --set S --grammar on --out ...`.
-  If a fix changes a tool description, run them all again.
-* Then: advisor review, CHANGELOG, commit.
+* **Fixed in `5f329fd`** (`core/planner.py`: `cannot_do`, `_wrong_time`; `tools/notify.py`: one field
+  `when` in the user's words, converted by `clock_times`). Code refuses a power step unless the
+  request means the whole PC, now, with that tool's own word; refuses settings/power/`apps.close`
+  asked for later; refuses a timer used as a scheduler. Found on the way: "Set an alarm for 7 am" had
+  been 420 minutes, and wording `apps.close` as "shut down" made "Restart my PC" plan a shutdown.
+  "Restart Chrome" and "Shut down Spotify" are now refused (safe, still counted as misses).
+* **Held-out results, each run once:** tools **14/20**, later/power **16/18** (8 of 8 impossible ones
+  refused; misses: 8:15 pm as 18:15, an hour and a half as 108 minutes), times **8/8**. The first two
+  sets are development sets now; every `-after` file is development.
+* **TO DO NOW (second advisor review, all four block "done"), with refuse and allow tests for each:**
+  1. `_OTHER_DAY`/"tomorrow" must ignore a day word that is also in that step's `message` ("remind me
+     in 20 minutes that the exam is tomorrow", "at 6 pm to pack for Monday", "submit the daily
+     report"). Still refuse "on Friday at 9 am", "every 20 minutes".
+  2. `cannot_do`: "turn off Wi-Fi in 10 minutes and let me know" runs now. In the `now and _LATER`
+     branch exempt only a plan with `notify.timer` AND a real reminder word (remind, timer, alarm,
+     wake, nudge, ping), not tell / let me know / notify / message.
+  3. "Shut down the PC when the download finishes" or "if the battery is low" runs now. If the power
+     step is the only step, refuse when/once/if/after/as soon as/unless.
+  4. Ollama does not enforce `pattern`. Check "7am", "8:15PM", "7 a.m.", "10 min", "30 mins", "1 hr",
+     "in an hour" with raw.py and normalise in a `mode="before"` validator (case, dots, missing
+     space, short units); no prompt change.
+  5. R0 replay skips these rules: in the sandbox learn "Set a timer for 5 minutes", then "... 10
+     minutes", and check `due`.
+  6. Cheap: accept "in sleep mode", "Windows 11", "for the night"; no `reflex forge` hint after a
+     refusal by code (`core/router.py`, `plan.needs == "unsupported"`); say in CLI.md that file
+     moves, downloads and opening apps "later" rely on the model.
+* Then, with no edits or tests beside it, run all sets once: base, cannot, heldout, extras,
+  extras-heldout, web to `results/plan-S-50tools`; tools, tools-heldout, later-heldout to
+  `results/plan-S-after` (about 5 minutes; no clean run exists yet). Compare with
+  `plan-base-filtered` (23/23, 748 ms), `plan-cannot-filtered` (13/18, 519 ms), `plan-heldout`
+  (16/18, 556 ms), `plan-extras-after` (13/14, 994 ms), `plan-extras-heldout` (10/12, 932 ms),
+  `plan-web-data-filtered` (8/8, 1086 ms). On the first 50-tool catalogue, before the fixes: base
+  22/23 806 ms, cannot 12/18 571 ms (one Ollama timeout), heldout 17/18 610 ms, extras 12/14 897 ms.
+* Then the whole suite on Windows and the WSL subset, these notes, `docs/499B/README.md`, commit.
+  Known: the check compares tool names only, so "Excel right, Word left" planned the wrong way round
+  counted as correct (the plan check did question it).
 
 **Next:** finish the tools above, then speculative perception if it pays, B1, DeskBench.
 

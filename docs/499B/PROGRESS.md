@@ -305,7 +305,7 @@ One headed run on example.com worked; the browser window came in front of the te
 question. Not done: the GUI (whether its question shows above the browser), Ubuntu, a typed yes at
 a real prompt, repeat runs.
 
-### Nine more tools (24 December): built, NOT finished
+### Nine more tools (24 December): rules fixed, clean run still to do
 
 Commits `16a4b42` (request sets, written first) and `030077a` (tools). From the proposal's Table 5:
 `apps.window` (Windows only), `apps.windows`, `settings.set_bluetooth`, `settings.set_power_mode`,
@@ -333,31 +333,34 @@ screenshots". Tests: `tests/test_new_tools.py`.
 * **Held-out results, each run once:** tools **14/20**, later/power **16/18** (8 of 8 impossible ones
   refused; misses: 8:15 pm as 18:15, an hour and a half as 108 minutes), times **8/8**. The first two
   sets are development sets now; every `-after` file is development.
-* **TO DO NOW (second advisor review, all four block "done"), with refuse and allow tests for each:**
-  1. `_OTHER_DAY`/"tomorrow" must ignore a day word that is also in that step's `message` ("remind me
-     in 20 minutes that the exam is tomorrow", "at 6 pm to pack for Monday", "submit the daily
-     report"). Still refuse "on Friday at 9 am", "every 20 minutes".
-  2. `cannot_do`: "turn off Wi-Fi in 10 minutes and let me know" runs now. In the `now and _LATER`
-     branch exempt only a plan with `notify.timer` AND a real reminder word (remind, timer, alarm,
-     wake, nudge, ping), not tell / let me know / notify / message.
-  3. "Shut down the PC when the download finishes" or "if the battery is low" runs now. If the power
-     step is the only step, refuse when/once/if/after/as soon as/unless.
-  4. Ollama does not enforce `pattern`. Check "7am", "8:15PM", "7 a.m.", "10 min", "30 mins", "1 hr",
-     "in an hour" with raw.py and normalise in a `mode="before"` validator (case, dots, missing
-     space, short units); no prompt change.
-  5. R0 replay skips these rules: in the sandbox learn "Set a timer for 5 minutes", then "... 10
-     minutes", and check `due`.
-  6. Cheap: accept "in sleep mode", "Windows 11", "for the night"; no `reflex forge` hint after a
-     refusal by code (`core/router.py`, `plan.needs == "unsupported"`); say in CLI.md that file
-     moves, downloads and opening apps "later" rely on the model.
-* Then, with no edits or tests beside it, run all sets once: base, cannot, heldout, extras,
+* **The second review's list is fixed in `5551638`** (tests for each; every guard has a test that fails
+  without it): a day in the reminder's message, "in 10 minutes and let me know", "when/if/unless",
+  "7 a.m."/"10 min"/"1 hr", "in sleep mode"/"Windows 11"/"for the night", no forge hint after a refusal
+  by code (kept for settings-like requests such as "turn the screen off after 7 minutes").
+* **Older fault found and fixed there:** a similar sentence replayed a skill, so "Don't lock the screen"
+  locked it, "Don't mute the speakers" muted and "Turn on dark mode at 8" acted at once, unasked.
+  Now a skill that changes something replays only for the same words in any order (`memory/skills.py`,
+  `READ_ONLY` moved to `core/validate.py`), and `cannot_do` is asked before every replay
+  (`Router._failed_precondition`). **The submitted CSE499A version (`71d367e`) has this fault**: tell the
+  user, do not change the frozen branch. Cost: a new wording of a setting takes one model call once.
+* `cannot_do` now also covers `apps.*` and `screen.*`, judges each part of the sentence by itself, and
+  returns the wrong-time refusal too (`PlanOutcome.refused`). Known wrong refusals: "remind me at
+  8:30 pm to charge my laptop for tomorrow" (Qwen drops "for tomorrow"), "if it works, shut down".
+* **TO DO NOW, in this order:**
+  1. Advisor review of `git show 5551638` (before the long run, so it is not repeated).
+  2. Whole suite: Windows groups A/B/C and `parts/linux_all.sh` side by side (36 s). Last full run was
+     before the last two small edits: only 4 failures, all from one old request in `test_ladder.py`,
+     fixed since; test_new_tools, test_ladder, test_compiler, test_acceptance rerun and passed.
+  3. `docs/CLI.md`: apps, settings and screenshots asked for later are refused; file moves and
+     downloads "later" still rely on the model; replays need the same words; timer spellings.
+  4. With no edits or tests beside it, run all sets once: base, cannot, heldout, extras,
   extras-heldout, web to `results/plan-S-50tools`; tools, tools-heldout, later-heldout to
   `results/plan-S-after` (about 5 minutes; no clean run exists yet). Compare with
   `plan-base-filtered` (23/23, 748 ms), `plan-cannot-filtered` (13/18, 519 ms), `plan-heldout`
   (16/18, 556 ms), `plan-extras-after` (13/14, 994 ms), `plan-extras-heldout` (10/12, 932 ms),
   `plan-web-data-filtered` (8/8, 1086 ms). On the first 50-tool catalogue, before the fixes: base
   22/23 806 ms, cannot 12/18 571 ms (one Ollama timeout), heldout 17/18 610 ms, extras 12/14 897 ms.
-* Then the whole suite on Windows and the WSL subset, these notes, `docs/499B/README.md`, commit.
+  5. These notes, `docs/499B/README.md` row, CHANGELOG (no 499B entry yet), commit.
   Known: the check compares tool names only, so "Excel right, Word left" planned the wrong way round
   counted as correct (the plan check did question it).
 

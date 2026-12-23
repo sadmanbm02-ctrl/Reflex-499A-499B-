@@ -45,6 +45,7 @@ WRITE_PATH_ARGS: dict[str, list[str]] = {
     "files.write_text": ["path"],
     "files.organize_by_type": ["folder"],
     "web.download": ["folder"],
+    "screen.capture": ["folder"],
     "data.fetch": ["folder"],
     "data.split": ["path", "out"],
     "data.train": ["path", "model_out"],
@@ -236,6 +237,13 @@ def describe_effect(tool_name: str, args: dict[str, Any], ctx) -> str:
         return f"close {args.get('name')} (unsaved work may be lost)"
     if tool_name == "settings.set_wifi":
         return f"turn Wi-Fi {'on' if args.get('enabled', True) else 'off'}"
+    if tool_name == "settings.set_bluetooth":
+        off = "" if args.get("enabled", True) else " (a Bluetooth mouse or keyboard stops working)"
+        return f"turn Bluetooth {'off' if off else 'on'}{off}"
+    if tool_name in ("power.sleep", "power.restart", "power.shut_down"):
+        return {"power.sleep": "put this computer to sleep now",
+                "power.restart": "restart this computer now (save your work first)",
+                "power.shut_down": "shut down this computer now (save your work first)"}[tool_name]
     if tool_name == "files.organize_by_type":
         return f"sort every file in {where(args.get('folder'))} into sub-folders"
     if tool_name == "files.write_text":

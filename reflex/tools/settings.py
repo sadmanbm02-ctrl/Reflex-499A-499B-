@@ -1,5 +1,5 @@
 """
-System settings tools: volume, mute, brightness, dark mode, Wi-Fi.
+System settings tools: volume, mute, brightness, dark mode, Wi-Fi, Bluetooth, power mode.
 
 Design principle 2, "verify instead of assuming": every setter reads the
 value back through the adapter and compares it with what was asked. The
@@ -7,6 +7,8 @@ previous value is saved as the ``inverse`` so "undo that" restores it.
 """
 
 from __future__ import annotations
+
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -128,3 +130,46 @@ def set_wifi(args: EnabledArgs, ctx) -> ToolResult:
     ctx.adapter.set_wifi(args.enabled)
     return ToolResult(output={"enabled": args.enabled}, inverse={"enabled": previous},
                       message=f"Wi-Fi {'on' if args.enabled else 'off'}")
+
+
+# ---- Bluetooth (asked: a mouse or keyboard may depend on it) -------------------
+def _verify_bluetooth(args: EnabledArgs, result: ToolResult, ctx) -> bool:
+    return ctx.adapter.get_bluetooth() == args.enabled
+
+
+def _undo_bluetooth(inverse: dict, ctx) -> None:
+    ctx.adapter.set_bluetooth(inverse["enabled"])
+
+
+@register("settings.set_bluetooth", "Turn Bluetooth on or off (it cannot pair or connect devices).",
+          EnabledArgs, risk=Risk.CONFIRM, verify=_verify_bluetooth, undo=_undo_bluetooth,
+          outputs=["enabled"])
+def set_bluetooth(args: EnabledArgs, ctx) -> ToolResult:
+    previous = ctx.adapter.get_bluetooth()
+    ctx.adapter.set_bluetooth(args.enabled)
+    return ToolResult(output={"enabled": args.enabled}, inverse={"enabled": previous},
+                      message=f"Bluetooth {'on' if args.enabled else 'off'}")
+
+
+# ---- power mode ----------------------------------------------------------------
+class ModeArgs(BaseModel):
+    mode: Literal["saver", "balanced", "performance"]
+
+
+def _verify_mode(args: ModeArgs, result: ToolResult, ctx) -> bool:
+    return ctx.adapter.get_power_mode() == args.mode
+
+
+def _undo_mode(inverse: dict, ctx) -> None:
+    ctx.adapter.set_power_mode(inverse["mode"])
+
+
+@register("settings.set_power_mode", "Choose the power mode: battery saver, balanced or best "
+          "performance.", ModeArgs, verify=_verify_mode, undo=_undo_mode,
+          outputs=["mode", "previous"])
+def set_power_mode(args: ModeArgs, ctx) -> ToolResult:
+    previous = ctx.adapter.get_power_mode()
+    ctx.adapter.set_power_mode(args.mode)
+    return ToolResult(output={"mode": args.mode, "previous": previous},
+                      inverse=None if previous == "other" else {"mode": previous},
+                      message=f"power mode {previous} -> {args.mode}")

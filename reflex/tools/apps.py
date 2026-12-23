@@ -8,6 +8,7 @@ app may lose unsaved work, so ``apps.close`` is CONFIRM tier.
 from __future__ import annotations
 
 import time
+from typing import Literal
 
 import psutil
 from pydantic import BaseModel, Field
@@ -61,6 +62,33 @@ def close_app(args: AppArgs, ctx) -> ToolResult:
     if not ctx.sandbox:
         time.sleep(0.5)  # give processes time to exit before verify reads back
     return ToolResult(output={"closed": closed}, message=f"closed {', '.join(closed)}")
+
+
+class WindowArgs(BaseModel):
+    app: str = Field(description="App name or window title, or 'all' (minimize only)")
+    action: Literal["focus", "minimize", "maximize", "restore", "left", "right"] = Field(
+        description="focus: bring to the front; left/right: fill that half of the screen")
+
+
+def _undo_window(inverse: dict, ctx) -> None:
+    ctx.adapter.restore_windows(inverse["windows"])
+
+
+@register("apps.window", "Move or size a window that is open, or bring it to the front.",
+          WindowArgs, undo=_undo_window, os=frozenset({"windows"}), outputs=["count"])
+def arrange_window(args: WindowArgs, ctx) -> ToolResult:
+    # Windows only: GNOME on Wayland gives programs no way to move another program's window.
+    before = ctx.adapter.arrange(args.app, args.action)
+    return ToolResult(output={"count": len(before)}, inverse={"windows": before},
+                      message=f"{args.action}: "
+                              + "; ".join(str(w.get("title") or w["app"])[:60] for w in before))
+
+
+@register("apps.windows", "List the windows that are open now.", NoArgs, outputs=["windows"])
+def list_windows(args: NoArgs, ctx) -> ToolResult:
+    windows = ctx.adapter.windows()
+    return ToolResult(output={"windows": windows}, message=(
+        "; ".join(f"{w['title'][:60]} ({w['app']})" for w in windows) or "no windows are open"))
 
 
 @register("apps.list", "List running applications.", NoArgs, outputs=["apps"])

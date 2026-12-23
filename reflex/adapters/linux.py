@@ -150,7 +150,29 @@ class LinuxAdapter(Adapter):
     def set_wifi(self, enabled: bool) -> None:
         run_cmd(["nmcli", "radio", "wifi", "on" if enabled else "off"])
 
+    # -- Bluetooth / power mode -------------------------------------------------
+    def get_bluetooth(self) -> bool:
+        out = run_cmd(["bluetoothctl", "show"], check=False)
+        if "Powered:" not in out:
+            raise NotSupported("Reflex cannot see a Bluetooth adapter here.")
+        return "Powered: yes" in out
+
+    def set_bluetooth(self, enabled: bool) -> None:
+        run_cmd(["bluetoothctl", "power", "on" if enabled else "off"])
+
+    def get_power_mode(self) -> str:
+        return run_cmd(["powerprofilesctl", "get"]).strip().removeprefix("power-")
+
+    def set_power_mode(self, mode: str) -> None:
+        run_cmd(["powerprofilesctl", "set", "power-saver" if mode == "saver" else mode])
+
     # -- apps / files / web -----------------------------------------------------
+    def windows(self) -> list[dict[str, str]]:
+        from reflex.perception import a11y_linux
+
+        return [{"title": w["title"], "app": w["process"]} for w in a11y_linux._windows()
+                if w["title"] and not w["offscreen"]]
+
     def open_app(self, name: str) -> dict[str, Any]:
         # The binary fallback below would otherwise switch the computer off.
         if name.lower().strip() in {"shutdown", "poweroff", "reboot", "halt"}:
@@ -177,8 +199,20 @@ class LinuxAdapter(Adapter):
     def lock_screen(self) -> None:
         run_cmd(["loginctl", "lock-session"])
 
+    def sleep(self) -> None:
+        run_cmd(["systemctl", "suspend"])
+
+    def power_off(self, restart: bool) -> None:
+        if has("gnome-session-quit"):  # GNOME's own question, which names unsaved work
+            run_cmd(["gnome-session-quit", "--reboot" if restart else "--power-off"], timeout=90)
+        else:
+            run_cmd(["systemctl", "reboot" if restart else "poweroff"])
+
     def notify(self, title: str, message: str) -> None:
         run_cmd(["notify-send", title, message])
+
+    def remind(self, message: str) -> None:
+        run_cmd(["notify-send", "--urgency=critical", "Reflex", message])
 
     def clipboard_get(self) -> str:
         if has("wl-paste"):

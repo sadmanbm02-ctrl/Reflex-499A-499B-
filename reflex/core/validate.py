@@ -29,6 +29,10 @@ REF_RE = re.compile(rf"^{_REF}$")
 INNER_RE = re.compile(_REF)
 
 
+# These end everything else, so they wait for every other step (and a failed step cancels them).
+POWERS_OFF = ("power.sleep", "power.restart", "power.shut_down")
+
+
 class PlanError(ValueError):
     """The plan is malformed (unknown tool, bad argument, cycle, ...)."""
 
@@ -56,9 +60,15 @@ def validate_plan(plan: Plan, os_name: str) -> Plan:
     if len(ids) != len(set(ids)):
         raise PlanError("two steps share the same id")
     known = set(ids)
+    last = [s for s in plan.steps if s.tool in POWERS_OFF]
+    if len(last) > 1:
+        raise PlanError("only one of sleep, restart and shut down can be in a plan")
+    for step in last:
+        step.after = [i for i in ids if i != step.id]
     for step in plan.steps:
         tool = REGISTRY.get(step.tool)
-        if tool is None or (tool.hidden and plan.rung != {"ui": "R2", "screen": "R3"}[tool.area]):
+        rung = {"ui": "R2", "screen": "R3"}
+        if tool is None or (tool.hidden and plan.rung != rung.get(tool.area)):
             raise PlanError(f"step {step.id}: unknown tool '{step.tool}'")
         if os_name not in tool.os:
             raise PlanError(f"step {step.id}: {step.tool} is not available on {os_name}")

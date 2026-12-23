@@ -241,12 +241,14 @@ def main(argv: list[str] | None = None) -> int:
 def make_confirm(ui: Display, auto_yes: bool):
     """Build the callback the executor uses for Confirm-tier steps."""
 
+    from reflex.core.validate import POWERS_OFF
+
     def confirm(step, decision) -> bool:
         ui.print("  " + ui.c(f"[confirm] {decision.effect}", "yellow", "bold"))
         if decision.reason:
             ui.print("  " + ui.c(f"          reason: {decision.reason}", "yellow"))
         # the model may be wrong, or a web page may have steered it
-        person = step.tool in ("screen.click", "plan.check", "page.click")
+        person = step.tool in ("screen.click", "plan.check", "page.click", *POWERS_OFF)
         if auto_yes and not person:
             ui.print("  " + ui.c("          approved (--yes)", "dim"))
             return True

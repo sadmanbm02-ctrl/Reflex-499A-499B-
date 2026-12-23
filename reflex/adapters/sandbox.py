@@ -37,6 +37,11 @@ DEFAULT_STATE: dict[str, Any] = {
     "notifications": [],
     "clipboard": "",
     "locked": False,
+    "bluetooth": False,
+    "power_mode": "balanced",
+    "asleep": False,
+    "waiting": [],  # timers and shutdowns that were asked for
+    "window_actions": {},  # app -> the last thing done to its window
     # The simulated open document (rung R2).
     "document_lines": ["Reflex project notes", "Second line."],
     "document_selected_line": 0,
@@ -188,7 +193,41 @@ class SandboxAdapter(Adapter):
     def set_wifi(self, enabled: bool) -> None:
         self._update(wifi=bool(enabled))
 
+    def screenshot(self) -> bytes:
+        return b"\x89PNG simulated"
+
+    def get_bluetooth(self) -> bool:
+        return bool(self._read()["bluetooth"])
+
+    def set_bluetooth(self, enabled: bool) -> None:
+        self._update(bluetooth=bool(enabled))
+
+    def get_power_mode(self) -> str:
+        return str(self._read()["power_mode"])
+
+    def set_power_mode(self, mode: str) -> None:
+        self._update(power_mode=mode)
+
     # -- apps -------------------------------------------------------------------
+    def windows(self) -> list[dict[str, str]]:
+        return [{"title": app.title(), "app": app} for app in self._read()["running_apps"]]
+
+    def arrange(self, app: str, action: str) -> list[dict[str, Any]]:
+        with self._lock:
+            state = self._read()
+            names = [n for n in state["running_apps"] if app.lower() in ("all", n)]
+            if not names:
+                raise NotSupported(f"There is no open window of '{app}'.")
+            before = [{"app": n, "action": state["window_actions"].get(n)} for n in names]
+            self._update(window_actions={**state["window_actions"],
+                                         **dict.fromkeys(names, action)})
+        return before
+
+    def restore_windows(self, before: list[dict[str, Any]]) -> None:
+        with self._lock:
+            self._update(window_actions={**self._read()["window_actions"],
+                                         **{b["app"]: b["action"] for b in before}})
+
     def open_app(self, name: str) -> dict[str, Any]:
         key = name.lower().strip()
         if key not in INSTALLED_APPS:
@@ -228,6 +267,22 @@ class SandboxAdapter(Adapter):
     # -- power / notify / clipboard ----------------------------------------------
     def lock_screen(self) -> None:
         self._update(locked=True)
+
+    def sleep(self) -> None:
+        self._update(asleep=True)
+
+    def start_later(self, due: float, action: str, text: str = "") -> dict[str, Any]:
+        entry = {"due": due, "action": action, "text": text}
+        with self._lock:
+            self._update(waiting=[*self._read()["waiting"], entry])
+        return entry
+
+    def is_waiting(self, entry: dict[str, Any]) -> bool:
+        return entry in self._read()["waiting"]
+
+    def cancel_later(self, entry: dict[str, Any]) -> None:
+        with self._lock:
+            self._update(waiting=[e for e in self._read()["waiting"] if e != entry])
 
     def notify(self, title: str, message: str) -> None:
         with self._lock:

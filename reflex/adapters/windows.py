@@ -5,6 +5,10 @@ Windows 11 adapter - native routes from proposal Table 5.
     brightness      -> WMI through PowerShell
     dark mode       -> HKCU theme registry keys (winreg, built into Python)
     Wi-Fi           -> netsh (may need an administrator prompt)
+    Bluetooth       -> WinRT radio API through PowerShell
+    power mode      -> powrprof.dll (the slider in Settings > Power)
+    windows         -> user32 (adapters/win32_windows.py)
+    sleep, shutdown -> powrprof.dll / shutdown.exe, never forced
     apps            -> os.startfile / "start", psutil to close
     lock            -> user32.LockWorkStation
     clipboard       -> PowerShell Get-Clipboard / Set-Clipboard (or pyperclip)
@@ -27,6 +31,31 @@ from reflex.adapters.shared import open_url_default_browser, pyperclip_or_none, 
 
 # Registry location of the light/dark theme switches.
 _THEME_KEY = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"
+
+# The power mode slider: overlays on top of the active power plan.
+_POWER_MODES = {"saver": "961cc777-2547-4f9d-8174-7d86181b8a7a",
+                "balanced": "00000000-0000-0000-0000-000000000000",
+                "performance": "ded574b5-45a0-4f42-8737-46345c09c238"}
+
+# Windows PowerShell can only wait for a WinRT call through this .NET helper.
+_BLUETOOTH = r"""
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Runtime.WindowsRuntime
+$asTask = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {
+  $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and
+  $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' })[0]
+function Wait-Op($op, $type) {
+  $task = $asTask.MakeGenericMethod($type).Invoke($null, @($op))
+  $task.Wait(10000) | Out-Null; $task.Result }
+[Windows.Devices.Radios.Radio, Windows.System.Devices, ContentType=WindowsRuntime] | Out-Null
+$radio = Wait-Op ([Windows.Devices.Radios.Radio]::GetRadiosAsync()) `
+  ([System.Collections.Generic.IReadOnlyList[Windows.Devices.Radios.Radio]]) |
+  Where-Object { $_.Kind -eq 'Bluetooth' } | Select-Object -First 1
+if ($radio -and $env:REFLEX_STATE) {
+  Wait-Op ($radio.SetStateAsync($env:REFLEX_STATE)) `
+    ([Windows.Devices.Radios.RadioAccessStatus]) | Out-Null }
+if ($radio) { $radio.State }
+"""
 
 # Which threads have called CoInitialize (needed by pycaw's Core Audio calls).
 _COM_THREAD = threading.local()
@@ -191,7 +220,54 @@ class WindowsAdapter(Adapter):
             raise NotSupported("Turning Wi-Fi on or off needs administrator rights: run "
                                "Reflex as administrator, or use Windows Settings.") from exc
 
+    # -- Bluetooth / power mode ---------------------------------------------------------
+    def _bluetooth(self, state: str = "") -> str:
+        out = _powershell(_BLUETOOTH, env={"REFLEX_STATE": state})
+        if not out:
+            raise NotSupported("This computer has no Bluetooth adapter that Windows can see.")
+        return out.splitlines()[-1].strip()
+
+    def get_bluetooth(self) -> bool:
+        return self._bluetooth() == "On"
+
+    def set_bluetooth(self, enabled: bool) -> None:
+        self._bluetooth("On" if enabled else "Off")
+
+    def get_power_mode(self) -> str:
+        import ctypes
+        import uuid
+
+        raw = ctypes.create_string_buffer(16)
+        if ctypes.windll.powrprof.PowerGetEffectiveOverlayScheme(raw):
+            raise NotSupported("Windows did not report a power mode.")
+        found = str(uuid.UUID(bytes_le=raw.raw))
+        return next((name for name, guid in _POWER_MODES.items() if guid == found), "other")
+
+    def set_power_mode(self, mode: str) -> None:
+        import ctypes
+        import uuid
+
+        raw = ctypes.create_string_buffer(uuid.UUID(_POWER_MODES[mode]).bytes_le, 16)
+        if ctypes.windll.powrprof.PowerSetActiveOverlayScheme(raw):
+            raise NotSupported("Windows refused the power mode. It only works while the "
+                               "Balanced power plan is active.")
+
     # -- apps / files / web -------------------------------------------------------------
+    def windows(self) -> list[dict[str, str]]:
+        from reflex.adapters import win32_windows
+
+        return [{"title": w["title"], "app": w["process"]} for w in win32_windows.listing()]
+
+    def arrange(self, app: str, action: str) -> list[dict[str, Any]]:
+        from reflex.adapters import win32_windows
+
+        return win32_windows.arrange(app, action)
+
+    def restore_windows(self, before: list[dict[str, Any]]) -> None:
+        from reflex.adapters import win32_windows
+
+        win32_windows.restore(before)
+
     def a11y_tree(self, request: str, max_nodes: int = 150) -> dict[str, Any]:
         from reflex.perception import a11y_windows
 
@@ -234,6 +310,23 @@ class WindowsAdapter(Adapter):
 
         if not ctypes.windll.user32.LockWorkStation():  # type: ignore[attr-defined]
             raise RuntimeError("LockWorkStation failed")
+
+    def sleep(self) -> None:
+        import ctypes
+
+        # not rundll32: called that way, it can hibernate instead
+        if not ctypes.windll.powrprof.SetSuspendState(False, False, False):
+            raise NotSupported("Windows did not go to sleep.")
+
+    def power_off(self, restart: bool) -> None:
+        # any /t above 0 would force apps to close and lose unsaved work
+        run_cmd(["shutdown", "/r" if restart else "/s", "/t", "0"])
+
+    def remind(self, message: str) -> None:
+        import ctypes
+
+        # information icon, in front of the other windows, open until OK
+        ctypes.windll.user32.MessageBoxW(None, message, "Reflex", 0x40 | 0x10000 | 0x40000)
 
     def notify(self, title: str, message: str) -> None:
         text = {"REFLEX_TITLE": title, "REFLEX_MESSAGE": message}

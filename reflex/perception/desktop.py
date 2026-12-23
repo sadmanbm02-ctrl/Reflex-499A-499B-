@@ -36,6 +36,19 @@ class _Desktop:
         except mss.exception.ScreenShotError as exc:
             raise NotSupported(f"I could not take a picture of the screen ({exc}).") from exc
 
+    def screenshot(self) -> bytes:
+        """Every monitor, as one PNG."""
+        try:
+            import mss.tools
+        except ImportError as exc:
+            raise NotSupported(INSTALL) from exc
+        try:
+            with mss.MSS() as screen:
+                shot = screen.grab(screen.monitors[0])
+                return mss.tools.to_png(shot.rgb, shot.size)
+        except mss.exception.ScreenShotError as exc:
+            raise NotSupported(f"I could not take a picture of the screen ({exc}).") from exc
+
     def _mouse(self):
         try:
             from pynput import mouse

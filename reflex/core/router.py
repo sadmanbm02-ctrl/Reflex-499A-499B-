@@ -63,9 +63,9 @@ MAX_UI_ROUNDS = 4  # a menu reveals new controls; more rounds than this is not c
 TITLE_BAR = {"system", "minimize", "maximize", "restore", "close"}
 # These change nothing, so a plan made only of them needs no second question.
 READ_ONLY = frozenset({
-    "ai.ask", "apps.list", "clipboard.paste", "data.info", "files.find", "files.read_text",
-    "info.ip_address", "info.system", "info.top_processes", "power.battery", "settings.get_volume",
-    "web.read"})
+    "ai.ask", "apps.list", "apps.windows", "clipboard.paste", "data.info", "files.find",
+    "files.read_text", "info.ip_address", "info.system", "info.top_processes", "power.battery",
+    "settings.get_volume", "web.read"})
 
 
 def _draws_itself(request: str, snapshot: dict) -> bool:

@@ -19,6 +19,8 @@ from typing import Any
 
 import psutil
 
+from reflex import later
+
 
 class NotSupported(RuntimeError):
     """Raised when an adapter cannot perform an action on this machine."""
@@ -73,6 +75,12 @@ class Adapter(ABC):
         """Rung R2: do one action on a control; returns {"before", "after", "checked"}."""
         raise NotAvailableYet("In-app control is not built for this system yet.")
 
+    def screenshot(self) -> bytes:
+        """The whole screen as a PNG file."""
+        desktop = self.screen()
+        with desktop.physical():
+            return desktop.screenshot()
+
     def screen(self) -> Any:
         """Rung R3: the windows, pixels and mouse of this desktop (perception/desktop.py)."""
         raise NotAvailableYet("There is no screen to look at here.")
@@ -110,6 +118,19 @@ class Adapter(ABC):
     @abstractmethod
     def set_wifi(self, enabled: bool) -> None: ...
 
+    def get_bluetooth(self) -> bool:
+        raise NotSupported("Reflex cannot see a Bluetooth adapter here.")
+
+    def set_bluetooth(self, enabled: bool) -> None:
+        raise NotSupported("Reflex cannot see a Bluetooth adapter here.")
+
+    def get_power_mode(self) -> str:
+        """"saver", "balanced" or "performance"."""
+        raise NotSupported("This computer has no power modes to choose from.")
+
+    def set_power_mode(self, mode: str) -> None:
+        raise NotSupported("This computer has no power modes to choose from.")
+
     # ------------------------------------------------------------------ #
     # Apps, files, web
     # ------------------------------------------------------------------ #
@@ -130,6 +151,17 @@ class Adapter(ABC):
                 continue
         return closed
 
+    def windows(self) -> list[dict[str, str]]:
+        """Open windows as {"title", "app"}."""
+        raise NotSupported("Reflex cannot list the windows here.")
+
+    def arrange(self, app: str, action: str) -> list[dict[str, Any]]:
+        """Move or size the window of ``app`` ("all": every one). Returns how they were before."""
+        raise NotSupported("Reflex cannot move windows here.")
+
+    def restore_windows(self, before: list[dict[str, Any]]) -> None:
+        raise NotSupported("Reflex cannot move windows here.")
+
     def is_app_running(self, name: str) -> bool:
         return any(True for _ in _matching_processes(name))
 
@@ -145,8 +177,29 @@ class Adapter(ABC):
     @abstractmethod
     def lock_screen(self) -> None: ...
 
+    def sleep(self) -> None:
+        raise NotSupported("Reflex cannot put this computer to sleep.")
+
+    def power_off(self, restart: bool) -> None:
+        """Shut down or restart now, without forcing apps to close."""
+        raise NotSupported("Reflex cannot shut down this computer.")
+
+    def start_later(self, due: float, action: str, text: str = "") -> dict[str, Any]:
+        """Do ``action`` (remind, shut_down, restart) at ``due``, even after Reflex exits."""
+        return later.start(due, action, text)
+
+    def is_waiting(self, entry: dict[str, Any]) -> bool:
+        return later.running(entry)
+
+    def cancel_later(self, entry: dict[str, Any]) -> None:
+        later.cancel(entry)
+
     @abstractmethod
     def notify(self, title: str, message: str) -> None: ...
+
+    def remind(self, message: str) -> None:
+        """A timer went off: a message that stays until it is seen."""
+        self.notify("Reflex", message)
 
     @abstractmethod
     def clipboard_get(self) -> str: ...

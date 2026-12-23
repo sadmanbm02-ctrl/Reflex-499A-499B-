@@ -19,7 +19,7 @@ from importlib import resources
 from typing import Any
 
 from reflex.core.schemas import Plan, Step
-from reflex.core.validate import PlanError, validate_plan
+from reflex.core.validate import POWERS_OFF, PlanError, validate_plan
 from reflex.llm.client import LLMClient, LLMError, LLMResponse
 from reflex.llm.grammar import plan_schema, ui_schema
 from reflex.safety.scope import quote_untrusted
@@ -69,6 +69,16 @@ def drop_unasked(request: str, steps: list[Step]) -> tuple[list[Step], list[Step
             kept.remove(step)
             dropped.insert(0, step)
     return kept, dropped
+
+
+def drop_after_power(steps: list[Step]) -> tuple[list[Step], list[Step]]:
+    """(kept, dropped): nothing can run once the PC is off. Qwen3 adds "close every app" there."""
+    off = {s.id for s in steps if s.tool in POWERS_OFF}
+    waits = set(off)
+    while more := {s.id for s in steps if s.id not in waits and waits & set(s.after)}:
+        waits |= more
+    return ([s for s in steps if s.id in off or s.id not in waits],
+            [s for s in steps if s.id in waits - off])
 
 
 def _control_line(element: dict) -> str:
@@ -210,16 +220,18 @@ class Planner:
             resp = self.client.complete(self.system_prompt(), user, schema=self._schema)
         except LLMError as exc:
             return PlanOutcome(None, None, str(exc))
+        dropped: list[Step] = []
         try:
             plan = parse_plan(resp.text)
             if plan.needs is None:
+                plan.steps, dropped = drop_after_power(plan.steps)
                 validate_plan(plan, self.os_name)
         except (PlanError, ValueError) as exc:
             return PlanOutcome(None, resp, f"invalid plan from the model: {exc}")
-        dropped: list[Step] = []
         # only the small local model adds steps; a plan with "needs" has no steps to run
         if plan.needs is None and self.client.provider == "ollama":
-            plan.steps, dropped = drop_unasked(request, plan.steps)
+            plan.steps, unasked = drop_unasked(request, plan.steps)
+            dropped += unasked
         return PlanOutcome(plan, resp, dropped=dropped)
 
 

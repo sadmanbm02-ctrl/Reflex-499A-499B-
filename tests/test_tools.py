@@ -56,10 +56,19 @@ SAMPLE_ARGS = {
     "web.open_url": {"url": "https://example.com"},
     "web.search": {"query": "north south university"},
     "notify.send": {"title": "Reflex", "message": "test"},
+    "notify.timer": {"minutes": 5, "message": "test"},
+    "apps.windows": {},
+    "apps.window": {"app": "calculator", "action": "minimize"},
+    "power.sleep": {},
+    "power.restart": {},
+    "power.shut_down": {},
+    "screen.capture": {},
+    "settings.set_bluetooth": {"enabled": True},
+    "settings.set_power_mode": {"mode": "saver"},
 }
 
 # Tools that need another tool to have run first.
-NEEDS = {"apps.close": "apps.open", "files.unzip": "files.zip"}
+NEEDS = {"apps.close": "apps.open", "apps.window": "apps.open", "files.unzip": "files.zip"}
 
 # blocked tool, would kill a real process, or needs the network / a model
 # (the web.* and data.* file tools are covered by test_web_data.py)

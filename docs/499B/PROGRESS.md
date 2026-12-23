@@ -305,7 +305,7 @@ One headed run on example.com worked; the browser window came in front of the te
 question. Not done: the GUI (whether its question shows above the browser), Ubuntu, a typed yes at
 a real prompt, repeat runs.
 
-### Nine more tools (24 December): rules fixed, clean run still to do
+### Nine more tools (24 December): rules fixed and frozen
 
 Commits `16a4b42` (request sets, written first) and `030077a` (tools). From the proposal's Table 5:
 `apps.window` (Windows only), `apps.windows`, `settings.set_bluetooth`, `settings.set_power_mode`,
@@ -341,26 +341,29 @@ screenshots". Tests: `tests/test_new_tools.py`.
   locked it, "Don't mute the speakers" muted and "Turn on dark mode at 8" acted at once, unasked.
   Now a skill that changes something replays only for the same words in any order (`memory/skills.py`,
   `READ_ONLY` moved to `core/validate.py`), and `cannot_do` is asked before every replay
-  (`Router._failed_precondition`). **The submitted CSE499A version (`71d367e`) has this fault**: tell the
-  user, do not change the frozen branch. Cost: a new wording of a setting takes one model call once.
+  (`Router._failed_precondition`). **The submitted CSE499A version (`71d367e`) has this fault**; the user
+  knows, the frozen branch stays as it is. Cost: a new wording of a setting takes one model call once.
 * `cannot_do` now also covers `apps.*` and `screen.*`, judges each part of the sentence by itself, and
   returns the wrong-time refusal too (`PlanOutcome.refused`). Known wrong refusals: "remind me at
   8:30 pm to charge my laptop for tomorrow" (Qwen drops "for tomorrow"), "if it works, shut down".
-* **TO DO NOW, in this order:**
-  1. Advisor review of `git show 5551638` (before the long run, so it is not repeated).
-  2. Whole suite: Windows groups A/B/C and `parts/linux_all.sh` side by side (36 s). Last full run was
-     before the last two small edits: only 4 failures, all from one old request in `test_ladder.py`,
-     fixed since; test_new_tools, test_ladder, test_compiler, test_acceptance rerun and passed.
-  3. `docs/CLI.md`: apps, settings and screenshots asked for later are refused; file moves and
-     downloads "later" still rely on the model; replays need the same words; timer spellings.
-  4. With no edits or tests beside it, run all sets once: base, cannot, heldout, extras,
-  extras-heldout, web to `results/plan-S-50tools`; tools, tools-heldout, later-heldout to
-  `results/plan-S-after` (about 5 minutes; no clean run exists yet). Compare with
-  `plan-base-filtered` (23/23, 748 ms), `plan-cannot-filtered` (13/18, 519 ms), `plan-heldout`
-  (16/18, 556 ms), `plan-extras-after` (13/14, 994 ms), `plan-extras-heldout` (10/12, 932 ms),
-  `plan-web-data-filtered` (8/8, 1086 ms). On the first 50-tool catalogue, before the fixes: base
-  22/23 806 ms, cannot 12/18 571 ms (one Ollama timeout), heldout 17/18 610 ms, extras 12/14 897 ms.
-  5. These notes, `docs/499B/README.md` row, CHANGELOG (no 499B entry yet), commit.
+* **Third review, fixed in `68120fb`** (31 new test cases fail on the code before it): "when/after/wait"
+  pass only with a copy, zip, download or training step in the plan ("mute and lock when the movie
+  ends" ran at once); "Remind me in 10 minutes to turn off the Wi-Fi" also turned it off at once, now
+  `drop_reminded` keeps the reminder only; clock times in words, dates, "one and a half hours", "in a
+  month"; the day after tomorrow is not the next 7 am; "don't forget to..." works.
+* **The rules are frozen (advisor's stop rule).** New sentences go in this list, not in another regex.
+  Known wrong refusals: "lock the screen after closing Chrome", "open Excel and Word, and when they are
+  open put them side by side", "remind me tonight", "set an alarm for seven". Known gaps: moving files,
+  downloads and opening files or pages "later" rely on the model; "set the volume to 20 at 8" sets it
+  now; "turn on do not disturb"; "close the windows one by one" gets a strange plan from Qwen.
+* **The 499A fault was run, not only read**: `71d367e` extracted with `git archive`, in its sandbox:
+  "Don't lock the screen", "Lock the screen at 5", "Don't mute the speakers" and "Turn on dark mode at 8"
+  all replayed the built-in skill (R0, success). "Unlock the screen" did not.
+* **Whole suite on `68120fb`:** Windows 674 passed, 18 skipped; Ubuntu 24.04 656 passed, 36 skipped; 31 s
+  with `$TEMP/claude/parts/suite.sh` (independent parts at the same time).
+* **Clean run of all sets on `68120fb`**, started 05:25 local on 24 December ("tomorrow at 7 am" is rightly
+  refused before 7:00, so a different answer later in the day is not a regression): files
+  `results/plan-S-50tools` and `results/plan-S-after`. RESULTS: see below.
   Known: the check compares tool names only, so "Excel right, Word left" planned the wrong way round
   counted as correct (the plan check did question it).
 

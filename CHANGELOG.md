@@ -1,5 +1,17 @@
 # Changelog
 
+## CSE499B (branch `499B`, started 22 December 2026, not released yet)
+
+- A desktop window (`reflex gui`) beside the command line, with a button that stops long steps.
+- Reading web pages, downloading files, and clicking and typing on a page in Reflex's own browser.
+- Datasets: download, split into train, validation and test, and train seven model types or k-means.
+- The two rungs that were only planned in CSE499A: controls inside apps (R2) and one approved click found by a local vision model (R3).
+- Tool Forge (`reflex forge`): the local model writes a missing tool, Reflex tests it in a sandbox and asks before adding it.
+- Nine more tools: arranging and listing windows, Bluetooth, power mode, sleep, restart, shut down, screenshots and timers. Sleep, restart and shut down have not been run for real yet.
+- Fixed: a sentence that was only similar could replay a saved skill, so "Don't lock the screen" locked it without asking. A skill that changes something now needs the same words. The submitted CSE499A version has this fault (confirmed in its sandbox on 24 December) and stays as submitted.
+- Fixed: the local model planned "later" as "now". Reflex now refuses settings, apps, screenshots and power steps asked for at another time, and "remind me to turn off the Wi-Fi" only reminds.
+- What was done, measured and left out: `docs/499B/README.md` and `docs/499B/PROGRESS.md`. User guide: `docs/CLI.md`.
+
 ## 20 December 2026 (after v0.2.1)
 
 - The final presentation now follows the Canvas format exactly, in 8 slides: what the project is (1), design (2), economic, social, political and health impact (1), ethical and professional responsibility (1), tools and technologies (1) and results (2). The introduction is inside slide 1 and the conclusion and next steps are inside slide 8. Results 1 shows the same demo summary on Windows 11 and Ubuntu 24.04 (14 of 14 checks each). Fade transitions and numbered navigation dots replace the 16-slide quiz and buttons. Slide 1 carries both student IDs and is the only slide that shows the date. The colour scheme uses a navy and teal base with gold for emphasis, darker panels on the light slides and soft gradient backgrounds.

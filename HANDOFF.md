@@ -203,7 +203,7 @@ tests/           235 tests: tools, acceptance (A.5), ladder, safety, guard, comp
 ### 5.1 Ladder and router (`core/router.py`)
 
 1. **Request guard** (`safety/guard.py`). Blocked categories of proposal Table 6 are refused from the request text: format drive, permanent deletion, system files, security software, passwords, admin rights, payments, sending messages. Each rule needs a harmful verb *and* a protected target, so "Delete notes.txt" or "Search for firewall tutorials" pass. Refusals are reported as rung R0, status `blocked`, 0 model calls.
-2. **R0.** `SkillStore.match` turns each trigger into a cached regex with a named group per slot. A match with all slots filled and pre-conditions true is replayed. If no template matches, fuzzy similarity (RapidFuzz token-sort ratio, threshold 0.82) can match a skill without slots.
+2. **R0.** `SkillStore.match` turns each trigger into a cached regex with a named group per slot. A match with all slots filled and pre-conditions true is replayed. If no template matches, fuzzy similarity (RapidFuzz token-sort ratio, threshold 0.82) can match a skill without slots. Since 24 December 2026 (499B) a skill that changes something must have the same words, in any order: "Don't lock the screen" scored 0.83 against "lock the screen" and locked it.
 3. **R1.** A speculative accessibility-tree thread starts (no-op until R2 exists). One planning call, validation, a static Shield check of the whole plan, execution.
 4. If the plan says `needs = "in_app"` or `"vision"`, the router stops with `needs_escalation` and explains that R2/R3 are CSE499B.
 5. A failed R0 replay is undone and falls back to R1.

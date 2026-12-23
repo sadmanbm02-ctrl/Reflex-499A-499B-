@@ -17,7 +17,7 @@ Run `reflex --help` or `reflex <command> --help` for the built-in help. `python 
 
 ### `reflex run REQUEST [-y] [--json]`
 
-Runs one request. Real desktop launches through `apps.open` or `files.open` require approval, including during skill replay. The sandbox simulates these launches. Confirm-tier steps ask `Proceed? [y/N]`. With `-y` they are approved automatically; Blocked steps are still refused.
+Runs one request. Real desktop launches through `apps.open` or `files.open` require approval, including during skill replay. The sandbox simulates these launches. Confirm-tier steps ask `Proceed? [y/N]`. With `-y` they are approved automatically; Blocked steps are still refused. A saved skill that changes something is replayed only for the same words, in any order; a new wording asks the model once, which takes about a second.
 
 With the local model, a plan that changes something gets a second, short question to the same model: does it do what was asked? If the answer is not a clear yes, Reflex shows the steps and asks `Proceed? [y/N]`. `-y` does not answer this one, a run without a terminal stops, and such a plan is never learned as a skill. The local model also likes to add a notification, a file write, a clipboard copy or an "open" step: if your request has no word for one, nothing else needs it and another step remains, Reflex leaves it out, says so and does not learn a skill from that run. It can be wrong about unusual wording; say "notify", "write", "copy to the clipboard" or "open" and the step stays. The check can be wrong both ways (numbers in `docs/499B/results/plan-*.md`). `--json` prints the full `EpisodeResult`.
 
@@ -117,9 +117,12 @@ Web, data and model requests need `pip install -e ".[ml]"`, for example `reflex 
 
 * Sleep, restart and shut down are always asked about, and `-y` does not approve them. They run after every other step, and not at all if one of those fails.
 * Shutting down or restarting starts 30 seconds after your yes. `reflex undo` stops it in that time. Apps are not forced to close, so an app with unsaved work can hold it up and ask you.
-* Only a reminder can happen later. Reflex refuses "shut down in 30 minutes", "turn off the Wi-Fi at 22:00" or "mute for an hour". It recognises such times by a list of English words, so read the question before you answer yes.
+* Only a reminder can happen later. Settings, apps, the screen and power asked for at another time are refused: "turn off the Wi-Fi at 22:00", "open Spotify at 7 pm", "mute for an hour", "lock the screen when the movie ends". "Shut down when it's done" works after a copy, zip, download or training step in the same request, because Reflex sees those end.
+* Moving files, downloading, and opening files or pages are not covered by that check, so "move the photos at 8 pm" may move them now.
+* The check uses lists of English words. It wrongly refuses some sentences: for "lock the screen after closing Chrome" say "close Chrome, then lock the screen". Other sentences can get past it, so read the question before you answer yes.
 * Sleep, restart and shut down are refused unless the request clearly means the whole computer, so "restart Chrome" is refused. Say "close Chrome and open it again".
-* A timer works once and within the next 24 hours, so Reflex refuses "remind me on Friday". The answer shows the time it will go off.
+* A timer works once and within the next 24 hours, so Reflex refuses "remind me on Friday". Give a time such as "in 20 minutes", "in 1 hour and 30 minutes", "at 7 a.m.", "at 17:30" or "at noon"; "tonight" is refused. The answer shows the time it will go off.
+* "Remind me in 10 minutes to turn off the Wi-Fi" only reminds you. It does not touch the Wi-Fi.
 * A timer keeps running after Reflex exits, and is lost if the PC restarts. `reflex undo` cancels it.
 * A window is found by its app name or a word in its title. If none matches, Reflex says so and does not pick another. On Ubuntu, GNOME gives programs no way to move other programs' windows.
 * Tried for real on Windows 11: arranging a test window, power mode, Bluetooth on and off, a screenshot and a timer. Not tried for real: sleep, restart and shut down on either system, and Bluetooth, power mode and timers on Ubuntu (their tests use a simulated computer).

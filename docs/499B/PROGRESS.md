@@ -212,9 +212,28 @@ Claude through a script at the user's request, only for that exact change; **no 
   4 questioned (was 3); some plans got worse (apps opened twice). Impossible set: the tool
   was wrongly used in 2 of 12; the check questioned both; 0 silent changes.
 
-**Next:**
-* Forge suite (8 tasks, none of the 9 dev requests; checkers read the setting themselves). The
-   window (GUI) cannot create tools yet.
+### Forge suite (23 December): `python -m bench.forge_suite` (commit `16cc507`)
+* 8 tasks, none of the dev requests, committed before any model saw them; prompts and scoring
+  unchanged since. 3 repeats, shuffled order. Approvals are scripted and given only for the
+  exact expected change. The checker reads the settings itself.
+* **Windows, run by the user's OK** (`results/forge-suite-windows.*`): correct tool made 12/12;
+  end to end 9/12. The 3 misses are "which power plan is active": the answer (Balanced) was
+  right but the planner added `notify.send`, which the rule set beforehand counts as a miss.
+  All three power settings read identical to before afterwards.
+* **Linux:** the first run was invalid and is replaced: WSL runs as root, `/root` is a system
+  folder, so any plan that also wrote a file was blocked whole. The runner now uses an ordinary
+  temporary home. In a diagnostic rerun of `l-lefty` the planner then used the forged tool,
+  **and also wrote `~/Desktop/mouse_config.log` without asking** (plan check let it pass).
+  That is a real planner-check limit: it judges whether the request is done, not whether extra
+  steps were added. Not changed yet (the suite must not be tuned on).
+* In the first run, tool creation: banners and lefty right 3/3; cursor size "cannot do this"
+  3/3; natural scroll wrong key (`two-finger-scrolling-enabled`) 3/3, refused, nothing changed.
+* Static check and command list refused no draft; every trial left no change.
+* **Open:** the Linux rerun (background task `b9gz7ojzh`) writes
+  `results/forge-suite-linux.{json,md}`. Then: add its numbers here and a short
+  `results/forge-suite.md` with limits (scripted approvals; Linux read in WSL, not seen on
+  GNOME; tasks sit inside the command list and near the dev set), advisor review, commit.
+* The window (GUI) cannot create tools yet.
 
 **After Tool Forge:** Playwright page actions (in the venv, not yet in `pyproject.toml`), then
 45+ tools, speculative perception if it pays, B1, DeskBench. Before publishing Reflex vs B2

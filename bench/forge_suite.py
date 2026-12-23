@@ -284,6 +284,11 @@ def main():
     if here == "linux":  # a settings store of its own, shared by every process below
         os.environ["GSETTINGS_BACKEND"] = "keyfile"
         os.environ["XDG_CONFIG_HOME"] = tempfile.mkdtemp(prefix="forge-suite-settings-")
+        # An ordinary user's home: as root, /root counts as a system folder and every file a
+        # plan writes there is blocked, which hides what the planner would do to a user.
+        os.environ["HOME"] = tempfile.mkdtemp(prefix="forge-suite-home-")
+        for folder in ("Desktop", "Documents", "Downloads"):
+            (Path.home() / folder).mkdir()
     cases = [c for c in [*CASES, *DEV] if c["os"] == here and (
         c["id"] in args.only if args.only else c not in DEV)]
     changed = [c for c in cases if "want" in c]

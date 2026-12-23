@@ -229,10 +229,12 @@ Claude through a script at the user's request, only for that exact change; **no 
 * In the first run, tool creation: banners and lefty right 3/3; cursor size "cannot do this"
   3/3; natural scroll wrong key (`two-finger-scrolling-enabled`) 3/3, refused, nothing changed.
 * Static check and command list refused no draft; every trial left no change.
-* **Open:** the Linux rerun (background task `b9gz7ojzh`) writes
-  `results/forge-suite-linux.{json,md}`. Then: add its numbers here and a short
-  `results/forge-suite.md` with limits (scripted approvals; Linux read in WSL, not seen on
-  GNOME; tasks sit inside the command list and near the dev set), advisor review, commit.
+* **Linux rerun (done):** tool kept 6/12, passed 3/12 (banners 3/3; left-handed right setting
+  but notification + Desktop log file 3/3; scroll wrong key 3/3; cursor "cannot do this" 3/3,
+  though the command list allows it). Both systems: kept 18/24, passed 12/24. Summary and
+  limits: `results/forge-suite.md`.
+* **Open finding:** the planner adds unasked safe steps (file write, notification) and the plan
+  check lets them through. Any fix needs its own cases, not these eight.
 * The window (GUI) cannot create tools yet.
 * Helpers in the session scratchpad (`%TEMP%\claude\101f4eba90de2bb2\9c6d9730-eaa9-4c70-babe-ec636f52aaf7\scratchpad`):
   `linux_forge_suite.sh` (copies the source into WSL, starts Ollama on 11500, runs the suite;

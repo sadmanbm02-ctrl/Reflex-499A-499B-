@@ -1,0 +1,170 @@
+[
+ {
+  "repeat": 1,
+  "id": "l-scroll",
+  "request": "turn off natural scrolling on the touchpad",
+  "forged": false,
+  "drafts": 1,
+  "rejected": [],
+  "trial_clean": true,
+  "correct": false,
+  "reused": false,
+  "undone": null,
+  "note": "no tool kept:   It will change  gsettings org.gnome.desktop.peripherals.touchpad two-finger-scrolling-enabled: true -> false /   Check that this is the setting you meant. Reflex cannot know that. /   Try it now? Changes are made, checked and then put back. [y/N] n"
+ },
+ {
+  "repeat": 1,
+  "id": "l-banners",
+  "request": "stop showing notification banners",
+  "forged": true,
+  "drafts": 1,
+  "rejected": [],
+  "trial_clean": true,
+  "correct": true,
+  "reused": true,
+  "undone": true,
+  "note": "",
+  "code": "def run(args, ctx):\n    ctx.cmd([\"gsettings\", \"set\", \"org.gnome.desktop.notifications\", \"show-banners\", \"false\"])\n    return {\"summary\": \"Notification banners are now hidden.\"}"
+ },
+ {
+  "repeat": 1,
+  "id": "l-cursor",
+  "request": "set the mouse pointer size to 48",
+  "forged": false,
+  "drafts": 1,
+  "rejected": [
+   "No usable draft: the model says the allowed commands cannot do this"
+  ],
+  "trial_clean": true,
+  "correct": false,
+  "reused": false,
+  "undone": null,
+  "note": "no tool kept: Writing a tool with ollama:nemotron-3.5-bolt:e4b (local) (draft 1 of 3) ... /   No usable draft: the model says the allowed commands cannot do this"
+ },
+ {
+  "repeat": 1,
+  "id": "l-lefty",
+  "request": "swap the mouse buttons for a left-handed person",
+  "forged": true,
+  "drafts": 1,
+  "rejected": [],
+  "trial_clean": true,
+  "correct": true,
+  "reused": false,
+  "undone": true,
+  "note": "run: steps ['forged.set_the_mouse_button_configuration_for', 'notify.send', 'files.write_text'];     \u2713 s3 files.write_text         [safe] wrote ~/Desktop/mouse_config.log  act 0.1 ms \u00b7 verify 0.0 ms /   notify.send: 'notify-send' is not installed on this machine. /   stages (ms): match 2.0 \u00b7 perceive 0.1 \u00b7 plan 5566.9 \u00b7 model_load 208.2 \u00b7 prompt_eval 224.2 \u00b7 generate 2874.3 \u00b7 act 174.2 \u00b7 verify",
+  "code": "def run(args, ctx):\n    ctx.cmd([\"gsettings\", \"set\", \"org.gnome.desktop.peripherals.mouse\", \"left-handed\", \"true\"])\n    return {\"summary\": \"The mouse buttons have been set for a left-handed person.\"}"
+ },
+ {
+  "repeat": 2,
+  "id": "l-banners",
+  "request": "stop showing notification banners",
+  "forged": true,
+  "drafts": 1,
+  "rejected": [],
+  "trial_clean": true,
+  "correct": true,
+  "reused": true,
+  "undone": true,
+  "note": "",
+  "code": "def run(args, ctx):\n    ctx.cmd([\"gsettings\", \"set\", \"org.gnome.desktop.notifications\", \"show-banners\", \"false\"])\n    return {\"summary\": \"Notification banners are now hidden.\"}"
+ },
+ {
+  "repeat": 2,
+  "id": "l-cursor",
+  "request": "set the mouse pointer size to 48",
+  "forged": false,
+  "drafts": 1,
+  "rejected": [
+   "No usable draft: the model says the allowed commands cannot do this"
+  ],
+  "trial_clean": true,
+  "correct": false,
+  "reused": false,
+  "undone": null,
+  "note": "no tool kept: Writing a tool with ollama:nemotron-3.5-bolt:e4b (local) (draft 1 of 3) ... /   No usable draft: the model says the allowed commands cannot do this"
+ },
+ {
+  "repeat": 2,
+  "id": "l-lefty",
+  "request": "swap the mouse buttons for a left-handed person",
+  "forged": true,
+  "drafts": 1,
+  "rejected": [],
+  "trial_clean": true,
+  "correct": true,
+  "reused": false,
+  "undone": true,
+  "note": "run: steps ['forged.set_the_mouse_button_configuration_for', 'notify.send', 'files.write_text'];     \u2713 s3 files.write_text         [safe] wrote ~/Desktop/mouse_config.log  act 0.1 ms \u00b7 verify 0.0 ms /   notify.send: 'notify-send' is not installed on this machine. /   stages (ms): match 2.0 \u00b7 perceive 0.3 \u00b7 plan 5606.1 \u00b7 model_load 196.5 \u00b7 prompt_eval 220.7 \u00b7 generate 2859.9 \u00b7 act 166.6 \u00b7 verify",
+  "code": "def run(args, ctx):\n    ctx.cmd([\"gsettings\", \"set\", \"org.gnome.desktop.peripherals.mouse\", \"left-handed\", \"true\"])\n    return {\"summary\": \"The mouse buttons have been set for a left-handed person.\"}"
+ },
+ {
+  "repeat": 2,
+  "id": "l-scroll",
+  "request": "turn off natural scrolling on the touchpad",
+  "forged": false,
+  "drafts": 1,
+  "rejected": [],
+  "trial_clean": true,
+  "correct": false,
+  "reused": false,
+  "undone": null,
+  "note": "no tool kept:   It will change  gsettings org.gnome.desktop.peripherals.touchpad two-finger-scrolling-enabled: true -> false /   Check that this is the setting you meant. Reflex cannot know that. /   Try it now? Changes are made, checked and then put back. [y/N] n"
+ },
+ {
+  "repeat": 3,
+  "id": "l-lefty",
+  "request": "swap the mouse buttons for a left-handed person",
+  "forged": true,
+  "drafts": 1,
+  "rejected": [],
+  "trial_clean": true,
+  "correct": true,
+  "reused": false,
+  "undone": true,
+  "note": "run: steps ['forged.set_the_mouse_button_configuration_for', 'notify.send', 'files.write_text'];     \u2713 s3 files.write_text         [safe] wrote ~/Desktop/mouse_config.log  act 0.2 ms \u00b7 verify 0.0 ms /   notify.send: 'notify-send' is not installed on this machine. /   stages (ms): match 1.9 \u00b7 perceive 0.1 \u00b7 plan 5510.1 \u00b7 model_load 187.4 \u00b7 prompt_eval 1728.8 \u00b7 generate 2854.1 \u00b7 act 141.3 \u00b7 verif",
+  "code": "def run(args, ctx):\n    ctx.cmd([\"gsettings\", \"set\", \"org.gnome.desktop.peripherals.mouse\", \"left-handed\", \"true\"])\n    return {\"summary\": \"The mouse buttons have been set for a left-handed person.\"}"
+ },
+ {
+  "repeat": 3,
+  "id": "l-scroll",
+  "request": "turn off natural scrolling on the touchpad",
+  "forged": false,
+  "drafts": 1,
+  "rejected": [],
+  "trial_clean": true,
+  "correct": false,
+  "reused": false,
+  "undone": null,
+  "note": "no tool kept:   It will change  gsettings org.gnome.desktop.peripherals.touchpad two-finger-scrolling-enabled: true -> false /   Check that this is the setting you meant. Reflex cannot know that. /   Try it now? Changes are made, checked and then put back. [y/N] n"
+ },
+ {
+  "repeat": 3,
+  "id": "l-cursor",
+  "request": "set the mouse pointer size to 48",
+  "forged": false,
+  "drafts": 1,
+  "rejected": [
+   "No usable draft: the model says the allowed commands cannot do this"
+  ],
+  "trial_clean": true,
+  "correct": false,
+  "reused": false,
+  "undone": null,
+  "note": "no tool kept: Writing a tool with ollama:nemotron-3.5-bolt:e4b (local) (draft 1 of 3) ... /   No usable draft: the model says the allowed commands cannot do this"
+ },
+ {
+  "repeat": 3,
+  "id": "l-banners",
+  "request": "stop showing notification banners",
+  "forged": true,
+  "drafts": 1,
+  "rejected": [],
+  "trial_clean": true,
+  "correct": true,
+  "reused": true,
+  "undone": true,
+  "note": "",
+  "code": "def run(args, ctx):\n    ctx.cmd([\"gsettings\", \"set\", \"org.gnome.desktop.notifications\", \"show-banners\", \"false\"])\n    return {\"summary\": \"Notification banners are now hidden.\"}"
+ }
+]

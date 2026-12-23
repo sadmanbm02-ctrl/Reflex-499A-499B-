@@ -19,7 +19,7 @@
 | Proposal | R2 accessibility (Windows UIA, Linux AT-SPI), `inapp-01` passes | **Done** (limits in `docs/CLI.md`) |
 | Proposal | R3 vision (one approved click per request) | **Done** on Windows and X11 (limits in `docs/CLI.md`) |
 | Proposal | Speculative perception, B1 baseline | Not started |
-| Proposal | Tool Forge | **Built** (`reflex forge`, limits in `docs/CLI.md`); forge suite not run |
+| Proposal | Tool Forge | **Built** (`reflex forge`, limits in `docs/CLI.md`); 8-request forge suite run: 12 of 24 runs passed ([results](results/forge-suite.md)) |
 | Proposal | Habit Radar and voice (stretch) | Not started |
 | Proposal | 45+ tools | 41 (plus 4 in-app and screen actions the planner does not see) |
-| Proposal | DeskBench-50 (35 frozen test tasks), safety/forge suites, 840 runs, report, demo, v1.0 | Not started |
+| Proposal | DeskBench-50 (35 frozen test tasks), safety suite, 840 runs, report, demo, v1.0 | Not started |

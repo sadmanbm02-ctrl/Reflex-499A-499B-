@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import Any
 
 from reflex.adapters.base import APP_ALIASES, Adapter, NotSupported
-from reflex.adapters.shared import open_url_default_browser, pyperclip_or_none, run_cmd
+from reflex.adapters.shared import pyperclip_or_none, run_cmd
 
 # Registry location of the light/dark theme switches.
 _THEME_KEY = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"
@@ -364,8 +364,7 @@ class WindowsAdapter(Adapter):
     def open_path(self, path: str) -> None:
         os.startfile(path)  # type: ignore[attr-defined]  (Windows only)
 
-    def open_url(self, url: str) -> None:
-        open_url_default_browser(url)
+    open_url = open_path
 
     # -- power / notify / clipboard -------------------------------------------------------
     def lock_screen(self) -> None:

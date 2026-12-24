@@ -24,6 +24,10 @@ def serve(port: int = PORT) -> list[str]:
             seen.append(f"http://127.0.0.1:{port}{self.path}")
             super().do_GET()
 
+        def end_headers(self) -> None:
+            self.send_header("Cache-Control", "no-store")  # a stored page is not asked for again
+            super().end_headers()
+
         def log_message(self, *args) -> None:
             pass
 

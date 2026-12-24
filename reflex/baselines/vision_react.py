@@ -11,9 +11,11 @@ somebody uses.
 
 from __future__ import annotations
 
+import base64
 import copy
 import getpass
 import json
+import random
 import time
 from pathlib import Path
 from typing import Any
@@ -50,6 +52,21 @@ def require_test_account(home: Path | None = None) -> None:
                               "benchmark, never on a desktop somebody uses.")
 
 
+class StepsClient(LLMClient):
+    """The model client of B1. Like OSWorld's own screenshot agent it sends the last three steps
+    again, each with its picture and the whole reply, and samples (temperature 1, top-p 0.9)."""
+
+    past: list[dict] = []
+    seed = 0
+
+    def ollama_request(self, system: str, user: str, schema: dict | None = None) -> dict:
+        body = super().ollama_request(system, user, schema)
+        body["messages"][1:1] = self.past
+        self.seed += 1  # one seed for all calls would make the runs near copies of each other
+        body["options"] |= {"temperature": 1.0, "top_p": 0.9, "seed": self.seed}
+        return body
+
+
 class VisionReActAgent:
     """One screenshot, one model call, one mouse or keyboard action, until the model says done."""
 
@@ -58,7 +75,7 @@ class VisionReActAgent:
         self.agent, self.ctx = agent, agent.ctx
         config = copy.deepcopy(agent.llm.config)
         config.ollama_model = model
-        self.llm = LLMClient(config)
+        self.llm = StepsClient(config)
         self.llm.cancelled = lambda: agent.killswitch.triggered
         self.max_steps, self.max_s = max_steps, max_s
         self.desk = agent.ctx.adapter.screen()
@@ -81,6 +98,8 @@ class VisionReActAgent:
         calls = tin = tout = 0
         status, message = "failed", "step limit reached"
         before = None
+        self.llm.past, self.llm.seed = [], random.randrange(2**30)
+        seed = self.llm.seed
         while calls < self.max_steps:
             if self.agent.killswitch.triggered:
                 status, message = "stopped", "stopped by the user"
@@ -104,6 +123,10 @@ class VisionReActAgent:
                 message = f"model error: {exc}"
                 break
             tin, tout = tin + resp.tokens_in, tout + resp.tokens_out
+            self.llm.past = [*self.llm.past,
+                             {"role": "user", "content": f"The screen before action {calls}:",
+                              "images": [base64.b64encode(png).decode()]},
+                             {"role": "assistant", "content": resp.text}][-6:]
             for name, ms in (("model_load", resp.load_ms), ("prompt_eval", resp.prompt_eval_ms),
                              ("generate", resp.generate_ms)):
                 timer.add(name, ms)
@@ -125,7 +148,7 @@ class VisionReActAgent:
                                tokens_in=tin, tokens_out=tout, stage_ms=timer.ms)
         result.total_ms = round((time.perf_counter() - start) * 1000, 2)
         self.agent.episodes.finish(episode_id, result)
-        self.taken = taken  # published with the results, to explain failures
+        self.taken = [f"seed {seed}", *taken]  # published with the results, to explain failures
         return result
 
     def _settled(self, longest: float = 2.5) -> tuple[bytes, tuple[int, int]]:

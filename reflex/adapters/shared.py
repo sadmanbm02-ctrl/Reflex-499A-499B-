@@ -2,8 +2,7 @@
 Helpers shared by the Windows and Linux adapters.
 
 Things that work the same on both systems live here: running a command with
-a timeout, opening URLs with the default browser, and the optional
-``pyperclip`` clipboard.
+a timeout, and the optional ``pyperclip`` clipboard.
 """
 
 from __future__ import annotations
@@ -11,7 +10,6 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
-import webbrowser
 
 from reflex.adapters.base import NotSupported
 
@@ -36,12 +34,6 @@ def run_cmd(args: list[str], timeout: float = 10.0, check: bool = True,
 def has(program: str) -> bool:
     """True if a command-line program is on PATH."""
     return shutil.which(program) is not None
-
-
-def open_url_default_browser(url: str) -> None:
-    """Open a URL in the default browser (same code on both systems)."""
-    if not webbrowser.open(url):
-        raise NotSupported("No default web browser could be started.")
 
 
 def pyperclip_or_none():

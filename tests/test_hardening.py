@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import os
 import shutil
+import time
 import zipfile
 
 import pytest
@@ -116,6 +118,19 @@ def test_undo_still_reads_old_journal_rows(agent, home):
     target.write_text("new", encoding="utf-8")
     REGISTRY["files.write_text"].undo({"path": str(target), "previous": "old"}, agent.ctx)
     assert target.read_text(encoding="utf-8") == "old"
+
+
+@pytest.mark.skipif(os.name == "nt", reason="needs a Linux shell")
+def test_linux_does_not_wait_for_the_app_that_opens_a_folder(tmp_path, monkeypatch):
+    opener = tmp_path / "xdg-open"  # starts an app that keeps the output open, or finds none
+    opener.write_text('#!/bin/sh\n[ "$1" = unknown ] && exit 4\nsleep 5 &\n')
+    opener.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
+    start = time.perf_counter()
+    linux.LinuxAdapter().open_path("folder")
+    assert time.perf_counter() - start < 2
+    with pytest.raises(RuntimeError, match="No app"):
+        linux.LinuxAdapter().open_url("unknown")
 
 
 def test_linux_finds_an_app_by_its_name_in_the_menu(tmp_path, monkeypatch):

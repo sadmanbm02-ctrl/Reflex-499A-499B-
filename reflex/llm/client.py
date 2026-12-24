@@ -363,7 +363,7 @@ class LLMClient:
         def body() -> dict:
             request = self.ollama_request(system, user, schema)
             if image:
-                request["messages"][1]["images"] = [base64.b64encode(image).decode()]
+                request["messages"][-1]["images"] = [base64.b64encode(image).decode()]
             return request
 
         t0 = time.perf_counter()

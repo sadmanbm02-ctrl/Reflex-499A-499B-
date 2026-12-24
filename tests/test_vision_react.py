@@ -64,6 +64,26 @@ def test_it_ends_at_the_step_limit(tmp_path, monkeypatch):
     assert (result.status, result.model_calls) == ("failed", 3)
 
 
+def test_it_sends_the_last_three_steps_again_with_another_seed_each_time(tmp_path, monkeypatch):
+    monkeypatch.setattr(vision_react, "require_test_account", lambda: None)
+    monkeypatch.setattr(vision_react, "act", lambda *a: None)
+    config, sent = Config(), []
+    config.llm.provider = "ollama"
+    agent = build_reflex(config, sandbox=tmp_path)
+    agent.ctx.adapter.screen = lambda: DESK
+    b1 = vision_react.VisionReActAgent(agent, "any-model", max_steps=5)
+    b1.llm._post_with_fallback = lambda url, headers, body, name: (sent.append(body()) or {
+        "done": True, "message": {"content": '{"thought": "t", "action": "wait"}'}})
+    b1.handle("Open the calculator")
+    agent.close()
+    assert [sum("images" in m for m in s["messages"]) for s in sent] == [1, 2, 3, 4, 4]
+    assert sent[4]["messages"][1]["content"] == "The screen before action 2:"
+    assert sent[4]["messages"][-1]["content"].startswith("Request:")
+    assert len({s["options"]["seed"] for s in sent}) == 5
+    assert {s["options"]["temperature"] for s in sent} == {1.0}
+    assert b1.taken[0] == f"seed {sent[0]['options']['seed'] - 1}"
+
+
 def test_actions_reach_the_right_pixel_and_key(monkeypatch):
     log = []
     mouse = SimpleNamespace(position=None, click=lambda b, n: log.append((mouse.position, b, n)))

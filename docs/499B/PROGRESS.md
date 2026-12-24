@@ -699,6 +699,22 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
   once more and add the results. Then B1 is not changed any more. Keep 25 steps and "the screen did not change" (15 steps
   could only weaken it). The seed must change from call to call: with the fixed seed the runs would be near copies. Four
   pictures fit into 8192 tokens (now 1550-2680 tokens per call, about 900 more per picture).
+* **25 December, 05:13: B1 the OSWorld way is written** (`StepsClient` in `vision_react.py`: the last three steps go
+  again as picture and whole reply, temperature 1, top-p 0.9, another seed for each call; the first line of `actions` in
+  the results is the seed). The list of all actions and "the screen did not change" stay. One call takes 4.2-4.8 s (one
+  picture: 2.2-2.6 s). **The comparison runs** (`b1cmp.sh`, one after the other: os, v2, v1; all 14 dev tasks): results
+  in the test account, `~/.cache/b1cmp-<version>-1.json` and `.log`; the three versions are in `~/.cache/b1v/`. After it
+  `push.sh` must put the working tree back into the test account, because the script copies the versions over B1.
+* **Causes of the points (a)-(d) above, fixed the same day:**
+  (a) web-02 with B2 was a fault of the test: Chromium showed its stored copy of the page that Reflex had opened before,
+  so the site never saw a visit. The site now sends `Cache-Control: no-store`.
+  (c) 14 s in multi-01: `open_path` on Linux read the output of `xdg-open`, and a file manager that was closed keeps
+  that pipe: 10 s until the time limit, a failed step and a new plan.
+  (d) 5 s for a web page: Python's `webbrowser` module waits 5 s for a browser that was closed (Chrome, Chromium).
+  Both now start `xdg-open` without pipes and wait 2 s at most (test in `test_hardening.py`).
+  (b) apps-02 is as designed: "Close the calculator" learns a name of one word, "Close the text editor" widens it, the
+  third run replays. multi-01 learned nothing because a step had failed, so (c) should have repaired it too.
+  **To confirm on the test desktop when B1 is done:** `--only web-02,multi-01,apps-02 --conditions reflex,b2`.
 * Next: (1) B1 the OSWorld way and the comparison by the stop rule above; (2) faults that the dev tasks show with Reflex
   and B2 (list above, `results/dev35.json`); (3) inapp-01 on a real document; (4) a question back for ambiguous
   requests, or report it as missing; (5) write and freeze the test tasks. No more latency tuning after (1) (advisor).

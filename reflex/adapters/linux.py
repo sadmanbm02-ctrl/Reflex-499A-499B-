@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any
 
 from reflex.adapters.base import APP_ALIASES, Adapter, NotSupported
-from reflex.adapters.shared import has, open_url_default_browser, pyperclip_or_none, run_cmd
+from reflex.adapters.shared import has, pyperclip_or_none, run_cmd
 
 SINK = "@DEFAULT_AUDIO_SINK@"
 
@@ -229,10 +229,21 @@ class LinuxAdapter(Adapter):
         return super().process_names(name) | ({entry[1]} if entry else set())
 
     def open_path(self, path: str) -> None:
-        run_cmd(["xdg-open", path], check=False)
+        """Open a file, a folder or a web address with its default app."""
+        if not has("xdg-open"):
+            raise NotSupported("'xdg-open' is not installed on this machine.")
+        # No pipes: an app that was closed keeps them, so reading them waited until the time limit.
+        # And not Python's webbrowser module: it waits 5 s for a browser that was closed.
+        opener = subprocess.Popen(["xdg-open", path], start_new_session=True,
+                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            failed = opener.wait(2)
+        except subprocess.TimeoutExpired:  # it has become the app itself
+            return
+        if failed:
+            raise RuntimeError(f"No app could open {path}")
 
-    def open_url(self, url: str) -> None:
-        open_url_default_browser(url)
+    open_url = open_path
 
     # -- power / notify / clipboard ---------------------------------------------
     def lock_screen(self) -> None:

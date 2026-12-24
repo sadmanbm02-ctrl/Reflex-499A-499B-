@@ -75,7 +75,7 @@ class Display:
         self.print(f"  {self.badge(res.rung)} {status}"
                    f"  {self.c(f'{res.total_ms:.0f} ms', 'bold')} · {calls}{cost}")
         for rec in res.steps:
-            self.step(rec)
+            self.step(rec, answer=rec is res.steps[-1])
         if res.message and res.message != "done":
             color = "grey" if res.success else status_color
             self.print("  " + self.c(res.message, color))
@@ -88,7 +88,7 @@ class Display:
             self.print("  " + self.c(f"learned skill '{res.skill_compiled}' {self.arrow} next time "
                                      "this request runs at R0 with no model call", "green"))
 
-    def step(self, rec: StepRecord) -> None:
+    def step(self, rec: StepRecord, answer: bool = False) -> None:
         mark = self.c(self.ok_mark, "green") if rec.ok else self.c(self.fail_mark, "red")
         risk = {"safe": "grey", "confirm": "yellow", "blocked": "red"}[rec.risk.value]
         timing = ""
@@ -96,9 +96,9 @@ class Display:
             timing = self.c(" · ".join(f"{k} {v:.1f} ms" for k, v in rec.stage_ms.items()), "dim")
         self.print(f"    {mark} {self.c(rec.step_id, 'dim')} {rec.tool:<24} "
                    f"{self.c('[' + rec.risk.value + ']', risk)} {rec.message}  {timing}")
-        self._output_details(rec)
+        self._output_details(rec, answer)
 
-    def _output_details(self, rec: StepRecord) -> None:
+    def _output_details(self, rec: StepRecord, answer: bool) -> None:
         """Show the useful part of a tool's output (file text, process list, ...)."""
         out = rec.output
         if rec.tool in ("files.read_text", "clipboard.paste") and "text" in out:
@@ -111,9 +111,12 @@ class Display:
             for p in out["processes"]:
                 self.print(f"      {p['name'][:28]:<28} {p['memory_mb']:>7} MB  "
                            f"cpu {p['cpu_percent']:>5.1f}%")
-        elif rec.tool == "files.find" and self.verbose:
-            for path in out.get("paths", [])[:15]:
+        elif rec.tool == "files.find" and (answer or self.verbose):
+            paths = out.get("paths", [])
+            for path in paths[:15]:
                 self.print("      " + self.c(path, "dim"))
+            if len(paths) > 15:
+                self.print("      " + self.c(f"... and {len(paths) - 15} more", "dim"))
 
     # ---- tables -------------------------------------------------------------
     def table(self, headers: list[str], rows: list[list[str]]) -> None:

@@ -102,11 +102,12 @@ def list_apps(args: ListArgs, ctx) -> ToolResult:
         running = ctx.adapter.is_app_running(args.name)
         return ToolResult(output={"apps": [args.name] if running else []},
                           message=f"{args.name} is {'' if running else 'not '}running")
-    if ctx.sandbox:
-        apps = ctx.adapter.state()["running_apps"]
-    else:
-        apps = sorted({(p.info["name"] or "").removesuffix(".exe")
-                       for p in psutil.process_iter(["name"]) if p.info["name"]})
-    return ToolResult(output={"apps": apps}, message=(
-        f"{len(apps)} app(s) running" + (f": {', '.join(apps)}" if apps else "")))
+    try:
+        what, apps = "app(s) open", {w["app"] for w in ctx.adapter.windows()}
+    except RuntimeError:  # this desktop does not say which windows there are
+        what, apps = "program(s) running", {p.info["name"] for p in psutil.process_iter(["name"])}
+    names = sorted(apps - {"", None})
+    more = f" and {len(names) - 20} more" if len(names) > 20 else ""
+    return ToolResult(output={"apps": names}, message=(
+        f"{len(names)} {what}" + (f": {', '.join(names[:20])}{more}" if names else "")))
 

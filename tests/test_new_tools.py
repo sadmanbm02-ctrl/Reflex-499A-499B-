@@ -3,16 +3,20 @@
 from __future__ import annotations
 
 import datetime
+import io
 import itertools
 import json
+import os
 import sys
 import time
+from types import SimpleNamespace
 
 import pytest
 import yaml
 
 from bench import plan_validity as bench
 from reflex import later
+from reflex.cli.display import Display
 from reflex.cli.main import make_confirm
 from reflex.core.planner import (
     _wrong_time,
@@ -21,10 +25,11 @@ from reflex.core.planner import (
     drop_reminded,
     only_asks,
 )
-from reflex.core.schemas import Plan, Step
+from reflex.core.schemas import EpisodeResult, Plan, Step
 from reflex.core.validate import READ_ONLY, PlanError, validate_plan
 from reflex.llm.client import LLMResponse
 from reflex.llm.grammar import plan_schema
+from reflex.tools import info
 from reflex.tools.notify import clock_times
 from reflex.tools.registry import REGISTRY
 from reflex.tools.settings import ReadArgs, read
@@ -249,9 +254,46 @@ def test_the_answer_says_what_was_asked(agent):
     assert says("settings.get_volume").endswith("%, muted")
     assert says("apps.list", name="firefox") == "firefox is running"
     assert says("apps.list", name="chrome") == "chrome is not running"
-    assert says("apps.list") == "1 app(s) running: firefox"
+    assert says("apps.list") == "1 app(s) open: firefox"
     assert says("files.find", root="~", pattern="*.pdf").startswith("found 0 file(s) matching")
     assert says("settings.read", setting="other") == "Reflex cannot read that setting"
+    (agent.ctx.home / "Music" / "old").mkdir(parents=True)
+    assert says("files.find", root="~/Music") == "found 0 file(s) and 1 folder(s) in ~/Music"
+
+
+def test_what_uses_the_most_adds_up_a_program(agent, monkeypatch):
+    """A browser is dozens of processes, and the idle process of Windows is not a program."""
+    def process(pid, name, mb, cpu):
+        memory = SimpleNamespace(rss=mb * 1024**2)
+        return SimpleNamespace(pid=pid, info={"name": name, "memory_info": memory,
+                                              "cpu_percent": cpu})
+    listed = [process(0, "System Idle Process", 0, 700.0), process(5, "chrome.exe", 200, 40.0),
+              process(6, "chrome.exe", 150, 40.0), process(7, "game.exe", 300, 60.0),
+              process(8, None, 9, None), process(os.getpid(), "python.exe", 1, 100.0)]
+    monkeypatch.setattr(info.psutil, "process_iter", lambda attrs: iter(listed))
+    monkeypatch.setattr(info.psutil, "cpu_count", lambda: 8)
+    monkeypatch.setattr(info.time, "sleep", lambda seconds: None)
+
+    def says(sort):
+        return info.top_processes(info.TopArgs(sort=sort), agent.ctx).message
+    assert says("memory") == "top by memory: chrome.exe (350 MB), game.exe (300 MB), ? (9 MB)"
+    assert says("cpu") == "top by cpu: chrome.exe (10.0%), game.exe (7.5%), ? (0.0%)"
+
+
+def test_file_names_are_shown_when_they_are_the_answer(agent):
+    def shown(*steps):
+        out = io.StringIO()
+        res = EpisodeResult(episode_id=1, request="test", rung="R1", status="done", success=True,
+                            steps=run(agent, *steps).records)
+        Display(stream=out, color=False).result(res)
+        return out.getvalue()
+    folder = agent.ctx.home / "Music"
+    folder.mkdir()
+    for i in range(17):
+        (folder / f"song{i:02}.mp3").write_text("x")
+    find = step("files.find", {"root": "~/Music"})
+    assert "song14.mp3" in shown(find) and "... and 2 more" in shown(find)
+    assert "song00.mp3" not in shown(find, step("settings.get_volume", sid="s2", after=["s1"]))
 
 
 def test_a_plain_question_can_only_read(agent, monkeypatch):

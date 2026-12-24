@@ -96,6 +96,8 @@ def find(args: FindArgs, ctx) -> ToolResult:
         if p.is_file() and any(fnmatch.fnmatch(p.name.lower(), pat.lower()) for pat in patterns)
     )
     kind = "" if args.pattern == "*" else f" matching {args.pattern}"
+    if not (kind or args.recursive) and (folders := sum(p.is_dir() for p in root.iterdir())):
+        kind = f" and {folders} folder(s)"
     return ToolResult(output={"paths": paths, "count": len(paths)},
                       message=f"found {len(paths)} file(s){kind} in {ctx.pretty(root)}")
 

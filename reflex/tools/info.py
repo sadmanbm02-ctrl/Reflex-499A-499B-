@@ -5,6 +5,7 @@ both systems"). Ending a process is a CONFIRM-tier action.
 
 from __future__ import annotations
 
+import os
 import socket
 import time
 
@@ -38,8 +39,8 @@ def system_info(args: NoArgs, ctx) -> ToolResult:
         "uptime_hours": uptime_h,
     }
     return ToolResult(output=out, message=(
-        f"CPU {out['cpu_percent']}% · RAM {out['ram']['used_gb']}/{out['ram']['total_gb']} GB"
-        f" · disk free {out['disk']['free_gb']} GB · up {uptime_h} h"))
+        f"CPU {out['cpu_percent']}% · RAM {out['ram']['used_gb']} of {out['ram']['total_gb']} GB"
+        f" used · disk {out['disk']['free_gb']} GB free · on for {uptime_h} h"))
 
 
 class TopArgs(BaseModel):
@@ -54,19 +55,24 @@ def _verify_top(args: TopArgs, result: ToolResult, ctx) -> bool:
 @register("info.top_processes", "Processes using the most memory or CPU.", TopArgs,
           verify=_verify_top, outputs=["processes"])
 def top_processes(args: TopArgs, ctx) -> ToolResult:
-    procs = []
-    for p in psutil.process_iter(["pid", "name", "memory_info", "cpu_percent"]):
-        try:
-            mem = p.info["memory_info"].rss if p.info["memory_info"] else 0
-            procs.append({"pid": p.info["pid"], "name": p.info["name"] or "?",
-                          "memory_mb": round(mem / 1024**2), "cpu_percent": p.info["cpu_percent"]
-                          or 0.0})
-        except (psutil.NoSuchProcess, psutil.AccessDenied):
+    cpu = args.sort == "cpu"
+    if cpu:  # the first reading of a process is always 0; the next one is its load since then
+        start = time.perf_counter()
+        for _ in psutil.process_iter(["cpu_percent"]):
+            pass
+        time.sleep(max(0.0, 0.5 - (time.perf_counter() - start)))
+    total: dict[str, list[float]] = {}  # a browser is dozens of processes: add them up
+    for p in psutil.process_iter(["name", "memory_info", "cpu_percent"]):
+        # Not a program at work: what Windows calls the idle process, and this very measurement.
+        if cpu and p.pid in (0, os.getpid()):
             continue
-    key = "cpu_percent" if args.sort == "cpu" else "memory_mb"
-    procs.sort(key=lambda d: d[key], reverse=True)
-    top = procs[: args.n]
-    summary = ", ".join(f"{p['name']} ({p['memory_mb']} MB)" for p in top[:3])
+        use = total.setdefault(p.info["name"] or "?", [0.0, 0.0])
+        use[0] += p.info["memory_info"].rss / 1024**2 if p.info["memory_info"] else 0
+        use[1] += (p.info["cpu_percent"] or 0) / (psutil.cpu_count() or 1)  # of the whole chip
+    top = [{"name": name, "memory_mb": round(use[0]), "cpu_percent": round(use[1], 1)}
+           for name, use in sorted(total.items(), key=lambda t: -t[1][cpu])[: args.n]]
+    summary = ", ".join(f"{p['name']} ({p['cpu_percent']}%)" if cpu else
+                        f"{p['name']} ({p['memory_mb']} MB)" for p in top[:3])
     return ToolResult(output={"processes": top}, message=f"top by {args.sort}: {summary}")
 
 

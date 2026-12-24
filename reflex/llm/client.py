@@ -26,6 +26,7 @@ repository. The default setup needs no key at all.
 
 from __future__ import annotations
 
+import base64
 import http.client
 import json
 import os
@@ -119,17 +120,20 @@ class LLMClient:
     # ------------------------------------------------------------------ #
     def complete(self, system: str, user: str,
                  offline: Callable[[str, str], LLMResponse] | None = None,
-                 schema: dict | None = None) -> LLMResponse:
+                 schema: dict | None = None, image: bytes | None = None) -> LLMResponse:
         """One model call. Raises LLMError on failure.
 
         ``offline`` replaces the rule-based planner in offline mode; the B2
         baseline uses it to emulate a step-by-step model. ``schema`` is the JSON
         Schema the reply must follow (schema-constrained decoding); only the
         ollama provider can enforce it. ``schema=False`` asks for plain text.
+        ``image`` is a PNG for a local vision model (ollama only; the B1 baseline).
         """
         if self.provider == "anthropic" and self.budget_usd is not None:
             if self._spent_usd() >= self.budget_usd:
                 raise BudgetExceeded("Model budget cap reached; calls are refused (reflex.toml).")
+        if image and self.provider != "ollama":
+            raise LLMError("Pictures go only to a local vision model (provider = 'ollama').")
         start = time.perf_counter()
         self._waited_ms = 0.0
         if self.provider == "offline":
@@ -142,7 +146,7 @@ class LLMClient:
                 time.sleep(self.config.offline_delay_ms / 1000)
                 resp.network_ms = self.config.offline_delay_ms
         elif self.provider == "ollama":
-            resp = self._ollama(system, user, schema)
+            resp = self._ollama(system, user, schema, image)
         elif self.provider == "anthropic":
             resp = self._anthropic(system, user)
         elif self.provider == "openai_compat":
@@ -352,11 +356,18 @@ class LLMClient:
     def _ollama_url(self, path: str) -> str:
         return (self.config.base_url or self.config.ollama_host).rstrip("/") + path
 
-    def _ollama(self, system: str, user: str, schema: dict | None = None) -> LLMResponse:
+    def _ollama(self, system: str, user: str, schema: dict | None = None,
+                image: bytes | None = None) -> LLMResponse:
         url = self._ollama_url("/api/chat")
+
+        def body() -> dict:
+            request = self.ollama_request(system, user, schema)
+            if image:
+                request["messages"][1]["images"] = [base64.b64encode(image).decode()]
+            return request
+
         t0 = time.perf_counter()
-        data = self._post_with_fallback(url, {}, lambda: self.ollama_request(system, user, schema),
-                                        "Ollama")
+        data = self._post_with_fallback(url, {}, body, "Ollama")
         server_ms = (time.perf_counter() - t0) * 1000
         msg = data.get("message") or {}
         text = _strip_think(msg.get("content") or "")

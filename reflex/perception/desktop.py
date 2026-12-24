@@ -38,6 +38,9 @@ class _Desktop:
 
     def screenshot(self) -> bytes:
         """Every monitor, as one PNG."""
+        return self.picture()[0]
+
+    def picture(self) -> tuple[bytes, tuple[int, int]]:
         try:
             import mss.tools
         except ImportError as exc:
@@ -45,7 +48,7 @@ class _Desktop:
         try:
             with mss.MSS() as screen:
                 shot = screen.grab(screen.monitors[0])
-                return mss.tools.to_png(shot.rgb, shot.size)
+                return mss.tools.to_png(shot.rgb, shot.size), (shot.width, shot.height)
         except mss.exception.ScreenShotError as exc:
             raise NotSupported(f"I could not take a picture of the screen ({exc}).") from exc
 

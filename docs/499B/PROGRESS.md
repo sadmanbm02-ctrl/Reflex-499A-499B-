@@ -510,6 +510,25 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
 9. **First milestone:** three dev tasks (open an app, set the volume, move PDFs) pass there under Reflex and B2, and
    B1 finishes its loop on them. No test task before that. Ablations and UFO2 after the main comparison.
 
+**State on 24 December, evening:**
+* Test system made: `wsl -d reflex-bench` (files in `C:\Users\<user>\reflex-bench`, remove with
+  `wsl --unregister reflex-bench`). Ubuntu 26.04.1, Python 3.14, no Windows drive, no Windows programs, user
+  `bench` without sudo (root: `-u root`). Files go in through stdin: `tar c ... | wsl -d reflex-bench tar x`.
+* The user approved four downloads: `qwen3.5:9b` (Windows Ollama), Ubuntu packages (about 380 MB, desktop, GNOME
+  apps, Writer), Chromium 161.0.8219.4 for Linux through Playwright (218 MB), Python packages (about 150 MB). The
+  first two were started; the last two come after the packages.
+* B1 is written: `reflex/baselines/vision_react.py`, prompt `reflex/llm/prompts/vision_react.md`, tests
+  `tests/test_vision_react.py`. It refuses to start unless user and home are `bench` and `~/.reflex-bench` exists.
+  `LLMClient.complete(image=...)` sends the picture. **Not run with a model or a real screen yet.** The limits
+  (25 steps, 300 s) and the prompt may be tuned on dev tasks only.
+* Next: (1) check both downloads ended well; (2) gate a and gate b for the model; (3) venv, Reflex and Chromium in
+  `reflex-bench`; a start script for Xvfb :99, xfwm4, xfce4-panel, sound with a null sink; (4) `bench/machine.py`:
+  real-state probe with the keys of `SandboxAdapter.state()`, guarded reset, `--init`; (5) `--real` and `b1` in
+  `bench/run.py`; (6) apps-01, settings-01 and files-01 with all agents. The WSL Ollama needs `qwen3.5:9b` and
+  `lfm3-vl:2b`: copy the files from the Windows store, no second download.
+* To find out there: can a person set dark mode in the XFCE panel's settings (Reflex sets the GNOME
+  `color-scheme`)? Can Writer's bold be read through its UNO socket (a checker that does not use Reflex)?
+
 Checked on 24 December:
 * **`reset_home()` in `bench/run.py` deletes everything in the home folder.** On a real account clear only the known
   user folders, and refuse unless the account name and a marker file match.

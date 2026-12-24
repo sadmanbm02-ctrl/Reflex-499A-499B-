@@ -626,8 +626,11 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
   `lfm3-vl:2b`: also 0 of 3 (1.2-1.8 s per step): mostly clicks the top left corner and then says it is done. It can
   point, but it cannot work through a task. `results/b1-first-lfm3-vl-2b.json`.
   **Change 1 of B1 (25 December, 00:50):** an action that left the picture unchanged gets "-> the screen did not
-  change" in the list of actions (rule 2 of its prompt asked for another way, but it could not know). Run "v1" with it:
-  `~/.cache/b1-q35-v1.json` in `reflex-bench`; to read it: copy it to the temp folder `claude`, `python acts.py FILE 12`.
+  change" in the list of actions (rule 2 of its prompt asked for another way, but it could not know). **With it `qwen3.5:9b`
+  passes 2 of 3** (one run, `results/b1-v1-qwen3.5-9b.json`): apps-01 39.6 s in 12 calls, files-01 8.7 s in 4 calls (it
+  opened a terminal and typed the `mv` command), settings-01 failed at the step limit after 74.5 s (it found the volume
+  slider and moved it from 50 to 49). Reflex cold needs 1.7 and 1.5 s for the first two. To read such a file:
+  `python acts.py FILE 12` in the temp folder `claude`.
   **To try next on dev tasks, writing down each change:** one line
   about the desktop (apps are in the "Applications" menu at the top left); thinking on (the model card's 41.8% on
   OSWorld is probably with thinking), which is slower. A B1 that passes nothing makes H1's main number empty.

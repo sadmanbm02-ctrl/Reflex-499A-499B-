@@ -394,6 +394,20 @@ screenshots". Tests: `tests/test_new_tools.py`.
   `apps.list`). Through the whole program nothing changed: the plan check asked every time, and the disk
   question was blocked. So no new rule; but none of these 12 got an answer. A clearer `info.system`
   description made it worse (nine `info.end_process` steps) and was not kept.
+* **DO NEXT: questions get an answer** (design agreed with the advisor, 24 December).
+  1. New read-only tool `settings.read` in `reflex/tools/settings.py`: one argument `setting`, one of
+     brightness, dark_mode, wifi, bluetooth, power_mode; one getter call (`ctx.adapter.get_...`, they all
+     exist on both systems); message like "dark mode is on". Keep `settings.get_volume` as it is: a built-in
+     skill stored in users' databases names it. Add the tool to `READ_ONLY` (`core/validate.py`), the tables in
+     `tests/test_tools.py` and `tests/test_real_adapter.py`, `tools/__init__.py`, and the tool counts in the docs.
+  2. Loops of reading steps ("How many PDFs are in Documents?", "How many files are on my Desktop?",
+     "Which file in Downloads is the biggest?", "Is Chrome running?"): first try one sentence in rule 6 of
+     `prompts/planner.md` ("a question needs only the one step that reads the answer: the user sees its
+     result"). If they stay, cut a plan that hits the 12-step limit and only reads to the steps before
+     the first repeated tool.
+  3. Write about 10 new questions before looking at any result (the 28 are development data), then freeze
+     the catalogue and the prompt, run the ten model sets alone and then the whole test suite.
+  4. Then B1 and DeskBench. No more review rounds on the nine new tools.
   Known: the check compares tool names only, so "Excel right, Word left" planned the wrong way round
   counted as correct (the plan check did question it).
 

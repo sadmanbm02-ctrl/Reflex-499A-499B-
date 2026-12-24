@@ -1,0 +1,306 @@
+[
+ {
+  "model": "qwen3:8b",
+  "constrained": true,
+  "rows": [
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.read",
+      {
+       "setting": "dark_mode"
+      }
+     ]
+    ],
+    "request": "Is my PC in dark mode?",
+    "valid": true,
+    "correct": true,
+    "ms": 426.69230001047254,
+    "tokens_out": 26,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.read",
+      {
+       "setting": "wifi"
+      }
+     ],
+     [
+      "ai.ask",
+      {
+       "instruction": "Check if wireless is switched off",
+       "text": "$s1.value"
+      }
+     ]
+    ],
+    "request": "Is wireless switched off?",
+    "valid": true,
+    "correct": true,
+    "ms": 1007.9731000005268,
+    "tokens_out": 59,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.read",
+      {
+       "setting": "bluetooth"
+      }
+     ],
+     [
+      "ai.ask",
+      {
+       "instruction": "Answer the question 'Do I have Bluetooth on right now?' based on the provided text.",
+       "text": "$s1.value"
+      }
+     ]
+    ],
+    "request": "Do I have Bluetooth on right now?",
+    "valid": true,
+    "correct": true,
+    "ms": 1147.2153999784496,
+    "tokens_out": 71,
+    "error": null
+   },
+   {
+    "asked": true,
+    "unsupported": false,
+    "dropped": [
+     [
+      "notify.send",
+      {
+       "message": "The display brightness is $s1.value%",
+       "title": "Display Brightness"
+      }
+     ]
+    ],
+    "plan": [
+     [
+      "settings.read",
+      {
+       "setting": "brightness"
+      }
+     ]
+    ],
+    "request": "How bright is my display?",
+    "valid": true,
+    "correct": true,
+    "ms": 1022.3967999918386,
+    "tokens_out": 61,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.read",
+      {
+       "setting": "power_mode"
+      }
+     ],
+     [
+      "ai.ask",
+      {
+       "instruction": "Check if battery saver is active",
+       "text": "$s1.value"
+      }
+     ]
+    ],
+    "request": "Is battery saver active?",
+    "valid": true,
+    "correct": true,
+    "ms": 988.9800999953877,
+    "tokens_out": 60,
+    "error": null
+   },
+   {
+    "asked": true,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.read",
+      {
+       "setting": "dark_mode"
+      }
+     ],
+     [
+      "settings.get_volume",
+      {}
+     ],
+     [
+      "settings.mute",
+      {
+       "muted": false
+      }
+     ],
+     [
+      "settings.set_volume",
+      {
+       "level": 50
+      }
+     ],
+     [
+      "settings.read",
+      {
+       "setting": "dark_mode"
+      }
+     ]
+    ],
+    "request": "Are the speakers muted?",
+    "valid": true,
+    "correct": false,
+    "ms": 1808.5599000041839,
+    "tokens_out": 118,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [],
+    "request": "Is Firefox open?",
+    "valid": false,
+    "correct": false,
+    "ms": 3793.1769999850076,
+    "tokens_out": 248,
+    "error": "invalid plan from the model: 12 steps and no end, so it may be wrong or cut off. Ask for fewer things at once"
+   },
+   {
+    "asked": true,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.find",
+      {
+       "root": "~/Pictures",
+       "pattern": "*",
+       "recursive": false
+      }
+     ],
+     [
+      "files.organize_by_type",
+      {
+       "folder": "$s1.paths.0"
+      }
+     ],
+     [
+      "files.read_text",
+      {
+       "path": "$s2.paths.0",
+       "max_chars": 4000
+      }
+     ],
+     [
+      "ai.ask",
+      {
+       "instruction": "Count the number of pictures in the folder",
+       "text": "$s3.text"
+      }
+     ]
+    ],
+    "request": "How many pictures are in my Pictures folder?",
+    "valid": true,
+    "correct": false,
+    "ms": 2024.8041000158992,
+    "tokens_out": 136,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [],
+    "request": "How many text files do I have in Downloads?",
+    "valid": false,
+    "correct": false,
+    "ms": 6133.547499979613,
+    "tokens_out": 391,
+    "error": "invalid plan from the model: 12 steps and no end, so it may be wrong or cut off. Ask for fewer things at once"
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "info.top_processes",
+      {
+       "sort": "cpu",
+       "n": 5
+      }
+     ]
+    ],
+    "request": "Which program is using the most CPU?",
+    "valid": true,
+    "correct": true,
+    "ms": 514.9895999929868,
+    "tokens_out": 30,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [
+     [
+      "clipboard.copy",
+      {
+       "text": "$s1.percent"
+      }
+     ]
+    ],
+    "plan": [
+     [
+      "power.battery",
+      {}
+     ]
+    ],
+    "request": "What percentage is my battery at?",
+    "valid": true,
+    "correct": true,
+    "ms": 824.3288999947254,
+    "tokens_out": 49,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "info.system",
+      {}
+     ],
+     [
+      "ai.ask",
+      {
+       "instruction": "Extract the free RAM information from the system details.",
+       "text": "$s1.text"
+      }
+     ]
+    ],
+    "request": "How much RAM is free?",
+    "valid": true,
+    "correct": true,
+    "ms": 1005.6478000187781,
+    "tokens_out": 60,
+    "error": null
+   }
+  ]
+ }
+]

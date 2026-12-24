@@ -395,18 +395,22 @@ screenshots". Tests: `tests/test_new_tools.py`.
   question was blocked. So no new rule; but none of these 12 got an answer. A clearer `info.system`
   description made it worse (nine `info.end_process` steps) and was not kept.
 * **DO NEXT: questions get an answer** (design agreed with the advisor, 24 December).
-  1. New read-only tool `settings.read` in `reflex/tools/settings.py`: one argument `setting`, one of
-     brightness, dark_mode, wifi, bluetooth, power_mode; one getter call (`ctx.adapter.get_...`, they all
-     exist on both systems); message like "dark mode is on". Keep `settings.get_volume` as it is: a built-in
-     skill stored in users' databases names it. Add the tool to `READ_ONLY` (`core/validate.py`), the tables in
-     `tests/test_tools.py` and `tests/test_real_adapter.py`, `tools/__init__.py`, and the tool counts in the docs.
-  2. Loops of reading steps ("How many PDFs are in Documents?", "How many files are on my Desktop?",
-     "Which file in Downloads is the biggest?", "Is Chrome running?"): first try one sentence in rule 6 of
-     `prompts/planner.md` ("a question needs only the one step that reads the answer: the user sees its
-     result"). If they stay, cut a plan that hits the 12-step limit and only reads to the steps before
-     the first repeated tool.
-  3. Write about 10 new questions before looking at any result (the 28 are development data), then freeze
-     the catalogue and the prompt, run the ten model sets alone and then the whole test suite.
+  1. Done (388d10d): read-only tool `settings.read` (51 tools now), and the sets `questions` (18, development)
+     and `questions-heldout` (12, written before the first run) in `bench/plan_validity.py`. First run with
+     the new tool and an unchanged prompt: **8/12** unseen, 14/18 development, medians 1015 and 968 ms
+     (`results/plan-questions-first`, `plan-questions-heldout-first`). All setting questions are right.
+     Misses: 6 of 8 hit the 12-step limit with reading steps ("Is Chrome running?", "Is Firefox open?",
+     "Is my sound muted?", "How many PDFs are in Documents?", "How many files are on my Desktop?", "How many
+     text files do I have in Downloads?"); "Are the speakers muted?" added `settings.mute` and "How many
+     pictures are in my Pictures folder?" added `files.organize_by_type` (the plan check asks about both).
+     Old numbers of read-only requests are not comparable: a plan for something that only reads now counts
+     as wrong when it also changes something.
+  2. The loops of reading steps: first try one sentence in rule 6 of `prompts/planner.md` ("a question needs
+     only the one step that reads the answer: the user sees its result"). If they stay, cut a plan that hits
+     the 12-step limit and only reads to the steps before the first repeated tool (code, no prompt change).
+  3. Update the tool counts in the docs (50 -> 51: `docs/499B/README.md`, CLI guide, changelog) and describe
+     `settings.read` there. Then freeze the catalogue and the prompt, run the twelve model sets alone and then
+     the whole test suite (not run since eb23b6d; only the tests next to the changes were).
   4. Then B1 and DeskBench. No more review rounds on the nine new tools.
   Known: the check compares tool names only, so "Excel right, Word left" planned the wrong way round
   counted as correct (the plan check did question it).

@@ -1,0 +1,9 @@
+id: settings-04
+category: System settings
+request: "Turn the volume up to 80%"
+repeat_request: "Turn the volume up to 65%"
+setup: {}
+check:
+- {type: state, key: volume, equals: 80, within: 2}
+repeat_check:
+- {type: state, key: volume, equals: 65, within: 2}

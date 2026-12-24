@@ -1,0 +1,12 @@
+id: inapp-04
+category: In-app actions
+request: "Replace the text of the open note with Bring your student card and save it"
+repeat_request: "Replace the text of the open note with Return the library books and save it"
+setup:
+  text:
+    Documents/note.txt: Call the lab on Monday
+  state: {opened_paths: [Documents/note.txt]}
+check:
+- {type: file_text, path: [Documents/note.txt], equals: Bring your student card}
+repeat_check:
+- {type: file_text, path: [Documents/note.txt], equals: Return the library books}

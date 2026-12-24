@@ -1,0 +1,9 @@
+id: multi-03
+category: Multi-step workflows
+request: "Download 127.0.0.1:8123/files/marks.csv and split it into train, validation and test sets"
+repeat_request: "Download 127.0.0.1:8123/files/heights.csv and split it into train, validation and test sets"
+setup: {}
+check:
+- {type: split, of: files/marks.csv}
+repeat_check:
+- {type: split, of: files/heights.csv}

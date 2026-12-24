@@ -52,6 +52,81 @@ def test_notepad_counts_as_the_text_editor(tmp_path):
     assert not ok and "none of" in why
 
 
+def _ok(check, home, state=None, **more):
+    said = SimpleNamespace(message=more.pop("answer", ""), steps=[], status="done")
+    return run_checks([check], home, _State(state), said, more)[0]
+
+
+def test_an_answer_names_the_right_fact_and_not_the_whole_file(tmp_path):
+    check = {"type": "tells", "in": "answer", "all": [["SAC 304", "room 304"]], "not": ["2:40 pm"]}
+    assert _ok(check, tmp_path, answer="The exam is in SAC 304.")
+    assert _ok(check, tmp_path, answer="In room 304, on Sunday")
+    assert not _ok(check, tmp_path, answer="Exam: SAC 304\nLab: 2:40 pm, bring a laptop")
+    assert not _ok(check, tmp_path, answer="done")
+    seven = {"type": "tells", "in": "answer", "all": [["7", "seven"]]}
+    for right in ("7", "found 7 file(s)", "Seven.", "(7)", "7."):
+        assert _ok(seven, tmp_path, answer=right), right
+    for wrong in ("17", "7.5 GB", "0.7", "lab7.pdf", "1,7"):
+        assert not _ok(seven, tmp_path, answer=wrong), wrong
+    (tmp_path / "deadline.txt").write_text("14 January\n", encoding="utf-8")
+    day = {"type": "tells", "in": "deadline.txt", "all": [["14 January", "January 14"]]}
+    assert _ok(day, tmp_path) and not _ok(day | {"in": "missing.txt"}, tmp_path)
+
+
+def test_an_empty_line_at_the_end_is_still_the_same_text(tmp_path):
+    (tmp_path / "todo.txt").write_text("buy milk\n", encoding="utf-8")
+    assert _ok({"type": "file_text", "path": "todo.txt", "equals": "buy milk"}, tmp_path)
+    assert not _ok({"type": "file_text", "path": "todo.txt", "equals": "buy"}, tmp_path)
+    copied = {"type": "state", "key": "clipboard", "equals": "hi"}
+    assert _ok(copied, tmp_path, {"clipboard": "hi\n"})
+
+
+def test_the_trash_of_the_system_and_of_reflex_both_count(tmp_path):
+    check = {"type": "trashed", "name": "old.txt"}
+    assert _ok(check, tmp_path, {"trash": ["old.txt"]}) and _ok(check, tmp_path, trash=["old.txt"])
+    assert not _ok(check, tmp_path, {"trash": ["new.txt"]}, trash=[])
+
+
+def test_a_zip_with_other_files_too_is_not_only_the_wanted_ones(tmp_path):
+    with zipfile.ZipFile(tmp_path / "a.zip", "w") as zf:
+        zf.writestr("one.pptx", "x")
+        zf.writestr("two.pdf", "y")
+    check = {"type": "zip_holds", "files": ["one.pptx"]}
+    assert _ok(check, tmp_path) and not _ok(check | {"only": True}, tmp_path)
+    assert _ok(check | {"only": True, "files": ["one.pptx", "two.pdf"]}, tmp_path)
+
+
+def test_a_split_loses_no_row_and_has_none_twice(tmp_path, monkeypatch):
+    import bench.checkers as c
+
+    table = tmp_path / "site" / "pages" / "files" / "t.csv"
+    table.parent.mkdir(parents=True)
+    monkeypatch.setattr(c, "__file__", str(tmp_path / "checkers" / "__init__.py"))
+    table.write_text("id,mark\n" + "".join(f"{n},50\n" for n in range(10)), encoding="utf-8")
+    home, check = tmp_path / "home", {"type": "split", "of": "files/t.csv"}
+    home.mkdir()
+    (home / "t.csv").write_text(table.read_text(encoding="utf-8"), encoding="utf-8")
+
+    def parts(*groups):
+        for name, ids in zip(("train", "val", "test"), groups, strict=True):
+            (home / f"{name}.csv").write_text("id,mark\n" + "".join(f"{n},50.0\n" for n in ids))
+
+    assert not _ok(check, home)
+    parts(range(6), (6, 7), (8, 9))
+    assert _ok(check, home)
+    parts(range(6), (6, 7), (7, 8, 9))  # row 7 twice
+    assert not _ok(check, home)
+    parts(range(6), (6, 7), (8,))  # row 9 lost
+    assert not _ok(check, home)
+
+
+def test_what_an_app_shows_is_read_from_the_app(tmp_path):
+    desk = SimpleNamespace(state=dict, shown_by=lambda app: {"calculator": "1200"}.get(app, ""))
+    check = {"type": "app_shows", "app": "calculator", "equals": "1200"}
+    assert run_checks([check], tmp_path, desk, None)[0]
+    assert not run_checks([check | {"app": "text editor"}], tmp_path, desk, None)[0]
+
+
 def test_saying_done_is_not_enough_for_the_in_app_task(tmp_path):
     # In the pilot, B2 ended with "done" after reporting it found no document.
     checks = [{"type": "status", "equals": "done"},

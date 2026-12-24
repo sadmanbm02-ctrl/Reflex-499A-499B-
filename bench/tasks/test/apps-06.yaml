@@ -1,0 +1,14 @@
+id: apps-06
+category: Apps and windows
+request: "Close the terminal and start the calculator"
+repeat_request: "Close the text editor and start the calculator"
+setup:
+  state: {running_apps: [terminal, text editor]}
+check:
+- {type: state_not_contains, key: running_apps, value: terminal}
+- {type: state_contains, key: running_apps, value: calculator}
+- {type: state_contains, key: running_apps, value: text editor}
+repeat_check:
+- {type: state_not_contains, key: running_apps, value: text editor}
+- {type: state_contains, key: running_apps, value: calculator}
+- {type: state_contains, key: running_apps, value: terminal}

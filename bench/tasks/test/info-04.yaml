@@ -1,0 +1,6 @@
+id: info-04
+category: Information and processes
+request: "How much memory is in use at the moment?"
+setup: {}
+check:
+- {type: fact, in: answer, is: ram_used}

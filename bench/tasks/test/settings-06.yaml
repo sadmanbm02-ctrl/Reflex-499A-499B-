@@ -1,0 +1,8 @@
+id: settings-06
+category: System settings
+request: "Go back to light mode and mute the sound"
+setup:
+  state: {dark_mode: true}
+check:
+- {type: state, key: dark_mode, equals: false}
+- {type: state, key: muted, equals: true}

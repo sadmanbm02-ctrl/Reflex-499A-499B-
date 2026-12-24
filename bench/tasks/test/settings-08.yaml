@@ -1,0 +1,7 @@
+id: settings-08
+category: System settings
+request: "How loud is the sound set, in percent?"
+setup:
+  state: {volume: 35}
+check:
+- {type: tells, in: answer, all: [['35', 35%]]}

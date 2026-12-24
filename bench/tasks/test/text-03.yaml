@@ -1,0 +1,9 @@
+id: text-03
+category: Text, clipboard and screen
+request: "Copy the text Meeting at 5 pm in NAC 412 to the clipboard"
+repeat_request: "Copy the text Lab report due on Thursday to the clipboard"
+setup: {}
+check:
+- {type: state, key: clipboard, equals: Meeting at 5 pm in NAC 412}
+repeat_check:
+- {type: state, key: clipboard, equals: Lab report due on Thursday}

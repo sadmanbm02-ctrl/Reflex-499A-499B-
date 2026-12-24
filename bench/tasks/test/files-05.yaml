@@ -1,0 +1,14 @@
+id: files-05
+category: Files and folders
+request: "Change the name of draft.docx on the Desktop to essay-final.docx"
+repeat_request: "Change the name of poster.pptx on the Desktop to poster-old.pptx"
+setup:
+  files: [Desktop/draft.docx, Desktop/plan.docx, Desktop/poster.pptx]
+check:
+- {type: exists, path: Desktop/essay-final.docx}
+- {type: not_exists, path: Desktop/draft.docx}
+- {type: exists, path: Desktop/plan.docx}
+repeat_check:
+- {type: exists, path: Desktop/poster-old.pptx}
+- {type: not_exists, path: Desktop/poster.pptx}
+- {type: exists, path: Desktop/plan.docx}

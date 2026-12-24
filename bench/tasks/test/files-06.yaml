@@ -1,0 +1,14 @@
+id: files-06
+category: Files and folders
+request: "Move timetable.pdf from the Desktop to the trash"
+repeat_request: "Move old-notes.txt from the Desktop to the trash"
+setup:
+  files: [Desktop/old-notes.txt, Desktop/timetable.pdf, Desktop/thesis.docx]
+check:
+- {type: not_exists, path: Desktop/timetable.pdf}
+- {type: trashed, name: timetable.pdf}
+- {type: count, folder: Desktop, pattern: '*', equals: 2}
+repeat_check:
+- {type: not_exists, path: Desktop/old-notes.txt}
+- {type: trashed, name: old-notes.txt}
+- {type: count, folder: Desktop, pattern: '*', equals: 2}

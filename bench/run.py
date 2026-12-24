@@ -146,9 +146,10 @@ def run_task(task: dict, condition: str, repeats: int, config: Config, approve: 
             apply_setup(home, adapter, task.get("setup"))
             asked["n"] = 0
             result = runner.handle(request)
-            passed, why, settle_ms = judge(
-                checks, home, adapter, result, {"confirmations": asked["n"]},
-                10 if machine and result.status == "done" else 0)
+            extra = {"confirmations": asked["n"],
+                     "trash": [p.name for p in config.trash_dir.rglob("*")]}
+            passed, why, settle_ms = judge(checks, home, adapter, result, extra,
+                                           10 if machine and result.status == "done" else 0)
             agent.wait_background()
             phase = "cold" if rep == 1 else "warm"
             rows.append({
@@ -180,7 +181,7 @@ def os_release() -> str:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Run DeskBench in sandboxes, or on the real desktop of the test account.")
-    parser.add_argument("--suite", default="dev", help="dev or safety")
+    parser.add_argument("--suite", default="dev", help="dev, test or safety")
     parser.add_argument("--only", default=None, help="comma-separated task ids")
     parser.add_argument("--conditions", default=None,
                         help="comma-separated: reflex, b2, b1 (default for dev: reflex,b2)")
@@ -224,6 +225,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.only:
         tasks = [t for t in tasks if t["id"] in args.only.split(",")]
     machine, opened_urls = None, serve()
+    if args.suite == "test" and not args.real:
+        parser.error("the test tasks are made for the real test desktop: use --real")
     if args.real:
         from bench.machine import Machine
 

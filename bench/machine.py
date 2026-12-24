@@ -27,7 +27,12 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT.parent))  # allow running from a clone without installing
 
 from reflex.adapters.base import NotSupported  # noqa: E402
-from reflex.baselines.vision_react import ACCOUNT, MARKER, require_test_account  # noqa: E402
+from reflex.baselines.vision_react import (  # noqa: E402
+    ACCOUNT,
+    MARKER,
+    act,
+    require_test_account,
+)
 
 FOLDERS = ("Desktop", "Documents", "Downloads", "Music", "Pictures", "Videos")
 START = {"volume": 50, "muted": False, "dark_mode": False, "clipboard": ""}
@@ -65,12 +70,30 @@ class Machine:
                 "clipboard": self.adapter.clipboard_get(),
                 "running_apps": sorted({app for app, _ in windows}),
                 "opened_paths": [title for app, title in windows if app == "file explorer"],
-                "opened_urls": list(self.opened_urls)}
+                "opened_urls": list(self.opened_urls),
+                "trash": [p.name for p in (self.home / TRACES[0] / "files").glob("*")]}
+
+    def shown_by(self, app: str) -> str:
+        """The text that an app shows, read as a person would: its window in front, then Ctrl+C."""
+        window = next((w for w in self.windows() if APPS.get(w["process"]) == app), None)
+        if window is None:
+            return ""
+        self.desk.activate(window["handle"])
+        for key in ("ctrl+a", "ctrl+c") if app == "text editor" else ("ctrl+c",):
+            act(self.desk, {"action": "key", "key": key}, (0, 0))
+            time.sleep(0.3)
+        return self.adapter.clipboard_get().strip()
 
     def _update(self, **state: Any) -> None:
         for key, value in state.items():
             if key == "running_apps":
                 self._open(value)
+            elif key == "opened_paths":
+                for rel in value:
+                    self.adapter.open_path(self.home / rel)
+                    if not _until(lambda n=Path(rel).name: any(
+                            n in w["title"] for w in self.windows()), 30):
+                        raise RuntimeError(f"{rel} did not open")
             elif key == "clipboard":
                 self.adapter.clipboard_set(value)
             elif key in START:

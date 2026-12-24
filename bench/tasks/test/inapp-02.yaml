@@ -1,0 +1,10 @@
+id: inapp-02
+category: In-app actions
+request: "Work out 36 times 15 in the calculator"
+repeat_request: "Work out 48 times 25 in the calculator"
+setup:
+  state: {running_apps: [calculator]}
+check:
+- {type: app_shows, app: calculator, equals: '540'}
+repeat_check:
+- {type: app_shows, app: calculator, equals: '1200'}

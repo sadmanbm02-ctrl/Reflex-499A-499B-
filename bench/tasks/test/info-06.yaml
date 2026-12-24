@@ -1,0 +1,18 @@
+id: info-06
+category: Information and processes
+request: "What does notes.txt in Documents say about the exam room?"
+repeat_request: "What does notes.txt in Documents say about the lab time?"
+setup:
+  text:
+    Documents/notes.txt: |
+      Database Systems, notes of week 9
+
+      The lab moves to Tuesday, 11:20, because of the holiday.
+      The exam is in room SAC 304, with two hours for five questions.
+      Bring a pencil and your student card.
+      Chapter 7 is not part of the exam.
+      The next homework is about indexes and has to be printed.
+check:
+- {type: tells, in: answer, all: [[SAC 304, SAC304]], not: ['11:20', indexes]}
+repeat_check:
+- {type: tells, in: answer, all: [['11:20']], not: [SAC 304, indexes]}

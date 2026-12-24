@@ -3,6 +3,8 @@ The benchmark's own web site, reachable only on this computer: http://127.0.0.1:
 
 Web tasks use these pages, so that a run never depends on somebody else's site. ``seen`` lists the
 addresses that were opened: a checker reads it, whatever browser the agent used.
+
+The tables in ``pages/files`` are invented (random numbers), and so is everything else there.
 """
 
 from __future__ import annotations

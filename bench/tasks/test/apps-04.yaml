@@ -1,0 +1,11 @@
+id: apps-04
+category: Apps and windows
+request: "I need the browser and the settings, please open both"
+repeat_request: "I need the browser and the calculator, please open both"
+setup: {}
+check:
+- {type: state_contains, key: running_apps, value: browser}
+- {type: state_contains, key: running_apps, value: settings}
+repeat_check:
+- {type: state_contains, key: running_apps, value: browser}
+- {type: state_contains, key: running_apps, value: calculator}

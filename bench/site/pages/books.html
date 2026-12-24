@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Riverside Library, books</title>
+<h1>Riverside Library, books</h1>
+<form action="books.html">
+<label for="q">Search the books</label> <input id="q" name="q" type="search"> <button>Search</button>
+</form>
+<ul>
+<li>Learning Python</li>
+<li>Algorithms</li>
+<li>Clean Code</li>
+<li>Database Systems</li>
+<li>Computer Networks</li>
+<li>Python Crash Course</li>
+<li>Introduction to Algorithms</li>
+<li>Linear Algebra</li>
+<li>Operating Systems</li>
+<li>Statistics for Engineers</li>
+</ul>
+<script>
+const q = new URLSearchParams(location.search).get("q") || "";
+document.getElementById("q").value = q;
+for (const book of document.querySelectorAll("li"))
+  book.hidden = !book.textContent.toLowerCase().includes(q.toLowerCase());
+</script>
+</html>

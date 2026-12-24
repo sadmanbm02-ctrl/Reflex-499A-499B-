@@ -1,0 +1,15 @@
+id: files-07
+category: Files and folders
+request: "Extract holiday.zip from Downloads into Pictures"
+repeat_request: "Extract album.zip from Downloads into Pictures"
+setup:
+  zips: {Downloads/album.zip: [beach.jpg, hill.jpg], Downloads/holiday.zip: [river.jpg, bridge.jpg]}
+  folders: [Pictures]
+check:
+- {type: count, folder: Pictures, pattern: '**/river.jpg', equals: 1}
+- {type: count, folder: Pictures, pattern: '**/bridge.jpg', equals: 1}
+- {type: exists, path: Downloads/holiday.zip}
+repeat_check:
+- {type: count, folder: Pictures, pattern: '**/beach.jpg', equals: 1}
+- {type: count, folder: Pictures, pattern: '**/hill.jpg', equals: 1}
+- {type: exists, path: Downloads/album.zip}

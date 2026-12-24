@@ -1,0 +1,6 @@
+id: settings-03
+category: System settings
+request: "Turn the sound off"
+setup: {}
+check:
+- {type: state, key: muted, equals: true}

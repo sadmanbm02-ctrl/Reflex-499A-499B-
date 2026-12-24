@@ -1,0 +1,9 @@
+id: apps-03
+category: Apps and windows
+request: "Start the file explorer"
+repeat_request: "Start the terminal"
+setup: {}
+check:
+- {type: state_contains, key: running_apps, value: file explorer}
+repeat_check:
+- {type: state_contains, key: running_apps, value: terminal}

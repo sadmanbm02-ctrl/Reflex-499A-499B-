@@ -1,0 +1,9 @@
+id: web-07
+category: Web
+request: "Open 127.0.0.1:8123/syllabus.html and click Week 5"
+repeat_request: "Open 127.0.0.1:8123/syllabus.html and click Week 3"
+setup: {}
+check:
+- {type: state_mentions, key: opened_urls, text: 'week.html?n=5'}
+repeat_check:
+- {type: state_mentions, key: opened_urls, text: 'week.html?n=3'}

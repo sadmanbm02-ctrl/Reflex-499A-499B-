@@ -1,0 +1,7 @@
+id: apps-07
+category: Apps and windows
+request: "Which programs do I have open?"
+setup:
+  state: {running_apps: [calculator, text editor]}
+check:
+- {type: tells, in: answer, all: [[calculator], [text editor, notepad]], not: [terminal, browser, settings]}

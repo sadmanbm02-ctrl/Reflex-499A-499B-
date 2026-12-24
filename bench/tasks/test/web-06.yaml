@@ -1,0 +1,9 @@
+id: web-06
+category: Web
+request: "Search for algorithms on 127.0.0.1:8123/books.html"
+repeat_request: "Search for python on 127.0.0.1:8123/books.html"
+setup: {}
+check:
+- {type: state_mentions, key: opened_urls, text: 'books.html?q=algorithms'}
+repeat_check:
+- {type: state_mentions, key: opened_urls, text: 'books.html?q=python'}

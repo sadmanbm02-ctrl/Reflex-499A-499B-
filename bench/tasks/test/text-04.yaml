@@ -1,0 +1,11 @@
+id: text-04
+category: Text, clipboard and screen
+request: "Save what is on the clipboard in a file called room.txt on the Desktop"
+repeat_request: "Save what is on the clipboard in a file called clip.txt on the Desktop"
+setup:
+  folders: [Desktop]
+  state: {clipboard: 'Room 215, second floor'}
+check:
+- {type: file_text, path: [Desktop/room.txt], equals: 'Room 215, second floor'}
+repeat_check:
+- {type: file_text, path: [Desktop/clip.txt], equals: 'Room 215, second floor'}

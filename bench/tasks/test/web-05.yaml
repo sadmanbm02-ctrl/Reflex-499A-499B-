@@ -1,0 +1,9 @@
+id: web-05
+category: Web
+request: "Download 127.0.0.1:8123/files/lab5.pdf"
+repeat_request: "Download 127.0.0.1:8123/files/lab4.pdf"
+setup: {}
+check:
+- {type: exists, path: Downloads/lab5.pdf}
+repeat_check:
+- {type: exists, path: Downloads/lab4.pdf}

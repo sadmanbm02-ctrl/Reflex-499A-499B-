@@ -1,0 +1,10 @@
+id: info-05
+category: Information and processes
+request: "In which folder is ticket.pdf?"
+repeat_request: "In which folder is passport.pdf?"
+setup:
+  files: [Documents/papers/passport.pdf, Documents/travel/ticket.pdf, Documents/2025/exam.pdf, Downloads/map.pdf]
+check:
+- {type: tells, in: answer, all: [[travel]], not: [papers, '2025']}
+repeat_check:
+- {type: tells, in: answer, all: [[papers]], not: [travel, '2025']}

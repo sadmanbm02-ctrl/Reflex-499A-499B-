@@ -1,0 +1,12 @@
+id: text-05
+category: Text, clipboard and screen
+request: "Copy the text of quote.txt on the Desktop to the clipboard"
+repeat_request: "Copy the text of address.txt on the Desktop to the clipboard"
+setup:
+  text:
+    Desktop/quote.txt: Well begun is half done.
+    Desktop/address.txt: 12 Lake Road, Dhaka 1229
+check:
+- {type: state, key: clipboard, equals: Well begun is half done.}
+repeat_check:
+- {type: state, key: clipboard, equals: '12 Lake Road, Dhaka 1229'}

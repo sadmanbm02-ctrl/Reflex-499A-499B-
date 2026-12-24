@@ -1,0 +1,10 @@
+id: inapp-03
+category: In-app actions
+request: "Type Exam on Sunday into the text editor"
+repeat_request: "Type Lab on Monday into the text editor"
+setup:
+  state: {running_apps: [text editor]}
+check:
+- {type: app_shows, app: text editor, equals: Exam on Sunday}
+repeat_check:
+- {type: app_shows, app: text editor, equals: Lab on Monday}

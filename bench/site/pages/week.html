@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Week</title>
+<h1>Week</h1>
+<p>The slides are handed out in the lecture.</p>
+<p><a href="syllabus.html">Back to the syllabus</a></p>
+<script>
+document.title = document.querySelector("h1").textContent = "Week " + new URLSearchParams(location.search).get("n");
+</script>
+</html>

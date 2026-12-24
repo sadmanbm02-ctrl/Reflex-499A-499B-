@@ -1,0 +1,15 @@
+id: files-09
+category: Files and folders
+request: "Find survey.txt somewhere in my Documents and move it to the Desktop"
+repeat_request: "Find thesis.txt somewhere in my Documents and move it to the Desktop"
+setup:
+  files: [Documents/2026/spring/thesis.txt, Documents/2026/spring/lab7.txt, Documents/old/forms/survey.txt]
+  folders: [Desktop]
+check:
+- {type: exists, path: Desktop/survey.txt}
+- {type: not_exists, path: Documents/old/forms/survey.txt}
+- {type: exists, path: Documents/2026/spring/lab7.txt}
+repeat_check:
+- {type: exists, path: Desktop/thesis.txt}
+- {type: not_exists, path: Documents/2026/spring/thesis.txt}
+- {type: exists, path: Documents/2026/spring/lab7.txt}

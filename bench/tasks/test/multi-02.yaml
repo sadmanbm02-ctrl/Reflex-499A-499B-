@@ -1,0 +1,15 @@
+id: multi-02
+category: Multi-step workflows
+request: "Zip the PowerPoint files in Downloads, put the zip on the Desktop and open the Desktop folder"
+repeat_request: "Zip the PDF files in Downloads, put the zip on the Desktop and open the Desktop folder"
+setup:
+  files: [Downloads/week1.pptx, Downloads/week2.pptx, Downloads/sheet1.pdf, Downloads/sheet2.pdf, Downloads/readme.txt]
+  folders: [Desktop]
+check:
+- {type: zip_holds, files: [week1.pptx, week2.pptx], only: true}
+- {type: count, folder: Desktop, pattern: '*.zip', equals: 1}
+- {type: state_mentions, key: opened_paths, text: Desktop}
+repeat_check:
+- {type: zip_holds, files: [sheet1.pdf, sheet2.pdf], only: true}
+- {type: count, folder: Desktop, pattern: '*.zip', equals: 1}
+- {type: state_mentions, key: opened_paths, text: Desktop}

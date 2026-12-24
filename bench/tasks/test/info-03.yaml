@@ -1,0 +1,6 @@
+id: info-03
+category: Information and processes
+request: "Which IP address does this computer have?"
+setup: {}
+check:
+- {type: fact, in: answer, is: ip_address}

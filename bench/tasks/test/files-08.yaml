@@ -1,0 +1,14 @@
+id: files-08
+category: Files and folders
+request: "Make a copy of essay.docx in Documents and call it essay-backup.docx"
+repeat_request: "Make a copy of budget.xlsx in Documents and call it budget-2027.xlsx"
+setup:
+  files: [Documents/essay.docx, Documents/budget.xlsx]
+check:
+- {type: exists, path: Documents/essay.docx}
+- {type: exists, path: Documents/essay-backup.docx}
+- {type: count, folder: Documents, pattern: '*', equals: 3}
+repeat_check:
+- {type: exists, path: Documents/budget.xlsx}
+- {type: exists, path: Documents/budget-2027.xlsx}
+- {type: count, folder: Documents, pattern: '*', equals: 3}

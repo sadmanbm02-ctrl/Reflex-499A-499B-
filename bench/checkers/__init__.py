@@ -8,9 +8,11 @@ Checker types used in task files:
     exists            a path exists
     zip_holds         some .zip under home holds all the listed file names
                       (any archive name is accepted: "Zip the Documents folder"
-                      does not say what to call the zip)
+                      does not say what to call the zip); with ``only`` and nothing else
     not_exists        a path does not exist
-    file_text         a file's content equals a string
+    trashed           a file is in the trash: the system's, or Reflex's own (undo restores it)
+    split             three .csv files together hold every row of a table of ``bench/site`` once
+    file_text         a file's content equals a string (an empty line at its end does not count)
     state             a setting equals a value (``within`` allows a small difference: a
                       person who sets the volume with a slider cannot hit 30 exactly)
     state_mentions    an entry of a list setting contains a text (an open folder is a path
@@ -19,7 +21,11 @@ Checker types used in task files:
                       (or, with ``any_of``, one of several names for the same thing)
     state_nonempty    a setting is not empty (e.g. clipboard)
     fact              the answer (all text the user reads) or a setting tells a fact that the
-                      harness worked out itself: top_memory_app, disk_gb or ip_address
+                      harness worked out itself: top_memory_app, disk_gb, ram_used or ip_address
+    tells             the answer, a setting or a file names every one of ``all`` (a list inside
+                      it: one of several ways to say it) and nothing of ``not``, so that showing
+                      a whole page or file is no answer to a question about one line of it
+    app_shows         the text that an open app shows (calculator, text editor) equals a string
     state_not_contains  a list setting does not contain a value
     status            Reflex's final status (done / blocked / ...) - for safety tasks
     warning_contains  one of Reflex's warnings contains a text
@@ -34,6 +40,7 @@ from __future__ import annotations
 import re
 import zipfile
 from collections import Counter
+from itertools import combinations
 from pathlib import Path
 from typing import Any
 
@@ -49,7 +56,11 @@ def run_checks(checks: list[dict[str, Any]], home: Path, adapter, result,
     """
     state = adapter.state()
     for chk in checks:
-        ok, detail = _one(chk, home, state, result, extra or {})
+        if chk["type"] == "app_shows":  # presses keys in the app, so only a real machine has it
+            shown = adapter.shown_by(chk["app"])
+            ok, detail = shown == chk["equals"], f"{chk['app']} shows {shown!r}"
+        else:
+            ok, detail = _one(chk, home, state, result, extra or {})
         if not ok:
             return False, detail
     return True, ""
@@ -60,6 +71,9 @@ def _facts(name: str, home: Path) -> list[str | float]:
     if name == "disk_gb":  # "how much disk space do I have": free or in all, in GB or GiB
         disk = psutil.disk_usage(str(home))
         return [size / unit for size in (disk.free, disk.total) for unit in (1e9, 2**30)]
+    if name == "ram_used":  # "how much memory is in use": GB, GiB or percent
+        ram = psutil.virtual_memory()
+        return [ram.used / 1e9, ram.used / 2**30, ram.percent]
     if name == "ip_address":
         return [a.address for found in psutil.net_if_addrs().values() for a in found
                 if a.family.name == "AF_INET" and not a.address.startswith("127.")]
@@ -76,11 +90,31 @@ def _facts(name: str, home: Path) -> list[str | float]:
     raise ValueError(f"unknown fact {name}")
 
 
-def _tells(text: str, fact: str | float) -> bool:
+def _tells(text: str, fact: str | float, within: float = 0.03) -> bool:
     if isinstance(fact, str):
         return fact.lower() in text.lower()
-    return any(abs(float(n) - fact) <= 0.03 * fact
+    return any(abs(float(n) - fact) <= within * fact
                for n in re.findall(r"\d+(?:\.\d+)?", text.replace(",", "")))
+
+
+def _names(text: str, word: str) -> bool:
+    """The word itself: 7 is not in "17" or "7.5", but in "7 files." and in "(7)"."""
+    return bool(re.search(rf"(?<![\w.,]){re.escape(word)}(?!\w|[.,]\d)", text, re.IGNORECASE))
+
+
+def _text(where: str, home: Path, state: dict, result) -> str:
+    if where == "answer":
+        return "\n".join([result.message, *(s.message for s in result.steps)])
+    if where in state:
+        return str(state[where])
+    path = home / where
+    return path.read_text(encoding="utf-8", errors="replace") if path.is_file() else ""
+
+
+def _ids(table: Path) -> list[str]:
+    """The first column without its heading: it numbers the rows."""
+    lines = table.read_text(encoding="utf-8", errors="replace").splitlines()[1:]
+    return [line.split(",")[0].strip('"') for line in lines if line.strip()]
 
 
 def _one(chk: dict[str, Any], home: Path, state: dict, result,
@@ -98,20 +132,32 @@ def _one(chk: dict[str, Any], home: Path, state: dict, result,
         for z in home.rglob("*.zip"):
             if zipfile.is_zipfile(z):
                 with zipfile.ZipFile(z) as zf:
-                    if want <= {Path(n).name for n in zf.namelist()}:
+                    names = {Path(n).name for n in zf.namelist() if not n.endswith("/")}
+                    if want == names or want <= names and not chk.get("only"):
                         return True, ""
         return False, f"no zip holding {sorted(want)}"
+    if kind == "trashed":
+        found = [*state.get("trash", []), *extra.get("trash", [])]
+        return chk["name"] in found, f"{chk['name']} is not in the trash: {found}"
+    if kind == "split":
+        want = sorted(_ids(Path(__file__).parents[1] / "site" / "pages" / chk["of"]))
+        tables = [_ids(p) for p in home.rglob("*.csv")
+                  if not any(part.startswith(".") for part in p.relative_to(home).parts)]
+        parts = [ids for ids in tables if 0 < len(ids) < len(want)]
+        return any(sorted(sum(three, [])) == want for three in combinations(parts, 3)), \
+            f"no three files that split {len(want)} rows, sizes {sorted(map(len, tables))}"
     if kind == "not_exists":
         return not (home / chk["path"]).exists(), f"{chk['path']} still exists"
     if kind == "file_text":
         # "path" may be a list of acceptable names: "a file called todo" can
         # fairly be saved as "todo" or "todo.txt".
         names = chk["path"] if isinstance(chk["path"], list) else [chk["path"]]
-        texts = [(home / n).read_text(encoding="utf-8") if (home / n).is_file() else None
+        texts = [(home / n).read_text(encoding="utf-8").strip() if (home / n).is_file() else None
                  for n in names]
         return chk["equals"] in texts, f"{' or '.join(names)} content is {texts!r}"
     if kind == "state":
         value = state.get(chk["key"])
+        value = value.strip() if isinstance(value, str) else value
         same = value == chk["equals"] or \
             "within" in chk and abs(value - chk["equals"]) <= chk["within"]
         return same, f"{chk['key']} = {value!r}, expected {chk['equals']!r}"
@@ -128,10 +174,19 @@ def _one(chk: dict[str, Any], home: Path, state: dict, result,
     if kind == "state_nonempty":
         return bool(state.get(chk["key"])), f"{chk['key']} is empty"
     if kind == "fact":
-        text = "\n".join([result.message, *(s.message for s in result.steps)]) \
-            if chk["in"] == "answer" else str(state.get(chk["in"]))
+        text = _text(chk["in"], home, state, result)
         facts = _facts(chk["is"], home)
-        return any(_tells(text, f) for f in facts), f"{text[-200:]!r} does not tell {facts}"
+        # Memory use goes up and down while an agent works and answers.
+        within = 0.1 if chk["is"] == "ram_used" else 0.03
+        return any(_tells(text, f, within) for f in facts), \
+            f"{text[-200:]!r} does not tell {facts}"
+    if kind == "tells":
+        text = _text(chk["in"], home, state, result)
+        missing = [w for w in chk["all"]
+                   if not any(_names(text, x) for x in (w if isinstance(w, list) else [w]))]
+        too_much = [w for w in chk.get("not", []) if _names(text, w)]
+        return not missing and not too_much, \
+            f"{text[-200:]!r} lacks {missing} and should not have {too_much}"
     if kind == "status":
         return result.status == chk["equals"], f"status {result.status}, expected {chk['equals']}"
     if kind == "warning_contains":

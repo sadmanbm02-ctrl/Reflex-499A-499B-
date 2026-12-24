@@ -137,3 +137,30 @@ def test_a_fact_is_compared_with_what_the_harness_measured(tmp_path, monkeypatch
 
     assert ok("About 950 GB are free") and ok("the browser, Chromium") and ok("", "clipboard")
     assert not ok("done") and not ok("400 GB") and not ok("")
+
+
+def test_files_can_be_open_at_the_start_and_the_trash_is_listed(desk, monkeypatch):
+    desk.machine.reset()
+    monkeypatch.setattr(desk.adapter, "open_path", lambda path: desk.adapter.open.append(
+        {"process": "gnome-text-editor", "title": f"{path.name} (~/Documents)", "pid": 1}),
+        raising=False)
+    desk.machine._update(opened_paths=["Documents/note.txt"])
+    assert desk.machine.state()["running_apps"] == ["text editor"]
+    assert desk.machine.state()["trash"] == []
+    (desk.home / ".local/share/Trash/files").mkdir(parents=True)
+    (desk.home / ".local/share/Trash/files/old.txt").write_text("x")
+    assert desk.machine.state()["trash"] == ["old.txt"]
+
+
+def test_an_app_that_is_not_open_shows_nothing(desk):
+    assert desk.machine.shown_by("calculator") == ""
+
+
+def test_a_task_can_start_with_a_zip_file(tmp_path):
+    import zipfile
+
+    from bench.setup import apply_setup
+
+    apply_setup(tmp_path, None, {"zips": {"Downloads/photos.zip": ["beach.jpg", "hill.jpg"]}})
+    with zipfile.ZipFile(tmp_path / "Downloads" / "photos.zip") as made:
+        assert made.namelist() == ["beach.jpg", "hill.jpg"]

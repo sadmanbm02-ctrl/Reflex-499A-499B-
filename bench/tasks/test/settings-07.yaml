@@ -1,0 +1,12 @@
+id: settings-07
+category: System settings
+request: "Unmute the sound and set the volume to 65"
+repeat_request: "Unmute the sound and set the volume to 25"
+setup:
+  state: {muted: true}
+check:
+- {type: state, key: muted, equals: false}
+- {type: state, key: volume, equals: 65, within: 2}
+repeat_check:
+- {type: state, key: muted, equals: false}
+- {type: state, key: volume, equals: 25, within: 2}

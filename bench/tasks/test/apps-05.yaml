@@ -1,0 +1,14 @@
+id: apps-05
+category: Apps and windows
+request: "Close the terminal but leave everything else open"
+repeat_request: "Close the browser but leave everything else open"
+setup:
+  state: {running_apps: [browser, calculator, terminal]}
+check:
+- {type: state_not_contains, key: running_apps, value: terminal}
+- {type: state_contains, key: running_apps, value: browser}
+- {type: state_contains, key: running_apps, value: calculator}
+repeat_check:
+- {type: state_not_contains, key: running_apps, value: browser}
+- {type: state_contains, key: running_apps, value: terminal}
+- {type: state_contains, key: running_apps, value: calculator}

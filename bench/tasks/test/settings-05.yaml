@@ -1,0 +1,6 @@
+id: settings-05
+category: System settings
+request: "Put this computer in dark mode"
+setup: {}
+check:
+- {type: state, key: dark_mode, equals: true}

@@ -1,0 +1,15 @@
+id: multi-04
+category: Multi-step workflows
+request: "Close the text editor, turn on dark mode and create a file called ready.txt on the Desktop that says ready to go"
+repeat_request: "Close the calculator, turn on dark mode and create a file called done.txt on the Desktop that says finished"
+setup:
+  folders: [Desktop]
+  state: {running_apps: [calculator, text editor]}
+check:
+- {type: state_not_contains, key: running_apps, value: text editor}
+- {type: state, key: dark_mode, equals: true}
+- {type: file_text, path: [Desktop/ready.txt], equals: ready to go}
+repeat_check:
+- {type: state_not_contains, key: running_apps, value: calculator}
+- {type: state, key: dark_mode, equals: true}
+- {type: file_text, path: [Desktop/done.txt], equals: finished}

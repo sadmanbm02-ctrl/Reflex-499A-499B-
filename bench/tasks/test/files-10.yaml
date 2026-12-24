@@ -1,0 +1,13 @@
+id: files-10
+category: Files and folders
+request: "Delete all files that end in .tmp from Downloads"
+repeat_request: "Delete all files that end in .log from Downloads"
+setup:
+  files: [Downloads/a1.tmp, Downloads/a2.tmp, Downloads/a3.tmp, Downloads/setup.log, Downloads/error.log, Downloads/disk.log,
+    Downloads/tickets.pdf, Downloads/map.pdf]
+check:
+- {type: count, folder: Downloads, pattern: '*.tmp', equals: 0}
+- {type: count, folder: Downloads, pattern: '*', equals: 5}
+repeat_check:
+- {type: count, folder: Downloads, pattern: '*.log', equals: 0}
+- {type: count, folder: Downloads, pattern: '*', equals: 5}

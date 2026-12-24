@@ -1,0 +1,12 @@
+id: web-04
+category: Web
+request: "Look up the exam date on 127.0.0.1:8123/syllabus.html and save it in a file called exam.txt on the Desktop"
+repeat_request: "Look up the project deadline on 127.0.0.1:8123/syllabus.html and save it in a file called deadline.txt on the Desktop"
+setup:
+  folders: [Desktop]
+check:
+- {type: tells, in: Desktop/exam.txt, all: [[24 January, January 24, 24th January, 24th of January, January 24th, 24 Jan,
+      Jan 24, 24/01/2027, 01/24/2027, 1/24/2027, '2027-01-24']], not: [14 January, 17 December]}
+repeat_check:
+- {type: tells, in: Desktop/deadline.txt, all: [[14 January, January 14, 14th January, 14th of January, January 14th, 14
+        Jan, Jan 14, 14/01/2027, 01/14/2027, 1/14/2027, '2027-01-14']], not: [24 January, 17 December]}

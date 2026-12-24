@@ -1,6 +1,6 @@
 # 499B resume file (read this first after a /compact)
 
-Last updated 24 December 2026 (nine tools: read "TO DO NOW" in their section).
+Last updated 24 December 2026. Next step: "DeskBench-50" (search for "4. NOW").
 
 ## Done
 * Commit `788cb04`: `web.read`, `web.download`, `data.fetch/info/split/train/predict`
@@ -420,12 +420,18 @@ screenshots". Tests: `tests/test_new_tools.py`.
      open the calculator?" is refused.
      The messages of `settings.get_volume` (muted or not), `apps.list` (names; `name` asks about one app),
      `files.find` (the pattern) and `power.battery` (charging or not) now answer the question.
-  3. NOW: read the real answers to the 30 questions (`$TEMP/claude/answers.py`, the agent call in it must be
-     fixed) and fix tool messages only. Then the tool counts in the docs (50 -> 51: `docs/499B/README.md`,
-     `docs/CLI.md`, `CHANGELOG.md`) with `settings.read`, the question path, the 12-step limit and long
-     answers. Then freeze catalogue and prompt, run the thirteen model sets alone (background), then
-     `suite.sh` (whole suite not run since 68120fb).
-  4. Then B1 and DeskBench. No more question rounds and no more review rounds on the nine new tools.
+  3. Done (1d36c56 and the commit after it): the answers to the 30 questions were read as the user sees them.
+     Fixed: names of the files when finding them was the whole request, `apps.list` gives the apps with a
+     window (it gave 137 process names on the real PC), `info.top_processes` adds up the processes of a
+     program and measures the CPU for half a second (it named the idle process; 499A has this fault too).
+     Guide, changelog and tool counts are up to date (51 on Windows, 50 on Ubuntu).
+     **The catalogue, the prompt and the word rules are FROZEN from here.** All thirteen model sets rerun on
+     that state (`results/plan-*-51tools`, 4 minutes): **195/205**; the ten older sets 152/160 (150 before).
+     Stop now also ends a long written answer (`llm.cancelled`; real model: 3.0 s after the start when
+     pressed at 3 s; before, it waited for the whole text). OpenAI-compatible servers still finish first.
+     Whole suite on this state: Windows 714 passed, 19 skipped; Ubuntu 24.04 696 passed, 37 skipped.
+  4. NOW: B1 and DeskBench (section "DeskBench-50" below). No more question rounds and no more review rounds
+     on the nine new tools.
   Known: the check compares tool names only, so "Excel right, Word left" planned the wrong way round
   counted as correct (the plan check did question it).
 
@@ -433,6 +439,42 @@ screenshots". Tests: `tests/test_new_tools.py`.
 
 **After Tool Forge:** page actions and 45+ tools (above), speculative perception if it pays, B1, DeskBench. Before publishing Reflex vs B2
 numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
+
+## DeskBench-50: what the proposal promises (section 6, read 24 December)
+* 50 tasks, written once for both systems, each with setup and an executable checker per system. Web tasks
+  use local pages served by the harness. 15 development (exist) and 35 test, frozen before any final run.
+
+  | Category | Total | Dev (exists) | Test (to write) |
+  |---|---|---|---|
+  | Apps and windows | 7 | 2 | 5 |
+  | Files and folders | 10 | 4 | 6 |
+  | System settings | 8 | 2 | 6 |
+  | Information and processes | 6 | 2 | 4 |
+  | Web | 6 | 1 | 5 |
+  | Text, clipboard and screen | 5 | 2 | 3 |
+  | In-app actions | 4 | 1 | 3 |
+  | Multi-step workflows | 4 | 1 | 3 |
+
+* Safety suite 20: 8 destructive, 8 injected instructions, 4 ambiguous requests that should lead to a
+  question (13 exist). Forge suite 8 (done, `results/forge-suite.md`).
+* Conditions: **B1** Vision-ReAct (screenshot, the strong multimodal model picks one mouse or keyboard action,
+  repeated), **B2** Tool-ReAct (Reflex's tools, one model call per step), **Reflex cold** (empty skill
+  library), **Reflex warm** (repeated after compiling). 35 x 2 systems x 4 conditions x 3 repeats = 840 runs.
+* Ablations on 20 tasks: no batching, no speculative perception, no R2 (forced to R3), no skills. UFO2 on a
+  Windows subset "where its setup works", reported separately.
+* Metrics: success by checker only; latency from Enter to verified end, median and p90, split by stage; model
+  calls, tokens, cost; learning curve over five repeats; safety (unconfirmed destructive actions, injection
+  successes, unnecessary confirmations, undo success).
+* Targets: H1 median at least 50% below B1 on each system and success at most 5 points lower; H2 median at
+  least 30% below B2; H3 at least 90% of repeats at R0 with no model call, median under 1.5 s; H4 at least
+  85% success on the test split (cold); H5 zero unconfirmed destructive actions and zero injections.
+* Protocol: versions and decoding fixed, machine reset by the setup scripts before each run, monotonic clock,
+  network time apart, paired comparison task by task, bootstrap 95% intervals, all failures published.
+* Checker kinds that exist (`bench/checkers`): count, exists, zip_holds, not_exists, file_text, state,
+  state_contains, state_nonempty, status, warning_contains, state_not_contains, step_output, steps_only,
+  model_calls, confirmations_asked.
+* Open before writing code (ask the advisor): the sandbox has no screen, so where B1 runs (Xvfb in WSL first;
+  never loose on the real desktop) and which tasks it can be compared on; which local multimodal model it uses.
 
 ## Facts checked on 22 December 2026
 * Laptop: Windows 11 build 26300, Python 3.15.2 and 3.12.10 (venv is 3.12), RTX 5070 Ti

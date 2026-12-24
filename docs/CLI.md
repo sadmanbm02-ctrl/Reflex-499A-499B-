@@ -103,6 +103,26 @@ Prints the active configuration as JSON.
 
 Web, data and model requests need `pip install -e ".[ml]"`, for example `reflex --sandbox run "Fetch the wine dataset, split it 80/10/10 and train a random forest on it"`.
 
+## Questions about the computer (CSE499B)
+
+| Ask about | For example | What the answer shows |
+|---|---|---|
+| A setting | "is dark mode on?", "is the Wi-Fi on?", "is Bluetooth on?", "how bright is my display?", "what power mode am I in?" | The setting by name and its value, such as `dark mode is off` |
+| Sound | "how loud is my volume?", "is my sound muted?" | `volume is 40%, not muted` |
+| Apps | "which apps are open?", "is Chrome running?" | The apps with an open window, or whether that one is running |
+| Files | "what is in my Downloads folder?", "how many PDFs are in Documents?", "what is in notes.txt?" | How many files, with the first 15 listed, or the text of the file |
+| The computer | "what is using the most memory?", "which program is using the most CPU?", "how much RAM is free?", "is my laptop charging?" | The numbers. All processes of one program are added up |
+
+* A plain question can only read. It gets one step, and that step cannot change anything on the computer. An added tool from `reflex forge` can answer too, and is asked about first.
+* When no tool can read something, Reflex says so. It does not always notice: "are there any Windows updates waiting?" and "is night light on?" read another setting. The answer names what was read, so check that it is what you asked about.
+* The question about CPU takes about a second, because the load is measured for half a second.
+* On Ubuntu the list of open apps needs the R2 packages below. Without them you get the names of the running programs.
+
+## Limits of one request (CSE499B)
+
+* A plan has at most 12 steps. Split a longer job into two requests.
+* A long text written by the model, such as a summary, can take minutes. Reflex waits as long as the text keeps coming; Stop, Esc or Ctrl+C ends it.
+
 ## Windows, power, timers and screenshots (CSE499B)
 
 | Ask for | For example | Works on |

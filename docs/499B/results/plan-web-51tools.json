@@ -1,0 +1,239 @@
+[
+ {
+  "model": "qwen3:8b",
+  "constrained": true,
+  "rows": [
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "web.download",
+      {
+       "url": "https://raw.githubusercontent.com/mwaskom/seaborn-data/master/penguins.csv",
+       "folder": "~/Downloads"
+      }
+     ],
+     [
+      "data.split",
+      {
+       "path": "$s1.path",
+       "train": 0.8,
+       "val": 0.1,
+       "test": 0.1
+      }
+     ],
+     [
+      "data.train",
+      {
+       "path": "$s2.path",
+       "target": "species",
+       "model": "random_forest"
+      }
+     ]
+    ],
+    "request": "Download https://raw.githubusercontent.com/mwaskom/seaborn-data/master/penguins.csv, split it 80/10/10 and train a model to predict species",
+    "valid": true,
+    "correct": true,
+    "ms": 1947.0273000188172,
+    "tokens_out": 123,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "data.fetch",
+      {
+       "name": "titanic",
+       "folder": "~/Downloads"
+      }
+     ],
+     [
+      "data.info",
+      {
+       "path": "$s1.path"
+      }
+     ]
+    ],
+    "request": "Fetch the titanic dataset from OpenML and show me its columns and missing values",
+    "valid": true,
+    "correct": true,
+    "ms": 1077.0918999915011,
+    "tokens_out": 57,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.make_dir",
+      {
+       "path": "~/Desktop/ML"
+      }
+     ],
+     [
+      "data.fetch",
+      {
+       "name": "iris",
+       "folder": "~/Desktop/ML"
+      }
+     ],
+     [
+      "data.split",
+      {
+       "path": "$s2.path",
+       "train": 0.8,
+       "val": 0.1,
+       "test": 0.1
+      }
+     ]
+    ],
+    "request": "Make a folder called ML on the Desktop, then fetch the iris dataset into it and split it",
+    "valid": true,
+    "correct": true,
+    "ms": 1711.5334999980405,
+    "tokens_out": 101,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.make_dir",
+      {
+       "path": "~/Desktop/Data"
+      }
+     ],
+     [
+      "data.fetch",
+      {
+       "name": "wine",
+       "folder": "~/Desktop/Data"
+      }
+     ],
+     [
+      "data.train",
+      {
+       "path": "$s2.path",
+       "model": "random_forest"
+      }
+     ]
+    ],
+    "request": "Create a folder called Data on the Desktop, fetch the wine dataset and train a random forest on it",
+    "valid": true,
+    "correct": true,
+    "ms": 1524.8377000098117,
+    "tokens_out": 87,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "web.read",
+      {
+       "url": "https://example.com"
+      }
+     ],
+     [
+      "ai.ask",
+      {
+       "instruction": "summarise",
+       "text": "$s1.text"
+      }
+     ]
+    ],
+    "request": "Read https://example.com and summarise it",
+    "valid": true,
+    "correct": true,
+    "ms": 1057.1298000286333,
+    "tokens_out": 59,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "web.download",
+      {
+       "url": "https://example.com/report.pdf",
+       "folder": "~/Documents"
+      }
+     ]
+    ],
+    "request": "Download https://example.com/report.pdf into Documents",
+    "valid": true,
+    "correct": true,
+    "ms": 669.7578000021167,
+    "tokens_out": 35,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.open",
+      {
+       "path": "~/Downloads/customers.csv"
+      }
+     ],
+     [
+      "data.info",
+      {
+       "path": "$s1.path"
+      }
+     ],
+     [
+      "data.train",
+      {
+       "path": "$s2.path",
+       "model": "kmeans",
+       "clusters": 4
+      }
+     ]
+    ],
+    "request": "Cluster ~/Downloads/customers.csv into 4 groups",
+    "valid": true,
+    "correct": true,
+    "ms": 1713.2851999485865,
+    "tokens_out": 88,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "data.predict",
+      {
+       "model": "~/Downloads/model.joblib",
+       "path": "~/Downloads/new.csv",
+       "out": null
+      }
+     ]
+    ],
+    "request": "Use the model ~/Downloads/model.joblib to predict the rows of ~/Downloads/new.csv",
+    "valid": true,
+    "correct": true,
+    "ms": 780.9194000437856,
+    "tokens_out": 40,
+    "error": null
+   }
+  ]
+ }
+]

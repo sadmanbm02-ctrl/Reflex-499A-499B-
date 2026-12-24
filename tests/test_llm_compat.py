@@ -13,6 +13,7 @@ import urllib.error
 import pytest
 
 from reflex.config import LLMConfig
+from reflex.core.context import Cancelled
 from reflex.llm import client as client_mod
 from reflex.llm.client import LLMClient, LLMError
 
@@ -215,6 +216,15 @@ def test_an_answer_is_put_together_from_its_lines(monkeypatch, ollama):
            {**OLLAMA_OK, "message": {"content": ""}})
     resp = ollama.complete("s", "u", schema=False)
     assert resp.text == '{"steps": []}' and resp.tokens_out == 38 and resp.load_ms == 2500.0
+
+
+def test_stop_ends_a_long_answer(monkeypatch, ollama):
+    _lines(monkeypatch, {"message": {"content": "a"}, "done": False},
+           {**OLLAMA_OK, "message": {"content": "b"}})
+    pressed = iter([False, True])
+    ollama.cancelled = lambda: next(pressed)
+    with pytest.raises(Cancelled):
+        ollama.complete("s", "u", schema=False)
 
 
 @pytest.mark.parametrize("last, says", [

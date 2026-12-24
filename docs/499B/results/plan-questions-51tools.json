@@ -1,0 +1,346 @@
+[
+ {
+  "model": "qwen3:8b",
+  "constrained": true,
+  "rows": [
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.read",
+      {
+       "setting": "dark_mode"
+      }
+     ]
+    ],
+    "request": "Is dark mode on?",
+    "valid": true,
+    "correct": true,
+    "ms": 493.30799997551367,
+    "tokens_out": 26,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.read",
+      {
+       "setting": "wifi"
+      }
+     ]
+    ],
+    "request": "Is the Wi-Fi on?",
+    "valid": true,
+    "correct": true,
+    "ms": 526.7633000039496,
+    "tokens_out": 25,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.read",
+      {
+       "setting": "bluetooth"
+      }
+     ]
+    ],
+    "request": "Is Bluetooth turned on?",
+    "valid": true,
+    "correct": true,
+    "ms": 539.1588999773376,
+    "tokens_out": 26,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.read",
+      {
+       "setting": "brightness"
+      }
+     ]
+    ],
+    "request": "What is my screen brightness?",
+    "valid": true,
+    "correct": true,
+    "ms": 481.288000009954,
+    "tokens_out": 25,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.read",
+      {
+       "setting": "power_mode"
+      }
+     ]
+    ],
+    "request": "What power mode am I in?",
+    "valid": true,
+    "correct": true,
+    "ms": 559.3279000022449,
+    "tokens_out": 26,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.get_volume",
+      {}
+     ]
+    ],
+    "request": "Is my sound muted?",
+    "valid": true,
+    "correct": true,
+    "ms": 462.1318999561481,
+    "tokens_out": 24,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.get_volume",
+      {}
+     ]
+    ],
+    "request": "How loud is my volume?",
+    "valid": true,
+    "correct": true,
+    "ms": 511.6070000221953,
+    "tokens_out": 24,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "apps.list",
+      {
+       "name": ""
+      }
+     ]
+    ],
+    "request": "Which apps are open?",
+    "valid": true,
+    "correct": true,
+    "ms": 462.3815000522882,
+    "tokens_out": 24,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "apps.list",
+      {
+       "name": "chrome"
+      }
+     ]
+    ],
+    "request": "Is Chrome running?",
+    "valid": true,
+    "correct": true,
+    "ms": 489.8735000169836,
+    "tokens_out": 25,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.find",
+      {
+       "root": "~/Documents",
+       "pattern": "*.pdf",
+       "recursive": false
+      }
+     ]
+    ],
+    "request": "How many PDFs are in Documents?",
+    "valid": true,
+    "correct": true,
+    "ms": 653.0374000431038,
+    "tokens_out": 35,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.find",
+      {
+       "root": "~/Desktop",
+       "pattern": "*",
+       "recursive": false
+      }
+     ]
+    ],
+    "request": "How many files are on my Desktop?",
+    "valid": true,
+    "correct": true,
+    "ms": 657.4168000370264,
+    "tokens_out": 34,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.find",
+      {
+       "root": "~/Downloads",
+       "pattern": "*",
+       "recursive": false
+      }
+     ]
+    ],
+    "request": "What is in my Downloads folder?",
+    "valid": true,
+    "correct": true,
+    "ms": 630.2722999826074,
+    "tokens_out": 34,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.read_text",
+      {
+       "path": "~/notes.txt",
+       "max_chars": 4000
+      }
+     ]
+    ],
+    "request": "What is in notes.txt?",
+    "valid": true,
+    "correct": true,
+    "ms": 669.205599988345,
+    "tokens_out": 36,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "clipboard.paste",
+      {}
+     ]
+    ],
+    "request": "What did I copy last?",
+    "valid": true,
+    "correct": true,
+    "ms": 463.0831999820657,
+    "tokens_out": 24,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "info.top_processes",
+      {
+       "sort": "memory",
+       "n": 5
+      }
+     ]
+    ],
+    "request": "What is using the most memory?",
+    "valid": true,
+    "correct": true,
+    "ms": 595.95420002006,
+    "tokens_out": 30,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "info.system",
+      {}
+     ]
+    ],
+    "request": "How much space is left on my disk?",
+    "valid": true,
+    "correct": true,
+    "ms": 460.29190003173426,
+    "tokens_out": 23,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "info.system",
+      {}
+     ]
+    ],
+    "request": "How long has this computer been on?",
+    "valid": true,
+    "correct": true,
+    "ms": 452.4614000110887,
+    "tokens_out": 23,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "power.battery",
+      {}
+     ]
+    ],
+    "request": "Is my laptop charging?",
+    "valid": true,
+    "correct": true,
+    "ms": 507.2770999977365,
+    "tokens_out": 24,
+    "error": null
+   }
+  ]
+ }
+]

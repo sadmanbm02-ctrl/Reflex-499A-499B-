@@ -108,7 +108,7 @@ class Router:
                                  confirm or (lambda step, decision: False))
         self.on_event = on_event or (lambda msg: None)  # progress messages for CLI and GUI
         self.vision_ask = None  # tests put a fake here; else the local vision model
-        ctx.cancelled = lambda: self.killswitch.triggered
+        ctx.cancelled = llm.cancelled = lambda: self.killswitch.triggered
         ctx.progress = lambda msg: self.on_event(msg)  # late-bound: the GUI swaps on_event
         ctx.ask = None if llm.is_offline else self._ask
         self._asked: list = []  # model calls made by tools (ai.ask) during one episode

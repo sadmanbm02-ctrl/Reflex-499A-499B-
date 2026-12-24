@@ -37,6 +37,7 @@ from dataclasses import dataclass
 from urllib.parse import urlsplit
 
 from reflex.config import LLMConfig
+from reflex.core.context import Cancelled
 
 
 class LLMError(RuntimeError):
@@ -93,6 +94,7 @@ class LLMClient:
         self._sdk_module = None
         self._compat_plain = False  # True after a server rejected the optional fields
         self._waited_ms = 0.0  # time spent in HTTP 429/5xx retry waits during the current call
+        self.cancelled: Callable[[], bool] = lambda: False  # the router sets it: Stop was pressed
         if self.provider == "auto":
             ok, why = self.ollama_status()
             self.provider = "ollama" if ok else "offline"
@@ -277,7 +279,11 @@ class LLMClient:
                         return json.loads(resp.read())
                     # The time limit is for each line, so a long answer is not taken for a
                     # server that hangs.
-                    lines = [json.loads(line) for line in resp] or [{}]
+                    lines = [{}]
+                    for line in resp:
+                        if self.cancelled():  # closing the connection stops the model too
+                            raise Cancelled
+                        lines.append(json.loads(line))
                 text = "".join((x.get("message") or {}).get("content") or "" for x in lines)
                 return {**lines[-1], "message": {"content": text}}
             except TimeoutError:

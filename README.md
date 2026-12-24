@@ -317,7 +317,7 @@ Course dates were 3 December for the demo; the final presentation and the final 
 
 **CSE499B (Spring 2027)**
 - [ ] R2 in-app control: UI Automation works on Windows; AT-SPI so far tried only on a small GTK test window with the offline planner
-- [ ] 45+ tools (24 Jan)
+- [x] 45+ tools (planned for 24 Jan): 51 on Windows and 50 on Ubuntu since 24 December; sleep, restart and shut down not yet run for real
 - [ ] R3 vision fallback, speculative perception, Tool Forge drafting / dry run / approval (21 Feb)
 - [ ] DeskBench-50 (35-task test split), safety suite to 20 tasks, forge suite (8), B1 and B2 with local models, 840 runs (7 Mar)
 - [ ] Final report, demo video, v1.0 (21 Mar)

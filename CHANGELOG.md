@@ -8,6 +8,9 @@
 - The two rungs that were only planned in CSE499A: controls inside apps (R2) and one approved click found by a local vision model (R3).
 - Tool Forge (`reflex forge`): the local model writes a missing tool, Reflex tests it in a sandbox and asks before adding it.
 - Nine more tools: arranging and listing windows, Bluetooth, power mode, sleep, restart, shut down, screenshots and timers. Sleep, restart and shut down have not been run for real yet.
+- Questions get an answer: a tool that reads a setting ("Is dark mode on?"), and a plain question can only read, in one step. With it there are 51 tools on Windows and 50 on Ubuntu.
+- Fixed: the local model could repeat one step until the time ran out. A plan now has at most 12 steps, and a long written answer no longer fails while the text is still coming. Stop ends such an answer at once.
+- Fixed: "What is using the most CPU?" named the Windows idle process, and memory was counted per process, so a browser with many tabs looked small. The programs are now added up and the load is measured. The submitted CSE499A version has this fault too.
 - Fixed: a sentence that was only similar could replay a saved skill, so "Don't lock the screen" locked it without asking. A skill that changes something now needs the same words. The submitted CSE499A version has this fault (confirmed in its sandbox on 24 December) and stays as submitted.
 - Fixed: the local model planned "later" as "now". Reflex now refuses settings, apps, screenshots and power steps asked for at another time, and "remind me to turn off the Wi-Fi" only reminds.
 - What was done, measured and left out: `docs/499B/README.md` and `docs/499B/PROGRESS.md`. User guide: `docs/CLI.md`.

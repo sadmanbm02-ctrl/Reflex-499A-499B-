@@ -18,10 +18,11 @@ if ! pgrep -u "$(id -u)" -x Xvfb > /dev/null; then
     mkdir -p ~/.config/pipewire/pipewire.conf.d ~/.cache ~/.local/bin ~/.local/share/applications \
         "$xfconf" "$office"
     # Playwright's Chromium is the browser, and every icon on the screen opens one of the test apps.
-    # A reset ends it like a crash, so no "Restore pages?" either.
+    # A reset ends it like a crash, so no "Restore pages?" either. Nothing is stored on the disk: a
+    # page from an earlier run would open without a visit to the site, and the task would not count.
     printf '#!/bin/sh\nexec %s --ozone-platform=x11 %s "$@"\n' \
         ~/.cache/ms-playwright/chromium-*/chrome-linux*/chrome \
-        "--no-first-run --no-default-browser-check --hide-crash-restore-bubble --disable-infobars" \
+        "--no-first-run --no-default-browser-check --hide-crash-restore-bubble --disable-infobars --disk-cache-dir=/dev/null" \
         > ~/.local/bin/chromium
     chmod +x ~/.local/bin/chromium
     cat > ~/.local/share/applications/chromium.desktop << APP

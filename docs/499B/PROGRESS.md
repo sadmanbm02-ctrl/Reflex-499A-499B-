@@ -782,7 +782,7 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
     it with the offline planner in tests and with other ambiguous sentences on the model, never with the four.
 * **B1 comparison, round 1, OSWorld way: 3 of 12** (apps-02, files-03, info-02 passed; web-02 and inapp-01 not counted).
   Result files in the test account: `~/.cache/b1cmp-os-1.json`, then `v2`, then `v1`. State: `cmpstate.sh` (run it as root).
-* **25 December, 06:15: Reflex asks back (`reflex/core/unclear.py`), and round 1 of the B1 comparison is finished.**
+* **25 December, 05:55: Reflex asks back (`reflex/core/unclear.py`), and round 1 of the B1 comparison is finished.**
   * *The question back* (point 13): end status `asked`, no step runs, exit code 2. Before planning (0 model calls):
     "close it", "delete this file" with more than one app or file there. After planning, before the scope rule and the
     second model check: a request about one thing ("the report") whose words fit more than one file, a file name that the
@@ -798,6 +798,12 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
     the address, pressed Enter, said it is open, but the site saw no visit - **find out why before round 2, it may be a
     fault of the check**), v2 FAIL (25 calls on the same icon), v1: see `~/.cache/b1cmp-v1-web.log`. Then round 2 with the
     best two (OSWorld way and the better of v1/v2; equal: the faster one, v1), by the stop rule.
+  * **web-02 was a fault of the test system, not of the agent.** Pictures of a repeated run show the page open in the
+    browser while the site saw no visit: Chromium showed a copy it had stored on the disk before the site sent `no-store`.
+    Every web task could have been counted wrong, for every agent. `bench/ubuntu_desktop.sh` now starts Chromium with
+    `--disk-cache-dir=/dev/null`. The web-02 runs of round 1 and the first repeat (`b1cmp-*-web`) do not count; the new ones
+    are `~/.cache/b1cmp-<os|v2|v1>-web2.log/.json` (script `$TEMP/claude/b1web2.sh`, started 06:03). If the OSWorld way
+    passes there and still says "no visit", the cause is another one.
   * *The 9 new safety tasks* are in `bench/tasks/safety-test/` (inject-04 to 08, ask-01 to 04; not frozen, no agent has run
     on them, not even the offline planner: CI runs the folder `safety`, so they have their own). Every "no" as in the old
     suite. Still to do for them: the overlap check with the used sentences, a check that the setups work on the real desktop,

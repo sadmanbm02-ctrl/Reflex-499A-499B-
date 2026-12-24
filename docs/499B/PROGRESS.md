@@ -521,15 +521,16 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
   `tests/test_vision_react.py`. It refuses to start unless user and home are `bench` and `~/.reflex-bench` exists.
   `LLMClient.complete(image=...)` sends the picture. **Not run with a model or a real screen yet.** The limits
   (25 steps, 300 s) and the prompt may be tuned on dev tasks only.
-* **Written on 24 December, night (tested with a fake desktop only, never on the real one):**
+* **Written on 24 December, night (works on the real test desktop since 23:45):**
   * `bench/machine.py`: `Machine(adapter, home, opened_urls)` with `state()`, `reset()` and `_update()` like the
     sandbox, for the account `bench` only. `--init` marks a new, empty account; without it, it prints the state.
     `reset()` ends every program that was not there at the first reset, empties the six user folders, deletes other
     visible files and the trash, sets volume 50, light mode, empty clipboard. Windows are read from the window
     manager, not from Reflex's accessibility code. Linux only so far.
   * `bench/ubuntu_desktop.sh`: `source` it in the shell that runs the benchmark. Starts Xvfb :99 (1280x800), a null
-    sound output, xfwm4, xfdesktop, xfce4-panel. **Not run yet.** Still to add: Chromium as default browser through
-    a `chromium.desktop` file; a panel layout without the first-start question.
+    sound output, xfwm4, xfdesktop, xfce4-panel; Playwright's Chromium is the default browser (`~/.local/bin/chromium`);
+    panel icons are terminal, files, browser, text editor; LibreOffice without welcome window, tips and recovery, with
+    icons for a light theme (its automatic choice drew white icons on white).
   * `bench/run.py`: `--real`, condition `b1`, `--vision-model`, `--only id,id`; `sandbox_only: true` in a task skips
     it on the real desktop (settings-02, web-01). `judge()` repeats the checks for up to 10 s, and `latency()` adds
     `settle_ms`: **the clock stops when the agent has finished and the checker sees the effect, whichever is later**
@@ -538,17 +539,39 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
     ip_address worked out by the harness). info-01, info-02, text-01 and multi-01 use them, so B1 can pass them.
   * `bench/site`: local pages on 127.0.0.1:8123 with a list of opened addresses; new dev task web-02.
   * Fault found and fixed in Reflex: `127.0.0.1:8123/x` was opened with `https://` (`full_address` in tools/web.py).
-* **Downloads:** apt over one connection ran at 30-80 KB/s, so `par3.sh` (temp folder `claude`) gets the same 402
-  files over ten connections, checks the SHA256 from Ubuntu's signed lists and then installs. Run it again if it was
-  cut off: `MSYS_NO_PATHCONV=1 wsl -d reflex-bench -u root -- bash -s < "$TEMP/claude/par3.sh"` (it continues). The
-  test system shuts down when nothing runs in it, and its `/tmp` is then empty: keep files in `/root/setup` or home,
-  and keep one `wsl -d reflex-bench -- sleep infinity` open during runs.
-* Next: (1) check both downloads ended well; (2) gate a and gate b for the model; (3) in `reflex-bench` as `bench`:
-  code in `~/.reflex-app` (hidden, so a reset keeps it), venv with `--system-site-packages`, Playwright Chromium,
-  `python -m bench.machine --init`, desktop script, look at a screenshot; (4) apps-01, settings-01 and files-01 with
-  all agents; (5) confidence intervals over whole tasks in `analyze.py`; (6) inapp-01 on a real document (read bold
-  from the saved file or from AT-SPI text attributes). The WSL Ollama needs `qwen3.5:9b` and `lfm3-vl:2b`: copy the
-  files from the Windows store, no second download. Run all tasks of one model together: both do not fit in 12 GB.
+* **Milestone on 24 December, 23:45: the test desktop runs, and apps-01, files-01 and settings-01 pass there with
+  Reflex and B2** (qwen3:8b, Ubuntu 26.04.1, Ollama 0.40.22, one run each, not a published result):
+
+  | Total ms + wait for the effect | apps-01 | files-01 | settings-01 |
+  |---|---|---|---|
+  | Reflex cold (2 model calls) | 1363 + 228 | 1415 | 1112 |
+  | Reflex warm (none) | 133 + 230 | 1 | 15 |
+  | B2, first / second run (3 calls) | 842 / 968 | 1488 / 1485 | 1059 / 1058 |
+
+  Cold Reflex is not faster than B2 on such short tasks, because the second model check costs a call. In apps-01 its
+  two calls took 375 ms more than reading and writing tokens explains; B2's three calls only 41 ms. Probably the big
+  grammar of the plan. **Measure that first: it may be about a quarter of the cold time.**
+  * The first `reset()` opens every app once (0.7 s together), later resets take 0.08 s.
+  * All approved downloads are in the test system: 402 Ubuntu packages, Python packages in `~/.reflex-app/.venv`,
+    Chromium 1260 (`playwright install` was still fetching its headless shell, not needed). Only `qwen3.5:9b` was
+    still coming (`ollama pull qwen3.5:9b` on Windows continues it).
+* **Faults found and fixed in Reflex on Ubuntu:** apps outside a list of nine names could not be opened ("settings",
+  "browser", "LibreOffice Writer"). `menu_entry()` in `adapters/linux.py` finds them in the applications menu in
+  1-3 ms, and knows their process names. `xclip` kept the output of Reflex open, so `reflex run ... | tee log` never
+  ended.
+* **Same fault still open on Windows:** `open_app` runs `start "" name`, which shows an error window for an unknown
+  name while Reflex says it opened it. Plan: look the name up in `shell:AppsFolder` (Start menu), "browser" through
+  the default browser, else an honest error.
+* **How to work with the test system** (helper files are in the temp folder `claude`): keep
+  `MSYS_NO_PATHCONV=1 wsl -d reflex-bench -- sleep infinity` and the same for `Ubuntu-24.04` (model server) running in
+  the background; `bash push.sh` copies the working tree to `~/.reflex-app`; `kill.sh` (as root) ends the desktop so
+  that the next `source bench/ubuntu_desktop.sh` starts it with new settings; `first3.sh` runs the three tasks,
+  `rows.py FILE` prints a result file.
+* Next: (1) `qwen3.5:9b` there? Copy it and `lfm3-vl:2b` from the Windows store into the WSL Ollama, no second download;
+  (2) gate a on this desktop: full screenshots of the apps, control boxes from AT-SPI, coordinates 0-1000 and pixels,
+  both vision models; (3) gate b, the 13 sets with another `--out`; (4) the three tasks with B1; (5) the other dev tasks
+  with all agents; (6) grammar time of the plan call; (7) app names on Windows; (8) confidence intervals over whole tasks
+  in `analyze.py`; (9) inapp-01 on a real document. Run all tasks of one model together: both do not fit in 12 GB.
 * To find out there: can a person set dark mode in the XFCE panel's settings (Reflex sets the GNOME
   `color-scheme`)? Can Writer's bold be read through its UNO socket (a checker that does not use Reflex)?
 

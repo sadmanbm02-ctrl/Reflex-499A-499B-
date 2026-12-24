@@ -170,6 +170,13 @@ def run_task(task: dict, condition: str, repeats: int, config: Config, approve: 
     return rows
 
 
+def os_release() -> str:
+    try:
+        return platform.freedesktop_os_release()["PRETTY_NAME"]
+    except OSError:  # Windows
+        return platform.platform()
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Run DeskBench in sandboxes, or on the real desktop of the test account.")
@@ -254,7 +261,9 @@ def main(argv: list[str] | None = None) -> int:
         "constrained": config.llm.ollama_constrain if config.llm.provider == "ollama" else None,
         "model_load_ms": load.get("load_ms", 0.0),
         "reflex_version": __version__, "python": platform.python_version(),
-        "os": platform.system(), "real": args.real,
+        "os": platform.system(), "os_release": os_release(), "real": args.real,
+        "ollama": client._request_json(client._ollama_url("/api/version"), {})["version"]
+        if client.provider == "ollama" else None,
         "vision_model": args.vision_model if "b1" in conditions else None,
         "created": time.strftime("%Y-%m-%d %H:%M:%S"),
         "tasks": len(tasks),

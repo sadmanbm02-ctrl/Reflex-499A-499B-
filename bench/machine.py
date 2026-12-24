@@ -81,13 +81,17 @@ class Machine:
     def _open(self, apps: list[str]) -> None:
         for app in apps:
             self.adapter.open_app(app)
-        if not _until(lambda: set(apps) <= set(self.state()["running_apps"]), 15):
-            raise RuntimeError(f"{apps} did not open")
+        if not _until(lambda: set(apps) <= set(self.state()["running_apps"]), 30):
+            raise RuntimeError(f"{apps} did not open, only {self.state()['running_apps']}")
 
     def reset(self) -> None:
         """Back to the start: no apps, empty folders, volume 50, light mode, empty clipboard."""
         if self.session is None:
             self._end({w["pid"] for w in self.windows()})  # left by a run that was interrupted
+            # Every app was open once before the first run. So the services it starts belong to
+            # the desktop, and no agent pays for reading the app from the disk.
+            self._open(sorted(set(APPS.values())))
+            self._end({w["pid"] for w in self.windows()})
             self.session = _my_processes()
         self._end(_my_processes() - self.session)
         if not _until(lambda: not self.windows(), 5):

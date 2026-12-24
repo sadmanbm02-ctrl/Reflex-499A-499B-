@@ -5,7 +5,7 @@ Ubuntu 24.04 (GNOME) adapter - native routes from proposal Table 5.
     brightness      -> brightnessctl
     dark mode       -> gsettings org.gnome.desktop.interface color-scheme
     Wi-Fi           -> nmcli radio wifi
-    apps            -> gtk-launch <desktop file>, or the binary itself
+    apps            -> gtk-launch <file of the applications menu>, or the binary itself
     lock            -> loginctl lock-session
     clipboard       -> wl-copy / wl-paste (Wayland), xclip (Xorg) or pyperclip
     notifications   -> notify-send (libnotify)
@@ -49,6 +49,36 @@ def parse_user_dirs(text: str, home: Path) -> dict[str, Path]:
         elif value.startswith("/"):
             found[name] = Path(value)
     return found
+
+
+# Programs of the applications menu whose process has another name.
+_PROCESS = {"libreoffice": "soffice.bin", "google-chrome-stable": "chrome", "chromium": "chrome",
+            "chromium-browser": "chrome", "gnome-terminal": "gnome-terminal-server"}
+
+
+def menu_entry(name: str) -> tuple[str, str] | None:
+    """(desktop file id, process name) of the app with this name in the applications menu."""
+    wanted, default, close = name.lower().strip(), None, None
+    if wanted in ("browser", "web browser"):
+        default = run_cmd(["xdg-settings", "get", "default-web-browser"], check=False).strip()
+    folders = [os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local/share"),
+               *(os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":")]
+    for folder in folders:
+        for file in sorted(Path(folder, "applications").glob("*.desktop")):
+            text = file.read_text(encoding="utf-8", errors="replace")
+            entry = dict(line.split("=", 1) for line in
+                         text.partition("\n[Desktop Action")[0].splitlines() if "=" in line)
+            if entry.get("NoDisplay") == "true" or not (entry.get("Name") and entry.get("Exec")):
+                continue
+            words = entry["Exec"].replace('"', "").split()  # snaps: env NAME=value /snap/bin/app
+            program = Path(next(w for w in words if w != "env" and "=" not in w)).name
+            found = file.stem, _PROCESS.get(program, program)
+            title = entry["Name"].lower()
+            if file.name == default or wanted in (title, entry.get("GenericName", "").lower()):
+                return found
+            if close is None and set(wanted.split()) <= set(title.split()):
+                close = found  # "writer" is "LibreOffice Writer"
+    return close
 
 
 class LinuxAdapter(Adapter):
@@ -177,6 +207,11 @@ class LinuxAdapter(Adapter):
         # The binary fallback below would otherwise switch the computer off.
         if name.lower().strip() in {"shutdown", "poweroff", "reboot", "halt"}:
             raise NotSupported(f"'{name}' is a power command, not an app.")
+        entry = menu_entry(name) if has("gtk-launch") else None
+        # no pipes: the app would inherit them, and reading them would wait until it closes
+        if entry and subprocess.run(["gtk-launch", entry[0]], stdout=subprocess.DEVNULL,
+                                    stderr=subprocess.DEVNULL).returncode == 0:
+            return {"app": entry[0]}
         for candidate in APP_ALIASES.get(name.lower().strip(), [name.lower().strip()]):
             if has("gtk-launch"):
                 # gtk-launch uses the .desktop file name, e.g. "org.gnome.Calculator"
@@ -188,6 +223,10 @@ class LinuxAdapter(Adapter):
                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 return {"app": candidate}
         raise NotSupported(f"Could not find an app called '{name}'.")
+
+    def process_names(self, name: str) -> set[str]:
+        entry = menu_entry(name)
+        return super().process_names(name) | ({entry[1]} if entry else set())
 
     def open_path(self, path: str) -> None:
         run_cmd(["xdg-open", path], check=False)
@@ -227,7 +266,10 @@ class LinuxAdapter(Adapter):
     def clipboard_set(self, text: str) -> None:
         for args in (["wl-copy"], ["xclip", "-selection", "clipboard"]):
             if has(args[0]):
-                subprocess.run(args, input=text, text=True, timeout=5, check=True)
+                # Both stay in the background to serve the text. With our output they would keep
+                # a pipe open: "reflex run ... | tee log" would never end.
+                subprocess.run(args, input=text, text=True, timeout=5, check=True,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 return
         pc = pyperclip_or_none()
         if pc:

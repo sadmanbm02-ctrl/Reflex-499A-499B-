@@ -18,7 +18,8 @@ class _Adapter:
         return SimpleNamespace(_windows=lambda: self.open)
 
     def open_app(self, name):
-        self.open.append({"process": "gnome-calculator", "title": "Calculator", "pid": 1})
+        process = next(p for p, app in m.APPS.items() if app == name)
+        self.open.append({"process": process, "title": name.title(), "pid": 1})
 
     def clipboard_set(self, text):
         self.set["clipboard"] = text
@@ -44,6 +45,7 @@ def desk(tmp_path, monkeypatch):
     monkeypatch.setattr(m, "require_test_account", lambda: None)
     monkeypatch.setattr(m, "_my_processes", set)
     adapter = _Adapter()
+    monkeypatch.setattr(m.Machine, "_end", lambda self, pids: adapter.open.clear())
     return SimpleNamespace(home=home, adapter=adapter, machine=m.Machine(adapter, home))
 
 

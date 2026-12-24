@@ -143,7 +143,7 @@ class Adapter(ABC):
         psutil works the same on both systems, so this default is shared.
         """
         closed = []
-        for proc in _matching_processes(name):
+        for proc in _matching_processes(self.process_names(name)):
             try:
                 proc.terminate()
                 closed.append(f"{proc.info['name']} (pid {proc.pid})")
@@ -163,7 +163,12 @@ class Adapter(ABC):
         raise NotSupported("Reflex cannot move windows here.")
 
     def is_app_running(self, name: str) -> bool:
-        return any(True for _ in _matching_processes(name))
+        return any(True for _ in _matching_processes(self.process_names(name)))
+
+    def process_names(self, name: str) -> set[str]:
+        """The names that the processes of this app can have."""
+        name = name.lower().strip()
+        return set(APP_ALIASES.get(name, [name]))
 
     @abstractmethod
     def open_path(self, path: str) -> None: ...
@@ -226,13 +231,12 @@ APP_ALIASES: dict[str, list[str]] = {
     "notepad": ["notepad"],
     "file explorer": ["explorer", "nautilus"],
     "files": ["explorer", "nautilus"],
-    "terminal": ["wt", "cmd", "gnome-terminal", "ptyxis"],
+    "terminal": ["wt", "cmd", "gnome-terminal", "gnome-terminal-server", "ptyxis"],
 }
 
 
-def _matching_processes(name: str):
-    """Yield psutil processes whose executable name matches ``name`` or an alias."""
-    wanted = {n.lower() for n in APP_ALIASES.get(name.lower().strip(), [name.lower().strip()])}
+def _matching_processes(wanted: set[str]):
+    """Yield psutil processes whose executable name is one of ``wanted`` (lower case)."""
     for proc in psutil.process_iter(["name"]):
         pname = (proc.info.get("name") or "").lower()
         stem = pname.removesuffix(".exe")

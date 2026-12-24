@@ -116,3 +116,25 @@ def test_undo_still_reads_old_journal_rows(agent, home):
     target.write_text("new", encoding="utf-8")
     REGISTRY["files.write_text"].undo({"path": str(target), "previous": "old"}, agent.ctx)
     assert target.read_text(encoding="utf-8") == "old"
+
+
+def test_linux_finds_an_app_by_its_name_in_the_menu(tmp_path, monkeypatch):
+    from reflex.adapters import linux
+
+    menu = tmp_path / "applications"
+    menu.mkdir()
+    for file, entry in {
+        "org.gnome.Settings": "Name=Settings\nExec=gnome-control-center",
+        "hidden": "Name=Writer\nNoDisplay=true\nExec=wrong",
+        "libreoffice-writer": "Name=LibreOffice Writer\nExec=libreoffice --writer %U\n\n"
+                              "[Desktop Action New]\nName=Settings\nExec=wrong",
+        "firefox_firefox": "Name=Firefox\nExec=env HINT=/x /snap/bin/firefox %u",
+    }.items():
+        (menu / f"{file}.desktop").write_text(f"[Desktop Entry]\n{entry}\n")
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+    monkeypatch.setenv("XDG_DATA_DIRS", str(tmp_path / "none"))
+    monkeypatch.setattr(linux, "run_cmd", lambda *a, **k: "firefox_firefox.desktop\n")
+    assert linux.menu_entry("Settings") == ("org.gnome.Settings", "gnome-control-center")
+    assert linux.menu_entry("writer") == ("libreoffice-writer", "soffice.bin")
+    assert linux.menu_entry("browser") == ("firefox_firefox", "firefox")
+    assert linux.menu_entry("word") is None

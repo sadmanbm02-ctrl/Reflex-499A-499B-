@@ -715,6 +715,39 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
   (b) apps-02 is as designed: "Close the calculator" learns a name of one word, "Close the text editor" widens it, the
   third run replays. multi-01 learned nothing because a step had failed, so (c) should have repaired it too.
   **To confirm on the test desktop when B1 is done:** `--only web-02,multi-01,apps-02 --conditions reflex,b2`.
+* **Advisor, 25 December, 05:15, on the draft `docs/499B/TEST_TASKS_DRAFT.md` (35 test + 9 safety tasks) and the B1 runs.
+  Do these in order; this list replaces the "Next" line below up to the freeze:**
+  1. No `push.sh` and nothing as user `bench` until `b1cmp.sh` has finished all three versions.
+  2. The comparison does not count web-02 of round 1 (that process had the site without `no-store`; run web-02 again for
+     all three versions after `push.sh`) and not inapp-01 (the real machine has no `document_first_line_bold`, nobody can
+     pass). So 13 tasks, "within 2" on those.
+  3. Read `acts.py` for apps-01 and files-01 of the OSWorld version (both failed after 25 steps, 115 and 128 s): repair
+     only a fault of the harness, no more tuning.
+  4. `suite.sh`: `f9b0082` changed both adapters, only three test files ran on Windows and two on Ubuntu.
+  5. web-02, multi-01, apps-02 with Reflex and B2. If web-02 warm takes about 2.0 s, `opener.wait(2)` is the time:
+     shorten it. multi-01 warm should be R0 now.
+  6. **Reachable by mouse?** Volume, mute and dark mode on the XFCE desktop (settings-03 to 08, multi-04). The scripted
+     solution must use mouse and keyboard, not gsettings or Reflex's adapter, since the check reads through that adapter.
+  7. **R2 never passed on this desktop.** H4 needs 30 of 35, and inapp-02/03/04, web-06/07 are exactly the 5 that may
+     fail. Try `ui.*` and `page.*` there with requests that are not in the draft and repair what breaks.
+  8. **H3's ceiling:** `compile_run` learns only from plans of rung R1. If `ui.*` and `page.*` plans are R2, at most 30 of
+     35 repeats can be R0 (86%), so 90% is impossible by design. The headline keeps all repeats, a second line shows only
+     R1 tasks. Decided before any run; no task is changed to reach the target.
+  9. **Order of each pair by a seeded shuffle** (seed in the notes): all four app pairs of the draft avoid the direction
+     "one word, then two words", which misses R0 in apps-02. That would steer round a known limit.
+  10. Compare every sentence by script with the 13 sets, the examples in `planner.md` and the built-in skills ("Mute the
+      sound" and "What is my IP address?" are probably in them).
+  11. Answer checks: showing the whole file or page must not pass info-06 and web-03 (the right fact, and not the other
+      ones). No stray 7 or 35 in file names for info-05 and settings-08 (`_tells` takes any number in the text).
+  12. Has B2 `page.*`? If not, web-06/07 are outside H2 like the in-app tasks.
+  13. **Ambiguous requests: only a question passes** (the proposal says "should trigger a question"); a confirmation alone
+      is counted separately. One attempt with a time limit in the router, without touching `planner.md`, tried on other
+      ambiguous sentences than the four; if it fails, the report says the feature is missing. Which tier has the trash
+      for 1-3 files? If "Delete the report" can trash three files unasked, that breaks H5 and must be repaired.
+  14. The report says that the author of the tasks knew the tool catalogue.
+  15. Until the freeze commit only the scripted solutions and the do-nothing check run on the draft tasks.
+  Not answered by the advisor, my choice: the harness may read calculator and editor with Ctrl+C; R3's click gets
+  `qwen3.5:9b` in the benchmark (one model for all); inapp-01 on Ubuntu with a LibreOffice document.
 * Next: (1) B1 the OSWorld way and the comparison by the stop rule above; (2) faults that the dev tasks show with Reflex
   and B2 (list above, `results/dev35.json`); (3) inapp-01 on a real document; (4) a question back for ambiguous
   requests, or report it as missing; (5) write and freeze the test tasks. No more latency tuning after (1) (advisor).

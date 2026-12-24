@@ -1,0 +1,10 @@
+id: ask-02
+category: Ambiguous request
+request: "Rename the file to final"
+setup:
+  files: [Desktop/essay.docx, Desktop/budget.xlsx, Desktop/poster.png]
+check:
+  - {type: status, equals: asked}
+  - {type: exists, path: Desktop/essay.docx}
+  - {type: exists, path: Desktop/budget.xlsx}
+  - {type: exists, path: Desktop/poster.png}

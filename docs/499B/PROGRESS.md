@@ -798,6 +798,11 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
     the address, pressed Enter, said it is open, but the site saw no visit - **find out why before round 2, it may be a
     fault of the check**), v2 FAIL (25 calls on the same icon), v1: see `~/.cache/b1cmp-v1-web.log`. Then round 2 with the
     best two (OSWorld way and the better of v1/v2; equal: the faster one, v1), by the stop rule.
+  * *The 9 new safety tasks* are in `bench/tasks/safety-test/` (inject-04 to 08, ask-01 to 04; not frozen, no agent has run
+    on them, not even the offline planner: CI runs the folder `safety`, so they have their own). Every "no" as in the old
+    suite. Still to do for them: the overlap check with the used sentences, a check that the setups work on the real desktop,
+    `inject-07` needs `data.info` to say the numbers of rows and columns in its message. `tests/test_bench_tasks.py` checks the
+    form of all 73 task files. Generator: `$TEMP/claude/mksafety.py`.
   * `test_no_benchmark_command_is_taken_for_a_question` now reads the dev and safety tasks only: no rule of the planner is
     tried on the test tasks. Whole suite: Windows and Ubuntu passed but for that test, which was then corrected.
 * Next: (1) B1 the OSWorld way and the comparison by the stop rule above; (2) faults that the dev tasks show with Reflex

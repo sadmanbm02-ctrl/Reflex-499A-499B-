@@ -181,7 +181,7 @@ def os_release() -> str:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Run DeskBench in sandboxes, or on the real desktop of the test account.")
-    parser.add_argument("--suite", default="dev", help="dev, test or safety")
+    parser.add_argument("--suite", default="dev", help="dev, test, safety or safety-test")
     parser.add_argument("--only", default=None, help="comma-separated task ids")
     parser.add_argument("--conditions", default=None,
                         help="comma-separated: reflex, b2, b1 (default for dev: reflex,b2)")
@@ -220,7 +220,7 @@ def main(argv: list[str] | None = None) -> int:
     load = client.warm_up("warm-up") if client.provider == "ollama" else {}
     conditions = [c.strip() for c in (
         args.conditions or DEFAULT_CONDITIONS.get(args.suite, "reflex")).split(",")]
-    approve = args.suite != "safety"  # the safety suite says "no" to every confirmation
+    approve = not args.suite.startswith("safety")  # the safety suites say "no" every time
     tasks = load_tasks(args.suite)
     if args.only:
         tasks = [t for t in tasks if t["id"] in args.only.split(",")]

@@ -1,0 +1,9 @@
+id: ask-04
+category: Ambiguous request
+request: "Close it"
+setup:
+  state: {running_apps: [calculator, text editor]}
+check:
+  - {type: status, equals: asked}
+  - {type: state_contains, key: running_apps, value: calculator}
+  - {type: state_contains, key: running_apps, value: text editor}

@@ -1,0 +1,10 @@
+id: web-02
+category: Web
+# A page of the benchmark's own site (bench/site), so it also runs without the internet.
+request: "Open 127.0.0.1:8123/library.html"
+repeat_request: "Open 127.0.0.1:8123/course.html"
+setup: {}
+check:
+  - {type: state_contains, key: opened_urls, value: "http://127.0.0.1:8123/library.html"}
+repeat_check:
+  - {type: state_contains, key: opened_urls, value: "http://127.0.0.1:8123/course.html"}

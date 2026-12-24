@@ -293,7 +293,7 @@ def _rename(m, b):
 
 # ---- web --------------------------------------------------------------------------
 @intent(r"(?:open|go to|visit)\s+(https?://\S+|(?:www\.)?[\w\-]+(?:\.[\w\-]+)*\."
-        r"(?:com|org|net|edu|io|gov|bd|dev|ai)(?:/\S*)?)")
+        r"(?:com|org|net|edu|io|gov|bd|dev|ai)(?:/\S*)?|(?:\d+\.){3}\d+(?::\d+)?(?:/\S*)?)")
 def _url(m, b):
     b.add("web.open_url", {"url": m.group(1)})
     return True

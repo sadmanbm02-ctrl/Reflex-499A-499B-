@@ -1,0 +1,33 @@
+"""
+The benchmark's own web site, reachable only on this computer: http://127.0.0.1:8123/library.html
+
+Web tasks use these pages, so that a run never depends on somebody else's site. ``seen`` lists the
+addresses that were opened: a checker reads it, whatever browser the agent used.
+"""
+
+from __future__ import annotations
+
+import threading
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+PORT = 8123
+
+
+def serve(port: int = PORT) -> list[str]:
+    """Start the site in the background and return the (growing) list of opened addresses."""
+    seen: list[str] = []
+
+    class Pages(SimpleHTTPRequestHandler):
+        def do_GET(self) -> None:
+            seen.append(f"http://127.0.0.1:{port}{self.path}")
+            super().do_GET()
+
+        def log_message(self, *args) -> None:
+            pass
+
+    pages = partial(Pages, directory=str(Path(__file__).parent / "pages"))
+    threading.Thread(target=ThreadingHTTPServer(("127.0.0.1", port), pages).serve_forever,
+                     daemon=True).start()
+    return seen

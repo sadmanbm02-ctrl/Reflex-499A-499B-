@@ -521,11 +521,34 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
   `tests/test_vision_react.py`. It refuses to start unless user and home are `bench` and `~/.reflex-bench` exists.
   `LLMClient.complete(image=...)` sends the picture. **Not run with a model or a real screen yet.** The limits
   (25 steps, 300 s) and the prompt may be tuned on dev tasks only.
-* Next: (1) check both downloads ended well; (2) gate a and gate b for the model; (3) venv, Reflex and Chromium in
-  `reflex-bench`; a start script for Xvfb :99, xfwm4, xfce4-panel, sound with a null sink; (4) `bench/machine.py`:
-  real-state probe with the keys of `SandboxAdapter.state()`, guarded reset, `--init`; (5) `--real` and `b1` in
-  `bench/run.py`; (6) apps-01, settings-01 and files-01 with all agents. The WSL Ollama needs `qwen3.5:9b` and
-  `lfm3-vl:2b`: copy the files from the Windows store, no second download.
+* **Written on 24 December, night (tested with a fake desktop only, never on the real one):**
+  * `bench/machine.py`: `Machine(adapter, home, opened_urls)` with `state()`, `reset()` and `_update()` like the
+    sandbox, for the account `bench` only. `--init` marks a new, empty account; without it, it prints the state.
+    `reset()` ends every program that was not there at the first reset, empties the six user folders, deletes other
+    visible files and the trash, sets volume 50, light mode, empty clipboard. Windows are read from the window
+    manager, not from Reflex's accessibility code. Linux only so far.
+  * `bench/ubuntu_desktop.sh`: `source` it in the shell that runs the benchmark. Starts Xvfb :99 (1280x800), a null
+    sound output, xfwm4, xfdesktop, xfce4-panel. **Not run yet.** Still to add: Chromium as default browser through
+    a `chromium.desktop` file; a panel layout without the first-start question.
+  * `bench/run.py`: `--real`, condition `b1`, `--vision-model`, `--only id,id`; `sandbox_only: true` in a task skips
+    it on the real desktop (settings-02, web-01). `judge()` repeats the checks for up to 10 s, and `latency()` adds
+    `settle_ms`: **the clock stops when the agent has finished and the checker sees the effect, whichever is later**
+    (an app that Reflex started still needs a moment to show its window; B1 waits for it anyway).
+  * Checks: `state` with `within`, `state_mentions`, `fact` (answer or clipboard against top_memory_app, disk_gb,
+    ip_address worked out by the harness). info-01, info-02, text-01 and multi-01 use them, so B1 can pass them.
+  * `bench/site`: local pages on 127.0.0.1:8123 with a list of opened addresses; new dev task web-02.
+  * Fault found and fixed in Reflex: `127.0.0.1:8123/x` was opened with `https://` (`full_address` in tools/web.py).
+* **Downloads:** apt over one connection ran at 30-80 KB/s, so `par3.sh` (temp folder `claude`) gets the same 402
+  files over ten connections, checks the SHA256 from Ubuntu's signed lists and then installs. Run it again if it was
+  cut off: `MSYS_NO_PATHCONV=1 wsl -d reflex-bench -u root -- bash -s < "$TEMP/claude/par3.sh"` (it continues). The
+  test system shuts down when nothing runs in it, and its `/tmp` is then empty: keep files in `/root/setup` or home,
+  and keep one `wsl -d reflex-bench -- sleep infinity` open during runs.
+* Next: (1) check both downloads ended well; (2) gate a and gate b for the model; (3) in `reflex-bench` as `bench`:
+  code in `~/.reflex-app` (hidden, so a reset keeps it), venv with `--system-site-packages`, Playwright Chromium,
+  `python -m bench.machine --init`, desktop script, look at a screenshot; (4) apps-01, settings-01 and files-01 with
+  all agents; (5) confidence intervals over whole tasks in `analyze.py`; (6) inapp-01 on a real document (read bold
+  from the saved file or from AT-SPI text attributes). The WSL Ollama needs `qwen3.5:9b` and `lfm3-vl:2b`: copy the
+  files from the Windows store, no second download. Run all tasks of one model together: both do not fit in 12 GB.
 * To find out there: can a person set dark mode in the XFCE panel's settings (Reflex sets the GNOME
   `color-scheme`)? Can Writer's bold be read through its UNO socket (a checker that does not use Reflex)?
 

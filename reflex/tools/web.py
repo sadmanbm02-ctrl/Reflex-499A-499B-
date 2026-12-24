@@ -23,13 +23,23 @@ from reflex.core.schemas import Risk, ToolResult
 from reflex.tools.registry import register
 
 
+def full_address(url: str) -> str:
+    """The address with http(s):// in front. Like a browser: plain http for this computer and
+    for bare IP addresses, which seldom have a certificate."""
+    if "://" in url:
+        return url
+    host = urllib.parse.urlsplit("//" + url).hostname or ""
+    bare = host == "localhost" or ":" in host or re.fullmatch(r"[\d.]+", host)
+    return ("http://" if bare else "https://") + url
+
+
 class UrlArgs(BaseModel):
     url: str = Field(description="Web address")
 
 
 @register("web.open_url", "Open a web page in the default browser.", UrlArgs, outputs=["url"])
 def open_url(args: UrlArgs, ctx) -> ToolResult:
-    url = args.url if "://" in args.url else "https://" + args.url
+    url = full_address(args.url)
     if not url.startswith(("http://", "https://")):
         return ToolResult(ok=False, message="Only http(s) links can be opened")
     ctx.adapter.open_url(url)
@@ -54,7 +64,7 @@ TEXT_CHARS = 6000  # how much text is handed on
 
 def _open(url: str):
     """Open an http(s) URL; urllib itself refuses redirects to file:."""
-    url = url if "://" in url else "https://" + url
+    url = full_address(url)
     if not url.startswith(("http://", "https://")):
         raise ValueError("Only http(s) addresses are allowed")
     request = urllib.request.Request(url, headers={"User-Agent": "reflex-desktop"})

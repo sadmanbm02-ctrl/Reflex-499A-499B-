@@ -16,7 +16,7 @@ from reflex.llm.client import LLMResponse
 from reflex.memory.skills import Skill
 from reflex.tools import data as data_tools
 from reflex.tools.registry import REGISTRY
-from reflex.tools.web import safe_name
+from reflex.tools.web import full_address, safe_name
 
 
 @pytest.fixture
@@ -228,3 +228,15 @@ def test_a_request_word_inside_a_reference_does_not_become_a_slot(agent):
     skill = compile_run(request, Plan(plan_id="t", rung="R1", steps=steps), records, agent.skills)
     assert skill.steps[1]["args"]["text"].endswith(": $s1.percent")
     assert "{" in skill.steps[1]["args"]["text"]  # the word outside the reference still is one
+
+
+@pytest.mark.parametrize("typed, opened", [
+    ("github.com", "https://github.com"),
+    ("http://example.com/a", "http://example.com/a"),
+    ("127.0.0.1:8123/library.html", "http://127.0.0.1:8123/library.html"),
+    ("localhost:3000", "http://localhost:3000"),
+    ("192.168.0.1", "http://192.168.0.1"),
+    ("[::1]:8080/x", "http://[::1]:8080/x"),
+])
+def test_an_address_on_this_computer_is_opened_without_https(typed, opened):
+    assert full_address(typed) == opened

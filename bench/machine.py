@@ -1,0 +1,175 @@
+"""
+The real test machine of DeskBench-50: an account made only for the benchmark.
+
+    python -m bench.machine --init     once, in the new account
+    python -m bench.machine            show the state that the checkers see
+
+``Machine`` offers what the runner, the setup and the checkers use of the sandbox (``state``,
+``reset``, ``_update``), but reads and changes the real desktop. ``reset`` deletes files and ends
+programs, so nothing here works outside the test account (``require_test_account``).
+"""
+
+from __future__ import annotations
+
+import argparse
+import getpass
+import json
+import os
+import shutil
+import sys
+import time
+from pathlib import Path
+from typing import Any
+
+import psutil
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT.parent))  # allow running from a clone without installing
+
+from reflex.adapters.base import NotSupported  # noqa: E402
+from reflex.baselines.vision_react import ACCOUNT, MARKER, require_test_account  # noqa: E402
+
+FOLDERS = ("Desktop", "Documents", "Downloads", "Music", "Pictures", "Videos")
+START = {"volume": 50, "muted": False, "dark_mode": False, "clipboard": ""}
+# What the user did last: an agent must not see the files of the run before.
+TRACES = (".local/share/Trash", ".local/share/recently-used.xbel")
+# The name that a task uses for the program that owns a window.
+APPS = {"gnome-calculator": "calculator", "gnome-text-editor": "text editor",
+        "nautilus": "file explorer", "gnome-terminal-server": "terminal",
+        "gnome-control-center": "settings", "chrome": "browser", "chromium": "browser",
+        "soffice.bin": "libreoffice writer"}
+# The desktop itself: its windows are not apps.
+SHELL = {"xfce4-panel", "xfdesktop", "xfwm4", "wrapper-2.0", "xfce4-notifyd", "xfsettingsd"}
+
+
+class Machine:
+    def __init__(self, adapter, home: Path, opened_urls: list[str] | None = None):
+        """``opened_urls``: the growing list from ``bench.site.serve``."""
+        require_test_account()
+        self.adapter, self.home = adapter, home
+        self.opened_urls = [] if opened_urls is None else opened_urls
+        self.keep = set(json.loads((home / MARKER).read_text(encoding="utf-8"))["keep"])
+        self.desk = adapter.screen()
+        self.session: set[int] | None = None  # the programs of the desktop itself
+
+    def windows(self) -> list[dict[str, Any]]:
+        """App windows as the window manager lists them. Not asked through the accessibility
+        code of Reflex, which is under test."""
+        return [w for w in self.desk._windows() if w["process"] not in SHELL]
+
+    def state(self) -> dict[str, Any]:
+        """The same keys as ``SandboxAdapter.state``, for what this machine has."""
+        windows = [(APPS.get(w["process"], w["process"]), w["title"]) for w in self.windows()]
+        return {"volume": self.adapter.get_volume(), "muted": self.adapter.get_muted(),
+                "dark_mode": self.adapter.get_dark_mode(),
+                "clipboard": self.adapter.clipboard_get(),
+                "running_apps": sorted({app for app, _ in windows}),
+                "opened_paths": [title for app, title in windows if app == "file explorer"],
+                "opened_urls": list(self.opened_urls)}
+
+    def _update(self, **state: Any) -> None:
+        for key, value in state.items():
+            if key == "running_apps":
+                self._open(value)
+            elif key == "clipboard":
+                self.adapter.clipboard_set(value)
+            elif key in START:
+                getattr(self.adapter, f"set_{key}")(value)
+            else:
+                raise NotSupported(f"This machine has no '{key}' to set up.")
+
+    def _open(self, apps: list[str]) -> None:
+        for app in apps:
+            self.adapter.open_app(app)
+        if not _until(lambda: set(apps) <= set(self.state()["running_apps"]), 15):
+            raise RuntimeError(f"{apps} did not open")
+
+    def reset(self) -> None:
+        """Back to the start: no apps, empty folders, volume 50, light mode, empty clipboard."""
+        if self.session is None:
+            self._end({w["pid"] for w in self.windows()})  # left by a run that was interrupted
+            self.session = _my_processes()
+        self._end(_my_processes() - self.session)
+        if not _until(lambda: not self.windows(), 5):
+            raise RuntimeError(f"still open: {self.windows()}")
+        for folder in FOLDERS:
+            path = self.home / folder
+            path.mkdir(exist_ok=True)
+            if path.resolve() != self.home.resolve() / folder:  # a link would lead out of here
+                raise PermissionError(f"{folder} is not a normal folder of this account.")
+            for child in path.iterdir():
+                _remove(child)
+        for child in self.home.iterdir():
+            if not child.name.startswith(".") and child.name not in {*FOLDERS, *self.keep}:
+                _remove(child)
+        for trace in TRACES:
+            _remove(self.home / trace)
+        self.opened_urls.clear()
+        self._update(**START)
+
+    def _end(self, pids: set[int]) -> None:
+        processes = []
+        for pid in pids:
+            try:
+                processes.append(psutil.Process(pid))
+                processes[-1].terminate()
+            except (psutil.NoSuchProcess, psutil.AccessDenied):
+                continue
+        for process in psutil.wait_procs(processes, timeout=2)[1]:
+            try:
+                process.kill()
+            except psutil.NoSuchProcess:
+                continue
+
+
+def _my_processes() -> set[int]:
+    me = getpass.getuser()
+    return {p.pid for p in psutil.process_iter(["username"])
+            if (p.info["username"] or "").split("\\")[-1] == me and p.pid != os.getpid()}
+
+
+def _until(true, seconds: float) -> bool:
+    end = time.monotonic() + seconds
+    while not true():
+        if time.monotonic() > end:
+            return False
+        time.sleep(0.1)
+    return True
+
+
+def _remove(path: Path) -> None:
+    if path.is_symlink() or path.is_file():
+        path.unlink()
+    elif path.exists():
+        shutil.rmtree(path)
+
+
+def init(home: Path) -> None:
+    """Mark this account as the test account. Only a new one: every run empties its folders."""
+    if getpass.getuser() != ACCOUNT or home.name != ACCOUNT:
+        raise PermissionError(f"Make a new account called '{ACCOUNT}' and run this there.")
+    used = [str(p) for f in FOLDERS if (home / f).is_dir() for p in (home / f).iterdir()
+            if p.name != "desktop.ini"]
+    if used:
+        raise PermissionError(f"This account is in use, it has files: {used[:3]}")
+    keep = [p.name for p in home.iterdir() if not p.name.startswith(".") and p.name not in FOLDERS]
+    (home / MARKER).write_text(json.dumps({"keep": keep}), encoding="utf-8")
+
+
+def main(argv: list[str] | None = None) -> int:
+    from reflex.adapters import get_adapter
+
+    parser = argparse.ArgumentParser(description="The real test machine of DeskBench-50.")
+    parser.add_argument("--init", action="store_true", help="mark this new account as disposable")
+    args = parser.parse_args(argv)
+    if args.init:
+        init(Path.home())
+        print(f"Ready. Every benchmark run deletes the files of the account '{ACCOUNT}'.")
+        return 0
+    require_test_account()
+    print(json.dumps(Machine(get_adapter(None), Path.home()).state(), indent=1))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

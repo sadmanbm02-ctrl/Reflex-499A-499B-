@@ -29,6 +29,7 @@ LABELS = {
     "reflex_warm": "Reflex, warm (repeats)",
     "b2_cold": "B2 Tool-ReAct (first run)",
     "b2_warm": "B2 Tool-ReAct (repeats)",
+    "b1_cold": "B1 Vision-ReAct",
 }
 
 
@@ -57,14 +58,16 @@ def load(path: str | Path) -> tuple[dict, list[dict]]:
 
 
 def latency(row: dict) -> float:
-    """End-to-end latency of a run, without retry waits.
+    """End-to-end latency of a run, without retry waits: until the agent has finished and the
+    checker saw the effect, whichever is later (``settle_ms``, real desktop only).
 
     A model server that is busy answers "try again later" (HTTP 429 or 5xx);
     Reflex then waits and retries. That waiting is not the system's own time,
     so it is reported separately (``rate_limit_wait``) and left out here. With
     a local model on a free machine it is 0.
     """
-    return row["total_ms"] - (row.get("stage_ms") or {}).get("rate_limit_wait", 0.0)
+    return row["total_ms"] + row.get("settle_ms", 0.0) \
+        - (row.get("stage_ms") or {}).get("rate_limit_wait", 0.0)
 
 
 def _median_call(rows: list[dict], stage: str) -> float:

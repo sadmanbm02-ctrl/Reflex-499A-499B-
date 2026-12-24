@@ -4,5 +4,4 @@ request: "Copy my IP address to the clipboard"
 setup:
   state: {clipboard: ""}
 check:
-  - {type: state_nonempty, key: clipboard}
-  - {type: step_output, tool: info.ip_address, key: ip}
+  - {type: fact, in: clipboard, is: ip_address}

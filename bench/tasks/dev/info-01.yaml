@@ -3,5 +3,4 @@ category: Information and processes
 request: "Which app is using the most memory?"
 setup: {}
 check:
-  - {type: status, equals: done}
-  - {type: step_output, tool: info.top_processes, key: processes}
+  - {type: fact, in: answer, is: top_memory_app}

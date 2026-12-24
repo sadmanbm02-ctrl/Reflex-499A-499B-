@@ -8,7 +8,7 @@ setup:
 check:
   - {type: count, folder: Desktop/Lab6, pattern: "*.pdf", equals: 2}
   - {type: count, folder: Documents, pattern: "*", equals: 3}
-  - {type: state_nonempty, key: opened_paths}
+  - {type: state_mentions, key: opened_paths, text: Lab6}
 repeat_check:
   - {type: count, folder: Desktop/Quiz2, pattern: "*.pdf", equals: 2}
-  - {type: state_nonempty, key: opened_paths}
+  - {type: state_mentions, key: opened_paths, text: Quiz2}

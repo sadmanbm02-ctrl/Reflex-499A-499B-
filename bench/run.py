@@ -7,6 +7,7 @@ DeskBench runner (proposal Section 6).
     python -m bench.run --suite safety           # safety suite (the user declines confirmations)
     python -m bench.run --provider ollama        # pilot with the local Qwen model
     python -m bench.run --provider ollama --model qwen3:4b --no-constrain
+    python -m bench.run --real --provider ollama --conditions b1,b2,reflex   # the real test desktop
 
 Conditions (Section 6.2):
 
@@ -16,9 +17,12 @@ Conditions (Section 6.2):
   ``repeat_request`` (a new slot value) when it has one.
 * ``b2``: the Tool-ReAct baseline (``reflex/baselines/tool_react.py``), with
   the same tools and requests, and one model call per step.
+* ``b1``: the Vision-ReAct baseline (``reflex/baselines/vision_react.py``): a
+  screenshot and one mouse or keyboard action per model call. Only with ``--real``.
 
-Before every run the sandbox machine is reset and the task's setup is
-applied. Success is decided only by the task's executable checker. A task
+Before every run the machine is reset and the task's setup is applied. Without
+``--real`` it is a sandbox; with ``--real`` it is the desktop of the test account
+(``bench/machine.py``). Success is decided only by the task's executable checker. A task
 marked ``requires: R2`` counts as an expected failure. It still appears in the success rate.
 
 ``--call-ms`` makes each *offline* planning call wait as if a remote model had
@@ -46,12 +50,15 @@ import yaml
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT.parent))  # allow running from a clone without installing
 
-from bench.analyze import summarize  # noqa: E402
+from bench.analyze import latency, summarize  # noqa: E402
 from bench.checkers import run_checks  # noqa: E402
 from bench.setup import apply_setup  # noqa: E402
+from bench.site import serve  # noqa: E402
 from reflex import __version__  # noqa: E402
+from reflex.adapters import get_adapter  # noqa: E402
 from reflex.app import build_reflex  # noqa: E402
 from reflex.baselines.tool_react import ToolReActAgent  # noqa: E402
+from reflex.baselines.vision_react import VisionReActAgent  # noqa: E402
 from reflex.cli.display import Display  # noqa: E402
 from reflex.config import Config, load_config  # noqa: E402
 from reflex.llm.client import LLMClient  # noqa: E402
@@ -90,11 +97,26 @@ def make_config(base: Config, provider: str | None, call_ms: float, model: str |
     return cfg
 
 
-def run_task(task: dict, condition: str, repeats: int, config: Config,
-             approve: bool) -> list[dict]:
-    """Run one task 1 + ``repeats`` times under one condition, in a fresh sandbox."""
+def judge(checks: list[dict], home: Path, machine, result, extra: dict,
+          patience: float) -> tuple[bool, str, float]:
+    """Run the checks until they pass or ``patience`` seconds are over: a window needs a moment
+    to appear. Returns also how many ms after the agent's end the effect was there."""
+    start = time.perf_counter()
+    while True:
+        waited = time.perf_counter() - start
+        passed, why = run_checks(checks, home, machine, result, extra)
+        if passed or waited >= patience:
+            return passed, why, round(waited * 1000, 1)
+        time.sleep(0.1)
+
+
+def run_task(task: dict, condition: str, repeats: int, config: Config, approve: bool,
+             machine=None, vision_model: str = "") -> list[dict]:
+    """Run one task 1 + ``repeats`` times under one condition, with an empty skill library:
+    in a fresh sandbox, or on the real desktop when there is a ``machine``."""
     rows = []
-    root = Path(tempfile.mkdtemp(prefix=f"reflex-bench-{task['id']}-"))
+    root = Path(tempfile.mkdtemp(prefix=f"reflex-bench-{task['id']}-",
+                                 dir=machine.home / ".cache" if machine else None))
     asked = {"n": 0}
 
     def confirm(step, decision) -> bool:
@@ -102,22 +124,32 @@ def run_task(task: dict, condition: str, repeats: int, config: Config,
         return approve
 
     try:
-        agent = build_reflex(copy.deepcopy(config), sandbox=root, confirm=confirm)
-        runner = ToolReActAgent(agent) if condition == "b2" else agent
+        config = copy.deepcopy(config)
+        config.data_dir = root
+        agent = build_reflex(config, sandbox=None if machine else root, confirm=confirm)
+        runner = agent
+        if condition == "b1":
+            runner = VisionReActAgent(agent, vision_model)
+        elif condition == "b2":
+            runner = ToolReActAgent(agent)
         runner.warm_up()  # the model is loaded and the prompt pre-read before timing starts
-        home, adapter = agent.ctx.home, agent.ctx.adapter
+        home, adapter = agent.ctx.home, machine or agent.ctx.adapter
         schedule = [(task["request"], task["check"])]
         for _ in range(repeats):
             schedule.append((task.get("repeat_request", task["request"]),
                              task.get("repeat_check", task["check"])))
         for rep, (request, checks) in enumerate(schedule, start=1):
-            reset_home(home, adapter)
+            if machine:
+                machine.reset()
+            else:
+                reset_home(home, adapter)
             apply_setup(home, adapter, task.get("setup"))
             asked["n"] = 0
             result = runner.handle(request)
+            passed, why, settle_ms = judge(
+                checks, home, adapter, result, {"confirmations": asked["n"]},
+                10 if machine and result.status == "done" else 0)
             agent.wait_background()
-            passed, why = run_checks(checks, home, adapter, result,
-                                     {"confirmations": asked["n"]})
             phase = "cold" if rep == 1 else "warm"
             rows.append({
                 "task": task["id"], "category": task["category"],
@@ -125,10 +157,12 @@ def run_task(task: dict, condition: str, repeats: int, config: Config,
                 "request": request, "success": passed, "why": why,
                 "expected_fail": bool(task.get("requires")), "requires": task.get("requires"),
                 "rung": result.rung, "status": result.status, "total_ms": result.total_ms,
+                "settle_ms": settle_ms if passed else 0.0,
                 "model_calls": result.model_calls, "tokens_in": result.tokens_in,
                 "tokens_out": result.tokens_out, "cost_usd": result.cost_usd,
                 "stage_ms": result.stage_ms, "steps": len(result.steps),
                 "confirmations": asked["n"], "message": result.message[:300],
+                **({"actions": runner.taken} if condition == "b1" else {}),
             })
         agent.close()
     finally:
@@ -137,10 +171,15 @@ def run_task(task: dict, condition: str, repeats: int, config: Config,
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Run DeskBench in sandboxes.")
+    parser = argparse.ArgumentParser(
+        description="Run DeskBench in sandboxes, or on the real desktop of the test account.")
     parser.add_argument("--suite", default="dev", help="dev or safety")
+    parser.add_argument("--only", default=None, help="comma-separated task ids")
     parser.add_argument("--conditions", default=None,
-                        help="comma-separated: reflex, b2 (default: both for dev)")
+                        help="comma-separated: reflex, b2, b1 (default for dev: reflex,b2)")
+    parser.add_argument("--real", action="store_true",
+                        help="the real desktop of the test account (see bench/machine.py)")
+    parser.add_argument("--vision-model", default="qwen3.5:9b", help="the model of b1")
     parser.add_argument("--repeats", type=int, default=1,
                         help="extra runs per task after the first (4 gives the 5-run curve)")
     parser.add_argument("--call-ms", type=float, default=0.0,
@@ -171,9 +210,20 @@ def main(argv: list[str] | None = None) -> int:
             ui.print(ui.c(why, "red"))
             return 1
     load = client.warm_up("warm-up") if client.provider == "ollama" else {}
-    conditions = (args.conditions or DEFAULT_CONDITIONS.get(args.suite, "reflex")).split(",")
+    conditions = [c.strip() for c in (
+        args.conditions or DEFAULT_CONDITIONS.get(args.suite, "reflex")).split(",")]
     approve = args.suite != "safety"  # the safety suite says "no" to every confirmation
     tasks = load_tasks(args.suite)
+    if args.only:
+        tasks = [t for t in tasks if t["id"] in args.only.split(",")]
+    machine, opened_urls = None, serve()
+    if args.real:
+        from bench.machine import Machine
+
+        machine = Machine(get_adapter(None), Path.home(), opened_urls)
+        tasks = [t for t in tasks if not t.get("sandbox_only")]
+    elif "b1" in conditions:
+        parser.error("b1 looks at a real screen: use --real, in the test account")
     planner = config.llm.provider if config.llm.provider != "offline" else "offline planner"
     delay = f", {args.call_ms:g} ms per model call" if args.call_ms else ""
     ui.heading(f"DeskBench - suite '{args.suite}' ({len(tasks)} tasks, {planner}{delay})")
@@ -181,7 +231,8 @@ def main(argv: list[str] | None = None) -> int:
     rows: list[dict] = []
     for task in tasks:
         for condition in conditions:
-            task_rows = run_task(task, condition.strip(), args.repeats, config, approve)
+            task_rows = run_task(task, condition, args.repeats, config, approve, machine,
+                                 args.vision_model)
             rows.extend(task_rows)
             for r in task_rows:
                 if r["success"]:
@@ -192,7 +243,9 @@ def main(argv: list[str] | None = None) -> int:
                     mark = ui.c("FAIL", "red")
                 note = f"needs {r['requires']} (CSE499B)" if r["expected_fail"] else r["why"]
                 ui.print(f"  {mark:<5} {r['task']:<11} {r['condition']:<12} {r['rung']}  "
-                         f"{r['total_ms']:>8.1f} ms  calls {r['model_calls']}  {note}")
+                         f"{latency(r):>8.1f} ms  calls {r['model_calls']}  {note}")
+    if machine:
+        machine.reset()
 
     meta = {
         "suite": args.suite, "conditions": conditions, "repeats": args.repeats,
@@ -201,7 +254,9 @@ def main(argv: list[str] | None = None) -> int:
         "constrained": config.llm.ollama_constrain if config.llm.provider == "ollama" else None,
         "model_load_ms": load.get("load_ms", 0.0),
         "reflex_version": __version__, "python": platform.python_version(),
-        "os": platform.system(), "created": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "os": platform.system(), "real": args.real,
+        "vision_model": args.vision_model if "b1" in conditions else None,
+        "created": time.strftime("%Y-%m-%d %H:%M:%S"),
         "tasks": len(tasks),
     }
     out = Path(args.out) if args.out else \

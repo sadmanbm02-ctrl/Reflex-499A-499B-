@@ -1,5 +1,6 @@
 id: web-01
 category: Web
+sandbox_only: true  # somebody else's site; the real desktop runs web-02
 request: "Open github.com"
 repeat_request: "Open northsouth.edu"
 setup: {}

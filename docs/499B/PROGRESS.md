@@ -584,9 +584,15 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
   * `qwen3.5:9b` is a hybrid model: the Ollama log says "forcing full prompt re-processing ... hybrid/recurrent
     memory" and then goes on from a saved point. **Look at `prompt_eval` in gate b**: if the 51-tool prompt is read
     again for every plan, it is too slow for Reflex and B2 whatever its score.
-* Next: (1) gate b: `bash sets35.sh` (stop the WSL model first: `ollama stop` there; about 5 min, writes to the temp
-  folder `claude/q35`, not to `docs/`), then `python score35.py "$TEMP/claude/q35"`; compare with 195 of 205 and the
-  times of qwen3:8b; (2) the three tasks with B1, once per vision model (`first3.sh` with `--conditions b1 --repeats 0`), look at `actions`;
+* **Gate b, 25 December, 00:25: `qwen3.5:9b` 190 of 205, `qwen3:8b` 195 of 205** (same prompt and rules, which were
+  tuned with `qwen3:8b`; Windows, Ollama 0.40.25). Medians per plan 0.78-0.95 s (web 1.46 s); base set 0.90 s against
+  0.78 s. So the long prompt is not read again each time. Per set (new / old): base 23/23, web 7/8, cannot 14/15 of 18,
+  heldout 17/18, extras 14/13 of 14, extras-heldout 10/11 of 12, tools 21/21, tools-heldout 20/17 of 20, later-heldout
+  16/18, times-heldout 7/8, questions 18/18, questions-heldout 12/12, asks-heldout 11/13 of 15.
+  Files: temp folder `claude/q35` (`score.txt` lists the misses). **To decide with the advisor:** one model for all four
+  conditions ("the same model", as the proposal says, and no model swap on the 12 GB card), or `qwen3:8b` for Reflex
+  and B2. Read the misses first: an unsafe or wrong plan weighs more than an honest refusal.
+* Next: (1) decide the model (above) and copy the result files to `docs/499B/results`; (2) the three tasks with B1, once per vision model (`first3.sh` with `--conditions b1 --repeats 0`), look at `actions`;
   (3) the other dev tasks with all agents; (4) grammar time of the plan call; (5) app names on Windows; (6) inapp-01 on a
   real document; (7) a question back for ambiguous requests, or report it as missing; (8) write and freeze the test
   tasks. Run all tasks of one model together: both do not fit in 12 GB.

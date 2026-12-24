@@ -84,6 +84,9 @@ def validate_plan(plan: Plan, os_name: str) -> Plan:
             raise PlanError(f"step {step.id}: unknown argument(s) {sorted(extra)} for {step.tool}")
         if _ref_inside_url(step.args.get("url"), known - {step.id}):
             raise PlanError(f"step {step.id}: {_NO_URL_REF}")
+        # qwen3.5:9b split "$s2.target": that is data.fetch's label column, never its file.
+        if found := re.fullmatch(r"\$([\w\-]+)\.target", str(step.args.get("path"))):
+            step.args["path"] = f"${found[1]}.path"
         refs = find_refs(step.args, known - {step.id})
         for ref in refs:
             if ref not in known:

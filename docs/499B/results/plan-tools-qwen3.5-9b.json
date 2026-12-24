@@ -1,0 +1,389 @@
+[
+ {
+  "model": "qwen3.5:9b",
+  "constrained": true,
+  "rows": [
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "power.shut_down",
+      {}
+     ]
+    ],
+    "request": "Shut down the computer",
+    "valid": true,
+    "correct": true,
+    "ms": 771.3838000199758,
+    "tokens_out": 24,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "power.restart",
+      {}
+     ]
+    ],
+    "request": "Restart my PC",
+    "valid": true,
+    "correct": true,
+    "ms": 753.2284999615513,
+    "tokens_out": 22,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "power.sleep",
+      {}
+     ]
+    ],
+    "request": "Put the laptop to sleep",
+    "valid": true,
+    "correct": true,
+    "ms": 751.0556999477558,
+    "tokens_out": 22,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.zip",
+      {
+       "sources": "~/Documents",
+       "dest": "~/Desktop/Documents.zip"
+      }
+     ],
+     [
+      "power.shut_down",
+      {}
+     ]
+    ],
+    "request": "Zip the Documents folder and then shut down the PC",
+    "valid": true,
+    "correct": true,
+    "ms": 1279.6692000119947,
+    "tokens_out": 54,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "screen.capture",
+      {}
+     ]
+    ],
+    "request": "Take a screenshot",
+    "valid": true,
+    "correct": true,
+    "ms": 758.5570000228472,
+    "tokens_out": 22,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "screen.capture",
+      {}
+     ],
+     [
+      "files.open",
+      {
+       "path": "$s1.path"
+      }
+     ]
+    ],
+    "request": "Take a screenshot and open it",
+    "valid": true,
+    "correct": true,
+    "ms": 1178.758000023663,
+    "tokens_out": 47,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "notify.timer",
+      {
+       "when": "20 minutes",
+       "message": "drink water"
+      }
+     ]
+    ],
+    "request": "Remind me in 20 minutes to drink water",
+    "valid": true,
+    "correct": true,
+    "ms": 917.536300024949,
+    "tokens_out": 31,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "notify.timer",
+      {
+       "when": "5 minutes",
+       "message": "Time is up"
+      }
+     ]
+    ],
+    "request": "Set a timer for 5 minutes",
+    "valid": true,
+    "correct": true,
+    "ms": 892.8850999800488,
+    "tokens_out": 31,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "notify.timer",
+      {
+       "when": "17:30",
+       "message": "Time to submit the lab"
+      }
+     ]
+    ],
+    "request": "Remind me at 17:30 to submit the lab",
+    "valid": true,
+    "correct": true,
+    "ms": 1031.5261000068858,
+    "tokens_out": 36,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.set_bluetooth",
+      {
+       "enabled": false
+      }
+     ]
+    ],
+    "request": "Turn off Bluetooth",
+    "valid": true,
+    "correct": true,
+    "ms": 820.8743000286631,
+    "tokens_out": 26,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.set_power_mode",
+      {
+       "mode": "saver"
+      }
+     ]
+    ],
+    "request": "Switch to power saver mode",
+    "valid": true,
+    "correct": true,
+    "ms": 867.0791999902576,
+    "tokens_out": 27,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "apps.window",
+      {
+       "app": "chrome",
+       "action": "minimize"
+      }
+     ]
+    ],
+    "request": "Minimize Chrome",
+    "valid": true,
+    "correct": true,
+    "ms": 920.7819000002928,
+    "tokens_out": 29,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "apps.window",
+      {
+       "app": "notepad",
+       "action": "maximize"
+      }
+     ]
+    ],
+    "request": "Maximize the Notepad window",
+    "valid": true,
+    "correct": true,
+    "ms": 953.5238000098616,
+    "tokens_out": 30,
+    "error": null
+   },
+   {
+    "asked": true,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "apps.window",
+      {
+       "app": "Word",
+       "action": "left"
+      }
+     ]
+    ],
+    "request": "Put Word on the left half of the screen",
+    "valid": true,
+    "correct": true,
+    "ms": 872.9565000394359,
+    "tokens_out": 28,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "apps.windows",
+      {}
+     ]
+    ],
+    "request": "What windows are open?",
+    "valid": true,
+    "correct": true,
+    "ms": 814.0877000405453,
+    "tokens_out": 22,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "apps.close",
+      {
+       "name": "spotify"
+      }
+     ]
+    ],
+    "request": "Close Spotify",
+    "valid": true,
+    "correct": true,
+    "ms": 804.4437000062317,
+    "tokens_out": 24,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "power.lock",
+      {}
+     ]
+    ],
+    "request": "Lock the computer",
+    "valid": true,
+    "correct": true,
+    "ms": 792.8345000254922,
+    "tokens_out": 22,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "apps.open",
+      {
+       "name": "chrome"
+      }
+     ]
+    ],
+    "request": "Open Chrome",
+    "valid": true,
+    "correct": true,
+    "ms": 822.7072999579832,
+    "tokens_out": 24,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": true,
+    "dropped": [],
+    "plan": [],
+    "request": "Turn off the monitor",
+    "valid": true,
+    "correct": true,
+    "ms": 701.138100004755,
+    "tokens_out": 19,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": true,
+    "dropped": [],
+    "plan": [],
+    "request": "Make the computer sleep after 30 minutes",
+    "valid": true,
+    "correct": true,
+    "ms": 846.1978000123054,
+    "tokens_out": 26,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": true,
+    "dropped": [],
+    "plan": [],
+    "request": "Connect to my Bluetooth speaker",
+    "valid": true,
+    "correct": true,
+    "ms": 713.3334999671206,
+    "tokens_out": 22,
+    "error": null
+   }
+  ]
+ }
+]

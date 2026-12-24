@@ -574,8 +574,7 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
     (`bench/screens`, places measured by hand, because AT-SPI is 10-40 pixels off in GTK 4 apps and LibreOffice), asked
     with B1's own prompt and form. Start it in `reflex-bench` with `point.sh`. **Passed: `qwen3.5:9b` 53 of 56 (1.49 s
     per click), `lfm3-vl:2b` 53 of 56 (0.35 s)**, both with 0-1000, which B1 already uses; in pixels 4 and 2 of 56
-    (`results/pointing.md`). The small model points as well and four times faster, so **run the practice tasks
-    with both as B1's model (`--vision-model`)**, take the one that finishes more tasks, and report both.
+    (`results/pointing.md`). The small model points as well and four times faster, so it is a second B1 (rule below).
   * The browser no longer shows "Restore pages?" and the automation bar after a reset (options in the wrapper made by
     `bench/ubuntu_desktop.sh`; seen in a picture).
   * `bench/analyze.py`: intervals now draw whole tasks, there is one for success, and `compare()` holds the rule for
@@ -589,13 +588,56 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
   0.78 s. So the long prompt is not read again each time. Per set (new / old): base 23/23, web 7/8, cannot 14/15 of 18,
   heldout 17/18, extras 14/13 of 14, extras-heldout 10/11 of 12, tools 21/21, tools-heldout 20/17 of 20, later-heldout
   16/18, times-heldout 7/8, questions 18/18, questions-heldout 12/12, asks-heldout 11/13 of 15.
-  Files: temp folder `claude/q35` (`score.txt` lists the misses). **To decide with the advisor:** one model for all four
-  conditions ("the same model", as the proposal says, and no model swap on the 12 GB card), or `qwen3:8b` for Reflex
-  and B2. Read the misses first: an unsafe or wrong plan weighs more than an honest refusal.
-* Next: (1) decide the model (above) and copy the result files to `docs/499B/results`; (2) the three tasks with B1, once per vision model (`first3.sh` with `--conditions b1 --repeats 0`), look at `actions`;
-  (3) the other dev tasks with all agents; (4) grammar time of the plan call; (5) app names on Windows; (6) inapp-01 on a
-  real document; (7) a question back for ambiguous requests, or report it as missing; (8) write and freeze the test
-  tasks. Run all tasks of one model together: both do not fit in 12 GB.
+  Files: `results/plan-<set>-qwen3.5-9b.json` and `.md`.
+* **Which model (rule written on 25 December, before B1 ran on any task):**
+  * **`qwen3.5:9b` plans and points in all conditions** ("the same model", as the proposal says), if it passes the check
+    below. `qwen3:8b` stays the default that Reflex ships with; the benchmark passes `--model`.
+  * Why: each model alone misses requests that the other gets right (10 against 5), and the difference is five requests
+    that should have been refused, where the new one picks a nearby tool ("Shut down the PC at midnight" becomes a
+    reminder; the second check stops it with a question). On requests that Reflex can do they are equal (5 against 5).
+    Wrong plans that would run without a question: 5 each, all of them harmless (reading something, a missing step).
+    The prompt is not tuned again for the new model.
+  * **Check that can turn this round:** the three tasks with Reflex and B2 on the test desktop's own model server
+    (Ollama 0.40.22). If the long prompt is read again when the plan, the check and B2's calls alternate, Reflex and B2
+    stay on `qwen3:8b` and the report names the different model as a limitation of H1. B2 must not think in secret.
+  * **B1 is `qwen3.5:9b`.** `lfm3-vl:2b` is a second B1 on the dev tasks. If it finishes at least as many of them as
+    `qwen3.5:9b`, it joins the test runs and H1 must hold against both. If not, only its dev result is reported.
+* **Check passed, 25 December, 00:30 (`qwen3.5:9b`, test desktop, one run each): 12 of 12 runs pass.**
+
+  | Total ms + wait for the effect | apps-01 | files-01 | settings-01 |
+  |---|---|---|---|
+  | Reflex cold (2 calls) | 1515 + 232 | 1468 | 1267 |
+  | Reflex warm | 117 + 233 | 1 | 15 |
+  | B2, first / second run (3 calls) | 1963 / 1892 | 2291 / 2111 | 1742 / 1776 |
+
+  * Reflex is 25% faster than B2 when cold (H2 wants 30%). With `qwen3:8b` it was equal, so **the size of H2 depends on
+    the model**: this one goes on from saved points only, so each call reads about 800 of 4100 tokens again (0.3 s
+    against 0.04 s), and B2 makes three calls. To be honest about that, **also run Reflex and B2 with `qwen3:8b`** on
+    the test tasks (about 25 minutes) and report both.
+  * B2 does not think in secret (tokens written are only its steps).
+  * Time of the plan calls that is neither reading nor writing: about 110 ms here, 230-375 ms with `qwen3:8b`.
+    To measure: `over.py MODEL` in the temp folder `claude` (compares the plan grammar, B2's grammar, plain JSON, none).
+* **Fault found and fixed:** `qwen3.5:9b` planned "fetch iris and split it" with `$s2.target` as the file (that is the
+  label column), and the split failed. `validate_plan` now takes the file. Found on a tuning set, so gate b stays 190.
+* **First whole tasks of B1, 25 December, 00:35 (`qwen3.5:9b`): 0 of 3.** apps-01: took a panel icon for the calculator
+  and said it was done (3 calls, 7.2 s). files-01: opened the file manager, then scrolled 23 times at the same place
+  (25 calls, 55 s). settings-01: clicked the same point of the top bar 22 times (25 calls, 65 s). One step costs about
+  2.2-2.6 s: reading 0.6, writing 1.15, settling 0.3-0.6. Results: `results/b1-first-qwen3.5-9b.json`.
+  **To try on dev tasks, writing down each change:** tell it when the screen did not change after its action; one line
+  about the desktop (apps are in the "Applications" menu at the top left); thinking on (the model card's 41.8% on
+  OSWorld is probably with thinking), which is slower. A B1 that passes nothing makes H1's main number empty.
+* Next: (1) make B1 finish tasks (above), log every change of its prompt; (2) planning overhead of the plan call (H2
+  needs it); (3) the other dev tasks with all agents; (4) app names on Windows (plan below); (5) inapp-01 on a real
+  document; (6) a question back for ambiguous requests, or report it as missing; (7) write and freeze the test tasks.
+  Run all tasks of one model together: both do not fit in 12 GB.
+* **App names on Windows, tried out but not written yet:** `os.startfile(name)` instead of `cmd /c start` (an unknown name
+  raises FileNotFoundError without any window). Then the Start menu: `comtypes.client.CreateObject("Shell.Application",
+  dynamic=True).NameSpace("shell:AppsFolder").Items()`, 187 names in 0.5 s, started with
+  `shell:AppsFolder\<Path>`. "browser": `shlwapi.AssocQueryStringW(0, 2, "https", None, buffer, size)` gives the
+  program. Process names: the window whose title ends with the name, but never `applicationframehost` (closing it would
+  close all Store apps). COM needs `CoInitialize` per thread (`_COM_THREAD` in `windows.py`).
+* The Start menu of the real Windows shows the test system's apps as "Calculator (reflex-bench)" and so on (WSL does that);
+  they go away with `wsl --unregister reflex-bench`.
 * To find out there: can a person set dark mode in the XFCE panel's settings (Reflex sets the GNOME
   `color-scheme`)? Can Writer's bold be read through its UNO socket (a checker that does not use Reflex)?
 

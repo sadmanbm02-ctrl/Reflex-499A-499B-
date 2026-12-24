@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from reflex.core.planner import drop_unasked, parse_plan
-from reflex.core.schemas import Step
+from reflex.core.schemas import Plan, Step
 from reflex.core.validate import PlanError, resolve_refs, validate_plan, waves
 from reflex.llm.offline import plan_request, split_clauses
 
@@ -56,6 +56,16 @@ def test_cycle_detected():
                       '{"id":"b","tool":"info.system","after":["a"]}]}')
     with pytest.raises(PlanError):
         validate_plan(plan, "linux")
+
+
+def test_the_label_column_is_not_taken_for_the_file():
+    plan = validate_plan(Plan(plan_id="p", steps=[
+        Step(id="s1", tool="data.fetch", args={"name": "iris"}),
+        Step(id="s2", tool="data.split", args={"path": "$s1.target"}),
+        Step(id="s3", tool="data.train", args={"path": "$s1.path", "target": "$s1.target"}),
+    ]), "linux")
+    assert plan.steps[1].args == {"path": "$s1.path"} and plan.steps[1].after == ["s1"]
+    assert plan.steps[2].args["target"] == "$s1.target"
 
 
 def test_resolve_refs_with_index():

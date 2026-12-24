@@ -623,7 +623,12 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
   and said it was done (3 calls, 7.2 s). files-01: opened the file manager, then scrolled 23 times at the same place
   (25 calls, 55 s). settings-01: clicked the same point of the top bar 22 times (25 calls, 65 s). One step costs about
   2.2-2.6 s: reading 0.6, writing 1.15, settling 0.3-0.6. Results: `results/b1-first-qwen3.5-9b.json`.
-  **To try on dev tasks, writing down each change:** tell it when the screen did not change after its action; one line
+  `lfm3-vl:2b`: also 0 of 3 (1.2-1.8 s per step): mostly clicks the top left corner and then says it is done. It can
+  point, but it cannot work through a task. `results/b1-first-lfm3-vl-2b.json`.
+  **Change 1 of B1 (25 December, 00:50):** an action that left the picture unchanged gets "-> the screen did not
+  change" in the list of actions (rule 2 of its prompt asked for another way, but it could not know). Run "v1" with it:
+  `~/.cache/b1-q35-v1.json` in `reflex-bench`; to read it: copy it to the temp folder `claude`, `python acts.py FILE 12`.
+  **To try next on dev tasks, writing down each change:** one line
   about the desktop (apps are in the "Applications" menu at the top left); thinking on (the model card's 41.8% on
   OSWorld is probably with thinking), which is slower. A B1 that passes nothing makes H1's main number empty.
 * Next: (1) make B1 finish tasks (above), log every change of its prompt; (2) planning overhead of the plan call (H2

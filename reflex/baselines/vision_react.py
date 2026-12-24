@@ -80,6 +80,7 @@ class VisionReActAgent:
         taken: list[str] = []
         calls = tin = tout = 0
         status, message = "failed", "step limit reached"
+        before = None
         while calls < self.max_steps:
             if self.agent.killswitch.triggered:
                 status, message = "stopped", "stopped by the user"
@@ -89,6 +90,9 @@ class VisionReActAgent:
                 break
             with timer.stage("settle"):
                 png, size = self._settled()
+            if png == before:  # it sees one picture only, so it repeated one click 22 times
+                taken[-1] += " -> the screen did not change"
+            before = png
             user = (f"Request: {json.dumps(request)}\n\nActions taken so far:\n"
                     + ("\n".join(taken) or "none") + "\n\nThe screen now:")
             calls += 1

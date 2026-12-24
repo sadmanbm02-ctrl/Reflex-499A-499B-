@@ -55,6 +55,7 @@ def test_one_action_per_picture_until_done(tmp_path, monkeypatch):
     assert (result.status, result.model_calls, result.tokens_in) == ("done", 3, 30)
     assert result.message.endswith("Open")
     assert "none" in asked[0] and '"type"' in asked[2]  # it is told what it did
+    assert asked[2].count("the screen did not change") == 2  # DESK always shows one picture
 
 
 def test_it_ends_at_the_step_limit(tmp_path, monkeypatch):

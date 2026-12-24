@@ -203,7 +203,7 @@ New to the project? Start with [`HANDOFF.md`](HANDOFF.md).
 
 Global options go **before** the command: `--sandbox [DIR]`, `--provider auto|ollama|offline|openai_compat|anthropic`, `--config FILE`, `--no-color`, `-v`.
 
-Exit codes: `0` success, `1` failed, `2` blocked or declined. Scripts can rely on these.
+Exit codes: `0` success, `1` failed, `2` blocked, declined or asked back. Scripts can rely on these.
 
 Full reference: [`docs/CLI.md`](docs/CLI.md).
 

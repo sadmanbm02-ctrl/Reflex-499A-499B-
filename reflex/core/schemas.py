@@ -119,7 +119,7 @@ class EpisodeResult(BaseModel):
     rung: Rung = "R0"
     success: bool = False
     status: Literal[
-        "done", "failed", "blocked", "declined", "needs_escalation", "undone", "stopped"
+        "done", "failed", "blocked", "declined", "asked", "needs_escalation", "undone", "stopped"
     ] = "failed"
     message: str = ""
     steps: list[StepRecord] = Field(default_factory=list)

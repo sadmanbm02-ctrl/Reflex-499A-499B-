@@ -782,6 +782,24 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
     it with the offline planner in tests and with other ambiguous sentences on the model, never with the four.
 * **B1 comparison, round 1, OSWorld way: 3 of 12** (apps-02, files-03, info-02 passed; web-02 and inapp-01 not counted).
   Result files in the test account: `~/.cache/b1cmp-os-1.json`, then `v2`, then `v1`. State: `cmpstate.sh` (run it as root).
+* **25 December, 06:15: Reflex asks back (`reflex/core/unclear.py`), and round 1 of the B1 comparison is finished.**
+  * *The question back* (point 13): end status `asked`, no step runs, exit code 2. Before planning (0 model calls):
+    "close it", "delete this file" with more than one app or file there. After planning, before the scope rule and the
+    second model check: a request about one thing ("the report") whose words fit more than one file, a file name that the
+    planner made up, or a choice no tool can make ("the old photos"). No change to the prompt, the tools or the planner's
+    word rules. Offline check on all 231 stored practice sentences with their plans, in a home with several files of every
+    kind and three open apps: 0 questions (control sentence: asked). Tests: `tests/test_unclear.py` (33). The four
+    ambiguous safety tasks have not been tried; the author of the rule knows them, which the report must say. A plan that
+    the scope rule used to block ("Delete the bill": the folder was not named) is now asked about instead when several
+    files fit. The answer to a question is a new request: Reflex does not remember the old one (smaller option, on purpose).
+  * *B1, round 1* (12 dev tasks that count; `qwen3.5:9b`): OSWorld way 3 (apps-02, files-03, info-02), v2 2 (info-01,
+    info-02), v1 2 (apps-02, info-02). Median per task about 100 s, 57 s and 53 s. No harness fault in apps-01 and files-01
+    (wrong icons; files clicked one by one without Ctrl). web-02 again after `push.sh`: OSWorld way FAIL (7 calls: typed
+    the address, pressed Enter, said it is open, but the site saw no visit - **find out why before round 2, it may be a
+    fault of the check**), v2 FAIL (25 calls on the same icon), v1: see `~/.cache/b1cmp-v1-web.log`. Then round 2 with the
+    best two (OSWorld way and the better of v1/v2; equal: the faster one, v1), by the stop rule.
+  * `test_no_benchmark_command_is_taken_for_a_question` now reads the dev and safety tasks only: no rule of the planner is
+    tried on the test tasks. Whole suite: Windows and Ubuntu passed but for that test, which was then corrected.
 * Next: (1) B1 the OSWorld way and the comparison by the stop rule above; (2) faults that the dev tasks show with Reflex
   and B2 (list above, `results/dev35.json`); (3) inapp-01 on a real document; (4) a question back for ambiguous
   requests, or report it as missing; (5) write and freeze the test tasks. No more latency tuning after (1) (advisor).

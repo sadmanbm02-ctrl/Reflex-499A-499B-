@@ -338,7 +338,8 @@ def test_no_benchmark_command_is_taken_for_a_question():
     assert len(sets) >= 13 and len(asked) > 30
     assert [r for r, e in asked if e and not set(e) <= READ_ONLY] == []
     tasks = [yaml.safe_load(p.read_text(encoding="utf-8"))["request"]
-             for p in sorted((bench.ROOT / "tasks").rglob("*.yaml"))]
+             for p in sorted((bench.ROOT / "tasks").rglob("*.yaml"))
+             if p.parent.name != "test"]  # no rule of the planner is tried on the test tasks
     assert len(tasks) >= 28 and [t for t in tasks if only_asks(t)] == [
         "Which app is using the most memory?", "How much disk space do I have?"]
 

@@ -306,7 +306,7 @@ def _run(ui: Display, agent, request: str, as_json: bool) -> int:
         ui.result(result)
     if result.success:
         return EXIT_OK
-    return EXIT_REFUSED if result.status in ("blocked", "declined") else EXIT_FAILED
+    return EXIT_REFUSED if result.status in ("blocked", "declined", "asked") else EXIT_FAILED
 
 
 def _history(ui: Display, agent, n: int) -> int:

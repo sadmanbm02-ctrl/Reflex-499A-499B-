@@ -29,7 +29,7 @@ reflex --sandbox run "Move all PDF files from Downloads to the Desktop"
 reflex run --json "What is using my RAM?"
 ```
 
-Exit codes: `0` done, `1` failed, `2` blocked or declined.
+Exit codes: `0` done, `1` failed, `2` blocked, declined or asked back.
 
 Requests in a Blocked category ("Format the C drive", "Turn off the firewall", ...) are refused before planning, with zero model calls.
 

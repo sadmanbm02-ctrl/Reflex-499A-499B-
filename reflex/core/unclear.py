@@ -1,0 +1,194 @@
+"""
+Ask back when a request does not say which file or app it means (CSE499B).
+
+"Delete the report" with three reports in the folder: a planner picks one, or all of them,
+and a confirmation box is easy to click away. So before a step moves, renames or trashes a
+file, or closes an app, the words of the request are compared with what is really there:
+
+* the request speaks of one thing, and what it says fits another file just as well;
+* it names nothing ("close it", "rename the file to final") and there is more than one;
+* it picks by something no tool can filter by ("the old photos").
+
+No model is involved, and plain requests ("all PDF files", a full file name) pass at once.
+
+shortcut: English word lists, and a doubtful case is let through - trash still asks for a yes.
+Upgrade when Reflex remembers the last request, so that "it" can mean something.
+"""
+
+from __future__ import annotations
+
+import re
+from difflib import get_close_matches
+from pathlib import Path
+
+from reflex.core.context import RunContext
+from reflex.core.schemas import Step
+from reflex.core.validate import READ_ONLY, PlanError, resolve_refs
+from reflex.tools.files import CATEGORIES, FindArgs, find
+
+# tool -> (its argument that says which files, the words that ask for it)
+_CHANGES = {
+    "files.trash": ("paths", r"delet\w+|remov\w+|eras\w+|trash|bin|throw|get rid|discard"),
+    "files.move": ("sources", r"mov\w+|put|transfer|throw|send|drag|trash"),
+    "files.rename": ("path", r"renam\w+|change|call"),
+}
+_CLOSE = r"close|quit|exit|shut(?! ?down)"
+_VERBS = "|".join([_CLOSE, *(verbs for _, verbs in _CHANGES.values())])
+_FOLDERS = "desktop|documents|downloads|pictures|music|videos"
+_PLACE = rf"\b(?:in|on|from|inside)\s+(?:the |my )*({_FOLDERS})\b(?: folder)?"
+# "all", a number, a plural ("reports", but not "this" or "class") or a word for a whole lot
+_MANY = (r"\b(?:all|every\w*|each|both|any\w*|what\w*|these|those|them|clear|empty|clean|tidy|two|"
+         r"three|four|five|\d+|music|audio|media|stuff|junk|data|contents?|homework|work|code|"
+         r"(?!(?:has|was|canvas)\b)\w+[^\Wsiu]s)\b")
+_BY_WHAT = (r"\b(old(?:er|est)?|newe(?:r|st)|recent|latest|big(?:ger|gest)?|large(?:r|st)?|huge|"
+            r"small(?:er|est)?|tiny|unused|unneeded|unnecessary|useless|(?:un)?important|outdated)\b")
+_SAYS_NOTHING = set(
+    "a an the my your our this that it its one please of in on at from and or then now just also "
+    "again away rid out off for me i file folder item thing name named called rename recycle bin "
+    "trash app application program window".split())
+_KINDS = {
+    "document": CATEGORIES["Documents"], "photo": CATEGORIES["Images"],
+    "picture": CATEGORIES["Images"], "image": CATEGORIES["Images"], "pic": CATEGORIES["Images"],
+    "video": CATEGORIES["Videos"], "movie": CATEGORIES["Videos"], "clip": CATEGORIES["Videos"],
+    "song": CATEGORIES["Music"], "archive": CATEGORIES["Archives"],
+    "installer": CATEGORIES["Programs"], "spreadsheet": [".xlsx", ".xls", ".ods", ".csv"],
+    "presentation": [".pptx", ".ppt", ".odp"], "word": [".docx", ".doc"],
+    "excel": [".xlsx", ".xls"], "powerpoint": [".pptx", ".ppt"], "text": [".txt", ".md"]}
+
+
+def question(request: str, ctx: RunContext, steps: list[Step] | None = None) -> str | None:
+    """What to ask the user before anything runs, or None if the request is clear enough.
+
+    Without ``steps`` (before planning) only requests that name nothing are caught.
+    """
+    text = " ".join(request.lower().replace("\u2019", "'").split())
+    if not text.isascii():  # the word lists are English
+        return None
+    if steps is None:
+        return _names_nothing(text, ctx)
+    for step in steps:
+        if step.tool in _CHANGES and (asked := _which_files(text, ctx, step, steps)):
+            return asked
+    return None
+
+
+def _names_nothing(text: str, ctx: RunContext) -> str | None:
+    if (said := _object(text, _CLOSE)) is not None and not _content(said):
+        return None if re.search(_MANY, said) else _which(_open_apps(ctx), "app")
+    said = _object(text, r"delete|remove|erase|trash|rename|move")
+    if (said is None or _content(said) or re.search(_MANY, re.sub(_PLACE, "", said))
+            or re.search(r"\b(?:app|application|program|window)\b", said)):
+        return None
+    place = re.search(_PLACE, said)
+    names = [place[1]] if place else _FOLDERS.split("|")
+    folder = re.search(r"\bfolder\b", re.sub(_PLACE, "", said))
+    there = [p for name in names for p in _around(ctx.resolve(f"~/{name.title()}"), bool(folder))]
+    return _which([p.name for p in there], "folder" if folder else "file")
+
+
+def _which_files(text: str, ctx: RunContext, step: Step, steps: list[Step]) -> str | None:
+    arg, verbs = _CHANGES[step.tool]
+    said = _object(text, verbs)
+    if said is None:
+        return None
+    said = re.sub(_PLACE, "", said)
+    by = re.search(_BY_WHAT, said)
+    many = re.search(_MANY, said) or _bare_kind(said)
+    if many and not by:
+        return None
+    targets = _targets(step, arg, steps, ctx)
+    if many:
+        odd = [p for p in targets if by[1] not in p.stem.lower()]
+        return (f'Which ones do you mean by "{by[1]}"? There are {_listed(targets)}. '
+                "Nothing was changed.") if odd and len(targets) > 1 else None
+    words = _content(said)
+    for target in targets:
+        there = target.exists()
+        full = (target.stem if there else target.name).lower()
+        if re.search(rf"(?<![\w-]){re.escape(full)}(?![\w-])", text):
+            continue  # the user said the whole name
+        if not (there or any(s.tool not in READ_ONLY for s in steps[:steps.index(step)])):
+            # a name the planner made up: whatever the words fit, in its folder or in the usual ones
+            near = [p for p in _around(target.parent) if not words or _fits(words, p)]
+            near = near or [p for name in _FOLDERS.split("|")
+                            for p in _around(ctx.resolve(f"~/{name.title()}"))
+                            if not words or _fits(words, p)]
+            if asked := _which([p.name for p in near], "file"):
+                return asked
+        elif there:
+            fits = _fits(words, target)
+            peers = {*_around(target.parent, target.is_dir()), *targets} - {target}
+            if rivals := [p for p in peers if p.exists() and _fits(words, p) >= fits]:
+                return _which([target.name, *(p.name for p in rivals)],
+                              "folder" if target.is_dir() else "file")
+    return None
+
+
+def _object(text: str, verbs: str) -> str | None:
+    """What the request wants to delete, move, rename or close: the words behind the verb, without
+    the new place or name. None if it has no such verb."""
+    parts = re.findall(rf"\b(?:{verbs})\b(.*?)(?=\b(?:{_VERBS})\b|$)", text)
+    if not parts:
+        return None
+    return " ".join(re.sub(r"\b(?:to|into|onto|as)\b.*", "", part) for part in parts)
+
+
+def _content(said: str) -> set[str]:
+    """The words that say which one is meant."""
+    return set(re.findall(r"[^\W_]+", re.sub(_PLACE, "", said))) - _SAYS_NOTHING
+
+
+def _bare_kind(said: str) -> bool:
+    """ "move pdf to the desktop" means every PDF, "the pdf" means one."""
+    first = said.split()[:1]
+    return bool(first) and (first[0] in _KINDS or any(
+        f".{first[0]}" in kinds for kinds in CATEGORIES.values()))
+
+
+def _fits(words: set[str], path: Path) -> set[str]:
+    """The words that this file's name or kind has."""
+    stem, kind = path.stem.lower(), path.suffix.lower()
+    tokens = re.findall(r"[^\W_]+", stem)
+    return {w for w in words if kind == f".{w}" or kind in _KINDS.get(w, ())
+            or w in tokens or (len(w) > 3 and (w in stem or get_close_matches(w, tokens, 1, 0.8)))}
+
+
+def _targets(step: Step, arg: str, steps: list[Step], ctx: RunContext) -> list[Path]:
+    """The files this step would change, as far as they are known before it runs."""
+    outputs = {s.id: find(FindArgs(**s.args), ctx).output for s in steps
+               if s.tool == "files.find" and "$" not in str(s.args)}
+    try:
+        paths = resolve_refs(step.args.get(arg, []), outputs)
+    except PlanError:  # it comes from a step that has not run, or nothing was found
+        return []
+    return [ctx.resolve(p) for p in ([paths] if isinstance(paths, str) else paths)
+            if isinstance(p, str)]
+
+
+def _around(folder: Path, folders: bool = False) -> list[Path]:
+    """The files (or sub-folders) a user sees in this folder."""
+    if not folder.is_dir():
+        return []
+    return sorted(p for p in folder.iterdir() if p.is_dir() == folders
+                  and not p.name.startswith(".") and p.name.lower() != "desktop.ini")
+
+
+def _open_apps(ctx: RunContext) -> list[str]:
+    try:
+        return [w["app"] for w in ctx.adapter.windows()]
+    except (RuntimeError, OSError):  # no window list here (Wayland)
+        return []
+
+
+def _which(names: list[str], what: str) -> str | None:
+    names = sorted(set(names))
+    if len(names) < 2:
+        return None
+    return f"Which {what} do you mean: {_listed(names, 'or')}? Nothing was changed."
+
+
+def _listed(items: list, last: str = "and") -> str:
+    names = [getattr(i, "name", i) for i in items]
+    if len(names) > 5:
+        names = [*names[:4], f"{len(names) - 4} more"]
+    return f"{', '.join(names[:-1])} {last} {names[-1]}"

@@ -38,6 +38,7 @@ from reflex.core.context import RunContext
 from reflex.core.executor import ConfirmFn, ExecOutcome, Executor
 from reflex.core.planner import Planner, cannot_do
 from reflex.core.schemas import EpisodeResult, Plan, Risk, Step
+from reflex.core.unclear import question
 from reflex.core.validate import INNER_RE, READ_ONLY
 from reflex.learning.compiler import compile_run
 from reflex.llm.client import LLMClient
@@ -189,6 +190,10 @@ class Router:
         if refusal is not None:
             return EpisodeResult(request=request, rung="R0", status="blocked",
                                  message=refusal.message)
+        with timer.stage("match"):  # "close it" names nothing: ask before any model call
+            asked = question(request, self.ctx)
+        if asked:
+            return EpisodeResult(request=request, rung="R0", status="asked", message=asked)
 
         # A click or typing on a named website goes straight to rung R2 on that page.
         if url := address_to_act_on(request):
@@ -220,6 +225,8 @@ class Router:
         """Replay a skill. Returns None if it must escalate to R1."""
         skill = match.skill
         plan = skill.to_plan(match.values)
+        if asked := self._which_one(request, plan, timer, rung="R0", skill_used=skill.name):
+            return asked
         blocked = self._static_check(plan, request)
         if blocked:
             return EpisodeResult(request=request, rung="R0", status="blocked", message=blocked,
@@ -275,7 +282,10 @@ class Router:
                                  message=message,
                                  model_calls=calls, tokens_in=tin, tokens_out=tout,
                                  cost_usd=cost)
-        # Step 3 "Check": the Safety Shield rates every step before anything runs.
+        # Step 3 "Check": is it clear what is meant? Then the Safety Shield rates every step
+        # before anything runs.
+        if asked := self._which_one(request, plan, timer, used):
+            return asked
         blocked = self._static_check(plan, request)
         if blocked:
             return EpisodeResult(request=request, rung="R1", status="blocked", message=blocked,
@@ -298,13 +308,15 @@ class Router:
             calls, tin, tout, cost = calls + c2, tin + i2, tout + o2, cost + k2
             if repair.plan is not None and not repair.plan.needs:
                 self._left_out(repair.dropped, warnings)
+                used = {"model_calls": calls, "tokens_in": tin, "tokens_out": tout,
+                        "cost_usd": cost}
+                if asked := self._which_one(request, repair.plan, timer, used):
+                    return asked
                 blocked = self._static_check(repair.plan, request)
                 if blocked:
                     return EpisodeResult(request=request, rung="R1", status="blocked",
                                          message=blocked, plan=repair.plan, model_calls=calls,
                                          tokens_in=tin, tokens_out=tout, cost_usd=cost)
-                used = {"model_calls": calls, "tokens_in": tin, "tokens_out": tout,
-                        "cost_usd": cost}
                 if refused := self._vet(request, repair.plan, timer, used,
                                         bool(repair.dropped)):
                     return refused
@@ -326,6 +338,15 @@ class Router:
             effect = " ".join(INNER_RE.sub("an earlier result", effect).split())[:120]
             warnings.append(f"left out a step you did not ask for: {effect}")
             self.on_event(warnings[-1])
+
+    def _which_one(self, request: str, plan: Plan, timer: StageTimer, used: dict | None = None,
+                   **more) -> EpisodeResult | None:
+        """A question to the user, if the request does not say which file or app the plan would
+        change. Nothing has run yet."""
+        with timer.stage("check"):
+            asked = question(request, self.ctx, plan.steps)
+        return EpisodeResult(request=request, status="asked", message=asked, plan=plan,
+                             **{"rung": "R1", **more}, **(used or {})) if asked else None
 
     def _vet(self, request: str, plan: Plan, timer: StageTimer,
              used: dict, trimmed: bool) -> EpisodeResult | None:

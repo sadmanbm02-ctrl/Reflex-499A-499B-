@@ -35,10 +35,10 @@ def test_powershell_text_is_never_part_of_the_script(monkeypatch):
         assert NASTY in env.values()
 
 
-@pytest.mark.parametrize("name", ["calc&del x", "a|b", "x>y", "%COMSPEC%"])
+@pytest.mark.parametrize("name", ["calc&del x", "a|b", "x>y", "%COMSPEC%", " "])
 def test_windows_refuses_app_names_cmd_would_execute(monkeypatch, name):
     started = []
-    monkeypatch.setattr(windows.subprocess, "Popen", lambda *a, **kw: started.append(a))
+    monkeypatch.setattr(windows.os, "startfile", started.append, raising=False)
     with pytest.raises(NotSupported):
         windows.WindowsAdapter().open_app(name)
     assert not started

@@ -681,3 +681,50 @@ def test_a_window_name_is_never_guessed():
     for missing in ("excel", "note", ""):
         with pytest.raises(NotSupported):
             find(missing, windows)
+
+
+@pytest.mark.skipif(not ON_WINDOWS, reason="Windows only")
+def test_windows_apps_by_their_start_menu_name(monkeypatch):
+    from reflex.adapters import base, win32_windows, windows
+
+    menu = {"clock": ("Alarms!App", "clock"), "writer": ("Office!w", "libreoffice writer"),
+            "spotify": ("Chrome!s", "spotify")}
+    shown = [{"handle": 1, "title": "Spotify", "process": "chrome"},
+             {"handle": 2, "title": "Clock", "process": "applicationframehost"},
+             {"handle": 3, "title": "Untitled 1 - LibreOffice Writer", "process": "soffice"},
+             {"handle": 4, "title": "Downloads - File Explorer", "process": "explorer"}]
+    started, asked_to_close = [], []
+
+    def start_menu(name):
+        if name not in menu:
+            raise base.NotSupported(name)
+        return menu[name]
+
+    def startfile(target):
+        if target != "calc" and not target.startswith("shell:AppsFolder\\"):
+            raise FileNotFoundError(target)
+        started.append(target)
+
+    monkeypatch.setattr(windows, "start_menu", start_menu)
+    monkeypatch.setattr(windows.os, "startfile", startfile)
+    monkeypatch.setattr(win32_windows, "listing", lambda: shown)
+    monkeypatch.setattr(win32_windows, "close", lambda ws: asked_to_close.extend(
+        w["handle"] for w in ws) or [w["title"] for w in ws])
+    monkeypatch.setattr(base.psutil, "process_iter", lambda attrs: [SimpleNamespace(
+        info={"name": n}, pid=1, terminate=lambda n=n: pytest.fail(f"ended {n}"))
+        for n in ("explorer.exe", "ApplicationFrameHost.exe", "chrome.exe", "soffice.bin")])
+
+    adapter = windows.WindowsAdapter()
+    for name in ("Calculator", "Clock", "writer"):
+        adapter.open_app(name)
+    assert started == ["calc", "shell:AppsFolder\\Alarms!App", "shell:AppsFolder\\Office!w"]
+    with pytest.raises(base.NotSupported):
+        adapter.open_app("no such app")
+
+    # only their windows close: the process also holds Chrome, other Store apps or the taskbar
+    for n, name in enumerate(("Spotify", "clock", "writer", "files"), start=1):
+        assert adapter.is_app_running(name)
+        adapter.close_app(name)
+        assert asked_to_close[-1] == n
+    shown.clear()
+    assert not adapter.is_app_running("files") and not adapter.is_app_running("no such app")

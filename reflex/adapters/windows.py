@@ -20,8 +20,8 @@ imports of Windows-only modules happen inside the methods.
 
 from __future__ import annotations
 
+import functools
 import os
-import subprocess
 import threading
 from pathlib import Path
 from typing import Any
@@ -59,6 +59,7 @@ if ($radio) { $radio.State }
 
 # Which threads have called CoInitialize (needed by pycaw's Core Audio calls).
 _COM_THREAD = threading.local()
+_BROWSER = ("browser", "web browser")
 
 # KNOWNFOLDERID values (KnownFolders.h) for the folders Reflex names in plans.
 _KNOWN_FOLDERS = {
@@ -69,6 +70,47 @@ _KNOWN_FOLDERS = {
     "Music": "4BD8D571-6D19-48D3-BE97-422220080E43",
     "Videos": "18989B1D-99B5-455B-841C-AB7C74E4DDFC",
 }
+
+
+def _init_com() -> None:
+    """COM must be initialised once in every thread that uses it. Steps run on the executor's
+    worker threads, and comtypes only initialises the thread that first imports it
+    ("CoInitialize has not been called" otherwise)."""
+    import comtypes  # type: ignore
+
+    if not getattr(_COM_THREAD, "ready", False):
+        comtypes.CoInitialize()
+        _COM_THREAD.ready = True
+
+
+@functools.cache
+def start_menu(name: str) -> tuple[str, str]:
+    """(app id, title) of the app with this name in the Start menu, Store apps too."""
+    _init_com()
+    from comtypes.client import CreateObject  # type: ignore
+
+    close = None
+    folder = CreateObject("Shell.Application", dynamic=True).NameSpace("shell:AppsFolder")
+    for item in folder.Items():  # about 0.5 s
+        title = item.Name.lower()
+        if title == name:
+            return item.Path, title
+        if close is None and set(name.split()) <= set(title.split()):
+            close = item.Path, title  # "writer" is "LibreOffice Writer"
+    if close is None:  # an error is not cached, so an app installed later is found
+        raise NotSupported(f"Could not find an app called '{name}'.")
+    return close
+
+
+def default_browser() -> str:
+    """The program that opens web pages: "browser" is not a name Windows can start."""
+    import ctypes
+
+    path, size = ctypes.create_unicode_buffer(260), ctypes.c_ulong(260)
+    if ctypes.windll.shlwapi.AssocQueryStringW(  # type: ignore[attr-defined]
+            0, 2, "https", None, path, ctypes.byref(size)):
+        raise NotSupported("Windows has no default web browser.")
+    return path.value
 
 
 def _powershell(script: str, timeout: float = 15.0, env: dict[str, str] | None = None) -> str:
@@ -136,17 +178,11 @@ class WindowsAdapter(Adapter):
     # -- audio (pycaw) ----------------------------------------------------------
     def _endpoint(self):
         try:
-            import comtypes  # type: ignore
             from comtypes import CLSCTX_ALL  # type: ignore
             from pycaw.pycaw import AudioUtilities, IAudioEndpointVolume  # type: ignore
         except ImportError as exc:
             raise NotSupported("Volume control needs: pip install pycaw comtypes") from exc
-        # COM must be initialised once in every thread that uses it. Steps run on
-        # the executor's worker threads, and comtypes only initialises the thread
-        # that first imports it ("CoInitialize has not been called" otherwise).
-        if not getattr(_COM_THREAD, "ready", False):
-            comtypes.CoInitialize()
-            _COM_THREAD.ready = True
+        _init_com()
         speakers = AudioUtilities.GetSpeakers()
         if speakers is None:
             raise NotSupported("No audio output device was found")
@@ -285,18 +321,45 @@ class WindowsAdapter(Adapter):
         return WindowsDesktop()
 
     def open_app(self, name: str) -> dict[str, Any]:
-        candidates = APP_ALIASES.get(name.lower().strip(), [name])
-        # cmd.exe would read these as a second command ("calc&del x").
-        if any(c in '&|<>^%"\r\n' for c in name):
+        name = name.lower().strip()
+        if not name or any(c in '&|<>^%"\r\n' for c in name):  # a command line, not a name
             raise NotSupported(f"'{name}' is not an app name.")
-        for exe in candidates:
+        for exe in [default_browser()] if name in _BROWSER else APP_ALIASES.get(name, [name]):
             try:
-                # "start" asks Windows to resolve App Paths / Start-menu names.
-                subprocess.Popen(["cmd", "/c", "start", "", exe], shell=False)
+                os.startfile(exe)  # type: ignore[attr-defined]  (knows App Paths and PATH)
                 return {"app": exe}
-            except OSError:
+            except FileNotFoundError:
                 continue
-        raise NotSupported(f"Could not start '{name}'.")
+        app_id, title = start_menu(name)
+        os.startfile("shell:AppsFolder\\" + app_id)  # type: ignore[attr-defined]
+        return {"app": title}
+
+    def process_names(self, name: str) -> set[str]:
+        if name.lower().strip() in _BROWSER:
+            return {Path(default_browser()).stem.lower()}
+        return super().process_names(name) - {"explorer"}  # also the taskbar and the desktop
+
+    def _windows_of(self, name: str) -> list[dict[str, Any]]:
+        from reflex.adapters.win32_windows import listing, windows_of
+
+        name, windows = name.lower().strip(), listing()
+        found = windows_of(name, windows)
+        if found or name in APP_ALIASES:  # no need to look through the Start menu
+            return found
+        try:
+            return windows_of(start_menu(name)[1], windows)
+        except NotSupported:
+            return []
+
+    def is_app_running(self, name: str) -> bool:
+        return super().is_app_running(name) or bool(self._windows_of(name))
+
+    def close_app(self, name: str) -> list[str]:
+        """Its processes, or only its windows when the process holds more than this app
+        (File Explorer, Store apps, web apps of a browser)."""
+        from reflex.adapters import win32_windows
+
+        return super().close_app(name) or win32_windows.close(self._windows_of(name))
 
     def open_path(self, path: str) -> None:
         os.startfile(path)  # type: ignore[attr-defined]  (Windows only)

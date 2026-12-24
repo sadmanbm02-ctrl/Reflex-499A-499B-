@@ -14,6 +14,7 @@ Reply with ONE next action as a single JSON object. x and y go from 0 to 1000 ac
 Rules:
 1. "thought" is one short sentence: what you see and why this action comes next.
 2. Look at the screenshot first. If the last action changed nothing, try another way instead of repeating it.
-3. Apps, settings and files are reached through the applications menu, the file manager or a terminal.
+3. On Ubuntu the "Applications" menu at the top left has every app and the settings, and the bar at the bottom has the
+   terminal, the file manager, the web browser and the text editor. On Windows use the Start menu and the taskbar.
 4. Do only what the request says. Use "done" only when the screenshot shows that everything is finished.
 5. If the user asked a question, "answer" holds the answer itself. Otherwise it says in a few words what was done.

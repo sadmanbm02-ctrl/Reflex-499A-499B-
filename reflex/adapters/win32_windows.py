@@ -72,13 +72,25 @@ def listing() -> list[dict[str, Any]]:
     return out
 
 
+def windows_of(app: str, windows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The windows of this app: its process has the name, or the title ends with it."""
+    names = {app, *APP_ALIASES.get(app, [])}
+    return [w for w in windows
+            if names & {w["process"], w["title"].rsplit(" - ", 1)[-1].lower()}]
+
+
+def close(windows: list[dict[str, Any]]) -> list[str]:
+    """Close them the way their X does, so an app can still ask about unsaved work."""
+    for w in windows:
+        _user32.PostMessageW(wintypes.HWND(w["handle"]), 0x10, 0, 0)  # WM_CLOSE
+    return [w["title"] for w in windows]
+
+
 def find(app: str, windows: list[dict[str, Any]]) -> dict[str, Any]:
     """The window ``app`` names. Never a guess: no match is an error."""
     name = re.sub(r"^(?:the|my)\s+|\s+(?:window|app)$", "", app.lower().strip())
-    names = {name, *APP_ALIASES.get(name, [])}
-    for w in windows:
-        if names & {w["process"], w["title"].rsplit(" - ", 1)[-1].lower()}:
-            return w
+    if found := windows_of(name, windows):
+        return found[0]
     for w in windows:
         if name and re.search(rf"(?<!\w){re.escape(name)}(?!\w)", w["title"].lower()):
             return w

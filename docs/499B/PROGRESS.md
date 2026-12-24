@@ -617,6 +617,15 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
   * B2 does not think in secret (tokens written are only its steps).
   * Time of the plan calls that is neither reading nor writing: about 110 ms here, 230-375 ms with `qwen3:8b`.
     To measure: `over.py MODEL` in the temp folder `claude` (compares the plan grammar, B2's grammar, plain JSON, none).
+  * **Where a cold Reflex run goes (`qwen3.5:9b`, two calls):** writing 720-880 ms (about 14 ms per token), reading
+    420-560 ms, about 100 ms neither (B2: 40 ms in three calls, so 80 ms belong to the plan call, probably its grammar).
+  * **Idea to test first: a better save point.** The model server can go back only to points it saved 516 and 4 tokens
+    before the end of a prompt. After our warm-up the last usable one lies about 510 tokens before the end of the
+    fixed instructions, so every plan and every check reads those again (about 150 ms each). A warm-up that sends only
+    the system message with `think: true` should end 5 tokens after it, which puts a save point exactly there.
+    `ckpt.py MODEL` in the temp folder compares it ("now", "now both", "alone both"; "both" also warms the check's
+    prompt). B2 uses the same `warm_up`, so it gains too (less: its later calls extend their own prompt).
+    Expected: Reflex about 1.2 s and B2 about 1.7 s, so about 30% apart. Measure before believing it.
 * **Fault found and fixed:** `qwen3.5:9b` planned "fetch iris and split it" with `$s2.target` as the file (that is the
   label column), and the split failed. `validate_plan` now takes the file. Found on a tuning set, so gate b stays 190.
 * **First whole tasks of B1, 25 December, 00:35 (`qwen3.5:9b`): 0 of 3.** apps-01: took a panel icon for the calculator
@@ -631,6 +640,12 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
   opened a terminal and typed the `mv` command), settings-01 failed at the step limit after 74.5 s (it found the volume
   slider and moved it from 50 to 49). Reflex cold needs 1.7 and 1.5 s for the first two. To read such a file:
   `python acts.py FILE 12` in the temp folder `claude`.
+  **Change 2 of B1 (25 December, 01:05):** rule 3 of its prompt says where apps, settings and files are on each system.
+  **1 of 3** (one run, `results/b1-v2-qwen3.5-9b.json`): apps-01 27.0 s in 8 calls; files-01 clicked one point 17 times
+  although it was told that nothing changed; settings-01 opened and closed the menu 14 times. One run says little: at
+  temperature 0 it stays stuck once it is stuck. **Rule for the choice, written before the thinking run:** B1 gets the
+  setting that finishes the most dev tasks; with equal numbers the faster one. Ideas after thinking: the last 2-3
+  pictures instead of one, and a temperature above 0 after an action that changed nothing (as other harnesses do; check).
   **To try next on dev tasks, writing down each change:** one line
   about the desktop (apps are in the "Applications" menu at the top left); thinking on (the model card's 41.8% on
   OSWorld is probably with thinking), which is slower. A B1 that passes nothing makes H1's main number empty.
@@ -638,12 +653,13 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
   needs it); (3) the other dev tasks with all agents; (4) app names on Windows (plan below); (5) inapp-01 on a real
   document; (6) a question back for ambiguous requests, or report it as missing; (7) write and freeze the test tasks.
   Run all tasks of one model together: both do not fit in 12 GB.
-* **App names on Windows, tried out but not written yet:** `os.startfile(name)` instead of `cmd /c start` (an unknown name
-  raises FileNotFoundError without any window). Then the Start menu: `comtypes.client.CreateObject("Shell.Application",
-  dynamic=True).NameSpace("shell:AppsFolder").Items()`, 187 names in 0.5 s, started with
-  `shell:AppsFolder\<Path>`. "browser": `shlwapi.AssocQueryStringW(0, 2, "https", None, buffer, size)` gives the
-  program. Process names: the window whose title ends with the name, but never `applicationframehost` (closing it would
-  close all Store apps). COM needs `CoInitialize` per thread (`_COM_THREAD` in `windows.py`).
+* **App names on Windows (25 December): done.** `open_app` tries the known program names with `os.startfile` (an unknown
+  name is an error now, before it was "opened"), then the Start menu (`start_menu`, 0.4-0.5 s the first time, Store
+  apps too), and "browser" is the default browser. An app is recognised by the end of its window's title too, so
+  opening Clock no longer waits 3 s to be confirmed. **Fault found and fixed:** "close File Explorer" would have ended
+  `explorer.exe`, which is also the taskbar and the desktop. Now only the windows are closed where the process holds
+  more than the app (File Explorer, Store apps, web apps of a browser). Tried for real: Clock, Paint, Settings (seen
+  after 0.3-0.6 s) and the browser. Closing a normal app still ends its processes, as the question before it says.
 * The Start menu of the real Windows shows the test system's apps as "Calculator (reflex-bench)" and so on (WSL does that);
   they go away with `wsl --unregister reflex-bench`.
 * To find out there: can a person set dark mode in the XFCE panel's settings (Reflex sets the GNOME

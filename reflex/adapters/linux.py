@@ -76,7 +76,7 @@ def menu_entry(name: str) -> tuple[str, str] | None:
             title = entry["Name"].lower()
             if file.name == default or wanted in (title, entry.get("GenericName", "").lower()):
                 return found
-            if close is None and set(wanted.split()) <= set(title.split()):
+            if close is None and wanted and set(wanted.split()) <= set(title.split()):
                 close = found  # "writer" is "LibreOffice Writer"
     return close
 

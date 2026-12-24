@@ -13,6 +13,8 @@
 - Fixed: "What is using the most CPU?" named the Windows idle process, and memory was counted per process, so a browser with many tabs looked small. The programs are now added up and the load is measured. The submitted CSE499A version has this fault too.
 - Fixed: a sentence that was only similar could replay a saved skill, so "Don't lock the screen" locked it without asking. A skill that changes something now needs the same words. The submitted CSE499A version has this fault (confirmed in its sandbox on 24 December) and stays as submitted.
 - Fixed: the local model planned "later" as "now". Reflex now refuses settings, apps, screenshots and power steps asked for at another time, and "remind me to turn off the Wi-Fi" only reminds.
+- Apps open by the name in the Start menu (Windows, Store apps too) or the applications menu (Ubuntu), and "browser" is the default browser. An unknown name is an error now; on Windows it was reported as opened.
+- Fixed on Windows: "close File Explorer" would have ended `explorer.exe`, which is also the taskbar and the desktop. Only its windows close now.
 - What was done, measured and left out: `docs/499B/README.md` and `docs/499B/PROGRESS.md`. User guide: `docs/CLI.md`.
 
 ## 20 December 2026 (after v0.2.1)

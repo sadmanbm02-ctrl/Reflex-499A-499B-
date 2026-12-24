@@ -50,7 +50,7 @@ CREATE TABLE IF NOT EXISTS episodes (
     status      TEXT,
     success     INTEGER NOT NULL DEFAULT 0,
     total_ms    REAL,
-    stage_ms    TEXT,                       -- JSON {match, plan, perceive, act, verify, network}
+    stage_ms    TEXT,                       -- JSON {plan, check, act, ...}: see StageTimer
     model_calls INTEGER NOT NULL DEFAULT 0,
     tokens_in   INTEGER NOT NULL DEFAULT 0,
     tokens_out  INTEGER NOT NULL DEFAULT 0,

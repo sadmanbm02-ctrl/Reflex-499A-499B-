@@ -15,6 +15,7 @@
 - Fixed: the local model planned "later" as "now". Reflex now refuses settings, apps, screenshots and power steps asked for at another time, and "remind me to turn off the Wi-Fi" only reminds.
 - Apps open by the name in the Start menu (Windows, Store apps too) or the applications menu (Ubuntu), and "browser" is the default browser. An unknown name is an error now; on Windows it was reported as opened.
 - Fixed on Windows: "close File Explorer" would have ended `explorer.exe`, which is also the taskbar and the desktop. Only its windows close now.
+- Faster planning: the local model is prepared so that each request goes on exactly after the fixed instructions (reading a plan with `qwen3.5:9b` takes 0.12 s, before 0.4 s), and the time of the second check of a plan is shown on its own.
 - What was done, measured and left out: `docs/499B/README.md` and `docs/499B/PROGRESS.md`. User guide: `docs/CLI.md`.
 
 ## 20 December 2026 (after v0.2.1)

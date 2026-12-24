@@ -402,7 +402,7 @@ class LLMClient:
             return True, f"{model} is ready"
         return False, f"Ollama is running but '{model}' is not downloaded: ollama pull {model}"
 
-    def warm_up(self, system: str, schema: dict | None = None) -> dict:
+    def warm_up(self, system: str) -> dict:
         """Load the model into GPU memory and pre-read the fixed system prompt.
 
         The first call after a start pays for loading the weights; this pays it
@@ -413,11 +413,19 @@ class LLMClient:
         if self.provider != "ollama":
             return {}
         cfg = self.config
-        body = self.ollama_request(system, 'Request: "warm-up"', schema)
+        url, timeout = self._ollama_url("/api/chat"), max(cfg.timeout_s, 180.0)
+        body = self.ollama_request(system, 'Request: "warm-up"')
         body["options"]["num_predict"] = 1
+        # Qwen3.5 can go back only to a place the server saved, a few tokens before the end of a
+        # prompt. The system prompt alone puts that place where all requests begin to differ
+        # ("think": false would add an empty thinking block after it): 120 ms instead of 400.
+        alone = {**body, "messages": body["messages"][:1], "think": True}
+        alone.pop("format", None)
         t0 = time.perf_counter()
-        data = self._request_json(self._ollama_url("/api/chat"), {}, body,
-                                  timeout=max(cfg.timeout_s, 180.0))
+        try:
+            data = self._request_json(url, {}, alone, timeout=timeout, retries=0)
+        except urllib.error.HTTPError:  # a model that cannot think, or needs a user message
+            data = self._request_json(url, {}, body, timeout=timeout)
         return {"model": cfg.ollama_model,
                 "load_ms": round((data.get("load_duration", 0) or 0) / 1e6, 1),
                 "prompt_tokens": data.get("prompt_eval_count", 0) or 0,

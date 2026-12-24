@@ -68,7 +68,7 @@ class VisionReActAgent:
     def warm_up(self) -> dict:
         """Load the model and pre-read the prompt, as the other agents do."""
         try:
-            return self.llm.warm_up(self.system, SCHEMA)
+            return self.llm.warm_up(self.system)
         except (LLMError, OSError, ValueError) as exc:
             return {"error": str(exc)}
 

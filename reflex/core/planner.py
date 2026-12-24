@@ -309,7 +309,7 @@ class Planner:
     def warm_up(self) -> dict:
         """Load the local model and pre-read the system prompt (no-op for other providers)."""
         try:
-            return self.client.warm_up(self._system, self._schema)
+            return self.client.warm_up(self._system)
         except (LLMError, OSError, ValueError) as exc:
             return {"error": str(exc)}
 

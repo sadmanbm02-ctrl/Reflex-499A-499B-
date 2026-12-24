@@ -60,7 +60,7 @@ class ToolReActAgent:
     def warm_up(self) -> dict:
         """Load the local model and pre-read B2's own system prompt (no-op otherwise)."""
         try:
-            return self.llm.warm_up(self.system, self.schema)
+            return self.llm.warm_up(self.system)
         except (LLMError, OSError, ValueError) as exc:
             return {"error": str(exc)}
 

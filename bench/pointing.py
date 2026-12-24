@@ -49,7 +49,7 @@ def main(models: list[str]) -> None:
         config = load_config(None).llm
         config.provider, config.ollama_model = "ollama", model
         llm = LLMClient(config)
-        llm.warm_up(PROMPT, SCHEMA)
+        llm.warm_up(PROMPT)
         for pixels in (False, True):
             times, missed = [], []
             for picture, name, (x, y, w, h) in targets:

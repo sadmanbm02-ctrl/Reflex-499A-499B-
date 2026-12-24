@@ -616,9 +616,11 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
     the test tasks (about 25 minutes) and report both.
   * B2 does not think in secret (tokens written are only its steps).
   * Time of the plan calls that is neither reading nor writing: about 110 ms here, 230-375 ms with `qwen3:8b`.
-    To measure: `over.py MODEL` in the temp folder `claude` (compares the plan grammar, B2's grammar, plain JSON, none).
+    It is not the grammar (14-15 ms with it, 9-24 ms without, `over2.py`), but the model server's change between the
+    plan's prompt and the check's prompt: see "Save point and server settings" below.
   * **Where a cold Reflex run goes (`qwen3.5:9b`, two calls):** writing 720-880 ms (about 14 ms per token), reading
-    420-560 ms, about 100 ms neither (B2: 40 ms in three calls, so 80 ms belong to the plan call, probably its grammar).
+    420-560 ms, about 100 ms neither (B2: 40 ms in three calls, it has one prompt only). Both write a token in about
+    13 ms. (`over.py` shows 21 ms for B2's grammar, but only because it uses it with the planner's prompt.)
   * **Idea to test first: a better save point.** The model server can go back only to points it saved 516 and 4 tokens
     before the end of a prompt. After our warm-up the last usable one lies about 510 tokens before the end of the
     fixed instructions, so every plan and every check reads those again (about 150 ms each). A warm-up that sends only
@@ -633,8 +635,38 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
     three calls, so it should gain two to three times as much as Reflex. Both get faster (Reflex about 1.0-1.2 s, B2
     about 1.3-1.6 s, estimated), but the gap shrinks to about 0-25%, as with `qwen3:8b`. It belongs in the shared
     `LLMClient.warm_up`: giving it to Reflex only would be unfair. H2 (30%) will then probably not be met, and the report
-    says so. What is left to save on Reflex's side only: the check call, and the time the plan's grammar takes
-    (`over.sh`, not run yet).
+    says so.
+  * **Save point and server settings (25 December, 04:57): built and measured, as the advisor said.**
+    * `LLMClient.warm_up(system)` sends the system prompt alone with `think: true`. A model that refuses that (it cannot
+      think, or needs a user message) gets an ordinary request instead. Reflex, B2 and B1 all use it. `qwen3:8b` reads a
+      plan as fast as before (70 against 68 ms).
+    * The check of a plan has its own time now, stage `check` (before it was part of `plan`). H2's main number keeps it;
+      "without the check" is an ablation.
+    * **Every change between the plan's and the check's prompt cost time**, because the server copies the whole state of
+      the prompt that waits to RAM. Two settings of the model server stop it: `OLLAMA_NUM_PARALLEL=2` (both prompts stay
+      loaded) and `LLAMA_ARG_CACHE_IDLE_SLOTS=0` (no copy while they wait; Ollama hands it on to llama.cpp).
+
+      | Wall time per call, before / after | Plan after a check | Check | Plan after a third prompt | GPU memory |
+      |---|---|---|---|---|
+      | `qwen3:8b` | 171-195 / 85-87 ms | 264-304 / 82-91 ms | not measured / 135-194 ms | 6.3 / 7.5 GB |
+      | `qwen3.5:9b` (both with the new warm-up) | about 165 / 129-137 ms | 205-265 / 137-154 ms | not measured / 94-176 ms | 5.9 / 6.2 GB |
+
+      The first setting alone makes the 8B check slower (361-371 ms). `LLAMA_ARG_CACHE_RAM=0` is as fast, but then the
+      plan's prompt is lost after a third prompt (rung R2) and must be read again (1.4 s).
+      The outputs do not change. On the test server: `/etc/systemd/system/ollama.service.d/reflex-speed.conf` in WSL
+      `Ubuntu-24.04`, so for all agents. **To do:** try it on Windows with a second server on another port, ask Sadman
+      before setting it there, write it into SETUP. Scripts: `ckpt3.sh`, `parkeep.sh` in the temp folder `claude`.
+  * **All dev tasks on the real test desktop, 25 December, 05:02 (`qwen3.5:9b`, `results/dev35.json`, one cold and one
+    repeated run each).** Passed: Reflex 13 of 14, B2 12 of 14 (both fail inapp-01; B2 also web-02).
+    **On the 12 tasks that both pass: Reflex 1108 ms, B2 1193 ms when cold (median), so 7% faster and not 30%.** Both got
+    faster since 00:30, B2 more, as expected (apps-01: Reflex 1515 to 1076, B2 1963 to 1170 ms). Reflex's repeated runs
+    take 1-190 ms where a skill is replayed, B2 needs its 0.8-2.4 s every time.
+    Not a reason to tune more: H2 is measured on the test tasks and will probably be missed; the report says why.
+    **To look at before the freeze:** (a) web-02 with B2: it says it opened the page, but the site's server never saw the
+    request within 10 s (fault of B2, of the tool or of the check?); (b) apps-02 and multi-01 are planned again when
+    repeated (2 and 3 calls), so no skill was replayed: H3 needs 90%; (c) multi-01 takes 14 s with both agents;
+    (d) web-02 takes 5 s although it is replayed (the browser starts again after the reset); (e) inapp-01, see above.
+    `python devsum.py FILE` in the temp folder `claude` prints this table.
 * **Fault found and fixed:** `qwen3.5:9b` planned "fetch iris and split it" with `$s2.target` as the file (that is the
   label column), and the split failed. `validate_plan` now takes the file. Found on a tuning set, so gate b stays 190.
 * **First whole tasks of B1, 25 December, 00:35 (`qwen3.5:9b`): 0 of 3.** apps-01: took a panel icon for the calculator
@@ -662,12 +694,14 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
   steps go to the model again, each with its picture and its whole reply, then the present picture; temperature 1.0,
   top_p 0.9, 15 steps. Ours sends one picture at temperature 0, so it is weaker than the usual baseline. With a
   temperature above 0 one run says even less: compare settings on all dev tasks that run there, not on three.
-  **To try next on dev tasks, writing down each change:** one line
-  about the desktop (apps are in the "Applications" menu at the top left); thinking on (the model card's 41.8% on
-  OSWorld is probably with thinking), which is slower. A B1 that passes nothing makes H1's main number empty.
-* Next: (1) make B1 finish tasks (above), log every change of its prompt; (2) planning overhead of the plan call (H2
-  needs it); (3) the other dev tasks with all agents; (4) app names on Windows (plan below); (5) inapp-01 on a real
-  document; (6) a question back for ambiguous requests, or report it as missing; (7) write and freeze the test tasks.
+  **Stop rule (advisor, written on 25 December, 04:59, before any of these runs):** compare three versions on the same dev
+  tasks: change 1 (v1), the present prompt (v2) and the OSWorld way. If the best two are within 2 tasks, run those two
+  once more and add the results. Then B1 is not changed any more. Keep 25 steps and "the screen did not change" (15 steps
+  could only weaken it). The seed must change from call to call: with the fixed seed the runs would be near copies. Four
+  pictures fit into 8192 tokens (now 1550-2680 tokens per call, about 900 more per picture).
+* Next: (1) B1 the OSWorld way and the comparison by the stop rule above; (2) faults that the dev tasks show with Reflex
+  and B2 (list above, `results/dev35.json`); (3) inapp-01 on a real document; (4) a question back for ambiguous
+  requests, or report it as missing; (5) write and freeze the test tasks. No more latency tuning after (1) (advisor).
   Run all tasks of one model together: both do not fit in 12 GB.
 * **App names on Windows (25 December): done.** `open_app` tries the known program names with `os.startfile` (an unknown
   name is an error now, before it was "opened"), then the Start menu (`start_menu`, 0.4-0.5 s the first time, Store

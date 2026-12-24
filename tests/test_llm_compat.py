@@ -148,12 +148,24 @@ def test_auto_uses_ollama_when_ready_else_offline(monkeypatch):
 
 def test_warm_up_loads_the_model_without_counting_a_call(monkeypatch, ollama):
     sent = _server(monkeypatch, [dict(OLLAMA_OK)])
-    info = ollama.warm_up("the long system prompt", SCHEMA)
-    assert sent[0]["body"]["options"]["num_predict"] == 1
-    assert sent[0]["body"]["messages"][0]["content"] == "the long system prompt"
+    info = ollama.warm_up("the long system prompt")
+    body = sent[0]["body"]
+    assert body["options"]["num_predict"] == 1
+    # nothing after the system prompt, so that every request can go on from its end
+    assert body["messages"] == [{"role": "system", "content": "the long system prompt"}]
+    assert body["think"] is True and "format" not in body
     assert info["load_ms"] == 2500.0 and info["prompt_tokens"] == 4100
     assert ollama.calls == 0
     assert sent[0]["timeout"] >= 180  # loading weights can take a while
+
+
+@pytest.mark.parametrize("refusal", [400, 500])  # cannot think; needs a user message
+def test_warm_up_works_with_a_model_that_refuses_the_short_way(monkeypatch, ollama, refusal):
+    sent = _server(monkeypatch, [refusal, dict(OLLAMA_OK), dict(OLLAMA_OK)])
+    assert ollama.warm_up("system")["load_ms"] == 2500.0
+    assert len(sent[1]["body"]["messages"]) == 2 and sent[1]["body"]["think"] is False
+    ollama.complete("system", "user", schema=SCHEMA)
+    assert sent[2]["body"]["format"] == SCHEMA  # plans keep their grammar
 
 
 def test_warm_up_is_a_no_op_for_other_providers():

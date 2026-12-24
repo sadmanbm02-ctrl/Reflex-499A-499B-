@@ -72,7 +72,7 @@ def _draws_itself(request: str, snapshot: dict) -> bool:
 
 
 class StageTimer:
-    """Accumulates milliseconds per stage: match, plan, perceive, act, verify, network."""
+    """Accumulates milliseconds per stage: match, perceive, plan, check, act, verify, network."""
 
     def __init__(self) -> None:
         self.ms: dict[str, float] = {}
@@ -338,7 +338,7 @@ class Router:
         reads = all(s.tool in READ_ONLY for s in plan.steps)
         if self.llm.provider != "ollama" or (reads and not trimmed):
             return None
-        with timer.stage("plan"):
+        with timer.stage("check"):
             same, response = self.planner.check(request, plan)
         for key, value in zip(used, self._account(response, timer), strict=True):
             used[key] += value

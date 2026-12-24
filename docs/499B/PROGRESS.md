@@ -382,12 +382,18 @@ screenshots". Tests: `tests/test_new_tools.py`.
   counts as a refusal now (it was an invalid plan before). New misses: "How much free disk space is
   there?" got three extra steps, one of them `files.organize_by_type` (the plan check has to stop that);
   "I'm done for today, shut the laptop down" hit the 120 s Ollama timeout.
-* **DO NEXT: the timeout.** Second one seen (the first was in `cannot`, on the first 50-tool run). Read in
-  the code: a call may take 30 s (`config.py`, `timeout_s`) and is retried, and the plan schema
-  (`llm/grammar.py`) has no `maxItems` for steps. Guess, not checked: Qwen repeats steps (it adds about 11
-  `apps.close` after a shutdown) until 30 s are over, and each retry does the same. Try `maxItems` first:
-  reproduce with `raw.py "I'm done for today, shut the laptop down"`, then fix, test, rerun later-heldout.
-  Look at the wrong `files.organize_by_type` step for "How much free disk space is there?" too.
+* **The timeout, fixed.** Cause, seen in the streamed answer: after `power.shut_down` Qwen3 wrote 68
+  `apps.close` steps in 25 s, the same app names again and again, and never ended; the 30 s limit then
+  repeated the call three times. Now a plan has at most 12 steps (`MAX_STEPS` in `llm/grammar.py`), and one
+  that still has 12 after the steps behind a shutdown are dropped is not run. That request takes 4.1 s
+  now (2.9 s with a limit of 8); normal plans keep their tokens and times. The same 30 s also stopped long
+  `ai.ask` answers (39 paragraphs to rewrite: failed before, 30.0 s now): plain text is read line by line,
+  so only silence counts. For plans that would cost 1-3% (411 against 406 ms), so they are read at once.
+* **Questions** (24 December, 28 development questions, real model). 7 plans would have changed something
+  ("Is dark mode on?" planned dark mode on, then off), 5 more never ended ("Is Chrome running?": 12 times
+  `apps.list`). Through the whole program nothing changed: the plan check asked every time, and the disk
+  question was blocked. So no new rule; but none of these 12 got an answer. A clearer `info.system`
+  description made it worse (nine `info.end_process` steps) and was not kept.
   Known: the check compares tool names only, so "Excel right, Word left" planned the wrong way round
   counted as correct (the plan check did question it).
 

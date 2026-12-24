@@ -26,6 +26,7 @@ repository. The default setup needs no key at all.
 
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import time
@@ -272,7 +273,13 @@ class LLMClient:
                                          headers={"Content-Type": "application/json", **headers})
             try:
                 with local_urlopen(req, timeout) as resp:
-                    return json.loads(resp.read())
+                    if not (body or {}).get("stream"):
+                        return json.loads(resp.read())
+                    # The time limit is for each line, so a long answer is not taken for a
+                    # server that hangs.
+                    lines = [json.loads(line) for line in resp] or [{}]
+                text = "".join((x.get("message") or {}).get("content") or "" for x in lines)
+                return {**lines[-1], "message": {"content": text}}
             except TimeoutError:
                 # A server sometimes stops answering. The time spent is real
                 # latency (it stays in the call's time); try again if allowed.
@@ -305,7 +312,7 @@ class LLMClient:
                                 "continuing in plain mode"
                     continue
                 raise LLMError(f"{server} answered HTTP {exc.code}: {detail}") from exc
-            except (urllib.error.URLError, TimeoutError) as exc:
+            except (OSError, http.client.HTTPException) as exc:  # also a broken connection
                 raise LLMError(f"Could not reach {server}: {exc}") from exc
 
     # ------------------------------------------------------------------ #
@@ -321,7 +328,7 @@ class LLMClient:
         cfg = self.config
         body: dict = {
             "model": cfg.ollama_model,
-            "stream": False,
+            "stream": schema is False,  # plain text can be long; for a plan it costs 1-3%
             "messages": [{"role": "system", "content": system},
                          {"role": "user", "content": user}],
             "options": {"temperature": 0, "seed": cfg.ollama_seed,
@@ -347,6 +354,9 @@ class LLMClient:
         server_ms = (time.perf_counter() - t0) * 1000
         msg = data.get("message") or {}
         text = _strip_think(msg.get("content") or "")
+        if not data.get("done"):
+            raise LLMError("Ollama stopped before its answer was complete: "
+                           f"{data.get('error') or 'the connection closed'}")
         if data.get("done_reason") == "length":
             raise LLMError("The plan was cut off (length); raise [llm] max_tokens "
                            "or ollama_num_ctx.")

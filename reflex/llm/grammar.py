@@ -40,6 +40,9 @@ from reflex.tools.registry import Tool, catalogue
 # string, so every argument that is not already plain text also accepts one.
 _REF = {"type": "string"}
 _NEEDS = ["in_app", "vision", "unsupported"]
+# Qwen3 can list steps without end: 68 "close this app" steps in 25 s after a shutdown.
+# The longest correct plan in the benchmark has 3; a plan that reaches this is not run.
+MAX_STEPS = 12
 
 
 def _arg_schema(spec: dict[str, Any]) -> dict[str, Any]:
@@ -82,7 +85,8 @@ def _plan_schema(os_name: str) -> dict[str, Any]:
     # "needs" to a correct plan).
     plan = {
         "type": "object",
-        "properties": {"steps": {"type": "array", "items": {"anyOf": shapes}, "minItems": 1}},
+        "properties": {"steps": {"type": "array", "items": {"anyOf": shapes}, "minItems": 1,
+                                 "maxItems": MAX_STEPS}},
         "required": ["steps"],
         "additionalProperties": False,
     }

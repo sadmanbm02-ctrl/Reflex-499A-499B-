@@ -24,7 +24,7 @@ from pydantic import ValidationError
 from reflex.core.schemas import Plan, Step
 from reflex.core.validate import POWERS_OFF, READ_ONLY, PlanError, validate_plan
 from reflex.llm.client import LLMClient, LLMError, LLMResponse
-from reflex.llm.grammar import plan_schema, ui_schema
+from reflex.llm.grammar import MAX_STEPS, plan_schema, ui_schema
 from reflex.safety.scope import quote_untrusted
 from reflex.tools.notify import TimerArgs, clock_times
 from reflex.tools.registry import REGISTRY, catalogue
@@ -373,6 +373,9 @@ class Planner:
             if plan.needs is None:
                 plan.steps, too_late = drop_after_power(plan.steps)
                 dropped += too_late
+                if self._schema and len(plan.steps) >= MAX_STEPS:
+                    raise PlanError(f"{MAX_STEPS} steps and no end, so it may be wrong or cut "
+                                    "off. Ask for fewer things at once")
                 validate_plan(plan, self.os_name)
         except (PlanError, ValueError) as exc:
             return PlanOutcome(None, resp, f"invalid plan from the model: {exc}")

@@ -17,6 +17,7 @@ from reflex.core.planner import _wrong_time, cannot_do, drop_after_power, drop_r
 from reflex.core.schemas import Plan, Step
 from reflex.core.validate import PlanError, validate_plan
 from reflex.llm.client import LLMResponse
+from reflex.llm.grammar import plan_schema
 from reflex.tools.notify import clock_times
 from reflex.tools.registry import REGISTRY
 
@@ -202,6 +203,23 @@ def test_the_planner_drops_what_a_reminder_only_mentions(agent, monkeypatch):
     out = agent.planner.plan("Remind me in 10 minutes to turn off the Wi-Fi", {})
     assert [s.tool for s in out.plan.steps] == ["notify.timer"]
     assert [s.tool for s in out.dropped] == ["settings.set_wifi"] and not out.refused
+
+
+@pytest.mark.parametrize("tools, runs", [
+    (["power.shut_down"] + ["apps.close"] * 11, ["power.shut_down"]),
+    (["apps.close"] * 11, ["apps.close"] * 11),
+    (["apps.close"] * 12, None)])
+def test_a_plan_without_an_end_is_not_run(agent, monkeypatch, tools, runs):
+    """Asked to shut down, Qwen3 closed the same apps again and again until the time was up."""
+    steps = [{"id": f"s{i}", "tool": t, "args": {"name": "chrome"} if t == "apps.close" else {},
+              "after": [f"s{i - 1}"] if i else []} for i, t in enumerate(tools)]
+    assert plan_schema("windows")["anyOf"][0]["properties"]["steps"]["maxItems"] == 12
+    monkeypatch.setattr(agent.planner, "_schema", plan_schema("windows"))
+    monkeypatch.setattr(agent.planner.client, "complete",
+                        lambda *a, **k: LLMResponse(json.dumps({"steps": steps}), "x", "x"))
+    out = agent.planner.plan("Shut down the computer", {})
+    assert (out.plan and [s.tool for s in out.plan.steps]) == runs
+    assert runs or "no end" in out.error
 
 
 def test_the_rules_let_every_possible_benchmark_request_through():

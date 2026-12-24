@@ -203,6 +203,37 @@ def test_retries_give_up(monkeypatch, ollama):
         ollama.complete("s", "u")
 
 
+def _lines(monkeypatch, *lines):
+    monkeypatch.setattr(client_mod.urllib.request, "urlopen", lambda req, timeout=None: _Resp(
+        b"".join(json.dumps(x).encode() + b"\n" for x in lines)))
+
+
+def test_an_answer_is_put_together_from_its_lines(monkeypatch, ollama):
+    """A long answer used to hit the 30 s limit, four times in a row."""
+    _lines(monkeypatch, {"message": {"content": '{"steps"'}, "done": False},
+           {"message": {"content": ": []}"}, "done": False},
+           {**OLLAMA_OK, "message": {"content": ""}})
+    resp = ollama.complete("s", "u", schema=False)
+    assert resp.text == '{"steps": []}' and resp.tokens_out == 38 and resp.load_ms == 2500.0
+
+
+@pytest.mark.parametrize("last, says", [
+    ({"error": "out of memory"}, "out of memory"),
+    ({"message": {"content": " []}"}, "done": False}, "connection closed")])
+def test_half_an_answer_is_not_used(monkeypatch, ollama, last, says):
+    _lines(monkeypatch, {"message": {"content": '{"steps":'}, "done": False}, last)
+    with pytest.raises(LLMError, match=says):
+        ollama.complete("s", "u", schema=False)
+
+
+@pytest.mark.parametrize("broken", [ConnectionResetError("reset"),
+                                    client_mod.http.client.IncompleteRead(b"")])
+def test_a_broken_connection_is_reported(monkeypatch, ollama, broken):
+    _server(monkeypatch, [broken])
+    with pytest.raises(LLMError, match="Could not reach Ollama"):
+        ollama.complete("s", "u")
+
+
 def test_timeout_is_retried(monkeypatch, ollama):
     calls = {"n": 0}
 

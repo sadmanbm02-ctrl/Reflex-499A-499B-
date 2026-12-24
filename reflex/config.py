@@ -49,7 +49,9 @@ class LLMConfig:
     base_url: str = ""  # only used by openai_compat, e.g. http://localhost:11434/v1
     api_key_env: str = "ANTHROPIC_API_KEY"  # env var holding the key
     max_tokens: int = 4000
-    timeout_s: float = 30.0  # a plan is short; a call this slow is retried (see max_retries)
+    # A plan is short: a call this slow is retried (see max_retries). A plain-text answer from
+    # Ollama may take longer, as long as it is never silent for this long.
+    timeout_s: float = 30.0
     # Prices used for cost tracking (USD per million tokens), Haiku 5.5 rates
     # for prompts of 100K tokens or fewer. Change them with the model.
     usd_per_mtok_in: float = 0.10

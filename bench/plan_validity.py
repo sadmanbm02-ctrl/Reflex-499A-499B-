@@ -404,7 +404,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--set", choices=("base", "web", "cannot", "heldout", "extras",
                                           "extras-heldout", "tools", "tools-heldout",
                                           "later-heldout", "times-heldout", "questions",
-                                          "questions-heldout"),
+                                          "questions-heldout", "asks-heldout"),
                         default="base")
     parser.add_argument("--grammar", choices=("both", "on"), default="both")
     args = parser.parse_args(argv)

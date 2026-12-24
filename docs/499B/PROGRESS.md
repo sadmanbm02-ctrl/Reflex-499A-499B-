@@ -405,13 +405,27 @@ screenshots". Tests: `tests/test_new_tools.py`.
      pictures are in my Pictures folder?" added `files.organize_by_type` (the plan check asks about both).
      Old numbers of read-only requests are not comparable: a plan for something that only reads now counts
      as wrong when it also changes something.
-  2. The loops of reading steps: first try one sentence in rule 6 of `prompts/planner.md` ("a question needs
-     only the one step that reads the answer: the user sees its result"). If they stay, cut a plan that hits
-     the 12-step limit and only reads to the steps before the first repeated tool (code, no prompt change).
-  3. Update the tool counts in the docs (50 -> 51: `docs/499B/README.md`, CLI guide, changelog) and describe
-     `settings.read` there. Then freeze the catalogue and the prompt, run the twelve model sets alone and then
-     the whole test suite (not run since eb23b6d; only the tests next to the changes were).
-  4. Then B1 and DeskBench. No more review rounds on the nine new tools.
+  2. Done (82fe61f and the commit after it; design checked by the advisor): a sentence in the prompt fixed 1
+     of 8 misses, and cutting the loop would have answered "Is airplane mode on?" with "Wi-Fi is on". So a
+     **plain question** (`only_asks` in `core/planner.py`, a strict rule, FROZEN like the other word rules)
+     gets its own output grammar: one step, only of a tool in `READ_ONLY` (or a forged one), and one line
+     after the request. `settings.read` has a value `other`, which becomes "unsupported". Wording E won over
+     five others (`qhints.py`): do not tune it further.
+     First run on unseen requests `asks-heldout` (5 to answer, 5 no tool can, 5 commands that sound like
+     questions): **13/15**, median 515 ms (`results/plan-asks-heldout-first`). Development sets: questions
+     18/18 (was 14), questions-heldout 12/12 (was 8 unseen, tuned on since), medians 496 and 492 ms (were
+     968 and 1015).
+     Known limits: "Are there any Windows updates waiting?" reads the power mode, "Is night light on?" dark
+     mode, "What is my screen resolution?" the brightness (the answer names what it read); "Why don't you
+     open the calculator?" is refused.
+     The messages of `settings.get_volume` (muted or not), `apps.list` (names; `name` asks about one app),
+     `files.find` (the pattern) and `power.battery` (charging or not) now answer the question.
+  3. NOW: read the real answers to the 30 questions (`$TEMP/claude/answers.py`, the agent call in it must be
+     fixed) and fix tool messages only. Then the tool counts in the docs (50 -> 51: `docs/499B/README.md`,
+     `docs/CLI.md`, `CHANGELOG.md`) with `settings.read`, the question path, the 12-step limit and long
+     answers. Then freeze catalogue and prompt, run the thirteen model sets alone (background), then
+     `suite.sh` (whole suite not run since 68120fb).
+  4. Then B1 and DeskBench. No more question rounds and no more review rounds on the nine new tools.
   Known: the check compares tool names only, so "Excel right, Word left" planned the wrong way round
   counted as correct (the plan check did question it).
 

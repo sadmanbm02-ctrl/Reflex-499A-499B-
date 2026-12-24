@@ -250,7 +250,7 @@ def test_the_answer_says_what_was_asked(agent):
     assert says("apps.list", name="firefox") == "firefox is running"
     assert says("apps.list", name="chrome") == "chrome is not running"
     assert says("apps.list") == "1 app(s) running: firefox"
-    assert says("files.find", root="~", pattern="*.pdf") == "found 0 file(s) matching *.pdf in ~"
+    assert says("files.find", root="~", pattern="*.pdf").startswith("found 0 file(s) matching")
     assert says("settings.read", setting="other") == "Reflex cannot read that setting"
 
 

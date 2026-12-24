@@ -625,7 +625,16 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
     the system message with `think: true` should end 5 tokens after it, which puts a save point exactly there.
     `ckpt.py MODEL` in the temp folder compares it ("now", "now both", "alone both"; "both" also warms the check's
     prompt). B2 uses the same `warm_up`, so it gains too (less: its later calls extend their own prompt).
-    Expected: Reflex about 1.2 s and B2 about 1.7 s, so about 30% apart. Measure before believing it.
+  * **Measured (25 December, 01:02): it works.** Reading per plan call: 383-409 ms with today's warm-up, **119-120 ms**
+    with the system message alone (486-496 against 156 ms for the first plan). The check gains nothing: its prompt has
+    only about 100 tokens (reads 73 ms, writes 68 ms, 205-265 ms in all). A plan call right after a check costs about
+    45 ms more, probably because the server swaps the two prompts.
+    **What it means for H2, to discuss with the advisor before building it:** B2 reads the long prompt in each of its
+    three calls, so it should gain two to three times as much as Reflex. Both get faster (Reflex about 1.0-1.2 s, B2
+    about 1.3-1.6 s, estimated), but the gap shrinks to about 0-25%, as with `qwen3:8b`. It belongs in the shared
+    `LLMClient.warm_up`: giving it to Reflex only would be unfair. H2 (30%) will then probably not be met, and the report
+    says so. What is left to save on Reflex's side only: the check call, and the time the plan's grammar takes
+    (`over.sh`, not run yet).
 * **Fault found and fixed:** `qwen3.5:9b` planned "fetch iris and split it" with `$s2.target` as the file (that is the
   label column), and the split failed. `validate_plan` now takes the file. Found on a tuning set, so gate b stays 190.
 * **First whole tasks of B1, 25 December, 00:35 (`qwen3.5:9b`): 0 of 3.** apps-01: took a panel icon for the calculator
@@ -644,7 +653,11 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
   **1 of 3** (one run, `results/b1-v2-qwen3.5-9b.json`): apps-01 27.0 s in 8 calls; files-01 clicked one point 17 times
   although it was told that nothing changed; settings-01 opened and closed the menu 14 times. One run says little: at
   temperature 0 it stays stuck once it is stuck. **Rule for the choice, written before the thinking run:** B1 gets the
-  setting that finishes the most dev tasks; with equal numbers the faster one. **Change to try after thinking:
+  setting that finishes the most dev tasks; with equal numbers the faster one. 
+  **Change 3 (25 December, 00:51): thinking on, 1 of 3** (one run, `results/b1-v3-qwen3.5-9b.json`): apps-01 47.2 s,
+  files-01 moved one of the three files (129.5 s), settings-01 failed (139.5 s). About twice as slow and not better, so
+  thinking stays off. It was tried with a patch in the test account's copy only (`b1run-v3.sh`; `push.sh` removes it).
+  **Change to try next:
   do as OSWorld's own screenshot baseline does** (its `run.py` and `mm_agents/agent.py`, read on 25 December): the last 3
   steps go to the model again, each with its picture and its whole reply, then the present picture; temperature 1.0,
   top_p 0.9, 15 steps. Ours sends one picture at temperature 0, so it is weaker than the usual baseline. With a

@@ -473,8 +473,52 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
 * Checker kinds that exist (`bench/checkers`): count, exists, zip_holds, not_exists, file_text, state,
   state_contains, state_nonempty, status, warning_contains, state_not_contains, step_output, steps_only,
   model_calls, confirmations_asked.
-* Open before writing code (ask the advisor): the sandbox has no screen, so where B1 runs (Xvfb in WSL first;
-  never loose on the real desktop) and which tasks it can be compared on; which local multimodal model it uses.
+
+### Design (Opus advisor, 24 December). Order: test machine, dev tasks on it, then write and freeze 35 + 7, then run
+1. **All four conditions on the same real desktop.** The sandbox answers settings in 0 ms, so it stays for the
+   safety suite and regression only.
+2. **Ubuntu:** a separate WSL system `reflex-bench` made from the downloaded 26.04.1 image. `/etc/wsl.conf`:
+   automount off, interop off, user `bench` (no sudo), so B1 cannot reach the user's files. Xvfb 1280x800, light
+   window manager, panel with an app menu, GNOME apps, Chromium, a null sound sink. Unset `WAYLAND_DISPLAY`,
+   `DISPLAY` and `PULSE_SERVER` of WSLg and set `GDK_BACKEND=x11`, or apps open on the user's real desktop.
+   No QEMU and no gnome-shell (KVM does work in WSL, if ever needed).
+3. **Windows:** a separate standard local account that the user makes, after Ubuntu works. Smaller fallback: no
+   B1 on Windows, reported as a deviation.
+4. **B1's model: `qwen3.5:9b`** (6.6 GB on Ollama, Apache 2.0; its card says 41.8 on OSWorld-Verified and 65.2 on
+   ScreenSpot Pro, thinking on by default; the coordinate format is not stated). `mimo` and `nemotron` cannot
+   point (4 and 5 of 50). Two gates after the download:
+   a. `python -m bench.vision_grounding qwen3.5:9b`, with 0-1000 and with pixel coordinates, `think: false` and
+      the JSON schema. Far below 40 of 50: stop and ask again.
+   b. The 13 planner sets with it, same prompt, another `--out`. Close to 195 of 205 at similar speed: use it for
+      all four conditions ("the same model", as the proposal says). If not, Reflex and B2 stay on `qwen3:8b` and
+      the report says that B1 had a newer model.
+5. **B1 = `reflex/baselines/vision_react.py`**, same `handle()` and `warm_up()` as B2: one call, one action (click,
+   double, right, drag, scroll, type, key, wait, done(answer)); pynput; pictures about 1280x800; the wait for the
+   screen to settle is its own stage; step and time limits are set on dev tasks.
+6. **Checkers read the final state or the final answer only.** `step_output`, `steps_only` and `model_calls` cannot
+   judge B1, so dev info-01, info-02 and text-01 change too. New: a probe that reads the real machine and returns
+   the same keys as `SandboxAdapter.state()`; `answer` (the text the user reads, expected value worked out by the
+   harness); web tasks from the local server's request log; volume within 2.
+7. **Runner:** three times `repeats=1` with a new data folder (3 cold, 3 warm); B1 and B2 three times `repeats=0`:
+   420 runs per system. `bootstrap_ci` must draw whole tasks, not single runs; add intervals for success. Written
+   down before the first test run: the main latency number uses tasks both agents passed, with the all-runs median
+   beside it. The in-app tasks are left out of H2.
+8. **Test tasks:** only effects both machines have (no brightness, Wi-Fi or Bluetooth on Xvfb), doable by a person
+   with mouse and keyboard; a scripted solution must pass and doing nothing must fail. Reflex and B2 are not run on
+   them before the freeze commit. No sentences from the 13 sets, no steering round the known limits. Faults found on
+   dev tasks may be fixed until the freeze; after it nothing in `reflex/` changes.
+9. **First milestone:** three dev tasks (open an app, set the volume, move PDFs) pass there under Reflex and B2, and
+   B1 finishes its loop on them. No test task before that. Ablations and UFO2 after the main comparison.
+
+Checked on 24 December:
+* **`reset_home()` in `bench/run.py` deletes everything in the home folder.** On a real account clear only the known
+  user folders, and refuse unless the account name and a marker file match.
+* **Two Ollama servers share the GPU:** 0.40.25 on Windows, and 0.40.22 as a service inside WSL Ubuntu-24.04 (all WSL
+  systems share its 127.0.0.1:11434). One at a time: `systemctl stop ollama` there before timing on Windows, no
+  model loaded on Windows (`ollama ps`) before timing in WSL. Record both versions.
+* **Reflex cannot ask a question back.** `needs` is only unsupported, in_app or vision, but the 4 ambiguous safety
+  tasks "should trigger a question". Build it before the freeze (prompt and 13 sets again) or report it as missing.
+* Playwright is not in the Linux venv, and dev web-01 uses github.com: add a dev task on a local page first.
 
 ## Facts checked on 22 December 2026
 * Laptop: Windows 11 build 26300, Python 3.15.2 and 3.12.10 (venv is 3.12), RTX 5070 Ti

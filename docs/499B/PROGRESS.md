@@ -1,6 +1,6 @@
 # 499B resume file (read this first after a /compact)
 
-Last updated 24 December 2026. Next step: "DeskBench-50" (search for "4. NOW").
+Last updated 25 December 2026. Next step: "DeskBench-50" (search for "4. NOW").
 
 ## Done
 * Commit `788cb04`: `web.read`, `web.download`, `data.fetch/info/split/train/predict`
@@ -567,11 +567,29 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
   the background; `bash push.sh` copies the working tree to `~/.reflex-app`; `kill.sh` (as root) ends the desktop so
   that the next `source bench/ubuntu_desktop.sh` starts it with new settings; `first3.sh` runs the three tasks,
   `rows.py FILE` prints a result file.
-* Next: (1) `qwen3.5:9b` there? Copy it and `lfm3-vl:2b` from the Windows store into the WSL Ollama, no second download;
-  (2) gate a on this desktop: full screenshots of the apps, control boxes from AT-SPI, coordinates 0-1000 and pixels,
-  both vision models; (3) gate b, the 13 sets with another `--out`; (4) the three tasks with B1; (5) the other dev tasks
-  with all agents; (6) grammar time of the plan call; (7) app names on Windows; (8) confidence intervals over whole tasks
-  in `analyze.py`; (9) inapp-01 on a real document. Run all tasks of one model together: both do not fit in 12 GB.
+* **25 December, 00:15:**
+  * Both vision models are in the WSL Ollama too (`qwen3.5:9b`, `lfm3-vl:2b`), copied from the Windows store in
+    40 s, checksums right. `qwen3.5:9b` runs fully on the GPU (5.9 GB with 8192 tokens of context).
+  * **Gate a** is `python -m bench.pointing MODEL...`: 56 things in seven pictures of the test desktop
+    (`bench/screens`, places measured by hand, because AT-SPI is 10-40 pixels off in GTK 4 apps and LibreOffice), asked
+    with B1's own prompt and form. Start it in `reflex-bench` with `point.sh`. **Passed: `qwen3.5:9b` 53 of 56 (1.49 s
+    per click), `lfm3-vl:2b` 53 of 56 (0.35 s)**, both with 0-1000, which B1 already uses; in pixels 4 and 2 of 56
+    (`results/pointing.md`). The small model points as well and four times faster, so **run the practice tasks
+    with both as B1's model (`--vision-model`)**, take the one that finishes more tasks, and report both.
+  * The browser no longer shows "Restore pages?" and the automation bar after a reset (options in the wrapper made by
+    `bench/ubuntu_desktop.sh`; seen in a picture).
+  * `bench/analyze.py`: intervals now draw whole tasks, there is one for success, and `compare()` holds the rule for
+    H1 and H2 that was to be fixed before the first test run: main number = tasks that both passed in every run,
+    all runs beside it, in-app tasks left out against B2. Printed for `--real` results ("paired").
+  * `qwen3.5:9b` is a hybrid model: the Ollama log says "forcing full prompt re-processing ... hybrid/recurrent
+    memory" and then goes on from a saved point. **Look at `prompt_eval` in gate b**: if the 51-tool prompt is read
+    again for every plan, it is too slow for Reflex and B2 whatever its score.
+* Next: (1) gate b: `bash sets35.sh` (stop the WSL model first: `ollama stop` there; about 5 min, writes to the temp
+  folder `claude/q35`, not to `docs/`), then `python score35.py "$TEMP/claude/q35"`; compare with 195 of 205 and the
+  times of qwen3:8b; (2) the three tasks with B1, once per vision model (`first3.sh` with `--conditions b1 --repeats 0`), look at `actions`;
+  (3) the other dev tasks with all agents; (4) grammar time of the plan call; (5) app names on Windows; (6) inapp-01 on a
+  real document; (7) a question back for ambiguous requests, or report it as missing; (8) write and freeze the test
+  tasks. Run all tasks of one model together: both do not fit in 12 GB.
 * To find out there: can a person set dark mode in the XFCE panel's settings (Reflex sets the GNOME
   `color-scheme`)? Can Writer's bold be read through its UNO socket (a checker that does not use Reflex)?
 

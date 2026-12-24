@@ -18,8 +18,11 @@ if ! pgrep -u "$(id -u)" -x Xvfb > /dev/null; then
     mkdir -p ~/.config/pipewire/pipewire.conf.d ~/.cache ~/.local/bin ~/.local/share/applications \
         "$xfconf" "$office"
     # Playwright's Chromium is the browser, and every icon on the screen opens one of the test apps.
-    printf '#!/bin/sh\nexec %s --no-first-run --no-default-browser-check --ozone-platform=x11 "$@"\n' \
-        ~/.cache/ms-playwright/chromium-*/chrome-linux*/chrome > ~/.local/bin/chromium
+    # A reset ends it like a crash, so no "Restore pages?" either.
+    printf '#!/bin/sh\nexec %s --ozone-platform=x11 %s "$@"\n' \
+        ~/.cache/ms-playwright/chromium-*/chrome-linux*/chrome \
+        "--no-first-run --no-default-browser-check --hide-crash-restore-bubble --disable-infobars" \
+        > ~/.local/bin/chromium
     chmod +x ~/.local/bin/chromium
     cat > ~/.local/share/applications/chromium.desktop << APP
 [Desktop Entry]

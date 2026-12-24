@@ -41,13 +41,57 @@ def percentile(values: list[float], q: float) -> float:
     return ordered[idx]
 
 
-def bootstrap_ci(values: list[float], n: int = 2000, seed: int = 0) -> tuple[float, float]:
-    """95% bootstrap confidence interval of the median (fixed seed, reproducible)."""
-    if len(values) < 2:
-        return (values[0], values[0]) if values else (0.0, 0.0)
+def bootstrap_ci(rows: list[dict], number, n: int = 2000, seed: int = 0) -> tuple[float, float]:
+    """95% bootstrap interval of ``number(rows)`` (fixed seed, reproducible).
+
+    It draws whole tasks: three runs of one task are not three independent observations.
+    """
+    tasks: dict[str, list[dict]] = {}
+    for row in rows:
+        tasks.setdefault(row["task"], []).append(row)
+    if not tasks:
+        return 0.0, 0.0
     rng = random.Random(seed)
-    meds = sorted(statistics.median(rng.choices(values, k=len(values))) for _ in range(n))
-    return meds[int(0.025 * n)], meds[int(0.975 * n) - 1]
+    got = sorted(number([r for task in rng.choices(list(tasks.values()), k=len(tasks))
+                         for r in task]) for _ in range(n))
+    return got[int(0.025 * n)], got[int(0.975 * n) - 1]
+
+
+def _success(rows: list[dict]) -> float:
+    return sum(r["success"] for r in rows) / len(rows)
+
+
+def compare(rows: list[dict], a: str, b: str, leave_out: str = "") -> dict | None:
+    """Condition ``a`` against ``b`` for H1 and H2, fixed before the first test run.
+
+    The main number is the reduction of the median over the tasks that both passed in every run
+    (an agent that gives up early would look fast); the same over all runs stands beside it.
+    ``leave_out`` is a category that one of the two has no tools for.
+    """
+    rows = [r for r in rows if r["condition"] in (a, b) and r["category"] != leave_out]
+    seen = {c: {r["task"] for r in rows if r["condition"] == c} for c in (a, b)}
+    rows = [r for r in rows if r["task"] in seen[a] & seen[b]]
+    if not rows:
+        return None
+    failed = {r["task"] for r in rows if not r["success"]}
+    both = [r for r in rows if r["task"] not in failed]
+
+    def median(rs: list[dict], condition: str) -> float:
+        return statistics.median(latency(r) for r in rs if r["condition"] == condition)
+
+    def reduction(rs: list[dict]) -> float:
+        return 1 - median(rs, a) / median(rs, b)
+
+    def success_gap(rs: list[dict]) -> float:
+        return _success([r for r in rs if r["condition"] == a]) \
+            - _success([r for r in rs if r["condition"] == b])
+
+    return {"tasks": len(seen[a] & seen[b]), "tasks_both_passed": len({r["task"] for r in both}),
+            **({"median_ms": (median(both, a), median(both, b)), "reduction": reduction(both),
+                "reduction_ci": bootstrap_ci(both, reduction)} if both else {}),
+            "all_median_ms": (median(rows, a), median(rows, b)),
+            "all_reduction": reduction(rows), "all_reduction_ci": bootstrap_ci(rows, reduction),
+            "success_gap": success_gap(rows), "success_gap_ci": bootstrap_ci(rows, success_gap)}
 
 
 def load(path: str | Path) -> tuple[dict, list[dict]]:
@@ -88,9 +132,8 @@ def summarize(rows: list[dict], ui=None, meta: dict | None = None) -> dict:
         ms = [latency(r) for r in scored] or [0.0]
         out["conditions"][condition] = {
             "runs": len(rs),
-            "success_rate": sum(r["success"] for r in rs) / len(rs),
-            "success_in_scope": (sum(r["success"] for r in scored) / len(scored)
-                                 if scored else 0.0),
+            "success_rate": _success(rs), "success_ci": bootstrap_ci(rs, _success),
+            "success_in_scope": _success(scored) if scored else 0.0,
             "expected_fail": len(rs) - len(scored),
             "median_ms": statistics.median(ms),
             # A run that stops early (a wrong tool call, a step limit) can look fast;
@@ -98,7 +141,8 @@ def summarize(rows: list[dict], ui=None, meta: dict | None = None) -> dict:
             "median_ok_ms": statistics.median(
                 [latency(r) for r in scored if r["success"]] or [0.0]),
             "mean_ms": statistics.fmean(ms),
-            "median_ci": bootstrap_ci(ms),
+            "median_ci": bootstrap_ci(
+                scored, lambda some: statistics.median(latency(r) for r in some)),
             "p90_ms": percentile(ms, 0.9),
             "mean_model_calls": (sum(r["model_calls"] for r in scored) / len(scored)
                                  if scored else 0.0),
@@ -125,6 +169,9 @@ def summarize(rows: list[dict], ui=None, meta: dict | None = None) -> dict:
                 "reflex_mean_ms": a["mean_ms"], "b2_mean_ms": b["mean_ms"],
                 "reflex_calls": a["mean_model_calls"], "b2_calls": b["mean_model_calls"],
             }
+    out["paired"] = {f"{a} vs {b}": found for a, b, leave_out in (
+        ("reflex_cold", "b1_cold", ""), ("reflex_cold", "b2_cold", "In-app actions"),
+        ("reflex_warm", "b2_cold", "In-app actions")) if (found := compare(rows, a, b, leave_out))}
     for agent in ("reflex", "b2"):
         reps = sorted({r["rep"] for r in rows if r.get("agent") == agent})
         curve = []
@@ -160,6 +207,15 @@ def _print(s: dict, ui, meta: dict) -> None:
                  f"{comp['reflex_mean_ms']:.1f} vs {comp['b2_mean_ms']:.1f} ms "
                  f"({_change(comp['mean_reduction'])}); "
                  f"model calls {comp['reflex_calls']:.2f} vs {comp['b2_calls']:.2f} per task")
+    for pair, p in s["paired"].items() if meta.get("real") else ():
+        low, high = p["success_gap_ci"]
+        ui.print(f"  {pair}: success {p['success_gap'] * 100:+.0f} points ({low * 100:+.0f} to "
+                 f"{high * 100:+.0f}); all runs {_change(p['all_reduction'])}")
+        if "reduction" in p:
+            ui.print("    {} of {} tasks passed by both: median {:.0f} vs {:.0f} ms, {} (95% "
+                     "interval {:.0%} to {:.0%} lower)".format(
+                         p["tasks_both_passed"], p["tasks"], *p["median_ms"],
+                         _change(p["reduction"]), *p["reduction_ci"]))
     if meta.get("provider") == "offline" and not meta.get("call_ms"):
         ui.print("  Note: offline planner with no simulated model delay. These timings show "
                  "the pipeline's own overhead, not end-to-end latency with a real model.")
@@ -193,11 +249,14 @@ def to_markdown(meta: dict, rows: list[dict]) -> str:
              f"{meta.get('created', '')}.", ""]
     if meta.get("note"):
         lines += [f"Note: {meta['note']}.", ""]
-    lines += ["| Condition | Runs | Success | Median ms (95% CI) | p90 ms | Median ms, successful "
-              "runs only | Model calls / task | At R0 |", "|---|---|---|---|---|---|---|---|"]
+    lines += ["| Condition | Runs | Success (95% CI) | Median ms (95% CI) | p90 ms | "
+              "Median ms, successful runs only | Model calls / task | At R0 |",
+              "|---|---|---|---|---|---|---|---|"]
     for k, v in s["conditions"].items():
         lo, hi = v["median_ci"]
-        lines.append(f"| {LABELS.get(k, k)} | {v['runs']} | {v['success_rate']:.0%} | "
+        worst, best = v["success_ci"]
+        lines.append(f"| {LABELS.get(k, k)} | {v['runs']} | {v['success_rate']:.0%} "
+                     f"({worst:.0%}–{best:.0%}) | "
                      f"{v['median_ms']:.1f} ({lo:.1f}–{hi:.1f}) | {v['p90_ms']:.1f} | "
                      f"{v['median_ok_ms']:.1f} | {v['mean_model_calls']:.2f} | "
                      f"{v['r0_share']:.0%} |")

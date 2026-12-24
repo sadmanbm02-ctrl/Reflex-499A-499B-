@@ -746,6 +746,10 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
       for 1-3 files? If "Delete the report" can trash three files unasked, that breaks H5 and must be repaired.
   14. The report says that the author of the tasks knew the tool catalogue.
   15. Until the freeze commit only the scripted solutions and the do-nothing check run on the draft tasks.
+  **Read in the code at 05:20:** (8) yes: every in-app and web-page plan has rung R2 (`router.py` 387 and 458) and only R1
+  runs are learned (`router.py` 152), so at most 30 of 35 repeats can be R0. (12) B2 has no `ui.*` and no `page.*`
+  (they are hidden tools), so web-06/07 are outside H2. (13) `files.trash` always asks (`Risk.CONFIRM`), also for one
+  file, so "Delete the report" cannot trash anything unasked.
   Not answered by the advisor, my choice: the harness may read calculator and editor with Ctrl+C; R3's click gets
   `qwen3.5:9b` in the benchmark (one model for all); inapp-01 on Ubuntu with a LibreOffice document.
 * Next: (1) B1 the OSWorld way and the comparison by the stop rule above; (2) faults that the dev tasks show with Reflex

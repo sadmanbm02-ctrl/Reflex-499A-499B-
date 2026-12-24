@@ -34,6 +34,7 @@ from __future__ import annotations
 import functools
 from typing import Any
 
+from reflex.core.validate import READ_ONLY
 from reflex.tools.registry import Tool, catalogue
 
 # A step may point at an earlier step's output, e.g. "$s1.paths". That is a
@@ -78,15 +79,18 @@ def _step_shape(tool: Tool) -> dict[str, Any]:
 
 
 @functools.lru_cache(maxsize=8)
-def _plan_schema(os_name: str) -> dict[str, Any]:
-    shapes = [_step_shape(t) for t in catalogue(os_name)]
+def _plan_schema(os_name: str, reads: bool) -> dict[str, Any]:
+    tools = catalogue(os_name)
+    if reads:  # a forged tool may read too; it is always asked about before it runs
+        tools = [t for t in tools if t.name in READ_ONLY or t.name.startswith("forged.")]
+    shapes = [_step_shape(t) for t in tools]
     # Two shapes, so the model cannot do both: a plan has steps and nothing else, or it
     # has no steps and says why it cannot (a small model otherwise appends a spurious
     # "needs" to a correct plan).
     plan = {
         "type": "object",
         "properties": {"steps": {"type": "array", "items": {"anyOf": shapes}, "minItems": 1,
-                                 "maxItems": MAX_STEPS}},
+                                 "maxItems": 1 if reads else MAX_STEPS}},
         "required": ["steps"],
         "additionalProperties": False,
     }
@@ -130,9 +134,12 @@ def ui_schema(elements: list[dict], lines: bool = True) -> dict[str, Any]:
             "required": ["actions", "done"], "additionalProperties": False}
 
 
-def plan_schema(os_name: str) -> dict[str, Any]:
-    """JSON Schema for a whole R1 plan on ``os_name`` (cached)."""
-    return _plan_schema(os_name)
+def plan_schema(os_name: str, reads: bool = False) -> dict[str, Any]:
+    """JSON Schema for a whole R1 plan on ``os_name`` (cached).
+
+    ``reads`` is for a plain question: one step, and only of a tool that changes nothing.
+    """
+    return _plan_schema(os_name, reads)
 
 
 @functools.lru_cache(maxsize=8)

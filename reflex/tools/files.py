@@ -95,8 +95,9 @@ def find(args: FindArgs, ctx) -> ToolResult:
         str(p) for p in walker
         if p.is_file() and any(fnmatch.fnmatch(p.name.lower(), pat.lower()) for pat in patterns)
     )
+    kind = "" if args.pattern == "*" else f" matching {args.pattern}"
     return ToolResult(output={"paths": paths, "count": len(paths)},
-                      message=f"found {len(paths)} file(s) in {ctx.pretty(root)}")
+                      message=f"found {len(paths)} file(s){kind} in {ctx.pretty(root)}")
 
 
 # --------------------------------------------------------------------------- #

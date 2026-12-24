@@ -28,7 +28,7 @@ def battery(args: NoArgs, ctx) -> ToolResult:
         return ToolResult(output={"percent": None, "plugged_in": True},
                           message="no battery (desktop or VM)")
     return ToolResult(output=info, message=f"battery {info['percent']}%"
-                      + (" (charging)" if info["plugged_in"] else ""))
+                      + (" (charging)" if info["plugged_in"] else " (not charging)"))
 
 
 WAIT_S = 30  # time to change your mind, and for Reflex to finish its records

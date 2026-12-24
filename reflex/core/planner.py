@@ -97,6 +97,15 @@ _REPEATS = rf"\b(?:every|each) {_SOME}"
 _ITS_DAY = (rf"^\W*(?:on |the )?{_DAY}|{_REMINDER}(?: me| up)*(?: for| on)?(?: the)? {_DAY}"
             rf"|{_REPEATS}|{_DAY}(?: \w+)?(?: at| by| for)? {_CLOCK}|{_CLOCK}[.,]?(?: on)? {_DAY}")
 
+# A plain question is planned as one step of a tool that only reads, so it cannot change anything
+# or go on without end (for "Is Chrome running?" Qwen3 listed the apps twelve times). A command
+# caught here would be answered instead of done, so anything doubtful is not a plain question.
+_QUESTION = (r"^\W*(?:is|are|am|does|did|(?:do|have) (?:i|we)|how(?! about)|what(?! about| if)"
+             r"|which|who|where|when(?='s| is| was| did| does| do| are)|why(?! not| don'?t))\b")
+_NOT_PLAIN = rf"{_PARTS}|\?\s*\w|\byou\b|\b(?:possible|way) to\b|\w\.[a-z]\w{{1,3}}\b|[/\\~]"
+_ONE_READ = ('\n\nThis is a question: plan one step, the tool that tells exactly this, or '
+             '"needs":"unsupported" if there is none.')
+
 
 @dataclass
 class PlanOutcome:
@@ -118,6 +127,12 @@ class GroundOutcome:
 def _words(request: str) -> str:
     """The request without addresses: a file name in an address asks for nothing."""
     return re.sub(r"\w+://\S+", " ", request.lower()).replace("\u2019", "'")
+
+
+def only_asks(request: str) -> bool:
+    """Is this a plain question: no command in it, and no file or address?"""
+    text = request.lower().replace("\u2019", "'")
+    return bool(re.search(_QUESTION, text)) and not re.search(_NOT_PLAIN, text)
 
 
 def drop_unasked(request: str, steps: list[Step]) -> tuple[list[Step], list[Step]]:
@@ -285,6 +300,7 @@ class Planner:
         self._system = build_system_prompt("prompts/planner.md", os_name)
         # Output grammar for a local model (see reflex/llm/grammar.py).
         self._schema = plan_schema(os_name) if client.provider == "ollama" else None
+        self._reads = plan_schema(os_name, reads=True)
 
     def system_prompt(self) -> str:
         """Planner instructions + the tool catalogue for this OS."""
@@ -359,14 +375,21 @@ class Planner:
 
     # ------------------------------------------------------------------ #
     def _call(self, request: str, user: str) -> PlanOutcome:
+        schema = self._schema
+        if schema and only_asks(request):
+            schema, user = self._reads, user + _ONE_READ
         try:
-            resp = self.client.complete(self.system_prompt(), user, schema=self._schema)
+            resp = self.client.complete(self.system_prompt(), user, schema=schema)
         except LLMError as exc:
             return PlanOutcome(None, None, str(exc))
         dropped: list[Step] = []
         reason = None
         try:
             plan = parse_plan(resp.text)
+            if any(s.tool == "settings.read" and s.args.get("setting") == "other"
+                   for s in plan.steps):
+                plan.steps, plan.needs = [], "unsupported"
+                plan.reason = "No tool reads that setting."
             plan.steps, dropped = drop_reminded(request, plan.steps)
             if plan.needs is None and (reason := cannot_do(request, plan.steps)):
                 plan.steps, plan.needs, plan.reason = [], "unsupported", reason

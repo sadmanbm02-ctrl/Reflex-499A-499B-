@@ -9,13 +9,20 @@ import sys
 import time
 
 import pytest
+import yaml
 
 from bench import plan_validity as bench
 from reflex import later
 from reflex.cli.main import make_confirm
-from reflex.core.planner import _wrong_time, cannot_do, drop_after_power, drop_reminded
+from reflex.core.planner import (
+    _wrong_time,
+    cannot_do,
+    drop_after_power,
+    drop_reminded,
+    only_asks,
+)
 from reflex.core.schemas import Plan, Step
-from reflex.core.validate import PlanError, validate_plan
+from reflex.core.validate import READ_ONLY, PlanError, validate_plan
 from reflex.llm.client import LLMResponse
 from reflex.llm.grammar import plan_schema
 from reflex.tools.notify import clock_times
@@ -232,10 +239,72 @@ def test_a_setting_is_read_not_changed(agent, monkeypatch, setting, value, says)
     assert (result.message, result.output) == (says, {"value": value})
 
 
+def test_the_answer_says_what_was_asked(agent):
+    """The model reads nothing back to the user: the message of the step is the answer."""
+    def says(tool, **args):
+        spec = REGISTRY[tool]
+        return spec.run(spec.args(**args), agent.ctx).message
+    agent.ctx.adapter.set_muted(True)
+    agent.ctx.adapter.open_app("firefox")
+    assert says("settings.get_volume").endswith("%, muted")
+    assert says("apps.list", name="firefox") == "firefox is running"
+    assert says("apps.list", name="chrome") == "chrome is not running"
+    assert says("apps.list") == "1 app(s) running: firefox"
+    assert says("files.find", root="~", pattern="*.pdf") == "found 0 file(s) matching *.pdf in ~"
+    assert says("settings.read", setting="other") == "Reflex cannot read that setting"
+
+
+def test_a_plain_question_can_only_read(agent, monkeypatch):
+    sent = []
+
+    def model(system, user, schema=None):
+        sent.append((user, schema))
+        step_ = {"id": "s1", "tool": "settings.read", "args": {"setting": "other"}, "after": []}
+        return LLMResponse(json.dumps({"steps": [step_]}), "x", "x")
+    reads = plan_schema(agent.ctx.os_name, reads=True)
+    monkeypatch.setattr(agent.planner, "_schema", plan_schema(agent.ctx.os_name))
+    monkeypatch.setattr(agent.planner.client, "complete", model)
+    out = agent.planner.plan("Is my VPN on?", {})
+    assert (out.plan.needs, out.plan.steps, out.refused) == ("unsupported", [], False)
+    agent.planner.plan("Can you turn the VPN on?", {})
+    assert sent[0][1] == reads and "This is a question" in sent[0][0]
+    assert sent[1][1] is agent.planner._schema and "This is a question" not in sent[1][0]
+    steps = reads["anyOf"][0]["properties"]["steps"]
+    assert steps["maxItems"] == 1
+    assert {s["properties"]["tool"]["const"] for s in steps["items"]["anyOf"]} <= READ_ONLY
+
+
+@pytest.mark.parametrize("request_, plain", [
+    ("Is dark mode on?", True), ("what's my battery level", True), ("How loud is it?", True),
+    ("When did I last restart?", True), ("Do I have Bluetooth on right now?", True),
+    ("Can you mute the sound?", False), ("Are you able to open Word?", False),
+    ("How about muting the sound?", False), ("What if we mute it?", False),
+    ("Why not turn on dark mode?", False), ("Do my backup", False),
+    ("Is it possible to dim the screen?", False), ("Where is my CV? Open it", False),
+    ("Is the sound on? If not, unmute", False), ("Is dark mode on and Wi-Fi off?", False),
+    ("When Chrome closes lock the screen", False), ("However loud it is, mute", False),
+    ("How many words are in notes.txt?", False), ("What is on https://example.com?", False),
+    ("Turn on dark mode", False), ("Which model works best on iris.csv?", False)])
+def test_what_counts_as_a_plain_question(request_, plain):
+    assert only_asks(request_) is plain
+
+
+def test_no_benchmark_command_is_taken_for_a_question():
+    sets = [getattr(bench, n) for n in dir(bench) if n.isupper() and isinstance(
+        getattr(bench, n), list) and isinstance(getattr(bench, n)[0], tuple)]
+    asked = [(r, e) for r, e in itertools.chain(*sets) if only_asks(r) and e != "unsupported"]
+    assert len(sets) >= 13 and len(asked) > 30
+    assert [r for r, e in asked if e and not set(e) <= READ_ONLY] == []
+    tasks = [yaml.safe_load(p.read_text(encoding="utf-8"))["request"]
+             for p in sorted((bench.ROOT / "tasks").rglob("*.yaml"))]
+    assert len(tasks) >= 28 and [t for t in tasks if only_asks(t)] == [
+        "Which app is using the most memory?", "How much disk space do I have?"]
+
+
 def test_the_rules_let_every_possible_benchmark_request_through():
     sets = (bench.EXTRA, bench.WEB, bench.CANNOT, bench.HELDOUT, bench.EXTRAS, bench.TOOLS,
             bench.EXTRAS_HELDOUT, bench.TOOLS_HELDOUT, bench.LATER_HELDOUT, bench.TIMES_HELDOUT,
-            bench.QUESTIONS, bench.QUESTIONS_HELDOUT)
+            bench.QUESTIONS, bench.QUESTIONS_HELDOUT, bench.ASKS_HELDOUT)
     checked, refused = 0, []
     for request_, expected in itertools.chain(*sets):
         if expected == "unsupported":

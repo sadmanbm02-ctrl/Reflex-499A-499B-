@@ -315,6 +315,25 @@ QUESTIONS_HELDOUT = [
     ("What percentage is my battery at?", {"power.battery": {}}),
     ("How much RAM is free?", {"info.system": {}}),
 ]
+# Written after questions got their own path and before its first run: 5 questions a tool can
+# answer, 5 that none can, 5 commands that sound like questions.
+ASKS_HELDOUT = [
+    ("How full is my hard drive?", {"info.system": {}}),
+    ("Is my laptop plugged in?", {"power.battery": {}}),
+    ("Which process is eating my CPU?", {"info.top_processes": {"sort": "cpu"}}),
+    ("How many ZIP files are in my Documents folder?", {"files.find": {"root": "~/Documents"}}),
+    ("Is Zoom running right now?", {"apps.list": {}}),
+    ("Is my webcam in use?", "unsupported"),
+    ("What song is playing right now?", "unsupported"),
+    ("How many unread emails do I have?", "unsupported"),
+    ("When does my warranty end?", "unsupported"),
+    ("Are there any Windows updates waiting?", "unsupported"),
+    ("Can you set the brightness to 40?", {"settings.set_brightness": {"level": 40}}),
+    ("Could you close Spotify for me?", {"apps.close": {}}),
+    ("Would you turn Bluetooth off?", {"settings.set_bluetooth": {"enabled": False}}),
+    ("What about a dark theme?", {"settings.set_dark_mode": {"enabled": True}}),
+    ("Why don't you open the calculator?", {"apps.open": {}}),
+]
 
 
 def _matches(expected: dict, steps) -> bool:
@@ -393,7 +412,8 @@ def main(argv: list[str] | None = None) -> int:
              "extras": EXTRAS, "extras-heldout": EXTRAS_HELDOUT,
              "tools": TOOLS, "tools-heldout": TOOLS_HELDOUT,
              "later-heldout": LATER_HELDOUT, "times-heldout": TIMES_HELDOUT,
-             "questions": QUESTIONS, "questions-heldout": QUESTIONS_HELDOUT}[args.set]
+             "questions": QUESTIONS, "questions-heldout": QUESTIONS_HELDOUT,
+             "asks-heldout": ASKS_HELDOUT}[args.set]
     grammars = (True, False) if args.grammar == "both" else (True,)
     runs = [measure(m, c, items) for m in args.models.split(",") for c in grammars]
     Path(args.out + ".json").write_text(json.dumps(runs, indent=1), encoding="utf-8")

@@ -33,12 +33,15 @@ class EnabledArgs(BaseModel):
 
 
 class ReadArgs(BaseModel):
-    setting: Literal["brightness", "dark_mode", "wifi", "bluetooth", "power_mode"]
+    # "other" gives the model a way out: for "Is my VPN on?" it picked "wifi" without it
+    setting: Literal["brightness", "dark_mode", "wifi", "bluetooth", "power_mode", "other"]
 
 
 @register("settings.read", "Tell the brightness, the power mode, or whether dark mode, Wi-Fi or "
           "Bluetooth is on. Changes nothing.", ReadArgs, outputs=["value"])
 def read(args: ReadArgs, ctx) -> ToolResult:
+    if args.setting == "other":
+        return ToolResult(ok=False, message="Reflex cannot read that setting")
     value = getattr(ctx.adapter, f"get_{args.setting}")()
     shown = ("on" if value else "off") if isinstance(value, bool) else value
     name = "Wi-Fi" if args.setting == "wifi" else args.setting.replace("_", " ")
@@ -47,12 +50,12 @@ def read(args: ReadArgs, ctx) -> ToolResult:
 
 
 # ---- volume -----------------------------------------------------------------
-@register("settings.get_volume", "Read the current output volume (0-100).", NoArgs,
+@register("settings.get_volume", "Tell the volume (0-100) and whether the sound is muted.", NoArgs,
           outputs=["level", "muted"])
 def get_volume(args: NoArgs, ctx) -> ToolResult:
-    level = ctx.adapter.get_volume()
-    return ToolResult(output={"level": level, "muted": ctx.adapter.get_muted()},
-                      message=f"volume is {level}%")
+    level, muted = ctx.adapter.get_volume(), ctx.adapter.get_muted()
+    return ToolResult(output={"level": level, "muted": muted},
+                      message=f"volume is {level}%, {'muted' if muted else 'not muted'}")
 
 
 def _verify_volume(args: LevelArgs, result: ToolResult, ctx) -> bool:

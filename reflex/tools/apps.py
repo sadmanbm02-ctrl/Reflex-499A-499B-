@@ -92,12 +92,21 @@ def list_windows(args: NoArgs, ctx) -> ToolResult:
         "; ".join(f"{w['title'][:60]} ({w['app']})" for w in windows) or "no windows are open"))
 
 
-@register("apps.list", "List running applications.", NoArgs, outputs=["apps"])
-def list_apps(args: NoArgs, ctx) -> ToolResult:
+class ListArgs(BaseModel):
+    name: str = Field("", description="Only this app, e.g. chrome")
+
+
+@register("apps.list", "List running applications.", ListArgs, outputs=["apps"])
+def list_apps(args: ListArgs, ctx) -> ToolResult:
+    if args.name:
+        running = ctx.adapter.is_app_running(args.name)
+        return ToolResult(output={"apps": [args.name] if running else []},
+                          message=f"{args.name} is {'' if running else 'not '}running")
     if ctx.sandbox:
         apps = ctx.adapter.state()["running_apps"]
     else:
         apps = sorted({(p.info["name"] or "").removesuffix(".exe")
                        for p in psutil.process_iter(["name"]) if p.info["name"]})
-    return ToolResult(output={"apps": apps}, message=f"{len(apps)} app(s) running")
+    return ToolResult(output={"apps": apps}, message=(
+        f"{len(apps)} app(s) running" + (f": {', '.join(apps)}" if apps else "")))
 

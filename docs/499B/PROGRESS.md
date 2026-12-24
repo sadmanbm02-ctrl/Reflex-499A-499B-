@@ -640,12 +640,15 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
   opened a terminal and typed the `mv` command), settings-01 failed at the step limit after 74.5 s (it found the volume
   slider and moved it from 50 to 49). Reflex cold needs 1.7 and 1.5 s for the first two. To read such a file:
   `python acts.py FILE 12` in the temp folder `claude`.
-  **Change 2 of B1 (25 December, 01:05):** rule 3 of its prompt says where apps, settings and files are on each system.
+  **Change 2 of B1 (25 December, 00:47):** rule 3 of its prompt says where apps, settings and files are on each system.
   **1 of 3** (one run, `results/b1-v2-qwen3.5-9b.json`): apps-01 27.0 s in 8 calls; files-01 clicked one point 17 times
   although it was told that nothing changed; settings-01 opened and closed the menu 14 times. One run says little: at
   temperature 0 it stays stuck once it is stuck. **Rule for the choice, written before the thinking run:** B1 gets the
-  setting that finishes the most dev tasks; with equal numbers the faster one. Ideas after thinking: the last 2-3
-  pictures instead of one, and a temperature above 0 after an action that changed nothing (as other harnesses do; check).
+  setting that finishes the most dev tasks; with equal numbers the faster one. **Change to try after thinking:
+  do as OSWorld's own screenshot baseline does** (its `run.py` and `mm_agents/agent.py`, read on 25 December): the last 3
+  steps go to the model again, each with its picture and its whole reply, then the present picture; temperature 1.0,
+  top_p 0.9, 15 steps. Ours sends one picture at temperature 0, so it is weaker than the usual baseline. With a
+  temperature above 0 one run says even less: compare settings on all dev tasks that run there, not on three.
   **To try next on dev tasks, writing down each change:** one line
   about the desktop (apps are in the "Applications" menu at the top left); thinking on (the model card's 41.8% on
   OSWorld is probably with thinking), which is slower. A B1 that passes nothing makes H1's main number empty.

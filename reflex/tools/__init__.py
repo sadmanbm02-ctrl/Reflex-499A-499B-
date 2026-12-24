@@ -6,7 +6,7 @@ Importing this package registers every tool in ``REGISTRY``. Areas:
     apps.*       open, close, list, window (Windows only), windows
     files.*      find, make_dir, move, copy, rename, trash, delete (blocked),
                  zip, unzip, read_text, write_text, open, organize_by_type
-    settings.*   get_volume, set_volume, mute, set_brightness, set_dark_mode, set_wifi,
+    settings.*   read, get_volume, set_volume, mute, set_brightness, set_dark_mode, set_wifi,
                  set_bluetooth, set_power_mode
     info.*       system, top_processes, end_process, ip_address
     power.*      lock, battery, sleep, restart, shut_down

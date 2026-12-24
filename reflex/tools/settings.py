@@ -32,6 +32,20 @@ class EnabledArgs(BaseModel):
     enabled: bool = Field(True, description="true to turn on, false to turn off")
 
 
+class ReadArgs(BaseModel):
+    setting: Literal["brightness", "dark_mode", "wifi", "bluetooth", "power_mode"]
+
+
+@register("settings.read", "Tell the brightness, the power mode, or whether dark mode, Wi-Fi or "
+          "Bluetooth is on. Changes nothing.", ReadArgs, outputs=["value"])
+def read(args: ReadArgs, ctx) -> ToolResult:
+    value = getattr(ctx.adapter, f"get_{args.setting}")()
+    shown = ("on" if value else "off") if isinstance(value, bool) else value
+    name = "Wi-Fi" if args.setting == "wifi" else args.setting.replace("_", " ")
+    unit = "%" if args.setting == "brightness" else ""
+    return ToolResult(output={"value": value}, message=f"{name} is {shown}{unit}")
+
+
 # ---- volume -----------------------------------------------------------------
 @register("settings.get_volume", "Read the current output volume (0-100).", NoArgs,
           outputs=["level", "muted"])

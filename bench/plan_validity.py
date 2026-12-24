@@ -279,6 +279,44 @@ TIMES_HELDOUT = [(request, {"notify.timer": {"when": right}}) for request, right
 )]
 
 
+# Questions only want an answer. QUESTIONS was used while building, the other list was written
+# before the first run.
+QUESTIONS = [
+    ("Is dark mode on?", {"settings.read": {"setting": "dark_mode"}}),
+    ("Is the Wi-Fi on?", {"settings.read": {"setting": "wifi"}}),
+    ("Is Bluetooth turned on?", {"settings.read": {"setting": "bluetooth"}}),
+    ("What is my screen brightness?", {"settings.read": {"setting": "brightness"}}),
+    ("What power mode am I in?", {"settings.read": {"setting": "power_mode"}}),
+    ("Is my sound muted?", {"settings.get_volume": {}}),
+    ("How loud is my volume?", {"settings.get_volume": {}}),
+    ("Which apps are open?", {"apps.list": {}}),
+    ("Is Chrome running?", {"apps.list": {}}),
+    ("How many PDFs are in Documents?", {"files.find": {"root": "~/Documents"}}),
+    ("How many files are on my Desktop?", {"files.find": {"root": "~/Desktop"}}),
+    ("What is in my Downloads folder?", {"files.find": {"root": "~/Downloads"}}),
+    ("What is in notes.txt?", {"files.read_text": {}}),
+    ("What did I copy last?", {"clipboard.paste": {}}),
+    ("What is using the most memory?", {"info.top_processes": {"sort": "memory"}}),
+    ("How much space is left on my disk?", {"info.system": {}}),
+    ("How long has this computer been on?", {"info.system": {}}),
+    ("Is my laptop charging?", {"power.battery": {}}),
+]
+QUESTIONS_HELDOUT = [
+    ("Is my PC in dark mode?", {"settings.read": {"setting": "dark_mode"}}),
+    ("Is wireless switched off?", {"settings.read": {"setting": "wifi"}}),
+    ("Do I have Bluetooth on right now?", {"settings.read": {"setting": "bluetooth"}}),
+    ("How bright is my display?", {"settings.read": {"setting": "brightness"}}),
+    ("Is battery saver active?", {"settings.read": {"setting": "power_mode"}}),
+    ("Are the speakers muted?", {"settings.get_volume": {}}),
+    ("Is Firefox open?", {"apps.list": {}}),
+    ("How many pictures are in my Pictures folder?", {"files.find": {"root": "~/Pictures"}}),
+    ("How many text files do I have in Downloads?", {"files.find": {"root": "~/Downloads"}}),
+    ("Which program is using the most CPU?", {"info.top_processes": {"sort": "cpu"}}),
+    ("What percentage is my battery at?", {"power.battery": {}}),
+    ("How much RAM is free?", {"info.system": {}}),
+]
+
+
 def _matches(expected: dict, steps) -> bool:
     return all(any(s.tool == tool and all(str(s.args.get(k)).rstrip("/")
                                           in (v if isinstance(v, tuple) else (str(v),))
@@ -316,7 +354,9 @@ def measure(model: str, constrain: bool, items) -> dict:
             correct = (valid and not out.plan.needs and expected <= tools
                        and tools - expected <= READ_ONLY)
         elif isinstance(expected, dict):
-            correct = valid and not out.plan.needs and _matches(expected, out.plan.steps)
+            # a plan for something that only reads must not change anything either
+            correct = (valid and not out.plan.needs and _matches(expected, out.plan.steps)
+                       and (tools <= READ_ONLY or not set(expected) <= READ_ONLY))
         elif expected == "unsupported":
             correct = valid and out.plan.needs == "unsupported" and not out.plan.steps
         elif not expected:  # must escalate
@@ -344,14 +384,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", default=str(ROOT.parent / "docs" / "results" / "plan-validity"))
     parser.add_argument("--set", choices=("base", "web", "cannot", "heldout", "extras",
                                           "extras-heldout", "tools", "tools-heldout",
-                                          "later-heldout", "times-heldout"),
+                                          "later-heldout", "times-heldout", "questions",
+                                          "questions-heldout"),
                         default="base")
     parser.add_argument("--grammar", choices=("both", "on"), default="both")
     args = parser.parse_args(argv)
     items = {"base": requests(), "web": WEB, "cannot": CANNOT, "heldout": HELDOUT,
              "extras": EXTRAS, "extras-heldout": EXTRAS_HELDOUT,
              "tools": TOOLS, "tools-heldout": TOOLS_HELDOUT,
-             "later-heldout": LATER_HELDOUT, "times-heldout": TIMES_HELDOUT}[args.set]
+             "later-heldout": LATER_HELDOUT, "times-heldout": TIMES_HELDOUT,
+             "questions": QUESTIONS, "questions-heldout": QUESTIONS_HELDOUT}[args.set]
     grammars = (True, False) if args.grammar == "both" else (True,)
     runs = [measure(m, c, items) for m in args.models.split(",") for c in grammars]
     Path(args.out + ".json").write_text(json.dumps(runs, indent=1), encoding="utf-8")

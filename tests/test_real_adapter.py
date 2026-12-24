@@ -60,6 +60,7 @@ SAFE_REAL = {
 # something (Wi-Fi is set to what it already is: a test must not cut the network).
 DESKTOP_REAL = {
     "settings.get_volume": lambda a: {},
+    "settings.read": lambda a: {"setting": "dark_mode"},
     "settings.set_volume": lambda a: {"level": 30 if a.get_volume() != 30 else 40},
     "settings.mute": lambda a: {"muted": not a.get_muted()},
     "settings.set_brightness": lambda a: {"level": 60 if a.get_brightness() != 60 else 70},

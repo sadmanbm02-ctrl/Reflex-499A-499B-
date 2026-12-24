@@ -48,6 +48,7 @@ SAMPLE_ARGS = {
     "power.lock": {},
     "power.battery": {},
     "settings.get_volume": {},
+    "settings.read": {"setting": "dark_mode"},
     "settings.set_volume": {"level": 30},
     "settings.mute": {"muted": True},
     "settings.set_brightness": {"level": 40},

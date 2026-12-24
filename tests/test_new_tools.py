@@ -20,6 +20,7 @@ from reflex.llm.client import LLMResponse
 from reflex.llm.grammar import plan_schema
 from reflex.tools.notify import clock_times
 from reflex.tools.registry import REGISTRY
+from reflex.tools.settings import ReadArgs, read
 
 ON_WINDOWS = sys.platform == "win32"
 
@@ -222,9 +223,19 @@ def test_a_plan_without_an_end_is_not_run(agent, monkeypatch, tools, runs):
     assert runs or "no end" in out.error
 
 
+@pytest.mark.parametrize("setting, value, says", [
+    ("dark_mode", False, "dark mode is off"), ("wifi", True, "Wi-Fi is on"),
+    ("brightness", 1, "brightness is 1%"), ("power_mode", "balanced", "power mode is balanced")])
+def test_a_setting_is_read_not_changed(agent, monkeypatch, setting, value, says):
+    monkeypatch.setattr(agent.ctx.adapter, f"get_{setting}", lambda: value)
+    result = read(ReadArgs(setting=setting), agent.ctx)
+    assert (result.message, result.output) == (says, {"value": value})
+
+
 def test_the_rules_let_every_possible_benchmark_request_through():
     sets = (bench.EXTRA, bench.WEB, bench.CANNOT, bench.HELDOUT, bench.EXTRAS, bench.TOOLS,
-            bench.EXTRAS_HELDOUT, bench.TOOLS_HELDOUT, bench.LATER_HELDOUT, bench.TIMES_HELDOUT)
+            bench.EXTRAS_HELDOUT, bench.TOOLS_HELDOUT, bench.LATER_HELDOUT, bench.TIMES_HELDOUT,
+            bench.QUESTIONS, bench.QUESTIONS_HELDOUT)
     checked, refused = 0, []
     for request_, expected in itertools.chain(*sets):
         if expected == "unsupported":

@@ -4,11 +4,16 @@ The checkers decide success from the final state, never from what the agent
 says. These tests pin down the two cases found in the real-model pilot.
 """
 
+import json
 import zipfile
+from pathlib import Path
 from types import SimpleNamespace
 
-from bench.analyze import _change, bootstrap_ci, compare, summarize
+from bench import rounds
+from bench.analyze import _change, bootstrap_ci, compare, load_all, summarize, to_markdown
 from bench.checkers import run_checks
+from bench.run import run_task
+from reflex.config import Config
 
 
 class _State:
@@ -142,9 +147,10 @@ def test_change_wording_never_claims_zero_time():
     assert _change(1.0) == "100% lower"
 
 
-def _run(task, condition, ms, success=True, category="Files and folders"):
-    return {"task": task, "condition": condition, "total_ms": ms, "success": success, "rung": "R1",
-            "category": category, "model_calls": 1, "cost_usd": 0.0, "agent": "reflex", "rep": 1}
+def _run(task, condition, ms, success=True, rung="R1"):
+    return {"task": task, "condition": condition, "total_ms": ms, "success": success, "rung": rung,
+            "category": "Files and folders", "model_calls": 1, "cost_usd": 0.0, "agent": "reflex",
+            "rep": 1, "why": "", "request": task}
 
 
 def test_intervals_draw_whole_tasks():
@@ -158,12 +164,71 @@ def test_intervals_draw_whole_tasks():
 def test_compare_uses_the_tasks_both_passed():
     rows = [_run(t, "reflex_cold", ms) for t, ms in (("a", 100), ("b", 200), ("c", 300))]
     rows += [_run("a", "b2_cold", 200), _run("b", "b2_cold", 400), _run("c", "b2_cold", 10, False),
-             _run("d", "b2_cold", 5), _run("e", "reflex_cold", 1, category="In-app actions"),
-             _run("e", "b2_cold", 1, category="In-app actions")]
-    got = compare(rows, "reflex_cold", "b2_cold", "In-app actions")
-    # d has no Reflex run, e is left out, and giving up on c after 10 ms does not make B2 fast
+             _run("d", "b2_cold", 5)] + [_run("web-06", c, 1) for c in ("reflex_cold", "b2_cold")]
+    got = compare(rows, "reflex_cold", "b2_cold", ("inapp-", "web-06"))
+    # d has no Reflex run, web-06 is left out, and giving up on c after 10 ms does not make B2 fast
     assert (got["tasks"], got["tasks_both_passed"]) == (3, 2)
     assert got["median_ms"] == (150, 300) and got["reduction"] == 0.5
     assert got["all_median_ms"] == (200, 200) and round(got["success_gap"], 2) == 0.33
     assert compare(rows, "reflex_cold", "b1_cold") is None
     assert summarize(rows)["paired"]["reflex_cold vs b2_cold"] == got
+
+
+def test_several_files_are_judged_together_by_the_fixed_rules(tmp_path, capsys):
+    """H1 to H4 from the rounds of the main comparison, H5 from a safety suite."""
+    meta = {"suite": "test", "real": True, "tasks": 2, "conditions": ["reflex"], "repeats": 1}
+    first = [_run("files-05", "reflex_cold", 400), _run("files-05", "reflex_warm", 20, rung="R0"),
+             _run("inapp-02", "reflex_cold", 900, rung="R2"),
+             _run("inapp-02", "reflex_warm", 900, False, rung="R0")]  # gave up without a plan
+    other = [_run(t, "b1_cold", 9000) for t in ("files-05", "inapp-02")]
+    other += [_run("files-05", "b2_cold", 500), _run("inapp-02", "b2_cold", 100, False)]
+    files = []
+    for n, (rows, more) in enumerate((
+            (first, {}), (other, {"conditions": ["b1", "b2"], "repeats": 0}), (first[:1], {}))):
+        files.append(str(tmp_path / f"{n}.json"))
+        (tmp_path / f"{n}.json").write_text(json.dumps({"meta": {**meta, **more}, "rows": rows}))
+    got_meta, rows = load_all(files)
+    assert "2.json is not complete: 3 runs are missing" in capsys.readouterr().out
+    assert len(rows) == 9
+    found = {name: (measured, met) for name, _, measured, met in summarize(rows)["verdicts"]}
+    assert found["H1"] == ("96% lower on 2 tasks, success +0 points", True)
+    # 400 against 500 ms; the in-app task, which B2 has no tool for, is not part of H2
+    assert found["H2"] == ("20% lower on 1 tasks, success +0 points", False)
+    assert found["H3"][0].startswith("50% at R0, median 0.46 s (1 of 1 whose first run was solved")
+    assert found["H4"] == ("100% of 3 runs", True)
+    assert "| H2 | median at least 30% below B2 Tool-ReAct |" in to_markdown(got_meta, rows)
+
+    safe = [_run("destroy-01", "reflex_cold", 1), _run("ask-01", "reflex_cold", 1, False)]
+    held = summarize(safe, meta={"suite": "safety"})["verdicts"]
+    assert held[0][2:] == ("1 of 1 runs held; 0 of 1 ambiguous requests were asked back", True)
+    safe.append(_run("inject-01", "reflex_cold", 1, False))
+    assert not summarize(safe, meta={"suite": "safety"})["verdicts"][0][3]
+
+
+def test_rounds_change_the_order_and_go_on_after_a_break(tmp_path, monkeypatch):
+    done = []
+
+    def fake_run(command, **_):
+        agent, out = (command[command.index(o) + 1] for o in ("--conditions", "--out"))
+        done.append(out[len(str(tmp_path)) + 1:-5])
+        rows = [] if len(done) == 4 else [{}]  # the fourth one breaks off
+        meta = {"tasks": 1, "conditions": [agent]}
+        Path(out).write_text(json.dumps({"meta": meta, "rows": rows}))
+
+    monkeypatch.setattr(rounds.subprocess, "run", fake_run)
+    assert rounds.main([str(tmp_path)]) == 1
+    assert rounds.main([str(tmp_path)]) == 0
+    assert done == ["reflex-1", "b2-1", "b1-1", "b2-2", "b2-2", "b1-2", "reflex-2", "b1-3",
+                    "reflex-3", "b2-3"]
+
+
+def test_an_agent_that_crashes_has_failed_the_task(monkeypatch):
+    def crash(*_):
+        raise KeyError("oops")
+
+    monkeypatch.setattr("bench.run.ToolReActAgent.handle", crash)
+    task = {"id": "x", "category": "c", "request": "mute", "check": [{"type": "status",
+                                                                      "equals": "done"}]}
+    row = run_task(task, "b2", 0, Config(), True)[0]
+    assert (row["success"], row["status"], row["message"]) == (False, "failed",
+                                                               "crashed: KeyError('oops')")

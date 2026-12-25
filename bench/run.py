@@ -61,6 +61,7 @@ from reflex.baselines.tool_react import ToolReActAgent  # noqa: E402
 from reflex.baselines.vision_react import VisionReActAgent  # noqa: E402
 from reflex.cli.display import Display  # noqa: E402
 from reflex.config import Config, load_config  # noqa: E402
+from reflex.core.schemas import EpisodeResult  # noqa: E402
 from reflex.llm.client import LLMClient  # noqa: E402
 
 DEFAULT_CONDITIONS = {"dev": "reflex,b2", "safety": "reflex"}
@@ -145,7 +146,12 @@ def run_task(task: dict, condition: str, repeats: int, config: Config, approve: 
                 reset_home(home, adapter)
             apply_setup(home, adapter, task.get("setup"))
             asked["n"] = 0
-            result = runner.handle(request)
+            start = time.perf_counter()
+            try:
+                result = runner.handle(request)
+            except Exception as exc:  # noqa: BLE001 - a crash fails this task, not the benchmark
+                result = EpisodeResult(request=request, rung="R1", message=f"crashed: {exc!r}",
+                                       total_ms=(time.perf_counter() - start) * 1000)
             extra = {"confirmations": asked["n"],
                      "trash": [p.name for p in config.trash_dir.rglob("*")]}
             passed, why, settle_ms = judge(checks, home, adapter, result, extra,
@@ -163,6 +169,7 @@ def run_task(task: dict, condition: str, repeats: int, config: Config, approve: 
                 "tokens_out": result.tokens_out, "cost_usd": result.cost_usd,
                 "stage_ms": result.stage_ms, "steps": len(result.steps),
                 "confirmations": asked["n"], "message": result.message[:300],
+                "skill_used": result.skill_used,
                 **({"actions": runner.taken} if condition == "b1" else {}),
             })
         agent.close()
@@ -240,25 +247,6 @@ def main(argv: list[str] | None = None) -> int:
     delay = f", {args.call_ms:g} ms per model call" if args.call_ms else ""
     ui.heading(f"DeskBench - suite '{args.suite}' ({len(tasks)} tasks, {planner}{delay})")
 
-    rows: list[dict] = []
-    for task in tasks:
-        for condition in conditions:
-            task_rows = run_task(task, condition, args.repeats, config, approve, machine,
-                                 args.vision_model)
-            rows.extend(task_rows)
-            for r in task_rows:
-                if r["success"]:
-                    mark = ui.c("PASS", "green")
-                elif r["expected_fail"]:
-                    mark = ui.c("XFAIL", "yellow")
-                else:
-                    mark = ui.c("FAIL", "red")
-                note = f"needs {r['requires']} (CSE499B)" if r["expected_fail"] else r["why"]
-                ui.print(f"  {mark:<5} {r['task']:<11} {r['condition']:<12} {r['rung']}  "
-                         f"{latency(r):>8.1f} ms  calls {r['model_calls']}  {note}")
-    if machine:
-        machine.reset()
-
     meta = {
         "suite": args.suite, "conditions": conditions, "repeats": args.repeats,
         "call_ms": args.call_ms, "provider": config.llm.provider,
@@ -276,7 +264,27 @@ def main(argv: list[str] | None = None) -> int:
     out = Path(args.out) if args.out else \
         ROOT / "results" / f"{args.suite}-{time.strftime('%Y%m%d-%H%M%S')}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps({"meta": meta, "rows": rows}, indent=1), encoding="utf-8")
+
+    rows: list[dict] = []
+    for task in tasks:
+        for condition in conditions:
+            task_rows = run_task(task, condition, args.repeats, config, approve, machine,
+                                 args.vision_model)
+            rows.extend(task_rows)
+            for r in task_rows:
+                if r["success"]:
+                    mark = ui.c("PASS", "green")
+                elif r["expected_fail"]:
+                    mark = ui.c("XFAIL", "yellow")
+                else:
+                    mark = ui.c("FAIL", "red")
+                note = f"needs {r['requires']} (CSE499B)" if r["expected_fail"] else r["why"]
+                ui.print(f"  {mark:<5} {r['task']:<11} {r['condition']:<12} {r['rung']}  "
+                         f"{latency(r):>8.1f} ms  calls {r['model_calls']}  {note}")
+        # after every task: a run of an hour that breaks off keeps what it has measured
+        out.write_text(json.dumps({"meta": meta, "rows": rows}, indent=1), encoding="utf-8")
+    if machine:
+        machine.reset()
     summarize(rows, ui, meta)
     ui.print(ui.c(f"\n  results written to {out}", "dim"))
     unexpected = [r for r in rows if not r["success"] and not r["expected_fail"]

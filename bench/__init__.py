@@ -5,7 +5,9 @@ DeskBench harness (proposal Section 6.1).
     setup/                 puts the sandbox machine into the task's start state
     checkers/              decides success from the final state (never from Reflex's own claim)
     run.py                 runs every task cold (empty skill library) and warm (repeat)
-    analyze.py             prints success rate, median / p90 latency, model calls, R0 share
+    rounds.py              the main comparison: all agents on the test tasks, in three rounds
+    analyze.py             prints success rate, median / p90 latency, model calls, R0 share and
+                           whether H1 to H5 are reached
     results/               JSON results of each run (not committed)
 
 CSE499A ships the 14-task development subset in tasks/dev. CSE499B completes

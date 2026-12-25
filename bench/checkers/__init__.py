@@ -71,9 +71,9 @@ def _facts(name: str, home: Path) -> list[str | float]:
     if name == "disk_gb":  # "how much disk space do I have": free or in all, in GB or GiB
         disk = psutil.disk_usage(str(home))
         return [size / unit for size in (disk.free, disk.total) for unit in (1e9, 2**30)]
-    if name == "ram_used":  # "how much memory is in use": GB, GiB or percent
+    if name == "ram_used":  # "how much memory is in use": in any unit, or percent
         ram = psutil.virtual_memory()
-        return [ram.used / 1e9, ram.used / 2**30, ram.percent]
+        return [ram.percent, *(ram.used / unit**n for unit in (1000, 1024) for n in (1, 2, 3))]
     if name == "ip_address":
         return [a.address for found in psutil.net_if_addrs().values() for a in found
                 if a.family.name == "AF_INET" and not a.address.startswith("127.")]

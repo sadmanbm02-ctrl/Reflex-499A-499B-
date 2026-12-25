@@ -89,6 +89,11 @@ CONF
     gsettings set org.gnome.desktop.interface icon-theme Adwaita
     gsettings set org.gnome.desktop.interface toolkit-accessibility true
     gsettings set org.gnome.TextEditor restore-session false
+    # The save window is made for bigger screens: its Save button was below the edge of this one.
+    gsettings set org.gtk.Settings.FileChooser window-size '(900, 560)'
+    # The Super key opens the menu, as on any Ubuntu.
+    xfconf-query -c xfce4-keyboard-shortcuts -p /commands/custom/Super_L -n -t string \
+        -s xfce4-popup-applicationsmenu
     # Started in the home folder, because a terminal opened from the panel starts where the panel did.
     for program in xfsettingsd "xfwm4 --compositor=off" xfdesktop xfce4-panel; do
         (cd && exec setsid $program >> ~/.cache/desktop.log 2>&1) &

@@ -61,6 +61,16 @@ def test_the_program_that_is_also_the_desktop_is_never_ended(pc):
     assert pc.ended == {4, 99}
 
 
+def test_an_open_start_menu_is_noticed(pc, monkeypatch):
+    pc.machine.desk.foreground.return_value = None
+    assert pc.machine._menu_is_open() is False
+    this = mw.psutil.Process().name().lower()  # the window in front belongs to some program
+    monkeypatch.setattr(mw.ctypes, "byref", lambda pid: setattr(pid, "value", mw.os.getpid()))
+    assert pc.machine._menu_is_open() is False
+    monkeypatch.setattr(mw, "MENUS", {this})
+    assert pc.machine._menu_is_open() is True
+
+
 def test_the_recycle_bin_is_read_and_emptied(pc):
     entry = pc.home.parent / "$Recycle.Bin/S-1-5-21/$IABC.pdf"
     entry.parent.mkdir(parents=True)

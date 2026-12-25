@@ -8,8 +8,11 @@ from __future__ import annotations
 
 import ctypes
 import os
+from ctypes import wintypes
 from pathlib import Path
 from typing import Any
+
+import psutil
 
 from bench.machine import Machine, _my_processes, _until
 from reflex.adapters import win32_windows
@@ -21,6 +24,9 @@ APPS = {"calculator": "calculator", "chrome": "browser", "edge": "browser",
 # These go on without a window, and would show at the next start what they showed before.
 PROGRAMS = {"calculatorapp.exe", "chrome.exe", "msedge.exe", "notepad.exe", "systemsettings.exe",
             "windowsterminal.exe"}
+# The Start menu, the search and the panels at the right edge.
+MENUS = {"startmenuexperiencehost.exe", "searchhost.exe", "shellexperiencehost.exe",
+         "shellhost.exe"}
 TRACES = ("AppData/Roaming/Microsoft/Windows/PowerShell/PSReadLine",)
 _STORE, _EDGE = "AppData/Local/Packages/Microsoft.", "AppData/Local/Microsoft/Edge/User Data/"
 # shortcut: how a folder was sorted is in the registry and stays; put it back if a run changes it.
@@ -49,6 +55,12 @@ class WindowsMachine(Machine):
         _until(lambda: not self.windows(), 3)
         self._end({w["pid"] for w in self.windows() if w["process"] != "explorer"}
                   | _my_processes(PROGRAMS))
+
+    def _menu_is_open(self) -> bool:
+        pid = wintypes.DWORD()
+        ctypes.windll.user32.GetWindowThreadProcessId(
+            wintypes.HWND(self.desk.foreground()), ctypes.byref(pid))
+        return pid.value > 0 and psutil.Process(pid.value).name().lower() in MENUS
 
     def _trash(self) -> list[str]:
         """Every file in the Recycle Bin has a small file $I...: 28 bytes, then its old path."""

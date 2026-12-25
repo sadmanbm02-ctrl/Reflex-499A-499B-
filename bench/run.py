@@ -144,6 +144,8 @@ def run_task(task: dict, condition: str, repeats: int, config: Config, approve: 
             else:
                 reset_home(home, adapter)
             apply_setup(home, adapter, task.get("setup"))
+            if machine:  # a window is there before all programs know of it (about 0.1 s later)
+                time.sleep(1)
             asked["n"] = 0
             start = time.perf_counter()
             try:
@@ -169,7 +171,9 @@ def run_task(task: dict, condition: str, repeats: int, config: Config, approve: 
                 "stage_ms": result.stage_ms, "steps": len(result.steps),
                 "confirmations": asked["n"], "message": result.message[:300],
                 "skill_used": result.skill_used,
-                **({"actions": runner.taken} if condition == "b1" else {}),
+                "actions": runner.taken if condition == "b1" else [
+                    {"tool": s.tool, "args": s.args, "ok": s.ok, "message": s.message[:200]}
+                    for s in result.steps],
             })
         agent.close()
     finally:

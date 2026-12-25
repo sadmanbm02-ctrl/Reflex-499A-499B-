@@ -52,9 +52,12 @@ KEEPERS = {"dconf-service": "dconf", "gvfsd-metadata": "gvfs-metadata"}
 APPS = {"gnome-calculator": "calculator", "gnome-text-editor": "text editor",
         "nautilus": "file explorer", "gnome-terminal-server": "terminal",
         "gnome-control-center": "settings", "chrome": "browser", "chromium": "browser",
-        "soffice.bin": "libreoffice writer"}
-# The desktop itself: its windows are not apps.
-SHELL = {"xfce4-panel", "xfdesktop", "xfwm4", "wrapper-2.0", "xfce4-notifyd", "xfsettingsd"}
+        "soffice.bin": "libreoffice writer", "thunar": "file explorer"}
+# The programs of the desktop itself, which go on. Thunar opens, renames and deletes for the icons.
+SHELL = {"xfce4-panel", "xfdesktop", "xfwm4", "wrapper-2.0", "xfce4-notifyd", "xfsettingsd",
+         "thunar"}
+# Their windows (program, title) that are always there. Any other one was opened by somebody.
+DESKTOP = {("xfce4-panel", "xfce4-panel"), ("xfdesktop", "Desktop")}
 
 
 class Machine:
@@ -72,13 +75,15 @@ class Machine:
     def windows(self) -> list[dict[str, Any]]:
         """App windows as the window manager lists them. Not asked through the accessibility
         code of Reflex, which is under test."""
-        return [w for w in self.desk._windows() if w["process"] not in SHELL]
+        return [w for w in self.desk._windows() if (w["process"], w["title"]) not in DESKTOP]
 
     def state(self) -> dict[str, Any]:
         """The same keys as ``SandboxAdapter.state``, for what this machine has."""
         windows = [(self.apps.get(w["process"], w["process"]), w["title"])
                    for w in self.windows()]
-        return {"volume": self.adapter.get_volume(), "muted": self.adapter.get_muted(),
+        volume = self.adapter.get_volume()
+        return {"volume": volume,
+                "muted": self.adapter.get_muted() or volume == 0,  # what GNOME Settings shows then
                 "dark_mode": self.adapter.get_dark_mode(),
                 "clipboard": self.adapter.clipboard_get(),
                 "running_apps": sorted({app for app, _ in windows}),
@@ -134,6 +139,7 @@ class Machine:
             self._close_apps()
             self.session = _my_processes()
         self._close_apps()
+        self._close_menus()
         if not _until(lambda: not self.windows(), 5):
             raise RuntimeError(f"still open: {self.windows()}")
         for folder in FOLDERS:
@@ -153,8 +159,43 @@ class Machine:
 
     def _close_apps(self) -> None:
         """All that no desktop needs. Before that is known: the programs that have a window."""
-        self._end({w["pid"] for w in self.windows()} if self.session is None
-                  else _my_processes() - self.session)
+        self._end(({w["pid"] for w in self.windows()} if self.session is None
+                   else _my_processes() - self.session) - _my_processes(SHELL))
+        for window in self.windows():
+            self._ask_to_close(window["handle"])
+
+    def _ask_to_close(self, handle: int) -> None:
+        """Like a click on the X in its title bar."""
+        from Xlib import X
+        from Xlib.protocol.event import ClientMessage
+
+        display, root = self.desk._display, self.desk._root
+        root.send_event(ClientMessage(window=self.desk._window(handle), data=(32, [0, 2, 0, 0, 0]),
+                                      client_type=display.intern_atom("_NET_CLOSE_WINDOW")),
+                        event_mask=X.SubstructureRedirectMask | X.SubstructureNotifyMask)
+        display.flush()
+
+    def _close_menus(self) -> None:
+        """An open menu of the desktop outlives every app and takes all keys of the next run."""
+        def closed() -> bool:
+            if not self._menu_is_open():
+                return True
+            act(self.desk, {"action": "key", "key": "esc"}, (0, 0))
+            return False
+
+        if not _until(closed, 5):
+            raise RuntimeError("a menu of the desktop stays open")
+
+    def _menu_is_open(self) -> bool:
+        """While one is open, nobody else gets the keyboard."""
+        from Xlib import X
+
+        display, root = self.desk._display, self.desk._root
+        got = root.grab_keyboard(False, X.GrabModeAsync, X.GrabModeAsync, X.CurrentTime)
+        if got == X.GrabSuccess:
+            display.ungrab_keyboard(X.CurrentTime)
+            display.sync()
+        return got != X.GrabSuccess
 
     def _forget(self) -> None:
         for trace in self.traces:

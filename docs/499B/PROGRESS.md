@@ -1052,7 +1052,7 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
        inapp-03 and inapp-04 of round 2 (cold and repeat, 6 runs) had no keyboard. B1 itself started apps-07 (round 1)
        with the menu open, probably also settings-06 (round 2) and files-05 (rounds 2 and 3).
     2. *The start is about 90 ms too early.* `_open()` waits until the window manager lists a window; Reflex sees the
-       app 85-98 ms later (8 of 8 tries). A repeat at R0 needs 4 ms, so apps-07 ("Which programs do I have open?") saw
+       app 85-98 ms later (98, 85, 92 and 91 ms in the four tries I saw; the output was cut). A repeat at R0 needs 4 ms, so apps-07 ("Which programs do I have open?") saw
        only the desktop in all 3 repeats.
     3. *info-04 does not accept MB.* B1's right answer "11881 MB of 15704 MB" counted as wrong (round 3).
     4. *Programs of a normal Ubuntu desktop are missing in the test system:* `zip`, `alsa-utils`, `file-roller` (B1 typed
@@ -1144,3 +1144,54 @@ Checked on 24 December:
   then ask the user to type `/compact`. Do not rely on autocompact.
 * Ponytail lite; commit on `499B` after each slice; never commit keys or `.env`.
 * No subagents for building unless the user asks (web-fetch for pages is fine).
+
+### 25 December, 19:15: the benchmark is being repaired (the 420 runs have NOT been repeated yet)
+
+The user said yes to the packages. Everything below was tried by hand on the test desktop, with the
+exact clicks of B1 replayed.
+
+**Four checks for unfairness.** apps-04: no fault (B2 reads "the settings" as a value to read; the
+menu has one "Settings", the right one). settings-07: no fault (the screen shows 65 % and 87 %
+rightly, B1 misread 87 as 67). multi-04 round 3: no freeze, B1 repeated the words "the screen did not
+change". web-05 and the desktop icons: faults 5 and 6.
+
+**New faults, all to the disadvantage of B1 (numbers go on from the four known ones):**
+
+5. *Desktop icons.* Open (double click), rename and move to the trash failed with an error window
+   ("requires a file manager service ... Thunar"): files-05, files-06, text-05. Repair: package
+   `thunar`, hidden from the app menu (`NoDisplay=true` in /usr/share/applications/thunar*.desktop, as
+   root), its windows count as "file explorer".
+6. *Save window.* The browser's and Writer's save window is taller than the screen (bottom edge at 850
+   to 960 of 800), its Save button cannot be seen: web-05, perhaps web-04.
+7. *Dark mode.* No program turned dark, because the desktop portal was missing: settings-05 round 2 took
+   21 steps, multi-04 and settings-06 are touched. Repair: `xdg-desktop-portal xdg-desktop-portal-gtk`.
+   Works: the editor's brightness goes 255 -> 30 -> 255.
+8. *Volume 0.* GNOME Settings shows "muted" at 0 %, the check said "not muted": three right runs of B1
+   counted as failed (settings-03 round 1, settings-06 rounds 2 and 3). Repair in `Machine.state()`.
+Also: the Super key did nothing (pressed 7 times); it opens the menu now, as on any Ubuntu.
+
+**Installed in the test system** (user's yes): zip, alsa-utils, file-roller (6 packages with what they
+need; papers and resources left out, because evince and gnome-system-monitor are there) and thunar,
+xdg-desktop-portal, xdg-desktop-portal-gtk (23 packages, 6.8 MB). `amixer` and Reflex read the same
+volume. Archives now open in File Roller by default, as on Ubuntu; other default apps are unchanged.
+**On the user's Windows** (user's yes): `OLLAMA_NUM_PARALLEL=2`, `LLAMA_ARG_CACHE_IDLE_SLOTS=0` set with
+setx, Ollama restarted once (0.40.25, answers).
+
+**Repairs written and tested with fakes** (38 passed): menus closed in `reset()` (keyboard grab test,
+then Esc; on Windows the Start menu, NOT TESTED there), windows of the desktop's own programs are asked
+to close and the programs go on, 1 s wait after the setup outside the clock, memory in any unit, volume 0
+is muted, the steps of Reflex and B2 are saved in the result files ("actions"). On the test desktop: all
+nine kinds of menus are found and closed in 0.2 s, Thunar windows are closed, Super works. The earlier
+"inputs without effect" (4 of 151) were probably menus left open: `sol35.sh` will show it.
+
+**NOT finished: fault 6.** `gsettings set org.gtk.Settings.FileChooser window-size '(900, 560)'` in
+`ubuntu_desktop.sh` has no effect after the desktop start (still 1096x856 and 1124x906), although the
+same command worked when set by hand right before the window opened (900x560). Look first at
+`gsettings get org.gtk.Settings.FileChooser window-size` on the fresh desktop and in the clean copy
+(`~/.cache/bench-clean`); the first reset opens every app once, and a dialog stores its own size.
+
+**Next:** (1) repair fault 6; (2) right-click menus have a new line "Open With File Roller", so the
+positions in `bench/solutions.py` may be wrong: run `sol35.sh`; (3) menu test and race test again;
+(4) write all eight faults, the repairs, the ceiling (84/105 and 60/105) and inapp-04's ambiguous wording
+into BENCHMARK.md BEFORE the runs; (5) ruff, whole suite on both systems, `hash.sh` (first line);
+(6) 420 runs into a new folder (`~/.cache/main2`), then qwen3:8b cross-check, safety suites, Windows.

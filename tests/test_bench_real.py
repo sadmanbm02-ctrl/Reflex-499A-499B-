@@ -47,6 +47,7 @@ def desk(tmp_path, monkeypatch):
     monkeypatch.setattr(m.subprocess, "run", lambda *a, **k: None)
     adapter = _Adapter()
     monkeypatch.setattr(m.Machine, "_end", lambda self, pids: adapter.open.clear())
+    monkeypatch.setattr(m.Machine, "_menu_is_open", lambda self: False)
     return SimpleNamespace(home=home, adapter=adapter, machine=m.Machine(adapter, home))
 
 
@@ -77,6 +78,41 @@ def test_reset_clears_the_folders_and_keeps_the_rest(desk):
     assert (desk.home / "snap/x").exists() and (desk.home / ".reflex-app/code.py").exists()
     assert not (desk.home / ".local/share/Trash").exists()
     assert desk.adapter.set == {"volume": 50, "muted": False, "dark_mode": False, "clipboard": ""}
+
+
+def test_a_menu_that_was_left_open_is_closed_before_the_next_run(desk, monkeypatch):
+    still_open, keys = [True, True], []
+    monkeypatch.setattr(m.Machine, "_menu_is_open", lambda self: still_open and still_open.pop())
+    monkeypatch.setattr(m, "act", lambda desk, action, size: keys.append(action["key"]))
+    desk.machine.reset()
+    assert keys == ["esc", "esc"]
+    monkeypatch.setattr(m, "_until", lambda true, seconds: true())
+    monkeypatch.setattr(m.Machine, "_menu_is_open", lambda self: True)
+    with pytest.raises(RuntimeError):
+        desk.machine._close_menus()
+
+
+def test_the_desktop_goes_on_and_only_its_extra_windows_are_closed(desk, monkeypatch):
+    ended, closed = [], []
+    monkeypatch.setattr(m, "_my_processes", lambda names=(): {10, 11} if names else {10, 11, 12})
+    monkeypatch.setattr(m.Machine, "_end", lambda self, pids: ended.append(pids))
+    monkeypatch.setattr(m.Machine, "_ask_to_close", lambda self, handle: closed.append(handle))
+    desk.adapter.open += [
+        {"process": "xfce4-panel", "title": "xfce4-panel", "pid": 10, "handle": 1},
+        {"process": "xfce4-panel", "title": "Panel Preferences", "pid": 10, "handle": 2},
+        {"process": "thunar", "title": "Desktop - Thunar", "pid": 11, "handle": 3},
+        {"process": "chrome", "title": "New Tab", "pid": 12, "handle": 4}]
+    assert desk.machine.state()["opened_paths"] == ["Desktop - Thunar"]
+    for desk.machine.session in (None, {10}):
+        desk.machine._close_apps()
+    assert ended == [{12}, {12}] and closed == [2, 3, 4] * 2
+
+
+def test_no_sound_at_all_counts_as_muted(desk):
+    desk.machine._update(volume=0, muted=False)
+    assert desk.machine.state()["muted"] is True
+    desk.machine._update(volume=1)
+    assert desk.machine.state()["muted"] is False
 
 
 def test_every_run_starts_with_the_same_app_data(desk, monkeypatch):
@@ -159,6 +195,19 @@ def test_a_fact_is_compared_with_what_the_harness_measured(tmp_path, monkeypatch
 
     assert ok("About 950 GB are free") and ok("the browser, Chromium") and ok("", "clipboard")
     assert not ok("done") and not ok("400 GB") and not ok("")
+
+
+def test_memory_in_use_may_be_told_in_any_unit(tmp_path):
+    used = m.psutil.virtual_memory().used
+    fake = SimpleNamespace(state=dict)
+
+    def ok(text):
+        said = SimpleNamespace(message=text, steps=[])
+        return run_checks([{"type": "fact", "in": "answer", "is": "ram_used"}], tmp_path, fake,
+                          said)[0]
+
+    assert ok(f"{used / 1e9:.1f} GB") and ok(f"{used // 2**20} MiB") and ok(f"{used // 1000} kB")
+    assert not ok(f"{3 * used // 2**20} MB")
 
 
 def test_files_can_be_open_at_the_start_and_the_trash_is_listed(desk, monkeypatch):

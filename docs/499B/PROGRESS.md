@@ -1224,3 +1224,11 @@ reset, also on a fresh desktop; dark 30, after the reset 255, 3 of 3; editor, br
 2 done, with one known limit more: at B1's pace an open window lost the letter after the first "/" in 1 of 6 tries (B1 is
 not changed). 3 done: all 35 solutions (text-05 repaired, 3 of 3), whole suite Windows 878 passed, 22 skipped, Ubuntu 857
 passed, 39 skipped, frozen tasks identical in the test system. Rehearsal (`mini.sh`) started at 20:04. Still to do: 4 and 5.
+
+**The second set started on 25 December at 20:06:47** on the test system, code of `03b1798`, frozen tasks identical,
+fresh desktop, Windows' Ollama empty, charger in. Command:
+`MSYS_NO_PATHCONV=1 wsl -d reflex-bench -- bash -s < "$TEMP/claude/main2.sh"`, folder `~/.cache/main2`, about 2 hours.
+If it is cut off, the same command goes on (finished files are skipped); before 06:07 on 26 December, because the test
+system installs updates then. Rehearsal before it: clean, 15 of 16 runs passed; the one failure was B1's own (files-02:
+the folder was made, then it clicked the wrong folder in the file manager until step 25; every input had arrived).
+Until it ends: no test suite, no push to the test system, nothing else on the GPU.

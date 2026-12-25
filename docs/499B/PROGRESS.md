@@ -864,7 +864,7 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
   * *A fault made and repaired this morning:* systemd starts a service at most 5 times in 10 s. The new reset ends two
     services each time, so after a few short runs they stayed away and each app waited 25 s (`files-06`: 50 s, now 0.2 s).
     `Machine.reset()` now sets that counter back (`systemctl --user reset-failed`).
-  * *Running since 07:14:* the B1 comparison again (`chain3.sh`, `b1r34.sh` in the temp folder): round 3 of the OSWorld way
+  * *Running since 07:13:* the B1 comparison again (`chain3.sh`, `b1r34.sh` in the temp folder): round 3 of the OSWorld way
     and of v2 on the repaired desktop, and round 4 by itself if they are within 2 tasks. Results in the test system:
     `~/.cache/b1cmp-<os|v2>-<3|4>.json`. After it: `push.sh`, because v2's code stays there.
   * *The two server settings on Windows* (second server on port 11500, stopped again; nothing changed in the user's Ollama;

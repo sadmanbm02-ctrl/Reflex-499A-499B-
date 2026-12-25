@@ -217,7 +217,8 @@ def copy_file_text(p: Person, name: str) -> None:
     p.open("text editor")
     p.press("ctrl+o")
     time.sleep(1.5)
-    p.type(str(p.home / "Desktop" / name))
+    p.type("/")  # opens the field for the path, and the letters after it would be lost
+    p.type(str(p.home / "Desktop" / name)[1:])
     p.press("shift+end", "delete", "enter")  # first what the window completed by itself
     time.sleep(1.5)
     p.press("ctrl+a", "ctrl+c")

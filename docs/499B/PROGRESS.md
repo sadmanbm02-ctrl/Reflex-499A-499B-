@@ -1197,3 +1197,30 @@ faults" and "The Ubuntu test system, to build it again". `bench/analyze.py` also
 
 **Updates of the test system:** it installs security updates by itself, last on 25 December at 06:08, next
 on 26 December at 06:07 (`apt-daily-upgrade.timer`). No comparison may run at that time.
+
+**All 35 solutions (19:52):** 34 passed at the first try and no input was lost (before: 4 of 151), so the menus left
+open were the cause. text-05 failed: the open window of the new desktop service loses the letter after the "/" when a path
+is typed 1.5 s after the window opened ("/ome/bench/..."). The script is at fault, not the task: type "/" first, wait
+0.5 s, then the rest (`copy_file_text` in `bench/solutions.py`). `p23.py` measures whether it also happens at B1's pace
+(3.2 s per step).
+
+**Advisor, 25 December, 19:53: the plan stands.** Before the start:
+
+1. *Blocking:* `p22.py`: do both portal processes survive `reset()` (else every reset ends them and the next app starts
+   them again inside the clock), and does dark mode leak into the next run (dark on, editor, reset, editor again:
+   brightness must be 255)? If one fails: add the portal's user services to `KEEPERS`, then `p19.py` and
+   `test_bench_real.py` again. If both pass, change nothing.
+2. BENCHMARK.md (`$TEMP/claude/benchmark.md` + `mkbench.py`): done are "two checks were corrected", "do not compare the
+   milliseconds of the two sets" and "the second set is final"; still to do: the section "Tasks" says "We found no
+   cause" for lost inputs, which the menus explain now.
+3. 35 of 35 solutions, `push.sh`, `suite.sh`, `hash.sh`, then `kill.sh`, `mini.sh` on the fresh desktop, `kill.sh`.
+4. The runs: `main2.sh` writes to `~/.cache/main2` (`main.sh` would skip all finished files), `ana2.sh` analyses them.
+   Windows' Ollama must have no model loaded; keep-awake; tell the user (charger, lid open, no games).
+5. `versions.sh` prints the program versions: commit the output as `versions.txt` with the results of the second set.
+6. No search for a ninth fault before the start.
+
+**Done of this list (20:04):** 1 passed, nothing changed (all three portal processes keep their numbers through every
+reset, also on a fresh desktop; dark 30, after the reset 255, 3 of 3; editor, browser and calculator open in 165-196 ms).
+2 done, with one known limit more: at B1's pace an open window lost the letter after the first "/" in 1 of 6 tries (B1 is
+not changed). 3 done: all 35 solutions (text-05 repaired, 3 of 3), whole suite Windows 878 passed, 22 skipped, Ubuntu 857
+passed, 39 skipped, frozen tasks identical in the test system. Rehearsal (`mini.sh`) started at 20:04. Still to do: 4 and 5.

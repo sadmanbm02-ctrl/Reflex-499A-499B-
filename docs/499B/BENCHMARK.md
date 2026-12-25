@@ -26,10 +26,10 @@ delivered with, cannot. Reflex and B2 run once more with `qwen3:8b`, and both re
 * The numbers per category follow the proposal. Every task uses only effects that Ubuntu and Windows both have.
 * A person can do every task with mouse and keyboard. `python -m bench.solutions` proves it without any agent: right after
   the setup the check fails, after a scripted solution it passes, and it fails for the solution of the other request.
-  The script works without looking, and an input occasionally has no effect on the test desktop: 4 of 151 solutions failed
-  that way on 25 December (typed text, a window that did not open, a click on a page name), but 0 of 65 single clicks in
-  a separate test. We found no cause. So a solution that fails gets a second try, and the output says so; in the last
-  full run all 35 passed at the first try. B1 can meet the same. It sees the screen after every action and may try again.
+  The script works without looking. In the first tests 4 of 151 solutions lost an input, and a second try passed. The
+  reason was most probably a menu that had stayed open (fault 1 below): since that is repaired, no input was lost.
+  One case is left: an open window can lose the letter after the first "/" of a path that is typed very fast (1 of 6 tries
+  at B1's pace). B1 sees the screen after every action and may correct it.
 * The checks read the final state of the machine or the final answer. What an agent says about its own success is ignored.
 * No test request is close to a sentence that was used before to build or test the planner (similarity below 0.85).
 
@@ -111,7 +111,12 @@ Fixed before the second set:
 
 * **All 420 runs are repeated, because the reset is part of every run. The second set is the main result, whatever it
   shows.** The first set stays published next to it.
-* Reflex, B2, B1, the tasks and the model did not change in between.
+* Reflex, B2, B1, the model and the wording and setup of the tasks did not change in between. Two checks were corrected
+  (faults 3 and 8).
+* The desktop has new background services now. So the milliseconds of the two sets are neither compared directly nor
+  put together.
+* **The second set is final for Ubuntu.** A fault of the benchmark that is found later is listed here with the runs it
+  touched, and there is no third set. Only a file whose run was cut off is run again.
 * Most of these faults hurt B1. So B1 will probably do better in the second set, and Reflex's lead over it may shrink.
 * The repairs cannot rescue the missed goals H3 and H4. If every run of Reflex that a fault touched passes now, Reflex
   reaches about 84 of 105 first runs (80%, goal 85%) and 60 of 105 repeats at R0 (57%, goal 90%).

@@ -2,6 +2,8 @@
 
 import json
 import sys
+from threading import Thread
+from time import sleep
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -12,6 +14,7 @@ if sys.platform != "win32":
 
 from bench import machine as m
 from bench import machine_windows as mw
+from bench import windows_account as account
 
 
 @pytest.fixture
@@ -74,11 +77,40 @@ def test_an_open_start_menu_is_noticed(pc, monkeypatch):
 def test_the_recycle_bin_is_read_and_emptied(pc):
     entry = pc.home.parent / "$Recycle.Bin/S-1-5-21/$IABC.pdf"
     entry.parent.mkdir(parents=True)
-    path = "C:\\Users\\bench\\Desktop\\timetable.pdf\0"
+    path = f"{pc.home}\\Desktop\\timetable.pdf\0"
     entry.write_bytes(bytes(28) + path.encode("utf-16-le"))
     assert pc.machine._trash() == ["timetable.pdf"]
     pc.machine._forget()
     assert pc.shell == ["SHEmptyRecycleBinW", "SHAddToRecentDocs"]
+
+
+def test_files_from_other_folders_stay_in_the_recycle_bin(pc):
+    entry = pc.home.parent / "$Recycle.Bin/S-1-5-21/$IABC.sav"
+    entry.parent.mkdir(parents=True)
+    entry.write_bytes(bytes(28) + "C:\\Games\\one.sav\0".encode("utf-16-le"))
+    with pytest.raises(RuntimeError, match="one.sav"):
+        pc.machine._forget()
+    assert pc.shell == []
+
+
+def test_a_job_in_the_test_account(tmp_path, capfd):
+    for name in ("jobs", "out"):
+        (tmp_path / name).mkdir()
+    loop = Thread(target=lambda: [account.do_jobs(tmp_path) or sleep(0.05) for _ in range(40)])
+    loop.start()
+    assert account.run(["-c", "print('hello'); raise SystemExit(3)"], tmp_path) == 3
+    assert "hello" in capfd.readouterr().out
+    loop.join()
+    job = tmp_path / "jobs/9.json"  # one that never ends by itself, and is told to stop
+    job.write_text(json.dumps(["-c", "import time; time.sleep(60)"]))
+    job.with_suffix(".stop").touch()
+    account.do_jobs(tmp_path)
+    assert (tmp_path / "out/9.code").read_text() != "0"
+
+
+def test_the_loop_refuses_every_other_account():
+    with pytest.raises(PermissionError):
+        account.serve()
 
 
 def test_nothing_is_forgotten_outside_the_test_account():

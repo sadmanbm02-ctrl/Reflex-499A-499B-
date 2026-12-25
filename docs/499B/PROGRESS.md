@@ -1232,3 +1232,23 @@ If it is cut off, the same command goes on (finished files are skipped); before 
 system installs updates then. Rehearsal before it: clean, 15 of 16 runs passed; the one failure was B1's own (files-02:
 the folder was made, then it clicked the wrong folder in the file manager until step 25; every input had arrived).
 Until it ends: no test suite, no push to the test system, nothing else on the GPU.
+
+**Windows, prepared while the second set runs (25 December, 20:25).** New: `bench/windows_account.py` (tests in
+`tests/test_bench_windows.py`, not tried in a real second account yet). Facts of this PC: 1280 x 800 is one of its screen
+modes; `C:/Users/bench` does not exist yet; Python 145 MB, packages 483 MB and Playwright's browsers 1753 MB are copied to
+`C:/Users/Public/reflex-bench` (119 GB free). The account `bench` may write there only into `out`. Every Windows account
+may change folders like `C:/Games`, so the reset stops, before it empties the Recycle Bin, if a file from outside of the
+account is in it.
+
+Order for Windows:
+
+1. The user makes the account (their password, never told to anybody); a command for it that asks for the password in its
+   own window: `Start-Process powershell -Verb RunAs -ArgumentList '-NoExit','-Command','net user bench * /add'`.
+2. After the Ubuntu runs: `.venv/Scripts/python.exe -m bench.windows_account copy` (about 2.4 GB, much disk work).
+3. The user signs in as `bench` (once, answers the first questions), presses Win+R and runs
+   `C:/Users/Public/reflex-bench/start.cmd`, then leaves the PC alone (charger in, lid open; best during a night).
+4. From here: `python -m bench.windows_account run -m bench.machine` shows its state; own scripts go to `jobs/` and run with
+   `run C:/Users/Public/reflex-bench/jobs/x.py`. Look at the first pages of Edge, Notepad, OneDrive and Settings and close
+   them once before the clean copy (`.cache/bench-clean`) is made; can a program without a window bring apps to the front?
+   Then menu and race test, a Windows version of `Person` for all 35 solutions, a rehearsal, 420 runs.
+5. Afterwards: delete the account and `C:/Users/Public/reflex-bench`.

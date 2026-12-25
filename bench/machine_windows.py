@@ -63,13 +63,19 @@ class WindowsMachine(Machine):
         return pid.value > 0 and psutil.Process(pid.value).name().lower() in MENUS
 
     def _trash(self) -> list[str]:
+        return [path.name for path in self._deleted()]
+
+    def _deleted(self) -> list[Path]:
         """Every file in the Recycle Bin has a small file $I...: 28 bytes, then its old path."""
         bins = Path(os.environ["SystemDrive"] + "\\", "$Recycle.Bin")
-        return [p.read_bytes()[28:].decode("utf-16-le").rstrip("\0").rsplit("\\", 1)[-1]
+        return [Path(p.read_bytes()[28:].decode("utf-16-le").rstrip("\0"))
                 for p in bins.glob("*/$I*")]
 
     def _forget(self) -> None:
         super()._forget()
+        # Every account may change folders like C:/Games. Emptying the bin would be for ever.
+        if lost := [str(p) for p in self._deleted() if self.home not in p.parents]:
+            raise RuntimeError(f"deleted outside of this account, put it back by hand: {lost}")
         _shell("SHEmptyRecycleBinW", None, None, 7)  # no question, no window, no sound
         _shell("SHAddToRecentDocs", 1, None)  # nothing given: forgets all recent files
 

@@ -996,6 +996,14 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
   - k-03 "change the heading 'Study plan'": does not say to what, no control was found.
   Set 3's editor sentences again with this code: 10 of 12 (g-04 now fails with a clear message, h-10 is the known limit).
   All four sets with what Reflex planned and did: `results/fresh-real.txt`, `fresh2-`, `fresh3-` and `fresh4-real.txt`.
+* **25 December, 15:29: fault of the test desktop found before the freeze: hangs of two minutes.** In the second full run of
+  `bench.solutions` 5 of 35 failed (multi-02, multi-04, settings-03, web-05, web-06), alone again three of them, later none:
+  clicks on both panels opened nothing for one to two minutes. The journal shows the same minutes: "Failed to activate
+  service 'org.gtk.vfs.Metadata': timed out (120000ms)" at 15:19, 15:23 and 15:26 (and twice each at 07h and 14h).
+  `Machine._put_back_app_data` ends `gvfsd-metadata`; when the panel has just asked for it, D-Bus waits 120 s for a service
+  that is gone, and `xfce4-panel` waits with it. *Repair (to do):* stop `dconf` and `gvfs-metadata` with `systemctl --user
+  stop`, put the data back, `reset-failed`, then `systemctl --user start gvfs-metadata`, so that the name is there again
+  after every reset. Proof: `bench.solutions` 35 of 35 twice, and no such line in the journal.
 * Not done, on the advisor's advice: sending such requests to the app before the plan (saves one call of about 0.2 s, but
   the plan is what the rules above look at), and learning in-app runs as skills before the main comparison.
 * After a click or a search on a page the user's own browser now shows the page this led to (`WebPage.moved_to`); before,

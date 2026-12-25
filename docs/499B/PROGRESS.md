@@ -971,6 +971,21 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
   marks and colons, with "the text editor" for the app names of other systems (TextEdit, Pages, NoteEdit, Word). For the
   course page the second sentence was taken, because the first only wants to see the link. The model was not told anything about
   days or hours; six of the twelve texts have one all the same.
+* **25 December, 14:54: set 3, 18 unseen sentences: 14 pass** (calculator 3 of 3, web pages 3 of 3, text editor with quotes
+  5 of 6, without quotes 3 of 6), code `c48a5dd`, `qwen3.5:9b`, one cold run each, 1.4 to 3.2 s. The four misses:
+  - g-04 "The text editor needs 'No changes were made ...' in it": **the model made up a web address, Reflex read that page
+    (a README on GitHub) and said "done"**. Repaired: `made_up_address` in `core/planner.py` refuses to read or download a page
+    when nothing of its address stands in the request. The sentence now fails with a clear message.
+  - h-08 "I need the words ... written into the text editor": only opened the editor and said "done". Repaired (`_ORDER`
+    knows "need/want/like ... typed/written/put in").
+  - h-09 "Write Tuesday, 14 November at 9:00 into the text editor": refused as "later". Repaired: the words between the
+    writing verb and "in/into the text editor" tell no time (`_SAID`). This is the case the advisor's condition named.
+  - h-10 "Put these words in the text editor Meet at the station at six": stays refused, the time stands after the app
+    name and could be meant either way. **Known limit.**
+  Code `e11ab68`; both suites green; 0 of 231 stored sentences are judged differently. This was the one repair round.
+* **Set 4 gives the final number** (seeds 8086 and 8087, made like set 3 and written down before the run; the app names
+  Notepad, TextEdit, Notes and "the writing app" were turned into "the text editor"). It is harder than the others: five of
+  the six sentences without quotes have a day, an hour or a month in them, and k-06 speaks of "the file". Whatever it says, the rules stay.
 * Not done, on the advisor's advice: sending such requests to the app before the plan (saves one call of about 0.2 s, but
   the plan is what the rules above look at), and learning in-app runs as skills before the main comparison.
 * After a click or a search on a page the user's own browser now shows the page this led to (`WebPage.moved_to`); before,

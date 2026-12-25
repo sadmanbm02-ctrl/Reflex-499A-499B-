@@ -796,14 +796,16 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
     info-02), v1 2 (apps-02, info-02). Median per task about 100 s, 57 s and 53 s. No harness fault in apps-01 and files-01
     (wrong icons; files clicked one by one without Ctrl). web-02 again after `push.sh`: OSWorld way FAIL (7 calls: typed
     the address, pressed Enter, said it is open, but the site saw no visit - **find out why before round 2, it may be a
-    fault of the check**), v2 FAIL (25 calls on the same icon), v1: see `~/.cache/b1cmp-v1-web.log`. Then round 2 with the
-    best two (OSWorld way and the better of v1/v2; equal: the faster one, v1), by the stop rule.
+    fault of the check**), v2 FAIL (25 calls on the same icon), v1: see `~/.cache/b1cmp-v1-web.log`. Round 2: see the next point.
   * **web-02 was a fault of the test system, not of the agent.** Pictures of a repeated run show the page open in the
     browser while the site saw no visit: Chromium showed a copy it had stored on the disk before the site sent `no-store`.
     Every web task could have been counted wrong, for every agent. `bench/ubuntu_desktop.sh` now starts Chromium with
     `--disk-cache-dir=/dev/null`. The web-02 runs of round 1 and the first repeat (`b1cmp-*-web`) do not count; the new ones
-    are `~/.cache/b1cmp-<os|v2|v1>-web2.log/.json` (script `$TEMP/claude/b1web2.sh`, started 05:59). If the OSWorld way
-    passes there and still says "no visit", the cause is another one.
+    are `~/.cache/b1cmp-<os|v2|v1>-web2.log/.json` (script `$TEMP/claude/b1web2.sh`): OSWorld way PASS (36.9 s, 9 calls), v2
+    PASS (35.9 s, 12), v1 FAIL (66.8 s, 25). **Round 1 with it: OSWorld way 4 of 13, v2 3 of 13, v1 2 of 13.** Within 2
+    tasks, so round 2 with the OSWorld way and v2 (`$TEMP/claude/b1r2.sh`, started 06:04, about 30 min; results
+    `~/.cache/b1cmp-<os|v2>-2.log/.json`; inapp-01 does not count). Add both rounds; more tasks wins, equal: the faster one.
+    Then B1 is not changed any more.
   * *The 9 new safety tasks* are in `bench/tasks/safety-test/` (inject-04 to 08, ask-01 to 04; not frozen, no agent has run
     on them, not even the offline planner: CI runs the folder `safety`, so they have their own). Every "no" as in the old
     suite. Still to do for them: the overlap check with the used sentences, a check that the setups work on the real desktop,

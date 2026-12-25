@@ -1068,6 +1068,31 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
     the numbers stayed fixed); multi-04 learned "Close the {name_2} {name}, ..." from "text editor", so "Close the
     calculator" does not fit; multi-02 kept "PowerPoint" because the plan says `*.ppt*`; files-10 learned nothing;
     apps-06 is the known one-word blank. In a sandbox the repeat of text-03 planned a file search and said "done".
+  - **Advisor, 25 December, 18:50, after these causes. Decision: leave Reflex as it is, repair the benchmark once, run
+    all 420 again** (`reset()` runs before every task, so the rule "re-run that task" means all 35).
+    - *First look at four leads where the benchmark may be unfair to B1 and B2:* (1) apps-04 fails in all 9 first runs of
+      all agents: run B2 on it by hand, see which window and process open, is an Xfce settings window missing in `APPS`?
+      (2) files-05, B1 round 2: renaming on the desktop fails, "file manager service is missing ... Thunar"; also files-06
+      and files-08. (3) web-05 (B1 0 of 3): 15 clicks on one place in the PDF view without effect; try it by hand; is the
+      site server threaded? (4) settings-07, B1 round 1: B1 read 67% on the screen, the check read 87: set 65, compare.
+    - *Repairs, one commit:* in the shared `reset()` press Esc until an X keyboard grab succeeds (`AlreadyGrabbed` = a
+      menu is open), raise if it never does; Windows needs the same for an open Start menu. A fixed wait of about 1 s after
+      `apply_setup`, outside the clock, the same for all; not on Reflex's own window list. info-04 accepts MB/MiB. Missing
+      standard packages: ask the user once, with sizes; afterwards `amixer get Master` must equal the adapter's volume, and
+      no `has(...)` in `adapters/linux.py` may now pick another tool.
+    - *Before the re-run:* `git diff 4db8237 -- reflex bench/tasks bench/site/pages` may show only the `pid` line in
+      `win32_windows.py`; whole suite on both systems, `push.sh`, `sol35.sh`, menu and race tests again. Write into
+      BENCHMARK.md before the run: the faults, the repairs, that the second set is the main result whatever it shows, that
+      the first set stays published, and the ceiling: these repairs give Reflex at most about 84 of 105 first runs (80%)
+      and 60 of 105 repeats at R0 (57%), so they cannot rescue H3 or H4.
+    - *Order, all with the frozen `reflex/`:* 420 again, `qwen3:8b` cross-check, safety suites, Windows. Repairs of Reflex
+      and learning from R2 come after Windows, or on another branch while Windows runs from a tag, with new practice
+      sentences. A later score on these 35 tasks is labelled "after repair, tasks already seen".
+    - *Report:* H2, H3, H4 missed, plus how often each agent says "done" although the task failed (Reflex: 19 of its 23
+      failed first runs), plus the classes: files-09, info-06, web-03 (B2 3 of 3) need the output of a tool to go on or to
+      answer, and a plan made in one go never sees it. First later repairs: an empty result is no success; one more
+      model call for the answer only when a question needs it. inapp-04's wording ("and save it") is ambiguous: a weak
+      task, no fault of the benchmark; it stays frozen, say so.
 * Not done, on the advisor's advice: sending such requests to the app before the plan (saves one call of about 0.2 s, but
   the plan is what the rules above look at), and learning in-app runs as skills before the main comparison.
 * After a click or a search on a page the user's own browser now shows the page this led to (`WebPage.moved_to`); before,

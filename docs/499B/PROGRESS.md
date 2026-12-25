@@ -938,6 +938,17 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
   as on any Ubuntu (`gio mime text/plain`), before it was LibreOffice Writer.
 * I read `BENCHMARK.md` with the 35 test requests at 14:09 for the advisor call, after the rules of `75678b7` were written.
   Every change after that comes from the two sets above, not from the test list.
+* **25 December, 14:16: set 2, 18 other unseen sentences: 13 of 18 pass** (calculator 6 of 6, web pages 6 of 6, text editor 1
+  of 6), 1.4 to 3.4 s, `qwen3.5:9b`, one cold run each, code of `f3cbfcb`. Misses, all in the text editor: three times the
+  rule for "later" refused the request because of a day or an hour in the text to be typed ("... on Tuesday.", "... at
+  seven.", "... by Thursday."); twice a file was written instead (d-11 because the word "file" stands in the text, repaired in
+  `93b2c32`; d-09 "change 'quick' to 'fast' in this sentence", single quotes, probably repaired there too).
+  The rule for "later" belongs to the frozen planner rules (`core/planner.py`), and one test request has a day in it
+  (inapp-03, seen in `BENCHMARK.md`). So this repair is asked at the advisor first: either the text to be typed is left out
+  before that rule, or a request that only wants text or a sum in a named app goes to the app before the plan (that would
+  also save the plan and its check, about 0.5 s). Then set 3 gives the next fair number.
+* After a click or a search on a page the user's own browser now shows the page this led to (`WebPage.moved_to`); before,
+  Reflex's browser closed and nothing was left to see.
 * Next: (1) B1 the OSWorld way and the comparison by the stop rule above; (2) faults that the dev tasks show with Reflex
   and B2 (list above, `results/dev35.json`); (3) inapp-01 on a real document; (4) a question back for ambiguous
   requests, or report it as missing; (5) write and freeze the test tasks. No more latency tuning after (1) (advisor).

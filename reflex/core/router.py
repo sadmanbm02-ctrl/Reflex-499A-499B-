@@ -412,8 +412,15 @@ class Router:
         except NotSupported as exc:
             return failed(str(exc))
         try:
-            return self._run_r2(request, episode_id,
-                                Plan(plan_id=f"web_{episode_id}", steps=[]), timer, used)
+            result = self._run_r2(request, episode_id,
+                                  Plan(plan_id=f"web_{episode_id}", steps=[]), timer, used)
+            # Reflex's own browser closes now, so the user's browser shows where this led.
+            if result.success and (url := self.ctx.page.moved_to()):
+                try:
+                    self.ctx.adapter.open_url(url)
+                except (NotSupported, RuntimeError, OSError) as exc:
+                    result.warnings.append(f"The page is not shown in your browser: {exc}")
+            return result
         finally:
             self.ctx.page.close()
             self.ctx.page = None

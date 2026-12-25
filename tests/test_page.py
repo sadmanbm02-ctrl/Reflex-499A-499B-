@@ -153,6 +153,7 @@ def test_type_and_press_on_a_page(web, site):
     assert [s.tool for s in res.steps] == ["page.set_text", "page.click"]
     assert "Results for Dhaka" in res.message
     assert len(web.asked) == 2 and all("127.0.0.1" in effect for effect in web.asked)
+    assert web.ctx.adapter.state()["opened_urls"] == []  # still the same page: nothing to show
 
 
 def test_a_choice_and_a_box_are_set_and_checked(web, site):
@@ -168,6 +169,7 @@ def test_a_link_to_the_same_site_is_followed_without_asking(web, site):
     assert res.success, res.message
     assert web.asked == []
     assert "Opening hours are 9 to 5" in res.message
+    assert web.ctx.adapter.state()["opened_urls"] == [f"{site.rsplit('/', 1)[0]}/more.html"]
 
 
 @pytest.mark.parametrize("request_, steps", [

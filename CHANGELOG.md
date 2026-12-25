@@ -17,7 +17,7 @@
 - Fixed on Windows: "close File Explorer" would have ended `explorer.exe`, which is also the taskbar and the desktop. Only its windows close now.
 - Faster planning: the local model is prepared so that each request goes on exactly after the fixed instructions (reading a plan with `qwen3.5:9b` takes 0.12 s, before 0.4 s), and the time of the second check of a plan is shown on its own.
 - Reflex asks back when a request does not say which file or app it means ("Delete the report" with two reports), and does nothing until it knows. The command line then ends with exit code 2.
-- Work inside an app or a web page goes on where the plan stops: "Open the calculator and work out 11 times 12" only opened it before. The app is opened first if needed. When nothing on a page fits the request, the page is opened and Reflex says that the rest is missing.
+- Work inside an app or a web page goes on where the plan stops: "Open the calculator and work out 11 times 12" only opened it before. The app is opened first if needed. When nothing on a page fits the request, the page is opened and Reflex says that the rest is missing. The page that a click or a search leads to is shown in your own browser.
 - Fixed: a note was refused because of the words to write in it, for example "pay the phone bill". Quoted words that are only written down are no longer read as an order.
 - Fixed on Ubuntu: opening a web page took 5 s when the browser was closed, and opening a folder up to 10 s. Starting an app, or copying to the clipboard, could keep the command waiting until that app was closed.
 - Fixed: a table was split wrongly when the plan gave the name of the label column in the place of the file.

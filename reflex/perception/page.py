@@ -183,6 +183,7 @@ class WebPage:
         self._page.goto(url, wait_until="domcontentloaded", timeout=30_000)
         # the address asked for, and where it sent us (x.com for twitter.com)
         self._sites = {_host(url), _host(self._page.url)}
+        self._start = self._page.url
 
     def _on_site(self, url: str) -> bool:
         host = _host(url)
@@ -266,6 +267,11 @@ class WebPage:
             return f"'{title}' ({self._page.url[:200]}): {text[:500]}"
 
         return self._call(read)
+
+    def moved_to(self) -> str | None:
+        """The address that a click or a search led to, if it is not the first one any more."""
+        url = self._call(lambda: self._page.url)
+        return url if url != self._start else None
 
     def run_js(self, script: str) -> Any:
         """Tests only: change the page under Reflex's feet."""

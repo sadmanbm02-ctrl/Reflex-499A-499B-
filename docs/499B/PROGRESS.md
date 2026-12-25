@@ -986,6 +986,16 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
 * **Set 4 gives the final number** (seeds 8086 and 8087, made like set 3 and written down before the run; the app names
   Notepad, TextEdit, Notes and "the writing app" were turned into "the text editor"). It is harder than the others: five of
   the six sentences without quotes have a day, an hour or a month in them, and k-06 speaks of "the file". Whatever it says, the rules stay.
+* **25 December, 15:03: set 4, 18 unseen sentences: 11 pass. This is the final number for work inside apps and web pages**
+  (code `e11ab68`; calculator 3 of 3, web pages 2 of 3, text editor with quotes 4 of 6, without quotes 2 of 6). The rules are
+  not repaired any more before the main comparison. The seven misses, for a later version:
+  - refused as "later" although the day or hour belongs to the text (l-08, l-09: it stands after the app name or there is none);
+  - **said "done" but only opened the app or the page** (l-07 "Can I get ... in the text editor", l-11 "I need ... in the
+    text editor", n-18 "books.html, I want to look up the word 'memory'", k-06 with the word "file"): the wrong "done" is worse
+    than a refusal and is a limit to name in the report;
+  - k-03 "change the heading 'Study plan'": does not say to what, no control was found.
+  Set 3's editor sentences again with this code: 10 of 12 (g-04 now fails with a clear message, h-10 is the known limit).
+  All four sets with what Reflex planned and did: `results/fresh-real.txt`, `fresh2-`, `fresh3-` and `fresh4-real.txt`.
 * Not done, on the advisor's advice: sending such requests to the app before the plan (saves one call of about 0.2 s, but
   the plan is what the rules above look at), and learning in-app runs as skills before the main comparison.
 * After a click or a search on a page the user's own browser now shows the page this led to (`WebPage.moved_to`); before,

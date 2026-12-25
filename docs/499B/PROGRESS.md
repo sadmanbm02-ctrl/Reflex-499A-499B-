@@ -947,6 +947,10 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
   (inapp-03, seen in `BENCHMARK.md`). So this repair is asked at the advisor first: either the text to be typed is left out
   before that rule, or a request that only wants text or a sum in a named app goes to the app before the plan (that would
   also save the plan and its check, about 0.5 s). Then set 3 gives the next fair number.
+* Set 1 once more with the repair (`f3cbfcb`; development now, not a fair number): **15 of 18** (calculator 6 of 6, web pages
+  7 of 7, text editor 2 of 5). The three misses reach the text editor, but the model names no control there (b-08 "set the
+  text editor to read", b-10 "with the words ... in it", b-11 "Add this line"): look at how the empty, nameless text field
+  stands in the list for the model (`_control_line`, `ui.md`) before anything else.
 * After a click or a search on a page the user's own browser now shows the page this led to (`WebPage.moved_to`); before,
   Reflex's browser closed and nothing was left to see.
 * Next: (1) B1 the OSWorld way and the comparison by the stop rule above; (2) faults that the dev tasks show with Reflex

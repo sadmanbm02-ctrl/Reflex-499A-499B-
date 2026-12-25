@@ -1274,3 +1274,26 @@ two Ubuntu extras come afterwards (one comparison at a time: both use the graphi
 
 **The user will sign in to `bench` at 23:30** (their answer to "at 23:30, or Windows first?"). So the order above stays, and by
 23:25 these must be done: results of the second set, cross-check, safety suites, suites on both systems, the copy.
+
+**25 Dec, 20:57: the Windows part checked against the template of a new account (`C:\Users\Default`).**
+The Ubuntu runs go on (185 of 420 at 20:55, end expected at about 22:10). Found by reading and
+repaired in `a973884`, before the account existed:
+
+- Windows keeps hidden links ("My Music" ...) in every Documents folder. `init` took them for files
+  of a person and would have refused the account; `reset` would have crashed on them.
+- `~/.cache` does not exist in a new account; every run needs it.
+- A text file written by PowerShell (UTF-16) or held by a program would have ended a results file.
+- `start.cmd` shows an import error and stops, says "please wait", and a second loop is refused
+  (port 8124). Tried from the owner's account in a stand-in folder: it refuses with a clear text.
+- The loop sets the foreground lock time to 0, as if Reflex was started from a terminal in front.
+
+Checked: no restart is pending, Windows Update restarts only between 07:00 and 13:00 (so the
+Windows runs must end before 07:00), screen and sleep timers are off while charging.
+
+Order at 23:30, after "It works": copy `$TEMP/claude/win/{d,first,quiet}.py` into
+`C:/Users/Public/reflex-bench/jobs`, then `run .../jobs/first.py` (screen 1280x800? lock time 0?),
+`run .../jobs/quiet.py` (no tips, no messages, no OneDrive), switch notifications off in Settings,
+open every app once and close its first pages, only then the first `reset`. Look whether
+`settings.dat` of the Calculator can be copied just after the app was closed (it may be locked).
+Stop WSL before the runs (both systems): it frees the graphics card and "vmmemWSL" would be the
+program with the most memory.

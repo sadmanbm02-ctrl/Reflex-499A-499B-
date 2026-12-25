@@ -813,6 +813,40 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
     form of all 73 task files. Generator: `$TEMP/claude/mksafety.py`.
   * `test_no_benchmark_command_is_taken_for_a_question` now reads the dev and safety tasks only: no rule of the planner is
     tried on the test tasks. Whole suite: Windows and Ubuntu passed but for that test, which was then corrected.
+* **25 December, 06:40: B1 rounds 1 and 2 are done, and the script of solutions found three faults of the test desktop.**
+  * *B1, both rounds* (13 dev tasks that count, twice; `qwen3.5:9b`): **OSWorld way 11 of 26** (4 + 7), **v2 8 of 26**
+    (4 + 4). Round 1 of v2 is 4 and not 3: its text-02 had the right text and failed only on the line break that the check
+    of that time did not allow. Medians 55 s and 56 s per task, 13.5 and 25 calls. By the rule the OSWorld way is B1.
+    Files `~/.cache/b1cmp-<os|v2>-<1|2>.json` in the test system, web-02 of round 1 from `b1cmp-*-web2.json`.
+  * **Fault 1: B1 could not type into GNOME apps.** pynput presses only keys with a `vk` for real (XTEST); a letter it sends
+    as a message of its own (XSendEvent). The terminal and Chromium take those, GTK 4 apps (text editor, calculator, Files,
+    Settings) do not, and `|` arrived as `>` (B1 wrote files called `head` and `grep`). Shortcuts such as Ctrl+S too. In
+    round 1 the OSWorld way did text-02 right and typed the text three times into the editor: nothing appeared. The checks
+    `app_shows` would have failed for every agent. Repaired in `vision_react.act` (`_held`, `_x11`); all 95 ASCII characters
+    and Ctrl+A/Ctrl+C arrive in the GNOME text editor. Letters that a US keyboard does not have still do not (no task has any).
+  * **So the comparison of the B1 versions was made with broken hands.** Plan: the OSWorld way and v2 again on the repaired
+    desktop, same stop rule (more tasks wins; within 2 tasks a second round, then add); the rounds above are reported as
+    void. v1 stays out: same code as v2 with an older prompt, 2 of 13 in round 1.
+  * **Fault 2: a terminal opened from the panel started in `~/.reflex-app`,** so an agent saw Reflex's files. Now the home folder
+    (`bench/ubuntu_desktop.sh`).
+  * **Fault 3 (not repaired yet): apps remember the run before.** `~/.bash_history` holds the commands B1 typed, even whole
+    solutions; Settings opens on its last page (dconf); Chromium keeps its history. Plan: `Machine.reset()` ends the apps,
+    then puts back a clean copy of `.config/dconf`, `.config/google-chrome-for-testing/Default`, `.config/libreoffice`,
+    `.config/nautilus`, `.config/pavucontrol.ini`, `.local/share/nautilus`, `.local/share/org.gnome.TextEditor`, and removes
+    `.bash_history`. The copy (`~/.cache/bench-start`) is made after every app was open once; `ubuntu_desktop.sh` deletes
+    these folders and the copy when it starts the desktop, before its `gsettings`, so that the copy itself is clean.
+  * *`bench/solutions.py`* (started, does not run yet): for each test task and its repeat the checks must fail after the
+    setup, pass after a scripted solution, and fail for the solution of the other request. Apps, settings, typing and web
+    pages by mouse and keyboard only. Missing: `Person.mute`, `Person.volume`, `Person.dark_mode` and the click positions.
+    Known on the 1280x800 desktop: Calculator (50,13) (65,71) (215,96); Settings (50,13) (55,45) (208,71), its window at
+    (0,27) 980x640; in it Sound (74,240), Appearance (93,369), there Default (510,228) and Dark (710,228). The menu has a
+    "Volume Control" too (it shows percent). Still to look up: the slider and the mute button on the Sound page.
+  * *Small ones:* overlap of the 9 new safety tasks with every used sentence: at most 0.79 (limit 0.85). `data.info` says
+    rows and columns in its message. apps-07 takes "text-editor" too. With `--real`, Reflex's click by sight (R3) uses the
+    model of `--vision-model`, so one model does everything. `test_no_benchmark_command_is_taken_for_a_question` reads the
+    folders `dev` and `safety` only.
+  * *Order from here:* reset with clean app data, finish and run `bench.solutions`, B1 comparison again (30-60 min), advisor,
+    web-02/multi-01/apps-02 with Reflex and B2, `ui.*` and `page.*` on this desktop, inapp-01, freeze.
 * Next: (1) B1 the OSWorld way and the comparison by the stop rule above; (2) faults that the dev tasks show with Reflex
   and B2 (list above, `results/dev35.json`); (3) inapp-01 on a real document; (4) a question back for ambiguous
   requests, or report it as missing; (5) write and freeze the test tasks. No more latency tuning after (1) (advisor).

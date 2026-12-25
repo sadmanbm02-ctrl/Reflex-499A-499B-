@@ -187,7 +187,8 @@ def main(argv: list[str] | None = None) -> int:
                         help="comma-separated: reflex, b2, b1 (default for dev: reflex,b2)")
     parser.add_argument("--real", action="store_true",
                         help="the real desktop of the test account (see bench/machine.py)")
-    parser.add_argument("--vision-model", default="qwen3.5:9b", help="the model of b1")
+    parser.add_argument("--vision-model", default="qwen3.5:9b",
+                        help="with --real: the model of b1 and of Reflex's click by sight (R3)")
     parser.add_argument("--repeats", type=int, default=1,
                         help="extra runs per task after the first (4 gives the 5-run curve)")
     parser.add_argument("--call-ms", type=float, default=0.0,
@@ -232,6 +233,7 @@ def main(argv: list[str] | None = None) -> int:
 
         machine = Machine(get_adapter(None), Path.home(), opened_urls)
         tasks = [t for t in tasks if not t.get("sandbox_only")]
+        config.llm.vision_model = args.vision_model
     elif "b1" in conditions:
         parser.error("b1 looks at a real screen: use --real, in the test account")
     planner = config.llm.provider if config.llm.provider != "offline" else "offline planner"
@@ -267,7 +269,7 @@ def main(argv: list[str] | None = None) -> int:
         "os": platform.system(), "os_release": os_release(), "real": args.real,
         "ollama": client._request_json(client._ollama_url("/api/version"), {})["version"]
         if client.provider == "ollama" else None,
-        "vision_model": args.vision_model if "b1" in conditions else None,
+        "vision_model": args.vision_model if args.real else None,
         "created": time.strftime("%Y-%m-%d %H:%M:%S"),
         "tasks": len(tasks),
     }

@@ -80,7 +80,8 @@ CONF
     gsettings set org.gnome.desktop.interface icon-theme Adwaita
     gsettings set org.gnome.desktop.interface toolkit-accessibility true
     gsettings set org.gnome.TextEditor restore-session false
+    # Started in the home folder, because a terminal opened from the panel starts where the panel did.
     for program in xfsettingsd "xfwm4 --compositor=off" xfdesktop xfce4-panel; do
-        setsid $program >> ~/.cache/desktop.log 2>&1 &
+        (cd && exec setsid $program >> ~/.cache/desktop.log 2>&1) &
     done
 fi

@@ -16,7 +16,9 @@ import copy
 import getpass
 import json
 import random
+import sys
 import time
+from functools import cache
 from pathlib import Path
 from typing import Any
 
@@ -178,6 +180,31 @@ def _key(name: str) -> Any:
         raise ValueError(f"there is no key '{name}'") from None
 
 
+@cache
+def _x11() -> Any:
+    """The X display on Linux, nothing on Windows."""
+    if sys.platform != "linux":
+        return None
+    from Xlib.display import Display
+
+    return Display()
+
+
+def _held(key: Any) -> list:
+    """What to hold down for this key. On X11 pynput sends a character as a message of its own,
+    which GTK 4 apps do not take ("|" even arrives as ">"). Only a key with a ``vk``, there the
+    X11 name of the key, is pressed for real."""
+    from pynput.keyboard import Key, KeyCode
+
+    if _x11() is None or not isinstance(key, str):
+        return [key]
+    name = ord(key) if ord(key) < 256 else 0x1000000 + ord(key)
+    place = next(iter(_x11().keysym_to_keycodes(name)), None)
+    if place is None:  # shortcut: a character that is not on this keyboard stays a message
+        return [key]
+    return [Key.shift] * (place[1] % 2) + [KeyCode.from_vk(name)]
+
+
 def act(desk, reply: dict[str, Any], size: tuple[int, int]) -> None:
     """Do one action. x and y go from 0 to 1000 across the picture."""
     from pynput.keyboard import Controller as Keyboard
@@ -190,19 +217,20 @@ def act(desk, reply: dict[str, Any], size: tuple[int, int]) -> None:
     action = reply["action"]
     if action == "wait":
         time.sleep(1.5)
-    elif action == "type":
+    elif action in ("type", "key"):
+        if action == "type":
+            strokes = [[{"\n": "enter", "\t": "tab"}.get(char, char)] for char in reply["text"]]
+        else:  # "ctrl++" is ctrl and plus
+            strokes = [[n.strip() or "+"
+                        for n in reply["key"].lower().replace("++", "+ ").split("+")]]
         keyboard = Keyboard()
-        for char in reply["text"]:
-            keyboard.type(char)
+        for names in strokes:
+            keys = [key for name in names for key in _held(_key(name))]
+            for key in keys:
+                keyboard.press(key)
+            for key in reversed(keys):
+                keyboard.release(key)
             time.sleep(0.01)  # some apps lose letters that come all at once
-    elif action == "key":
-        # "ctrl++" is ctrl and plus
-        names = [n.strip() or "+" for n in reply["key"].lower().replace("++", "+ ").split("+")]
-        keys, keyboard = [_key(n) for n in names], Keyboard()
-        for key in keys:
-            keyboard.press(key)
-        for key in reversed(keys):
-            keyboard.release(key)
     else:
         with desk.physical():
             mouse = Mouse()

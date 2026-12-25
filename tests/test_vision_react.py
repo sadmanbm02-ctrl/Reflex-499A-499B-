@@ -84,27 +84,44 @@ def test_it_sends_the_last_three_steps_again_with_another_seed_each_time(tmp_pat
     assert b1.taken[0] == f"seed {sent[0]['options']['seed'] - 1}"
 
 
-def test_actions_reach_the_right_pixel_and_key(monkeypatch):
+@pytest.mark.parametrize("x11", [False, True])
+def test_actions_reach_the_right_pixel_and_key(monkeypatch, x11):
     log = []
+    places = {"+": [(21, 1)], "a": [(38, 0)], "|": [(51, 1), (94, 4)]}  # key and level
+    board = SimpleNamespace(keysym_to_keycodes=lambda n: iter(places.get(chr(n % 0x1000000), [])))
+    monkeypatch.setattr(vision_react, "_x11", lambda: board if x11 else None)
     mouse = SimpleNamespace(position=None, click=lambda b, n: log.append((mouse.position, b, n)))
     keys = SimpleNamespace(press=lambda k: log.append(("down", k)),
                            release=lambda k: log.append(("up", k)))
 
     class Key(dict):
+        shift = ("SHIFT",)
+
         def __class_getitem__(cls, name):
-            return {"ctrl": "CTRL"}[name]
+            return {"ctrl": ("CTRL",), "enter": ("ENTER",)}[name]
 
     for name, content in (("pynput", {"__path__": []}),
                           ("pynput.mouse", {"Controller": lambda: mouse,
                                             "Button": SimpleNamespace(left="L", right="R")}),
-                          ("pynput.keyboard", {"Controller": lambda: keys, "Key": Key})):
+                          ("pynput.keyboard", {"Controller": lambda: keys, "Key": Key,
+                                               "KeyCode": SimpleNamespace(from_vk=chr)})):
         module = ModuleType(name)
         module.__dict__.update(content)
         monkeypatch.setitem(sys.modules, name, module)
     vision_react.act(DESK, {"action": "double_click", "x": 500, "y": 1000}, (1280, 800))
-    vision_react.act(DESK, {"action": "key", "key": "Control++"}, (1280, 800))
-    assert log == [((640, 799), "L", 2), ("down", "CTRL"), ("down", "+"), ("up", "+"),
-                   ("up", "CTRL")]
+    assert log == [((640, 799), "L", 2)]
+
+    def pressed(action, **what):
+        log.clear()
+        vision_react.act(DESK, {"action": action, **what}, (1280, 800))
+        return [f"{way} {k if isinstance(k, str) else k[0]}" for way, k in log]
+
+    shift = ["down SHIFT"] * x11, ["up SHIFT"] * x11  # a real key needs it, a message does not
+    assert pressed("key", key="Control++") == [
+        "down CTRL", *shift[0], "down +", "up +", *shift[1], "up CTRL"]
+    assert pressed("type", text="a|\né") == [
+        "down a", "up a", *shift[0], "down |", "up |", *shift[1], "down ENTER", "up ENTER",
+        "down é", "up é"]
     with pytest.raises(ValueError, match="no key"):
         vision_react.act(DESK, {"action": "key", "key": "hyper"}, (1280, 800))
 

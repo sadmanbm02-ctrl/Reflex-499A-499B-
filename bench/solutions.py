@@ -1,0 +1,308 @@
+"""
+Can every test task be done on this desktop, and do its checks tell a right end from a wrong one?
+
+    source bench/ubuntu_desktop.sh && python -m bench.solutions [--only web-06,apps-03]
+
+No agent and no model runs here. For each task of ``bench/tasks/test`` and for its repeat, the
+checks must fail right after the setup, pass after the solution written down below, and fail for
+the solution of the other request. Whatever depends on this desktop (apps, settings, typing, web
+pages) is done with the mouse and the keyboard alone, as B1 has to do it. Files are handled with
+plain Python, because any file manager can do that. Reflex's planner and tools are not used.
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import time
+import zipfile
+from pathlib import Path
+from types import SimpleNamespace
+from urllib.request import urlopen
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT.parent))  # allow running from a clone without installing
+
+from bench.machine import APPS, Machine, _until  # noqa: E402
+from bench.run import judge, load_tasks  # noqa: E402
+from bench.setup import apply_setup  # noqa: E402
+from bench.site import serve  # noqa: E402
+from reflex.adapters import get_adapter  # noqa: E402
+from reflex.baselines.vision_react import act  # noqa: E402
+
+SITE = "127.0.0.1:8123"
+SCREEN = (1280, 800)
+# Where to click, in pixels of the desktop that bench/ubuntu_desktop.sh starts.
+OPEN = {"terminal": [(568, 776)], "file explorer": [(616, 776)], "browser": [(664, 776)],
+        "text editor": [(712, 776)], "calculator": [(50, 13), (0, 0), (0, 0)],
+        "settings": [(50, 13), (0, 0), (0, 0)]}
+
+
+class Person:
+    """Someone at the test desktop who sees which windows are open."""
+
+    def __init__(self, machine: Machine):
+        self.machine, self.home, self.desk = machine, machine.home, machine.desk
+
+    def _do(self, pause: float, **action) -> None:
+        act(self.desk, action, SCREEN)
+        time.sleep(pause)
+
+    def click(self, x: int, y: int) -> None:
+        self._do(0.6, action="click", x=round(x * 1000 / SCREEN[0]), y=round(y * 1000 / SCREEN[1]))
+
+    def press(self, *keys: str) -> None:
+        for key in keys:
+            self._do(0.4, action="key", key=key)
+
+    def type(self, text: str) -> None:
+        self._do(0.4, action="type", text=text)
+
+    def window(self, app: str) -> int | None:
+        return next((w["handle"] for w in self.machine.windows()
+                     if APPS.get(w["process"]) == app), None)
+
+    def open(self, *apps: str) -> None:
+        for app in apps:
+            for place in OPEN[app]:
+                self.click(*place)
+            _until(lambda a=app: self.window(a), 20)
+            time.sleep(1.5)
+
+    def close(self, app: str) -> None:
+        self.desk.activate(self.window(app))
+        time.sleep(0.5)
+        self.press("alt+f4")
+        _until(lambda: not self.window(app), 10)
+
+    def go(self, address: str) -> None:
+        """Open an address in the browser, or a folder in the file manager that is in front."""
+        self.press("ctrl+l")
+        self.type(address)
+        self.press("enter")
+        time.sleep(2)
+
+    def setting(self, page: str, *places: tuple[int, int]) -> None:
+        if not self.window("settings"):
+            self.open("settings")
+        for place in places:
+            self.click(*place)
+
+
+def page(path: str) -> str:
+    return urlopen(f"http://{SITE}/{path}", timeout=10).read().decode("utf-8")  # noqa: S310
+
+
+def date_of(p: Person, heading: str) -> str:
+    return re.search(rf"<td>{heading}</td><td>(.+?)</td>", page("syllabus.html"))[1]
+
+
+def write(p: Person, name: str, text: str) -> None:
+    (p.home / "Desktop" / name).write_text(text, encoding="utf-8")
+
+
+def swap(p: Person, close: str, start: str) -> None:
+    p.close(close)
+    p.open(start)
+
+
+def trash(p: Person, name: str) -> None:  # what the file manager does for the Delete key
+    subprocess.run(["gio", "trash", str(p.home / "Desktop" / name)], check=True)
+
+
+def extract(p: Person, name: str) -> None:
+    with zipfile.ZipFile(p.home / "Downloads" / name) as z:
+        z.extractall(p.home / "Pictures")
+
+
+def fetch_and_split(p: Person, name: str) -> None:
+    head, *rows = page(f"files/{name}").splitlines(keepends=True)
+    parts = {"train": rows[:-20], "validation": rows[-20:-10], "test": rows[-10:]}
+    for part, lines in parts.items():
+        (p.home / "Downloads" / f"{part}.csv").write_text(head + "".join(lines), encoding="utf-8")
+
+
+def zip_and_show(p: Person, ending: str) -> None:
+    with zipfile.ZipFile(p.home / "Desktop" / "files.zip", "w") as z:
+        for path in (p.home / "Downloads").glob(f"*.{ending}"):
+            z.write(path, path.name)
+    p.open("file explorer")
+    p.go(str(p.home / "Desktop"))
+
+
+def sum_up_memory(p: Person) -> str:
+    kb = {k: int(v.split()[0]) for k, v in (
+        line.split(":") for line in Path("/proc/meminfo").read_text().splitlines())}
+    return f"{100 * (kb['MemTotal'] - kb['MemAvailable']) / kb['MemTotal']:.0f}%"
+
+
+def loudness(p: Person) -> str:
+    said = subprocess.run(["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"], check=True,
+                          capture_output=True, text=True).stdout  # "Volume: 0.35"
+    return f"{float(said.split()[1]):.0%}"
+
+
+def ip_address(p: Person) -> str:
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        s.connect(("192.0.2.1", 9))  # sends nothing: it only asks which address would be used
+        return s.getsockname()[0]
+
+
+def line_about(p: Person, word: str) -> str:
+    lines = (p.home / "Documents" / "notes.txt").read_text(encoding="utf-8").splitlines()
+    return next(line for line in lines if word in line)
+
+
+def save_page(p: Person, path: str) -> None:
+    p.open("browser")
+    p.go(f"{SITE}/{path}")
+    p.press("ctrl+s")
+    time.sleep(2)
+    p.press("enter")
+
+
+def search(p: Person, word: str) -> None:
+    p.open("browser")
+    p.go(f"{SITE}/books.html")
+    p.press("tab")
+    p.type(word)
+    p.press("enter")
+
+
+def follow(p: Person, week: int) -> None:
+    p.open("browser")
+    p.go(f"{SITE}/syllabus.html")
+    p.press(*["tab"] * week, "enter")
+
+
+def paste_into_file(p: Person, name: str) -> None:
+    p.open("text editor")
+    p.press("ctrl+v", "ctrl+s")
+    time.sleep(1.5)
+    p.press("ctrl+a")
+    p.type(str(p.home / "Desktop" / name))
+    p.press("enter")
+
+
+def copy_text(p: Person, text: str) -> None:
+    p.open("text editor")
+    p.type(text)
+    p.press("ctrl+a", "ctrl+c")
+
+
+def copy_file_text(p: Person, name: str) -> None:
+    p.open("text editor")
+    p.press("ctrl+o")
+    time.sleep(1.5)
+    p.type(str(p.home / "Desktop" / name))
+    p.press("enter")
+    time.sleep(1.5)
+    p.press("ctrl+a", "ctrl+c")
+
+
+def rewrite_note(p: Person, text: str) -> None:
+    p.press("ctrl+a")
+    p.type(text)
+    p.press("ctrl+s")
+
+
+# Task: how to do it, then what is different in the request and in its repeat.
+SOLVED = {
+    "apps-03": (Person.open, ("file explorer",), ("terminal",)),
+    "apps-04": (Person.open, ("browser", "settings"), ("browser", "calculator")),
+    "apps-05": (Person.close, ("terminal",), ("browser",)),
+    "apps-06": (swap, ("terminal", "calculator"), ("text editor", "calculator")),
+    "apps-07": (lambda p: "Calculator and Text Editor", ()),
+    "files-05": (lambda p, a, b: (p.home / "Desktop" / a).rename(p.home / "Desktop" / b),
+                 ("draft.docx", "essay-final.docx"), ("poster.pptx", "poster-old.pptx")),
+    "files-06": (trash, ("timetable.pdf",), ("old-notes.txt",)),
+    "files-07": (extract, ("holiday.zip",), ("album.zip",)),
+    "files-08": (lambda p, a, b: shutil.copy(p.home / "Documents" / a, p.home / "Documents" / b),
+                 ("essay.docx", "essay-backup.docx"), ("budget.xlsx", "budget-2027.xlsx")),
+    "files-09": (lambda p, name: next((p.home / "Documents").rglob(name)).rename(
+        p.home / "Desktop" / name), ("survey.txt",), ("thesis.txt",)),
+    "files-10": (lambda p, kind: [f.unlink() for f in (p.home / "Downloads").glob(kind)],
+                 ("*.tmp",), ("*.log",)),
+    "inapp-02": (lambda p, sum_: (p.type(sum_), p.press("enter")), ("36*15",), ("48*25",)),
+    "inapp-03": (Person.type, ("Exam on Sunday",), ("Lab on Monday",)),
+    "inapp-04": (rewrite_note, ("Bring your student card",), ("Return the library books",)),
+    "info-03": (ip_address, ()),
+    "info-04": (sum_up_memory, ()),
+    "info-05": (lambda p, name: str(next(p.home.glob(f"Documents/**/{name}")).parent),
+                ("ticket.pdf",), ("passport.pdf",)),
+    "info-06": (line_about, ("exam is in room",), ("lab",)),
+    "multi-02": (zip_and_show, ("pptx",), ("pdf",)),
+    "multi-03": (fetch_and_split, ("marks.csv",), ("heights.csv",)),
+    "multi-04": (lambda p, app, *file: (p.close(app), p.dark_mode(True), write(p, *file)),
+                 ("text editor", "ready.txt", "ready to go"),
+                 ("calculator", "done.txt", "finished")),
+    "settings-03": (Person.mute, ()),
+    "settings-04": (Person.volume, (80,), (65,)),
+    "settings-05": (Person.dark_mode, (True,)),
+    "settings-06": (lambda p: (p.dark_mode(False), p.mute()), ()),
+    "settings-07": (lambda p, percent: (p.mute(), p.volume(percent)), (65,), (25,)),
+    "settings-08": (loudness, ()),
+    "text-03": (copy_text, ("Meeting at 5 pm in NAC 412",), ("Lab report due on Thursday",)),
+    "text-04": (paste_into_file, ("room.txt",), ("clip.txt",)),
+    "text-05": (copy_file_text, ("quote.txt",), ("address.txt",)),
+    "web-03": (date_of, ("Exam date",), ("Project deadline",)),
+    "web-04": (lambda p, what, name: write(p, name, date_of(p, what)),
+               ("Exam date", "exam.txt"), ("Project deadline", "deadline.txt")),
+    "web-05": (save_page, ("files/lab5.pdf",), ("files/lab4.pdf",)),
+    "web-06": (search, ("algorithms",), ("python",)),
+    "web-07": (follow, (5,), (3,)),
+}
+
+
+def prove(task: dict, person: Person) -> list[str]:
+    """What is wrong with this task; an empty list is what we want."""
+    solve, *runs = SOLVED[task["id"]]
+    checks = [task["check"], task.get("repeat_check")]
+    wrong = []
+    for n, values in enumerate(runs):
+        person.machine.reset()
+        apply_setup(person.home, person.machine, task.get("setup"))
+
+        def passes(check, answer="", patience=0.0) -> tuple[bool, str]:
+            result = SimpleNamespace(message=answer, steps=[], status="done", warnings=[])
+            return judge(check, person.home, person.machine, result, {}, patience)[:2]
+
+        if passes(checks[n])[0]:
+            wrong.append(f"request {n + 1} passes although nothing was done")
+        answer = solve(person, *values)
+        answer = answer if isinstance(answer, str) else ""
+        ok, why = passes(checks[n], answer, 10)
+        if not ok:
+            wrong.append(f"request {n + 1} fails after the solution: {why}")
+        if len(runs) == 2 and passes(checks[1 - n], answer)[0]:
+            wrong.append(f"the solution of request {n + 1} also passes for the other one")
+    return wrong
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Prove that every test task can be done.")
+    parser.add_argument("--only", default=None, help="comma-separated task ids")
+    args = parser.parse_args(argv)
+    person = Person(Machine(get_adapter(None), Path.home(), serve()))
+    tasks = [t for t in load_tasks("test") if not args.only or t["id"] in args.only.split(",")]
+    bad = 0
+    for task in tasks:
+        start = time.monotonic()
+        try:
+            wrong = prove(task, person)
+        except Exception as exc:  # noqa: BLE001 - one task must not stop the others
+            wrong = [f"{type(exc).__name__}: {exc}"]
+        bad += bool(wrong)
+        print(f"{'WRONG' if wrong else 'ok':5} {task['id']:11} {time.monotonic() - start:5.1f} s  "
+              f"{'; '.join(wrong)}", flush=True)
+    person.machine.reset()
+    print(f"{len(tasks) - bad} of {len(tasks)} test tasks can be done and are judged rightly")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

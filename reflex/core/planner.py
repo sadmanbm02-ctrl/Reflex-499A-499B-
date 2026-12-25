@@ -26,6 +26,7 @@ from reflex.core.validate import POWERS_OFF, READ_ONLY, PlanError, validate_plan
 from reflex.llm.client import LLMClient, LLMError, LLMResponse
 from reflex.llm.grammar import MAX_STEPS, plan_schema, ui_schema
 from reflex.perception.pick import without_keypad
+from reflex.safety.guard import QUOTED
 from reflex.safety.scope import quote_untrusted
 from reflex.tools.notify import TimerArgs, clock_times
 from reflex.tools.registry import REGISTRY, catalogue
@@ -177,8 +178,9 @@ def cannot_do(request: str, steps: list[Step]) -> str | None:
             - READ_ONLY - {"notify.send", "notify.timer"})
     if work and re.search(_DONT, words):
         return "Reflex can do things, but it cannot stop something from happening."
-    # each part of the sentence has its own time: "mute, and tell me when it is done"
-    parts = re.split(_PARTS, words)
+    # each part of the sentence has its own time: "mute, and tell me when it is done". A text in
+    # quotes tells no time: "type 'see you on Friday'"
+    parts = re.split(_PARTS, _words(re.sub(QUOTED, " ", request)))
     waits = not any(re.match(_TAKES_TIME, t) for t in work) and any(
         re.search(_WAITS, part) and not re.search(_REMINDS, part) for part in parts)
     now = any(t.startswith(("settings.", "power.", "apps.", "screen.")) for t in work)
@@ -246,6 +248,8 @@ def _control_line(element: dict) -> str:
         extra += " (read only)"
     if element.get("value"):
         extra += f" = {element['value']!r}"
+    elif element.get("editable"):
+        extra += " (text field, empty)"
     return f"{element['id']} {element['role']} {element['name'][:60]!r}{extra}"
 
 

@@ -83,7 +83,8 @@ def app_left_alone(request: str, steps: list[Step], apps: list[str]) -> str | No
     if any(s.tool == "files.write_text" for s in steps):  # "open the editor with the words ..."
         before += "|open|launch|start"
     name = next((name for name in sorted([*apps, "editor"], key=len, reverse=True) if re.search(
-        rf"\b(?:{before})\s+(?:(?:the|my|an?|open|new|empty)\s+)*{re.escape(name)}\b",
+        rf"\b(?:{before})\s+(?:(?:the|my|an?|open|new|empty)\s+)*{re.escape(name)}\b"
+        + (rf"|^\W*{re.escape(name)}(?: app)?\s*[,:]" if steps else ""),  # "Text editor: add ..."
         request, re.IGNORECASE)), None)
     return "text editor" if name == "editor" else name
 

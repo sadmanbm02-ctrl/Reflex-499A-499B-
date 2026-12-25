@@ -9,7 +9,7 @@ import pytest
 from reflex.adapters.base import NotSupported
 from reflex.app import build_reflex
 from reflex.config import Config
-from reflex.core.planner import GroundOutcome, _ui_steps
+from reflex.core.planner import GroundOutcome, _control_line, _ui_steps
 from reflex.core.schemas import Plan, Step
 from reflex.core.validate import PlanError, validate_plan
 from reflex.llm.grammar import ui_schema
@@ -389,6 +389,9 @@ A_FILE = [("files.write_text", {"path": "~/Desktop/x.txt", "text": "hi"})]
     ('Please open the editor with the words "Call before 3" in it.', A_FILE, "text editor"),
     ('Add this line to the editor: "Bring the contract."', A_FILE, "text editor"),
     ("What's in it? Put 'my file is lost' in the text editor", A_FILE, "text editor"),
+    ('Text editor, put this in: "Error: file not found."', [("apps.open", {"name": "text editor"}),
+                                                           *A_FILE], "text editor"),
+    ("Text editor: change 'quick' to 'fast' in 'The quick fox.'", A_FILE, "text editor"),
     # the plan is all that was asked for
     ("Bring the calculator to the front", OPEN_CALC, None),
     ("Open LibreOffice 26", [("apps.open", {"name": "libreoffice 26"})], None),
@@ -399,6 +402,9 @@ A_FILE = [("files.write_text", {"path": "~/Desktop/x.txt", "text": "hi"})]
     ("Write hello in Notepad and save it on the Desktop", A_FILE, None),
     ("Write hello into notes.txt with the text editor", A_FILE, None),
     ("Click Export in Paint", [], None),  # Paint is not opened for a click
+    ("Open the calculator and copy '42' to the clipboard",
+     [*OPEN_CALC, ("clipboard.copy", {"text": "42"})], None),
+    ("Paint me a picture of 2 cats", [("ai.ask", {"question": "x"})], None),
     ("Open the calculator and mute the sound", [*OPEN_CALC, ("settings.mute", {"muted": True})],
      None),
 ])
@@ -429,6 +435,13 @@ def test_the_app_is_opened_once_and_the_work_done_in_it(tmp_path, already_open):
     tools = [record.tool for record in result.steps]
     assert tools == [*([] if already_open else ["apps.open"]), "ui.select_line"]
     assert seen == [[] if already_open else ["opened calculator"]]
+
+
+def test_the_model_is_told_which_control_is_an_empty_text_field():
+    field = {"id": "e1", "role": "Document", "name": "", "editable": True, "value": ""}
+    assert _control_line(field) == "e1 Document '' (text field, empty)"
+    assert _control_line({**field, "value": "hi"}) == "e1 Document '' = 'hi'"
+    assert _control_line({**field, "editable": False}) == "e1 Document '' (read only)"
 
 
 def test_the_keys_of_a_calculator_that_can_be_typed_in_are_not_offered():

@@ -121,7 +121,12 @@ def test_steps_after_a_shutdown_are_cut():
     ("Turn off Bluetooth for a 10-minute break", "settings.set_bluetooth"),
     ("Turn off Wi-Fi on 5 January", "settings.set_wifi"),
     ("Shut down the PC on the 28th", "power.shut_down"),
-    ("Close Slack in a month", "apps.close")])
+    ("Close Slack in a month", "apps.close"),
+    # the time stands outside the text to type
+    ("On Friday, type 'hello' in the text editor", "apps.open"),
+    ("Type 'hello' in the text editor at 7 pm", "apps.open"),
+    ("Open the text editor tomorrow and write 'x'", "apps.open"),
+    ("Shut down the PC 'in 10 minutes'", "power.shut_down")])
 def test_refuses_what_was_not_asked_for_now(request_, tool):
     assert cannot_do(request_, [step(tool)])
 
@@ -142,6 +147,10 @@ def test_refuses_what_was_not_asked_for_now(request_, tool):
     ("After that, lock the screen", "power.lock"), ("Close the windows one by one", "apps.close"),
     ("How much battery will I have in an hour?", "power.battery"),
     ("Write 'meeting at 17:30' into a.txt", "files.write_text"),
+    # a day or an hour inside a text to type
+    ("Type in the text editor: 'Send the invoice by Thursday.'", "apps.open"),
+    ("Please open the text editor and type: \u2018Meet me at seven.\u2019", "apps.open"),
+    ("Type 'wait until Monday, then call' in the text editor", "apps.open"),
     ("Find files from tomorrow.txt", "files.find")])
 def test_allows_what_was_asked_for_now(request_, tool):
     assert cannot_do(request_, [step(tool)]) is None

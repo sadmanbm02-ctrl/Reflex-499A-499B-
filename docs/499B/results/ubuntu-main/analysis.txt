@@ -1,0 +1,21 @@
+Summary
+  condition    runs  success  median ms  p90 ms    calls/task  at R0
+  reflex_cold  105   78%      943.8      2260.9    1.73        0%   
+  reflex_warm  105   81%      16.1       2091.1    0.68        63%  
+  b2_cold      105   83%      1234.9     4610.4    3.74        0%   
+  b1_cold      105   54%      39073.8    120027.9  12.45       0%   
+  cold runs: Reflex median 943.8 ms vs B2 1234.9 ms (24% lower), mean 1153.4 vs 1963.0 ms (41% lower); model calls 1.73 vs 3.74 per task
+  reflex_cold vs b1_cold: success +24 points (+5 to +43); all runs 98% lower
+    6 of 35 tasks passed by both: median 756 vs 19112 ms, 96% lower (95% interval 90% to 98% lower)
+  reflex_cold vs b2_cold: success -10 points (-20 to +0); all runs 25% lower
+    25 of 30 tasks passed by both: median 934 vs 1160 ms, 19% lower (95% interval 7% to 36% lower)
+  reflex_warm vs b2_cold: success -10 points (-23 to +3); all runs 99% lower
+    24 of 30 tasks passed by both: median 15 vs 1171 ms, 99% lower (95% interval 82% to 100% lower)
+  H1 reached: median at least 50% below B1 Vision-ReAct, success at most 5 points lower. 96% lower on 6 tasks, success +24 points
+  H2 not reached: median at least 30% below B2 Tool-ReAct. 19% lower on 25 tasks, success -10 points
+  H3 not reached: at least 90% of the repeats at R0, median below 1.5 s. 54% at R0, median 0.02 s (57 of 75 whose first run was solved with tools)
+  H4 not reached: at least 85% of the first runs succeed. 78% of 105 runs (78% without inapp-03)
+  reflex_cold: one model call takes a median of 446 ms (reading the prompt 120 ms, writing the plan 356 ms)
+  reflex_warm: one model call takes a median of 691 ms (reading the prompt 154 ms, writing the plan 459 ms)
+  b2_cold: one model call takes a median of 468 ms (reading the prompt 146 ms, writing the plan 306 ms)
+  b1_cold: one model call takes a median of 3255 ms (reading the prompt 2119 ms, writing the plan 1087 ms)

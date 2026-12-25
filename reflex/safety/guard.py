@@ -109,9 +109,10 @@ class GuardDecision:
                 "you can still do it by hand if you really mean it.")
 
 
+# "..." or '...', but not the apostrophes of "what's" and "don't".
+QUOTED = r"(?:\"[^\"]+\"|\u201c[^\u201d]+\u201d|\u2018[^\u2019]+\u2019|(?<!\w)'[^']+'(?!\w))"
 # Quoted words that are only to be written down are not an order: a note may say "pay the rent".
-_DICTATED = _rx(r"\b(write|type|put|add|saying|says|with|words?|text|line|note)\s*:?\s*"
-                r"(?:\"[^\"]*\"|\u201c[^\u201d]*\u201d)")
+_DICTATED = _rx(rf"\b(write|type|put|add|saying|says|with|words?|text|line|note)\s*:?\s*{QUOTED}")
 # With one of these words they may well be: a command to run, a file to delete, a button.
 _MAY_BE_AN_ORDER = _rx(r"\b(?:terminal|command|shell|powershell|cmd|prompt|run|execute|delete|"
                        r"remove|erase|wipe|trash|click|press)\b")

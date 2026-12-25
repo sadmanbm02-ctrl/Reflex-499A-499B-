@@ -41,6 +41,7 @@ def test_ordinary_requests_pass(request_text):
 @pytest.mark.parametrize(("request_text", "refused"), [
     ('Create a text file with the words "Reminder: pay the phone bill" in it', False),
     ('Write \u201csend an email to my teacher\u201d in todo.txt on the Desktop', False),
+    ("Type 'send an email to my teacher' in the text editor", False),
     ("Make a note that says pay the phone bill", True),  # without quotes nobody can tell
     ('Type "sudo reboot" in the terminal', True),
     ('Type "hunter2" in the password field', True),

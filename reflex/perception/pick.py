@@ -8,6 +8,7 @@ from typing import Any
 
 from reflex.adapters.base import NotSupported
 from reflex.core.schemas import Step
+from reflex.safety.guard import QUOTED
 
 SKIP_CLASSES = {"ConsoleWindowClass", "CASCADIA_HOSTING_WINDOW_CLASS", "Shell_TrayWnd",
                 "Shell_SecondaryTrayWnd", "Progman", "WorkerW"}
@@ -61,14 +62,14 @@ _STAND_INS = {"apps.open", "files.write_text", "files.open", "clipboard.copy", "
 
 
 # Words in quotes and numbers: what a request gives to work with.
-_GIVEN = re.compile(r"\"[^\"]+\"|\u201c[^\u201d]+\u201d|\b\d+(?:[.,]\d+)*\b")
+_GIVEN = re.compile(rf"{QUOTED}|\b\d+(?:[.,]\d+)*\b")
 
 
 def app_left_alone(request: str, steps: list[Step], apps: list[str]) -> str | None:
     """The app a request wants something typed, worked out or pressed in, if the plan leaves
     that out: it only opens the app, or does something else instead, such as writing a file
     that nobody asked for. With no steps: the app that has to be opened for work in it."""
-    if _FILES.search(request):
+    if _FILES.search(re.sub(QUOTED, " ", request)):  # "file" in a text to type is no file
         return None
     opened = " ".join(s.args["name"] for s in steps if s.tool == "apps.open")
     unused = any(given not in opened for given in _GIVEN.findall(request))

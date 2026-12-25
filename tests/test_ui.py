@@ -388,6 +388,7 @@ A_FILE = [("files.write_text", {"path": "~/Desktop/x.txt", "text": "hi"})]
     ('Write "Q3 launch" into the editor for me.', A_FILE, "text editor"),
     ('Please open the editor with the words "Call before 3" in it.', A_FILE, "text editor"),
     ('Add this line to the editor: "Bring the contract."', A_FILE, "text editor"),
+    ("What's in it? Put 'my file is lost' in the text editor", A_FILE, "text editor"),
     # the plan is all that was asked for
     ("Bring the calculator to the front", OPEN_CALC, None),
     ("Open LibreOffice 26", [("apps.open", {"name": "libreoffice 26"})], None),

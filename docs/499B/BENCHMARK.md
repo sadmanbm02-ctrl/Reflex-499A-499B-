@@ -17,8 +17,11 @@ delivered with, cannot. Reflex and B2 run once more with `qwen3:8b`, and both re
 
 ## Tasks
 
-* 35 test tasks (below) and 16 development tasks. Reflex was built and tuned on the development tasks only; two of them
-  need the simulated machine, so 14 run on the real desktop.
+* 35 test tasks (below) and 16 development tasks. Two of the development tasks need the simulated machine, so 14 run on the
+  real desktop.
+* Reflex was built and tuned on the development tasks and on our own practice sentences. For work inside apps and on web
+  pages it was also tuned on sets of 18 requests that another model (`mimo-v2.6:9b`) wrote without knowing Reflex. Each set
+  ran once before its faults were repaired: 5, 13, 14 and 11 of 18 passed (the last set was not used for repairs).
 * The numbers per category follow the proposal. Every task uses only effects that Ubuntu and Windows both have.
 * A person can do every task with mouse and keyboard. `python -m bench.solutions` proves it without any agent: right after
   the setup the check fails, after a scripted solution it passes, and it fails for the solution of the other request.
@@ -63,6 +66,10 @@ printed beside it.
 * **H2 will probably be missed.** On the development tasks Reflex was 7% faster than B2 in cold runs, and a second model call
   that checks each plan takes about a fifth of a second of that. A run without this check is measured separately.
 * The tasks were written by someone who knows the list of tools.
+* **The test requests were read before the last repairs** (25 December, 14:09 and about 14:44, for the review of this
+  page). The repairs after that follow the sets of the other model, not this list. One of them changes what the rule for "later"
+  reads (it was found with sentence h-09 of the third set, where a day in the dictated text was taken for "later"), and
+  one test task (inapp-03) has a day in the text to be typed. So H4 is reported with and without inapp-03.
 * The desktop is real, but its screen is virtual, and everything runs on one laptop.
 * All requests are in English.
 

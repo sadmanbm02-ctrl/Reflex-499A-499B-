@@ -941,8 +941,8 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
 * **25 December, 14:16: set 2, 18 other unseen sentences: 13 of 18 pass** (calculator 6 of 6, web pages 6 of 6, text editor 1
   of 6), 1.4 to 3.4 s, `qwen3.5:9b`, one cold run each, code of `f3cbfcb`. Misses, all in the text editor: three times the
   rule for "later" refused the request because of a day or an hour in the text to be typed ("... on Tuesday.", "... at
-  seven.", "... by Thursday."); twice a file was written instead (d-11 because the word "file" stands in the text, repaired in
-  `93b2c32`; d-09 "change 'quick' to 'fast' in this sentence", single quotes, probably repaired there too).
+  seven.", "... by Thursday."); twice a file was written instead (d-09 and d-11: "Text editor, put this in: ...", the app name stands
+  at the start of the request, where the rule did not look for it; repaired in `c48a5dd`, not in `93b2c32`).
   The rule for "later" belongs to the frozen planner rules (`core/planner.py`), and one test request has a day in it
   (inapp-03, seen in `BENCHMARK.md`). So this repair is asked at the advisor first: either the text to be typed is left out
   before that rule, or a request that only wants text or a sum in a named app goes to the app before the plan (that would
@@ -951,6 +951,20 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
   7 of 7, text editor 2 of 5). The three misses reach the text editor, but the model names no control there (b-08 "set the
   text editor to read", b-10 "with the words ... in it", b-11 "Add this line"): look at how the empty, nameless text field
   stands in the list for the model (`_control_line`, `ui.md`) before anything else.
+* **25 December, 14:46: the text editor repaired after the advisor's review** (`c48a5dd`), each repair from misses of sets 1 and 2:
+  (a) the rule for "later" reads the request without its quoted texts, so "type 'by Thursday'" is no order for Thursday
+  (3 misses). The word lists stay as frozen in `d2e817a`; only what the rule reads has changed. None of the 231 stored
+  practice sentences is judged differently (checked without a model), and "On Friday, type 'hello'", "Type 'hello' at 7 pm"
+  are still refused. (b) An app addressed at the start ("Text editor: ...") is found (2 misses). (c) A text field that is
+  empty stands in the list for the model as "(text field, empty)", before it was only `Document ''` (3 misses).
+* **Rules for the next sets, written before set 3 exists:** set 3 has 12 sentences for the text editor (6 of them without
+  quotation marks, as people talk), 3 for the calculator and 3 for web pages, written by `mimo-v2.6:9b`, which is not told
+  what goes wrong. A sentence counts as passed when the app shows the same words; capital letters and the last full stop
+  may differ. After set 3 there is **one** repair round, and only for faults that set 3 itself shows. Then set 4 gives the
+  final number, and the code is frozen whatever it says. inapp-03 ("Type Exam on Sunday into the text editor", no quotes)
+  stays in the test tasks even if Reflex refuses it; H4 is reported with and without it.
+* Not done, on the advisor's advice: sending such requests to the app before the plan (saves one call of about 0.2 s, but
+  the plan is what the rules above look at), and learning in-app runs as skills before the main comparison.
 * After a click or a search on a page the user's own browser now shows the page this led to (`WebPage.moved_to`); before,
   Reflex's browser closed and nothing was left to see.
 * Next: (1) B1 the OSWorld way and the comparison by the stop rule above; (2) faults that the dev tasks show with Reflex

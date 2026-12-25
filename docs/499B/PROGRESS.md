@@ -854,6 +854,19 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
     Files sorts a folder: that is in the copy too. `ubuntu_desktop.sh` deletes all of it when it starts the desktop, and now
     refuses to run outside the test account. Seen on the desktop: last Settings page, folder sorting, visits and terminal
     history are gone after a reset (0.1-0.2 s).
+  * **`bench.solutions` runs: 32 of the 35 test tasks (and their repeats) are proven.** Their checks fail after the setup,
+    pass after a solution with mouse and keyboard, and fail for the solution of the other request. A terminal opens in the
+    home folder and gets all signs right. Not proven yet, probably faults of my solutions and not of the tasks:
+    * `inapp-04`: the note stays as it was. The window opened by the setup may not have the keyboard; click into it first.
+    * `text-05`: the clipboard stays empty. Ctrl+O, then the typed path: look at the dialog.
+    * `web-05`: takes more than 37 s and no PDF is saved (Ctrl+S in Chromium). The log says that the service
+      `org.freedesktop.Tracker3.Miner.Files` does not start (120 s); perhaps the file dialog waits for it.
+  * *A fault made and repaired this morning:* systemd starts a service at most 5 times in 10 s. The new reset ends two
+    services each time, so after a few short runs they stayed away and each app waited 25 s (`files-06`: 50 s, now 0.2 s).
+    `Machine.reset()` now sets that counter back (`systemctl --user reset-failed`).
+  * *Running since 07:14:* the B1 comparison again (`chain3.sh`, `b1r34.sh` in the temp folder): round 3 of the OSWorld way
+    and of v2 on the repaired desktop, and round 4 by itself if they are within 2 tasks. Results in the test system:
+    `~/.cache/b1cmp-<os|v2>-<3|4>.json`. After it: `push.sh`, because v2's code stays there.
   * *The two server settings on Windows* (second server on port 11500, stopped again; nothing changed in the user's Ollama;
     median wall time per call, default / two settings): `qwen3:8b` plan 165 / 136 ms, check 248 / 125 ms, 6.3 / 7.5 GB;
     `qwen3.5:9b` plan 183 / 153 ms, check 214 / 178 ms, 5.8 / 6.2 GB. Less than on Ubuntu. In `docs/SETUP.md` as an option;

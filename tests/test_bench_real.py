@@ -44,6 +44,7 @@ def desk(tmp_path, monkeypatch):
     (home / m.MARKER).write_text(json.dumps({"keep": ["snap"]}))
     monkeypatch.setattr(m, "require_test_account", lambda: None)
     monkeypatch.setattr(m, "_my_processes", set)
+    monkeypatch.setattr(m.subprocess, "run", lambda *a, **k: None)
     adapter = _Adapter()
     monkeypatch.setattr(m.Machine, "_end", lambda self, pids: adapter.open.clear())
     return SimpleNamespace(home=home, adapter=adapter, machine=m.Machine(adapter, home))

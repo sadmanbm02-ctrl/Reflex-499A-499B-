@@ -16,6 +16,7 @@ import getpass
 import json
 import os
 import shutil
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -146,6 +147,9 @@ class Machine:
 
     def _put_back_app_data(self) -> None:
         self._end({p.pid for p in psutil.process_iter(["name"]) if p.info["name"] in KEEPERS})
+        if sys.platform == "linux":  # systemd starts a service 5 times in 10 s, then apps wait 25 s
+            subprocess.run(["systemctl", "--user", "reset-failed", "dconf", "gvfs-metadata"],
+                           capture_output=True, check=False)
         clean = self.home / CLEAN
         first = not clean.exists()
         for name in APP_DATA:

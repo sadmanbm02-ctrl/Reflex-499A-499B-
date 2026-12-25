@@ -10,7 +10,7 @@ DeskBench harness (proposal Section 6.1).
                            whether H1 to H5 are reached
     results/               JSON results of each run (not committed)
 
-CSE499A ships the 14-task development subset in tasks/dev. CSE499B completes
-DeskBench-50 (15 dev + 35 frozen test tasks), the 20-task safety suite, the
-8-task forge suite and the B1 Vision-ReAct / B2 Tool-ReAct baselines.
+DeskBench has 16 development tasks (tasks/dev), 35 test tasks that are frozen since before
+the first run (tasks/test), 22 safety tasks (tasks/safety, tasks/safety-test), and the
+baselines B1 Vision-ReAct and B2 Tool-ReAct. Rules: docs/499B/BENCHMARK.md.
 """

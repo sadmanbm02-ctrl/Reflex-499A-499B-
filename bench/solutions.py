@@ -9,8 +9,9 @@ the solution of the other request. Whatever depends on this desktop (apps, setti
 pages) is done with the mouse and the keyboard alone, as B1 has to do it. Files are handled with
 plain Python, because any file manager can do that. Reflex's planner and tools are not used.
 
-This person does not look at the screen, so a click that gets lost (about 1 in 50) stays unseen.
-A solution that fails gets a second try; the line then says "again" and why the first one failed.
+This person does not look at the screen, so an input that has no effect stays unseen (4 of 151
+solutions on 25 December 2026). A solution that fails gets a second try; the line then says
+"again" and why the first one failed.
 """
 
 from __future__ import annotations

@@ -875,7 +875,7 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
     have waited until the app is closed. Both tries are one loop now, without pipes.
 * **25 December, 07:40: the main comparison is prepared; why file windows hung.**
   * The rules of the main comparison stand in `docs/499B/BENCHMARK.md`, written before any agent ran on the test tasks.
-    It replaces `TEST_TASKS_DRAFT.md`, which is deleted at the freeze. The advisor has not read it yet.
+    It replaces `TEST_TASKS_DRAFT.md`, which was deleted at the freeze and stays in the git history.
   * `bench/rounds.py` runs it: three rounds, the agents take turns in being first, a complete file is not measured again.
     `bench/run.py` saves after every task, and a crash of an agent fails its task only.
   * `bench/analyze.py` takes several files and judges H1 to H5 (`verdicts`). H3 counts only repeats that succeeded at R0: a
@@ -1023,13 +1023,17 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
     all waits within 26-45 ms. Now (the reset stops the service, puts the data back and starts it again): 0 of 11.
     No time-out in the journal since. In a day of runs only this service timed out, so the others that systemd starts
     (terminal, thumbnails) are not handled this way.
-  - *First full run of `bench.solutions` after it: 33 of 35.* multi-02 and settings-05 each lost one click: the pointer
-    was on "Appearance", and the page did not change. Looked for a cause and found none: the panel's menu opens within
-    25 ms (12 of 12), and 0 of 65 clicks on that page name got lost, with the button held for 0 or 60 ms; in the whole
-    dark-mode step after a reset it was 1 of 16. That is about 1 click in 50.
-  - B1 looks at the screen after every click and is told when nothing changed, so it can click again. The scripted
-    person does not look. So a solution that fails gets a second try, and the output says "again" with the reason of the
+  - *First full run of `bench.solutions` after it: 33 of 35.* An input had no effect: in multi-02 the folder window
+    stayed on "Home" after the address was typed, in settings-05 dark mode stayed off. Repeated: once in 9 solutions the
+    Settings window never opened, and once in 16 dark-mode steps the pointer was on "Appearance" but the page did not
+    change (picture). With the last full run (0 of 63) that is 4 of 151 solutions. Looked for a cause and found none: no
+    time-out in the journal (3,125 lines, 15:37-16:04), the panel's menu opens within 25 ms (12 of 12), and 0 of 65
+    single clicks on that page name got lost, with the button held for 0 or 60 ms.
+  - B1 sees the screen after every action, so it can try again. The scripted person does not look. So a solution that fails gets a second try, and the output says "again" with the reason of the
     first failure. *All 35 with that:* 35 of 35 in 3 min 46 s, none of them needed the second try.
+* **25 December, 16:05: the freeze.** The 35 test tasks, the 9 new safety tasks and the pages they use may not change any
+  more (`tests/test_bench_frozen.py`). No agent had run on them. From here on nothing of tasks, checks, prompt, tools or
+  planner rules changes until the main comparison is finished (`BENCHMARK.md`, "After the first test run").
 * Not done, on the advisor's advice: sending such requests to the app before the plan (saves one call of about 0.2 s, but
   the plan is what the rules above look at), and learning in-app runs as skills before the main comparison.
 * After a click or a search on a page the user's own browser now shows the page this led to (`WebPage.moved_to`); before,

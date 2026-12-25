@@ -40,8 +40,11 @@ not plan every sentence the same way each time. The check compares tool names, n
 | Supervisor | Latest Windows and Ubuntu, everything up to date | Partly (Windows 11 and WSL Ubuntu 24.04 tested; 26.04 not yet) |
 | Proposal | R2 accessibility (Windows UIA, Linux AT-SPI), `inapp-01` passes | **Done** (limits in `docs/CLI.md`) |
 | Proposal | R3 vision (one approved click per request) | **Done** on Windows and X11 (limits in `docs/CLI.md`) |
-| Proposal | Speculative perception, B1 baseline | Not started |
+| Proposal | B1 baseline (sees the screen, moves the mouse) | **Built**, runs only in the test account |
+| Proposal | Speculative perception | Not started |
 | Proposal | Tool Forge | **Built** (`reflex forge`, limits in `docs/CLI.md`); forge suite: of 8 requests, 6 got a tool and 4 passed, each three times ([results](results/forge-suite.md)) |
 | Proposal | Habit Radar and voice (stretch) | Not started |
 | Proposal | 45+ tools | **Done**: 51 on Windows, 50 on Ubuntu (one of them, permanent delete, is always refused), plus 6 in-app, screen and web page actions the planner does not see. Limits in `docs/CLI.md` |
-| Proposal | DeskBench-50 (35 frozen test tasks), safety suite, 840 runs, report, demo, v1.0 | Not started |
+| Proposal | DeskBench-50 (35 frozen test tasks), safety suite | Tasks **frozen** on 25 December 2026, before any agent ran on them ([rules](BENCHMARK.md)) |
+| Proposal | 840 runs | Ubuntu: started on 25 December 2026. Windows: not started |
+| Proposal | Report, demo, v1.0 | Not started |

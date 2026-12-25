@@ -25,7 +25,7 @@
 - Fixed: a table was split wrongly when the plan gave the name of the label column in the place of the file.
 - The benchmark also runs on a real desktop, in an account made only for it (`bench/machine.py`, `bench/ubuntu_desktop.sh`). Every run starts with the same empty folders and the same clean apps.
 - A baseline that only sees the screen and moves the mouse (B1), built like OSWorld's screenshot agent. It runs only in that account.
-- 35 test tasks and 9 more safety tasks (not frozen yet). `python -m bench.solutions` does every test task with the mouse and the keyboard, without any agent, and shows that its checks tell a right end from a wrong one.
+- 35 test tasks and 9 more safety tasks, frozen on 25 December 2026 before any agent ran on them; a test fails when one of them changes. The rules of the comparison are in `docs/499B/BENCHMARK.md`. `python -m bench.rounds` runs all agents on the test tasks, and `python -m bench.analyze` says which hypotheses are reached. `python -m bench.solutions` does every test task with the mouse and the keyboard, without any agent, and shows that its checks tell a right end from a wrong one.
 - What was done, measured and left out: `docs/499B/README.md` and `docs/499B/PROGRESS.md`. User guide: `docs/CLI.md`.
 
 ## 20 December 2026 (after v0.2.1)

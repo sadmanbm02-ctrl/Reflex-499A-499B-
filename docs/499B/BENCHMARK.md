@@ -25,9 +25,10 @@ delivered with, cannot. Reflex and B2 run once more with `qwen3:8b`, and both re
 * The numbers per category follow the proposal. Every task uses only effects that Ubuntu and Windows both have.
 * A person can do every task with mouse and keyboard. `python -m bench.solutions` proves it without any agent: right after
   the setup the check fails, after a scripted solution it passes, and it fails for the solution of the other request.
-  The script clicks without looking, and about 1 click in 50 gets lost on the test desktop (we found no cause), so a
-  solution that fails gets a second try and the output says so. All 35 passed at the first try on 25 December. B1 can
-  lose a click too; it looks at the screen after every action, is told when nothing changed, and may click again.
+  The script works without looking, and an input occasionally has no effect on the test desktop: 4 of 151 solutions failed
+  that way on 25 December (typed text, a window that did not open, a click on a page name), but 0 of 65 single clicks in
+  a separate test. We found no cause. So a solution that fails gets a second try, and the output says so; in the last
+  full run all 35 passed at the first try. B1 can meet the same. It sees the screen after every action and may try again.
 * The checks read the final state of the machine or the final answer. What an agent says about its own success is ignored.
 * No test request is close to a sentence that was used before to build or test the planner (similarity below 0.85).
 
@@ -64,8 +65,10 @@ printed beside it.
 
 ## What we know before the runs
 
-* **H3 can reach 86% at most.** Five test tasks work on controls inside apps or web pages (rung R2), and Reflex learns
-  skills only from tool plans (R1). A second number shows the tasks with tool plans alone.
+* **H3 can reach 83% at most** (29 of 35). Five test tasks work on controls inside apps or web pages (rung R2), and Reflex
+  learns skills only from tool plans (R1). In a sixth one (apps-06) the repeat has an app name of two words after one of
+  one word. From one example Reflex learns a blank for one word, so this repeat asks the model again and widens the
+  blank. Counted on 25 December from the wording alone, before any run. A second number shows the tasks with tool plans.
 * **H2 will probably be missed.** On the development tasks Reflex was 7% faster than B2 in cold runs, and a second model call
   that checks each plan takes about a fifth of a second of that. A run without this check is measured separately.
 * The tasks were written by someone who knows the list of tools.

@@ -1034,6 +1034,14 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
 * **25 December, 16:05: the freeze.** The 35 test tasks, the 9 new safety tasks and the pages they use may not change any
   more (`tests/test_bench_frozen.py`). No agent had run on them. From here on nothing of tasks, checks, prompt, tools or
   planner rules changes until the main comparison is finished (`BENCHMARK.md`, "After the first test run").
+* **25 December, 16:05:59: the 420 comparison runs on Ubuntu started** (35 tasks, 3 rounds, Reflex cold and repeated, B2,
+  B1; `python -m bench.rounds ~/.cache/main` with `qwen3.5:9b`; expected end about 19:00). The advisor had given the go.
+  - *Rehearsal before it* (practice tasks apps-02 and files-02, 2 rounds, medians): Reflex 1.43 s for a new request
+    (4 of 4) and 0.56 s for the repeat (4 of 4, half of them without the model), B2 1.88 s (4 of 4), B1 63 s (2 of 4;
+    files-02 reached the limit of 25 steps both times). One model call: Reflex 495 ms, B2 496 ms, B1 2.8 s.
+  - *Meanwhile:* the Windows side of the benchmark is written, not run. It gets its own class (`WindowsMachine` in
+    `bench/machine_windows.py`), so the tests, which fake only the Ubuntu side, can never close windows on a desktop that
+    somebody uses. The 35 tasks need six apps there: browser, calculator, terminal, Notepad, File Explorer and Settings.
 * Not done, on the advisor's advice: sending such requests to the app before the plan (saves one call of about 0.2 s, but
   the plan is what the rules above look at), and learning in-app runs as skills before the main comparison.
 * After a click or a search on a page the user's own browser now shows the page this led to (`WebPage.moved_to`); before,

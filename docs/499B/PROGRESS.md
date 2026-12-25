@@ -890,6 +890,21 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
     round, then add; more finished tasks win. Median time per task 58 and 80 s against 58 and 59 s. Only the OSWorld way
     finished apps-01, files-03, text-01 and web-02, only v2 info-01 and info-02. No version finished files-01/02/04,
     multi-01, settings-01 or inapp-01.
+* **25 December, 08:20: checks on the real desktop after the B1 comparison.**
+  * The opening fixes work with Reflex and B2 (`qwen3.5:9b`): web-02 3.0 s cold and 2.0 s warm (B2 3.5 and 3.3 s), multi-01
+    4.1 s cold and 2.0 s warm at R0 (B2 5.0 s), apps-02 1.2 s. All 12 runs passed.
+  * **Two seconds of every opening on Ubuntu are waste.** `xdg-open` does not return on this desktop (over 6 s, for pages,
+    files and folders), so `opener.wait(2)` in `adapters/linux.py` always waits its 2 s. `gio open` returns in 9 to 102 ms with
+    code 0. To do: use `gio open` first and `xdg-open` only without it; check what `gio open` says for a missing file.
+  * **In-app clicks (R2) fail: 0 of 6 practice requests** (`r2try`, not in the test set). In 5 of 6 Reflex says "done" and nothing
+    happened: "Work out 125 plus 75 in the calculator", "Write Good morning in the text editor", "Open the calculator and work out
+    11 times 12", "Open .../course.html and click Back to the library", "On .../books.html search for history". The sixth,
+    "Calculate 144/12 in the open calculator": `ui.click: '' cannot be clicked`. **This is the next thing to repair**: H4 needs
+    30 of 35, and a false "done" is worse than a failure. Look at the steps of each plan first (`~/.cache/r2try.json`).
+  * inapp-04: the note opens in LibreOffice Writer, because the test system has no default app for text files. Real Ubuntu
+    opens the GNOME text editor. To do: set it in `bench/ubuntu_desktop.sh` (`gio mime text/plain org.gnome.TextEditor.desktop`).
+  * text-05 (clipboard empty after Ctrl+O, path, Enter) and web-05 (no file after Ctrl+S, Enter) still fail with the file
+    search setting. Next: one picture of each dialog.
 * Next: (1) B1 the OSWorld way and the comparison by the stop rule above; (2) faults that the dev tasks show with Reflex
   and B2 (list above, `results/dev35.json`); (3) inapp-01 on a real document; (4) a question back for ambiguous
   requests, or report it as missing; (5) write and freeze the test tasks. No more latency tuning after (1) (advisor).

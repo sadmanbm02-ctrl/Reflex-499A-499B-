@@ -918,6 +918,26 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
 * Still to do for this change: about 10 fresh sentences once (half of them ones that must NOT go to the app; written before the
   run, report that number, not the six); R2 on Windows once (Notepad: `editable` from `ValueIsReadOnly`); Windows calculator has
   probably no editable field and needs 7 clicks for "144/12=", the limit is 6 actions (Windows branch).
+* **25 December, 14:05: unseen sentences for work inside apps. 5 of 18 pass, not 6 of 6.** The sentences came from
+  another model (`mimo-v2.6:9b`, which plans nothing here and did not see the rules), were written to disk before the run and
+  ran once on the real test desktop (set 1: 6 calculator, 5 text editor, 7 web page; two of the search sentences are my
+  own). Ten more that must not go into an app (open, close, switch to, write a file): none did.
+  Causes: (a) the calculator, 4 of 6: `set_text` "46", click "×", `set_text` "83" replaces the "46×"; (b) 8 times the plan
+  only opened the app or the page, or wrote a file nobody asked for, and my list of verbs did not have "follow", "pick",
+  "look up", "set ... to read", "I need it to show"; (c) once no control was found ("Add this line to the editor").
+  Repair, by structure and not by more verbs: `without_keypad` (the digit and sign keys are not offered when the window has a
+  field to type in and all ten digits), `_GIVEN` (quoted words or numbers of the request that the plan does not use send it
+  into the app), `page_left_alone` (the plan is one `web.open_url` and the request has other words than those for opening a
+  page; if nothing on the page fits, the page is opened as planned, with a warning). Commit `f3cbfcb`.
+  0 of the 231 stored practice sentences go another way with it.
+  Set 2 (another seed, 18 sentences, also written before the run) gives the next fair number; set 1 is development now.
+* Found by the same sentences: "Create a new text file ... with the words "Reminder: pay the phone bill"" was refused as a
+  payment. `orders_in` (guard.py) leaves out quoted words that are only to be written down, unless the request names a
+  terminal, a command, deleting or clicking. Text from outside is still checked whole.
+* `gio open` first, `xdg-open` only without it (`adapters/linux.py`); on the test desktop text files open in the text editor
+  as on any Ubuntu (`gio mime text/plain`), before it was LibreOffice Writer.
+* I read `BENCHMARK.md` with the 35 test requests at 14:09 for the advisor call, after the rules of `75678b7` were written.
+  Every change after that comes from the two sets above, not from the test list.
 * Next: (1) B1 the OSWorld way and the comparison by the stop rule above; (2) faults that the dev tasks show with Reflex
   and B2 (list above, `results/dev35.json`); (3) inapp-01 on a real document; (4) a question back for ambiguous
   requests, or report it as missing; (5) write and freeze the test tasks. No more latency tuning after (1) (advisor).

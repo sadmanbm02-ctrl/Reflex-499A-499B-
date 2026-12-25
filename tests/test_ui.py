@@ -392,7 +392,10 @@ A_FILE = [("files.write_text", {"path": "~/Desktop/x.txt", "text": "hi"})]
     ('Text editor, put this in: "Error: file not found."', [("apps.open", {"name": "text editor"}),
                                                            *A_FILE], "text editor"),
     ("Text editor: change 'quick' to 'fast' in 'The quick fox.'", A_FILE, "text editor"),
+    ("I need the words See you soon written into the text editor.",
+     [("apps.open", {"name": "text editor"})], "text editor"),
     # the plan is all that was asked for
+    ("Open the letter that I have written in Paint", [("files.open", {"path": "~/a"})], None),
     ("Bring the calculator to the front", OPEN_CALC, None),
     ("Open LibreOffice 26", [("apps.open", {"name": "libreoffice 26"})], None),
     ('Write "hello" in a file called a on the Desktop', A_FILE, None),

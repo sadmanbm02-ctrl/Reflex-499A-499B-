@@ -54,7 +54,9 @@ _ORDER = re.compile(
     r"(?:^|[,;.:]|\b(?:and|then|please|you(?:\s+to)?|use\b.{1,40}?\bto))\s*"
     r"(?:(?:then|please|just)\s+)*(?:type|write|enter|put|insert|calculate|compute|work\s+out|"
     r"solve|add|subtract|multiply|divide|click|press|tap|tick|select|choose|search|fill|draw|"
-    r"play)\b", re.IGNORECASE)
+    r"play)\b"  # and "I need the words ... written into the text editor"
+    r"|\b(?:need|want|like)\b.+?\b(?:typed|written|entered|put|inserted|added)\s+(?:in|into|to|on)\b",
+    re.IGNORECASE)
 _FILES = re.compile(  # ".txt" is the end of a file name, the ".14" of 3.14 is not
     r"\b(?:files?|folders?|desktop|documents|downloads|save)\b|\.(?!\d+\b)\w{2,4}\b",
     re.IGNORECASE)

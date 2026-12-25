@@ -73,7 +73,11 @@ _LATER = (rf"\b(?:(?:in|after|for) (?:{_SOME}|a (?:bit|while|moment))|{_SOME} fr
 # "when it is done" needs a step of the plan whose end Reflex sees
 _WAITS = (r"\b(?:when(?:ever)?|once(?= (?!more|again)\w)|after(?! effects| that| this)|until|till"
           r"|wait(?:ing)?|as soon as(?! possible| you can))\b")
+# a text said without quotes: "type see you on Friday into the text editor"
+_SAID = (r"\b(type|write|enter|insert|put|add)\b.+?\b((?:in|into|to) "
+         r"(?:(?:the|my|an?|new|open|empty) )*(?:text editor|editor|notepad|word|writer)\b)")
 _TAKES_TIME = r"files\.(?!open)|data\.|web\.download"
+_IN_ANY_ADDRESS = {"http", "https", "www", "com", "org", "net", "html", "htm", "index"}
 _NEVER = r"\b(?:never|not|don'?t|cancel|awake|unless|if(?! possible| you can))\b"
 _DONT = (r"^\W*(?:(?:please|no|hey|ok(?:ay)?)\W+)*(?:don'?t|do not|never)\b"
          r"(?! (?:forget|mind|worry))")
@@ -178,9 +182,10 @@ def cannot_do(request: str, steps: list[Step]) -> str | None:
             - READ_ONLY - {"notify.send", "notify.timer"})
     if work and re.search(_DONT, words):
         return "Reflex can do things, but it cannot stop something from happening."
-    # each part of the sentence has its own time: "mute, and tell me when it is done". A text in
-    # quotes tells no time: "type 'see you on Friday'"
-    parts = re.split(_PARTS, _words(re.sub(QUOTED, " ", request)))
+    # each part of the sentence has its own time: "mute, and tell me when it is done". A text to
+    # type tells no time: "type 'see you on Friday'"
+    told = re.sub(_SAID, r"\1 \2", re.sub(QUOTED, " ", request), flags=re.IGNORECASE)
+    parts = re.split(_PARTS, _words(told))
     waits = not any(re.match(_TAKES_TIME, t) for t in work) and any(
         re.search(_WAITS, part) and not re.search(_REMINDS, part) for part in parts)
     now = any(t.startswith(("settings.", "power.", "apps.", "screen.")) for t in work)
@@ -201,6 +206,19 @@ def cannot_do(request: str, steps: list[Step]) -> str | None:
     if _wrong_time(words, steps):
         return ("Reflex can remind you once, within 24 hours, at a time you give, like "
                 "\"in 20 minutes\" or \"at 7 pm\".")
+    return None
+
+
+def made_up_address(request: str, steps: list[Step]) -> str | None:
+    """Why a page is not read: nothing of its address stands in the request. For "The text editor
+    needs 'No changes' in it" Qwen3.5 read a page of its own choice and called that done."""
+    said = re.sub(r"\W+", "", request.lower())
+    for step in steps:
+        url = str(step.args.get("url", ""))
+        if step.tool in ("web.read", "web.download") and "$" not in url:
+            words = set(re.findall(r"[a-z0-9]{3,}", url.lower())) - _IN_ANY_ADDRESS
+            if words and not any(word in said for word in words):
+                return "You did not say which web page. Give its address, like example.com."
     return None
 
 
@@ -399,7 +417,8 @@ class Planner:
                 plan.steps, plan.needs = [], "unsupported"
                 plan.reason = "No tool reads that setting."
             plan.steps, dropped = drop_reminded(request, plan.steps)
-            if plan.needs is None and (reason := cannot_do(request, plan.steps)):
+            if plan.needs is None and (reason := made_up_address(request, plan.steps)
+                                       or cannot_do(request, plan.steps)):
                 plan.steps, plan.needs, plan.reason = [], "unsupported", reason
             if plan.needs is None:
                 plan.steps, too_late = drop_after_power(plan.steps)

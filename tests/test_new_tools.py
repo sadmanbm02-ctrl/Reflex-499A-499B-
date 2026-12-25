@@ -23,6 +23,7 @@ from reflex.core.planner import (
     cannot_do,
     drop_after_power,
     drop_reminded,
+    made_up_address,
     only_asks,
 )
 from reflex.core.schemas import EpisodeResult, Plan, Step
@@ -126,6 +127,10 @@ def test_steps_after_a_shutdown_are_cut():
     ("On Friday, type 'hello' in the text editor", "apps.open"),
     ("Type 'hello' in the text editor at 7 pm", "apps.open"),
     ("Open the text editor tomorrow and write 'x'", "apps.open"),
+    ("On Friday, type hello in the text editor", "apps.open"),
+    ("Type hello in the text editor at 7 pm", "apps.open"),
+    # could be meant either way
+    ("Put these words in the text editor Meet at the station at six", "apps.open"),
     ("Shut down the PC 'in 10 minutes'", "power.shut_down")])
 def test_refuses_what_was_not_asked_for_now(request_, tool):
     assert cannot_do(request_, [step(tool)])
@@ -151,9 +156,25 @@ def test_refuses_what_was_not_asked_for_now(request_, tool):
     ("Type in the text editor: 'Send the invoice by Thursday.'", "apps.open"),
     ("Please open the text editor and type: \u2018Meet me at seven.\u2019", "apps.open"),
     ("Type 'wait until Monday, then call' in the text editor", "apps.open"),
+    ("Write Tuesday, 14 November at 9:00 into the text editor for me.", "apps.open"),
+    ("Can you put meet me at six in a new Word document", "apps.open"),
     ("Find files from tomorrow.txt", "files.find")])
 def test_allows_what_was_asked_for_now(request_, tool):
     assert cannot_do(request_, [step(tool)]) is None
+
+
+@pytest.mark.parametrize("request_,url,made_up", [
+    ("The text editor needs 'No changes were made' in it.",
+     "https://raw.githubusercontent.com/reflex-dev/reflex/main/README.md", True),
+    ("Tell me the news of today", "https://www.reuters.com/world/", True),
+    ("What does the page 127.0.0.1:8123/notice.html say?", "127.0.0.1:8123/notice.html", False),
+    ("Summarise the Wikipedia article on cats", "https://en.wikipedia.org/wiki/Cat", False),
+    ("Download the iris dataset", "https://archive.ics.uci.edu/ml/iris/iris.data", False),
+    ("What is on Stack Overflow today?", "https://stackoverflow.com", False),
+    ("Read x.com", "https://x.com", False), ("Read the first link", "$s1.links.0", False)])
+def test_a_page_nobody_named_is_not_read(request_, url, made_up):
+    for tool in ("web.read", "web.download"):
+        assert bool(made_up_address(request_, [step(tool, {"url": url})])) is made_up
 
 
 @pytest.mark.parametrize("request_,tool,when,refused", [

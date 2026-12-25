@@ -1275,7 +1275,7 @@ two Ubuntu extras come afterwards (one comparison at a time: both use the graphi
 **The user will sign in to `bench` at 23:30** (their answer to "at 23:30, or Windows first?"). So the order above stays, and by
 23:25 these must be done: results of the second set, cross-check, safety suites, suites on both systems, the copy.
 
-**25 Dec, 20:57: the Windows part checked against the template of a new account (`C:\Users\Default`).**
+**25 Dec, 20:55: the Windows part checked against the template of a new account (`C:\Users\Default`).**
 The Ubuntu runs go on (185 of 420 at 20:55, end expected at about 22:10). Found by reading and
 repaired in `a973884`, before the account existed:
 

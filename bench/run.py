@@ -104,7 +104,10 @@ def judge(checks: list[dict], home: Path, machine, result, extra: dict,
     start = time.perf_counter()
     while True:
         waited = time.perf_counter() - start
-        passed, why = run_checks(checks, home, machine, result, extra)
+        try:
+            passed, why = run_checks(checks, home, machine, result, extra)
+        except OSError as exc:  # on Windows a program can hold a file for itself
+            passed, why = False, repr(exc)
         if passed or waited >= patience:
             return passed, why, round(waited * 1000, 1)
         time.sleep(0.1)

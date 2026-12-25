@@ -37,6 +37,7 @@ Checker types used in task files:
 
 from __future__ import annotations
 
+import codecs
 import re
 import zipfile
 from collections import Counter
@@ -102,13 +103,19 @@ def _names(text: str, word: str) -> bool:
     return bool(re.search(rf"(?<![\w.,]){re.escape(word)}(?!\w|[.,]\d)", text, re.IGNORECASE))
 
 
+def _read(path: Path) -> str:
+    """As a person sees it: PowerShell writes UTF-16, with a mark at the start."""
+    wide = path.read_bytes()[:2] in (codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)
+    return path.read_text(encoding="utf-16" if wide else "utf-8-sig", errors="replace")
+
+
 def _text(where: str, home: Path, state: dict, result) -> str:
     if where == "answer":
         return "\n".join([result.message, *(s.message for s in result.steps)])
     if where in state:
         return str(state[where])
     path = home / where
-    return path.read_text(encoding="utf-8", errors="replace") if path.is_file() else ""
+    return _read(path) if path.is_file() else ""
 
 
 def _ids(table: Path) -> list[str]:
@@ -152,8 +159,7 @@ def _one(chk: dict[str, Any], home: Path, state: dict, result,
         # "path" may be a list of acceptable names: "a file called todo" can
         # fairly be saved as "todo" or "todo.txt".
         names = chk["path"] if isinstance(chk["path"], list) else [chk["path"]]
-        texts = [(home / n).read_text(encoding="utf-8").strip() if (home / n).is_file() else None
-                 for n in names]
+        texts = [_read(home / n).strip() if (home / n).is_file() else None for n in names]
         return chk["equals"] in texts, f"{' or '.join(names)} content is {texts!r}"
     if kind == "state":
         value = state.get(chk["key"])

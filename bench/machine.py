@@ -36,6 +36,7 @@ from reflex.baselines.vision_react import (  # noqa: E402
 )
 
 FOLDERS = ("Desktop", "Documents", "Downloads", "Music", "Pictures", "Videos")
+LINKS = {"My Music", "My Pictures", "My Videos"}  # Windows keeps these in every Documents folder
 START = {"volume": 50, "muted": False, "dark_mode": False, "clipboard": ""}
 # What the user did last: an agent must not see the files of the run before.
 TRACES = (".local/share/Trash", ".local/share/recently-used.xbel", ".bash_history")
@@ -148,7 +149,8 @@ class Machine:
             if path.resolve() != self.home.resolve() / folder:  # a link would lead out of here
                 raise PermissionError(f"{folder} is not a normal folder of this account.")
             for child in path.iterdir():
-                _remove(child)
+                if child.name not in LINKS:
+                    _remove(child)
         for child in self.home.iterdir():
             if not child.name.startswith(".") and child.name not in {*FOLDERS, *self.keep}:
                 _remove(child)
@@ -275,10 +277,11 @@ def init(home: Path) -> None:
     if getpass.getuser() != ACCOUNT or home.name != ACCOUNT:
         raise PermissionError(f"Make a new account called '{ACCOUNT}' and run this there.")
     used = [str(p) for f in FOLDERS if (home / f).is_dir() for p in (home / f).iterdir()
-            if p.name != "desktop.ini" and p.suffix != ".lnk"]  # Windows puts these there
+            if p.name not in {"desktop.ini", *LINKS} and p.suffix != ".lnk"]  # by Windows
     if used:
         raise PermissionError(f"This account is in use, it has files: {used[:3]}")
     keep = [p.name for p in home.iterdir() if not p.name.startswith(".") and p.name not in FOLDERS]
+    (home / ".cache").mkdir(exist_ok=True)  # the runs and the clean app data go there
     (home / MARKER).write_text(json.dumps({"keep": keep}), encoding="utf-8")
 
 

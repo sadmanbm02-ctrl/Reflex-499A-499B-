@@ -1,5 +1,6 @@
 """The Windows side of the test machine, with fake windows: no test may reach a real one."""
 
+import _winapi
 import json
 import sys
 from threading import Thread
@@ -106,6 +107,22 @@ def test_a_job_in_the_test_account(tmp_path, capfd):
     job.with_suffix(".stop").touch()
     account.do_jobs(tmp_path)
     assert (tmp_path / "out/9.code").read_text() != "0"
+
+
+def test_a_new_windows_account_is_accepted_and_keeps_its_hidden_links(pc, monkeypatch):
+    (pc.home / "Music").mkdir()
+    documents = pc.home / "Documents"
+    documents.mkdir()
+    (documents / "desktop.ini").touch()
+    _winapi.CreateJunction(str(pc.home / "Music"), str(documents / "My Music"))
+    monkeypatch.setattr(m.getpass, "getuser", lambda: "bench")
+    m.init(pc.home)  # does not take them for files of a person
+    assert (pc.home / ".cache").is_dir()
+    (documents / "a.txt").touch()
+    monkeypatch.setattr(pc.machine, "_open", lambda apps: None)
+    pc.machine.desk.foreground.return_value = None
+    pc.machine.reset()
+    assert [p.name for p in documents.iterdir()] == ["My Music"]
 
 
 def test_the_loop_refuses_every_other_account():

@@ -15,6 +15,7 @@ from __future__ import annotations
 import ctypes
 import json
 import os
+import socket
 import struct
 import subprocess
 import sys
@@ -37,9 +38,12 @@ from reflex.baselines.vision_react import (  # noqa: E402
 BASE = Path(os.environ.get("PUBLIC", ROOT), "reflex-bench")
 START = r"""@echo off
 set PLAYWRIGHT_BROWSERS_PATH=%~dp0browsers
+set PYTHONPATH=%~dp0app
 set PYTHONUTF8=1
 cd /d "%~dp0app"
 del "%~dp0out\loop.txt" 2> nul
+echo Reflex is starting, please wait...
+"%~dp0python\python.exe" -c "import bench.windows_account" || (pause & exit /b)
 start "" "%~dp0python\pythonw.exe" -m bench.windows_account serve
 :wait
 timeout /t 1 > nul
@@ -124,7 +128,8 @@ def serve() -> None:
         if not (Path.home() / MARKER).exists():
             init(Path.home())  # refuses every other account, and one that has files
         require_test_account()
-    except PermissionError as exc:
+        only = socket.create_server(("127.0.0.1", 8124))  # a second loop would do each job twice
+    except OSError as exc:  # PermissionError is one too
         if BASE.exists():
             (BASE / "out" / "loop.txt").write_text(f"This did not work: {exc}")
         raise
@@ -134,11 +139,14 @@ def serve() -> None:
     struct.pack_into("<HxxI", mode, 68, len(mode), 0x180000)
     struct.pack_into("<II", mode, 172, 1280, 800)
     ctypes.windll.user32.ChangeDisplaySettingsW((ctypes.c_char * len(mode)).from_buffer(mode), 0)
+    # As from a terminal in front, where a person starts Reflex: new windows come to the front.
+    ctypes.windll.user32.SystemParametersInfoW(0x2001, 0, None, 0)
     (BASE / "out" / "loop.txt").write_text("It works. Please leave the PC alone now, with the "
                                            "charger in. This window closes by itself.")
-    while True:
-        do_jobs(BASE)
-        time.sleep(0.5)
+    with only:
+        while True:
+            do_jobs(BASE)
+            time.sleep(0.5)
 
 
 if __name__ == "__main__":

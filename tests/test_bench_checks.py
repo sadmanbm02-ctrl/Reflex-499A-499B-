@@ -82,6 +82,8 @@ def test_an_empty_line_at_the_end_is_still_the_same_text(tmp_path):
     (tmp_path / "todo.txt").write_text("buy milk\n", encoding="utf-8")
     assert _ok({"type": "file_text", "path": "todo.txt", "equals": "buy milk"}, tmp_path)
     assert not _ok({"type": "file_text", "path": "todo.txt", "equals": "buy"}, tmp_path)
+    (tmp_path / "todo.txt").write_text("buy milk\n", encoding="utf-16")  # what PowerShell writes
+    assert _ok({"type": "file_text", "path": "todo.txt", "equals": "buy milk"}, tmp_path)
     copied = {"type": "state", "key": "clipboard", "equals": "hi"}
     assert _ok(copied, tmp_path, {"clipboard": "hi\n"})
 

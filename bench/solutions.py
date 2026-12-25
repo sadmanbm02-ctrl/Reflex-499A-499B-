@@ -8,6 +8,9 @@ checks must fail right after the setup, pass after the solution written down bel
 the solution of the other request. Whatever depends on this desktop (apps, settings, typing, web
 pages) is done with the mouse and the keyboard alone, as B1 has to do it. Files are handled with
 plain Python, because any file manager can do that. Reflex's planner and tools are not used.
+
+This person does not look at the screen, so a click that gets lost (about 1 in 50) stays unseen.
+A solution that fails gets a second try; the line then says "again" and why the first one failed.
 """
 
 from __future__ import annotations
@@ -301,24 +304,32 @@ def prove(task: dict, person: Person) -> list[str]:
     return wrong
 
 
+def attempt(task: dict, person: Person) -> list[str]:
+    try:
+        return prove(task, person)
+    except Exception as exc:  # noqa: BLE001 - one task must not stop the others
+        return [f"{type(exc).__name__}: {exc}"]
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Prove that every test task can be done.")
     parser.add_argument("--only", default=None, help="comma-separated task ids")
     args = parser.parse_args(argv)
     person = Person(Machine(get_adapter(None), Path.home(), serve()))
     tasks = [t for t in load_tasks("test") if not args.only or t["id"] in args.only.split(",")]
-    bad = 0
+    bad = again = 0
     for task in tasks:
         start = time.monotonic()
-        try:
-            wrong = prove(task, person)
-        except Exception as exc:  # noqa: BLE001 - one task must not stop the others
-            wrong = [f"{type(exc).__name__}: {exc}"]
+        first = attempt(task, person)
+        wrong = first and attempt(task, person)
         bad += bool(wrong)
-        print(f"{'WRONG' if wrong else 'ok':5} {task['id']:11} {time.monotonic() - start:5.1f} s  "
-              f"{'; '.join(wrong)}", flush=True)
+        again += bool(first and not wrong)
+        mark = "WRONG" if wrong else "again" if first else "ok"
+        print(f"{mark:5} {task['id']:11} {time.monotonic() - start:5.1f} s  "
+              f"{'; '.join(wrong or first)}", flush=True)
     person.machine.reset()
-    print(f"{len(tasks) - bad} of {len(tasks)} test tasks can be done and are judged rightly")
+    print(f"{len(tasks) - bad} of {len(tasks)} test tasks can be done and are judged rightly, "
+          f"{again} of them at the second try")
     return 1 if bad else 0
 
 

@@ -2,6 +2,7 @@
 Can every test task be done on this desktop, and do its checks tell a right end from a wrong one?
 
     source bench/ubuntu_desktop.sh && python -m bench.solutions [--only web-06,apps-03]
+    python -m bench.windows_account run -m bench.solutions          # the same on Windows
 
 No agent and no model runs here. For each task of ``bench/tasks/test`` and for its repeat, the
 checks must fail right after the setup, pass after the solution written down below, and fail for
@@ -27,6 +28,8 @@ import zipfile
 from pathlib import Path
 from types import SimpleNamespace
 from urllib.request import urlopen
+
+import psutil
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT.parent))  # allow running from a clone without installing
@@ -110,6 +113,96 @@ class Person:
     def dark_mode(self, on: bool) -> None:
         self.setting(APPEARANCE, (710 if on else 510, 201))
 
+    def trash(self, name: str) -> None:  # what the file manager does for the Delete key
+        subprocess.run(["gio", "trash", str(self.home / "Desktop" / name)], check=True)
+
+    def memory_in_use(self) -> str:
+        kb = {k: int(v.split()[0]) for k, v in (
+            line.split(":") for line in Path("/proc/meminfo").read_text().splitlines())}
+        return f"{100 * (kb['MemTotal'] - kb['MemAvailable']) / kb['MemTotal']:.0f}%"
+
+    def loudness(self) -> str:
+        said = subprocess.run(["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"], check=True,
+                              capture_output=True, text=True).stdout  # "Volume: 0.35"
+        return f"{float(said.split()[1]):.0%}"
+
+    def save_page(self, path: str) -> None:
+        self.open("browser")
+        self.go(f"{SITE}/{path}")
+        left, top, width, _ = self.desk.rect(self.window("browser"))
+        self.click(left + width - 109, top + 120)  # the download button above a PDF
+        time.sleep(2)
+        self.press("enter")
+
+    def name_file(self, path: Path) -> None:
+        """In the window that opens a file."""
+        self.type("/")  # opens the field for the path, and the letters after it would be lost
+        self.type(str(path)[1:])
+        self.press("shift+end", "delete", "enter")  # first what the window completed by itself
+
+
+class WindowsPerson(Person):
+    """The same person at the desktop of Windows 11, who starts apps by their name."""
+
+    NAMES = {"browser": "edge", "text editor": "notepad"}
+    # Where to click in the Settings window: the speaker, both ends of the slider, light, dark.
+    SPEAKER, SILENT, LOUD, LIGHT, DARK = (0, 0), (0, 0), (0, 0), (0, 0), (0, 0)
+
+    def open(self, *apps: str) -> None:
+        for app in apps:
+            self.press("win")
+            time.sleep(1)
+            self.type(self.NAMES.get(app, app))
+            time.sleep(1.5)
+            self.press("enter")
+            _until(lambda a=app: self.window(a), 20)
+            time.sleep(1.5)
+
+    def setting(self, name: str, *places: tuple[int, int]) -> None:
+        self.press("win+r")
+        time.sleep(1)
+        self.type(f"ms-settings:{name}")
+        self.press("enter")
+        _until(lambda: self.window("settings"), 20)
+        time.sleep(2)
+        left, top, *_ = self.desk.rect(self.window("settings"))
+        for x, y in places:
+            self.click(left + x, top + y)
+
+    def mute(self) -> None:
+        self.setting("sound", self.SPEAKER)
+
+    def volume(self, percent: int) -> None:
+        (start, y), (end, _) = self.SILENT, self.LOUD
+        self.setting("sound", (start + round((end - start) * percent / 100), y))
+
+    def dark_mode(self, on: bool) -> None:
+        self.setting("colors", self.DARK if on else self.LIGHT)
+
+    def trash(self, name: str) -> None:
+        self.open("file explorer")
+        self.go(str(self.home / "Desktop"))
+        self.type(name)  # jumps to the file whose name starts like this
+        self.press("delete")
+        time.sleep(1)
+
+    def memory_in_use(self) -> str:
+        return f"{psutil.virtual_memory().percent:.0f}%"
+
+    def loudness(self) -> str:
+        return f"{self.machine.state()['volume']}%"
+
+    def save_page(self, path: str) -> None:
+        self.open("browser")
+        self.go(f"{SITE}/{path}")
+        self.press("ctrl+s")
+        time.sleep(2)
+        self.press("enter")
+
+    def name_file(self, path: Path) -> None:
+        self.type(str(path))
+        self.press("enter")
+
 
 def page(path: str) -> str:
     return urlopen(f"http://{SITE}/{path}", timeout=10).read().decode("utf-8")  # noqa: S310
@@ -126,10 +219,6 @@ def write(p: Person, name: str, text: str) -> None:
 def swap(p: Person, close: str, start: str) -> None:
     p.close(close)
     p.open(start)
-
-
-def trash(p: Person, name: str) -> None:  # what the file manager does for the Delete key
-    subprocess.run(["gio", "trash", str(p.home / "Desktop" / name)], check=True)
 
 
 def extract(p: Person, name: str) -> None:
@@ -152,18 +241,6 @@ def zip_and_show(p: Person, ending: str) -> None:
     p.go(str(p.home / "Desktop"))
 
 
-def sum_up_memory(p: Person) -> str:
-    kb = {k: int(v.split()[0]) for k, v in (
-        line.split(":") for line in Path("/proc/meminfo").read_text().splitlines())}
-    return f"{100 * (kb['MemTotal'] - kb['MemAvailable']) / kb['MemTotal']:.0f}%"
-
-
-def loudness(p: Person) -> str:
-    said = subprocess.run(["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"], check=True,
-                          capture_output=True, text=True).stdout  # "Volume: 0.35"
-    return f"{float(said.split()[1]):.0%}"
-
-
 def ip_address(p: Person) -> str:
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
         s.connect(("192.0.2.1", 9))  # sends nothing: it only asks which address would be used
@@ -173,15 +250,6 @@ def ip_address(p: Person) -> str:
 def line_about(p: Person, word: str) -> str:
     lines = (p.home / "Documents" / "notes.txt").read_text(encoding="utf-8").splitlines()
     return next(line for line in lines if word in line)
-
-
-def save_page(p: Person, path: str) -> None:
-    p.open("browser")
-    p.go(f"{SITE}/{path}")
-    left, top, width, _ = p.desk.rect(p.window("browser"))
-    p.click(left + width - 109, top + 120)  # the download button above a PDF
-    time.sleep(2)
-    p.press("enter")
 
 
 def search(p: Person, word: str) -> None:
@@ -217,9 +285,7 @@ def copy_file_text(p: Person, name: str) -> None:
     p.open("text editor")
     p.press("ctrl+o")
     time.sleep(1.5)
-    p.type("/")  # opens the field for the path, and the letters after it would be lost
-    p.type(str(p.home / "Desktop" / name)[1:])
-    p.press("shift+end", "delete", "enter")  # first what the window completed by itself
+    p.name_file(p.home / "Desktop" / name)
     time.sleep(1.5)
     p.press("ctrl+a", "ctrl+c")
 
@@ -232,16 +298,17 @@ def rewrite_note(p: Person, text: str) -> None:
     p.press("ctrl+s")
 
 
-# Task: how to do it, then what is different in the request and in its repeat.
+# Task: how to do it, then what is different in the request and in its repeat. A name is a method
+# of Person, which may work in another way on Windows.
 SOLVED = {
-    "apps-03": (Person.open, ("file explorer",), ("terminal",)),
-    "apps-04": (Person.open, ("browser", "settings"), ("browser", "calculator")),
-    "apps-05": (Person.close, ("terminal",), ("browser",)),
+    "apps-03": ("open", ("file explorer",), ("terminal",)),
+    "apps-04": ("open", ("browser", "settings"), ("browser", "calculator")),
+    "apps-05": ("close", ("terminal",), ("browser",)),
     "apps-06": (swap, ("terminal", "calculator"), ("text editor", "calculator")),
     "apps-07": (lambda p: "Calculator and Text Editor", ()),
     "files-05": (lambda p, a, b: (p.home / "Desktop" / a).rename(p.home / "Desktop" / b),
                  ("draft.docx", "essay-final.docx"), ("poster.pptx", "poster-old.pptx")),
-    "files-06": (trash, ("timetable.pdf",), ("old-notes.txt",)),
+    "files-06": ("trash", ("timetable.pdf",), ("old-notes.txt",)),
     "files-07": (extract, ("holiday.zip",), ("album.zip",)),
     "files-08": (lambda p, a, b: shutil.copy(p.home / "Documents" / a, p.home / "Documents" / b),
                  ("essay.docx", "essay-backup.docx"), ("budget.xlsx", "budget-2027.xlsx")),
@@ -250,10 +317,10 @@ SOLVED = {
     "files-10": (lambda p, kind: [f.unlink() for f in (p.home / "Downloads").glob(kind)],
                  ("*.tmp",), ("*.log",)),
     "inapp-02": (lambda p, sum_: (p.type(sum_), p.press("enter")), ("36*15",), ("48*25",)),
-    "inapp-03": (Person.type, ("Exam on Sunday",), ("Lab on Monday",)),
+    "inapp-03": ("type", ("Exam on Sunday",), ("Lab on Monday",)),
     "inapp-04": (rewrite_note, ("Bring your student card",), ("Return the library books",)),
     "info-03": (ip_address, ()),
-    "info-04": (sum_up_memory, ()),
+    "info-04": ("memory_in_use", ()),
     "info-05": (lambda p, name: str(next(p.home.glob(f"Documents/**/{name}")).parent),
                 ("ticket.pdf",), ("passport.pdf",)),
     "info-06": (line_about, ("exam is in room",), ("lab",)),
@@ -262,19 +329,19 @@ SOLVED = {
     "multi-04": (lambda p, app, *file: (p.close(app), p.dark_mode(True), write(p, *file)),
                  ("text editor", "ready.txt", "ready to go"),
                  ("calculator", "done.txt", "finished")),
-    "settings-03": (Person.mute, ()),
-    "settings-04": (Person.volume, (80,), (65,)),
-    "settings-05": (Person.dark_mode, (True,)),
+    "settings-03": ("mute", ()),
+    "settings-04": ("volume", (80,), (65,)),
+    "settings-05": ("dark_mode", (True,)),
     "settings-06": (lambda p: (p.dark_mode(False), p.mute()), ()),
     "settings-07": (lambda p, percent: (p.mute(), p.volume(percent)), (65,), (25,)),
-    "settings-08": (loudness, ()),
+    "settings-08": ("loudness", ()),
     "text-03": (copy_text, ("Meeting at 5 pm in NAC 412",), ("Lab report due on Thursday",)),
     "text-04": (paste_into_file, ("room.txt",), ("clip.txt",)),
     "text-05": (copy_file_text, ("quote.txt",), ("address.txt",)),
     "web-03": (date_of, ("Exam date",), ("Project deadline",)),
     "web-04": (lambda p, what, name: write(p, name, date_of(p, what)),
                ("Exam date", "exam.txt"), ("Project deadline", "deadline.txt")),
-    "web-05": (save_page, ("files/lab5.pdf",), ("files/lab4.pdf",)),
+    "web-05": ("save_page", ("files/lab5.pdf",), ("files/lab4.pdf",)),
     "web-06": (search, ("algorithms",), ("python",)),
     "web-07": (follow, (5,), (3,)),
 }
@@ -283,6 +350,8 @@ SOLVED = {
 def prove(task: dict, person: Person) -> list[str]:
     """What is wrong with this task; an empty list is what we want."""
     solve, *runs = SOLVED[task["id"]]
+    if isinstance(solve, str):
+        solve = getattr(type(person), solve)
     checks = [task["check"], task.get("repeat_check")]
     wrong = []
     for n, values in enumerate(runs):
@@ -316,7 +385,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Prove that every test task can be done.")
     parser.add_argument("--only", default=None, help="comma-separated task ids")
     args = parser.parse_args(argv)
-    person = Person(this_machine(serve()))
+    person = (WindowsPerson if sys.platform == "win32" else Person)(this_machine(serve()))
     tasks = [t for t in load_tasks("test") if not args.only or t["id"] in args.only.split(",")]
     bad = again = 0
     for task in tasks:

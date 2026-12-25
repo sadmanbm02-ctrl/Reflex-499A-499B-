@@ -1255,3 +1255,19 @@ Order for Windows:
 
 First look at 20:11: 68 of the 70 runs of Reflex's first round are done. Failed first runs: apps-04, files-09, inapp-04,
 info-05, info-06, web-03, web-06, all known faults of Reflex; inapp-02 and inapp-03, which menus had spoiled, passed.
+
+**20:37: the user said yes to Windows tonight** ("Yes, run it tonight": the account `bench`, the copy into
+`C:/Users/Public/reflex-bench`, the job loop, the PC not usable for about 4 hours). At 20:35 the account did not exist yet
+(`Get-LocalUser bench`); the user has the command and was told not to sign in before we say so. The second set was at 129
+of 420 runs (B1 of round 1 at task 24 of 35, 15 passed).
+
+`bench/solutions.py` has a `WindowsPerson` now: apps by name from the Start menu, Settings pages by `ms-settings:sound` and
+`ms-settings:colors`, own ways to delete, save a PDF and name a file. **Not tried yet.** Open: the five places `SPEAKER,
+SILENT, LOUD, LIGHT, DARK` are still (0, 0) and must be measured in the real account at 1280 x 800 (the mode of the colours
+page is a list, so it may need two clicks). For Ubuntu the actions are the same as before, only moved; run `sol35.sh`
+once more there after the comparison and `push.sh`, and the whole suite on both systems, before the results are written up.
+
+Next, in this order: the second set ends (about 22:20) -> `ana2.sh`, results into `docs/499B/results/ubuntu-main2/`, commit
+-> `qwen3:8b` cross-check -> safety suites -> `suite.sh`, `push.sh`, `sol35.sh` -> `python -m bench.windows_account copy`
+-> tell the user to sign in to `bench` and start `start.cmd`. If the user wants to sleep earlier, Windows goes first and the
+two Ubuntu extras come afterwards (one comparison at a time: both use the graphics card).

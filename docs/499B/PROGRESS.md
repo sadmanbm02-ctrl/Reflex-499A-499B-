@@ -1271,3 +1271,6 @@ Next, in this order: the second set ends (about 22:20) -> `ana2.sh`, results int
 -> `qwen3:8b` cross-check -> safety suites -> `suite.sh`, `push.sh`, `sol35.sh` -> `python -m bench.windows_account copy`
 -> tell the user to sign in to `bench` and start `start.cmd`. If the user wants to sleep earlier, Windows goes first and the
 two Ubuntu extras come afterwards (one comparison at a time: both use the graphics card).
+
+**The user will sign in to `bench` at 23:30** (their answer to "at 23:30, or Windows first?"). So the order above stays, and by
+23:25 these must be done: results of the second set, cross-check, safety suites, suites on both systems, the copy.

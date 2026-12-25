@@ -79,15 +79,19 @@ def test_reset_clears_the_folders_and_keeps_the_rest(desk):
     assert desk.adapter.set == {"volume": 50, "muted": False, "dark_mode": False, "clipboard": ""}
 
 
-def test_every_run_starts_with_the_same_app_data(desk):
+def test_every_run_starts_with_the_same_app_data(desk, monkeypatch):
     history = desk.home / ".config/google-chrome-for-testing/Default/History"
     history.parent.mkdir(parents=True)
     history.write_text("clean")
     desk.machine.reset()
     history.write_text("the run before")
     (desk.home / ".config/pavucontrol.ini").write_text("new")
+    services = []
+    monkeypatch.setattr(m, "_keepers", lambda verb: services.append((verb, history.read_text())))
     desk.machine.reset()
     assert history.read_text() == "clean"
+    # They must not write the old data back, and an app must never wait for one that was ended.
+    assert services[0] == ("stop", "the run before") and services[-1] == ("start", "clean")
     assert not (desk.home / ".config/pavucontrol.ini").exists()
 
 

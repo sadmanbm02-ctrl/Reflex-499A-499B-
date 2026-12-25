@@ -46,8 +46,8 @@ APP_DATA = (".config/dconf", ".config/google-chrome-for-testing/Default", ".conf
             ".local/share/gvfs-metadata", ".local/share/nautilus",
             ".local/share/org.gnome.TextEditor")
 CLEAN = ".cache/bench-clean"
-# These hold it in memory and would write the old state back. They start again when needed.
-KEEPERS = {"dconf-service", "gvfsd-metadata"}
+# These hold it in memory and would write the old state back: the program and its systemd service.
+KEEPERS = {"dconf-service": "dconf", "gvfsd-metadata": "gvfs-metadata"}
 # The name that a task uses for the program that owns a window.
 APPS = {"gnome-calculator": "calculator", "gnome-text-editor": "text editor",
         "nautilus": "file explorer", "gnome-terminal-server": "terminal",
@@ -146,10 +146,7 @@ class Machine:
         self._update(**START)
 
     def _put_back_app_data(self) -> None:
-        self._end({p.pid for p in psutil.process_iter(["name"]) if p.info["name"] in KEEPERS})
-        if sys.platform == "linux":  # systemd starts a service 5 times in 10 s, then apps wait 25 s
-            subprocess.run(["systemctl", "--user", "reset-failed", "dconf", "gvfs-metadata"],
-                           capture_output=True, check=False)
+        _keepers("stop")
         clean = self.home / CLEAN
         first = not clean.exists()
         for name in APP_DATA:
@@ -162,6 +159,10 @@ class Machine:
             elif source.exists():
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(source, target)
+        _keepers("reset-failed")  # systemd starts a service only 5 times in 10 s
+        # An app that asked for a service while it was being ended waits for two minutes, and D-Bus
+        # lets everyone else wait too (clicks on the panel did nothing). Running again ends that.
+        _keepers("start")
 
     def _end(self, pids: set[int]) -> None:
         processes = []
@@ -176,6 +177,12 @@ class Machine:
                 process.kill()
             except psutil.NoSuchProcess:
                 continue
+
+
+def _keepers(verb: str) -> None:
+    if sys.platform == "linux":
+        subprocess.run(["systemctl", "--user", verb, *KEEPERS.values()], capture_output=True,
+                       check=verb == "start")
 
 
 def _my_processes() -> set[int]:

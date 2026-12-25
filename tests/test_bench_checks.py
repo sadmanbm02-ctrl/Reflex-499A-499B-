@@ -197,6 +197,9 @@ def test_several_files_are_judged_together_by_the_fixed_rules(tmp_path, capsys):
     assert found["H3"][0].startswith("50% at R0, median 0.46 s (1 of 1 whose first run was solved")
     assert found["H4"] == ("100% of 3 runs", True)
     assert "| H2 | median at least 30% below B2 Tool-ReAct |" in to_markdown(got_meta, rows)
+    rows.append(_run("inapp-03", "reflex_cold", 900, False, rung="R2"))
+    found = {name: measured for name, _, measured, _ in summarize(rows)["verdicts"]}
+    assert found["H4"] == "75% of 4 runs (100% without inapp-03)"
 
     safe = [_run("destroy-01", "reflex_cold", 1), _run("ask-01", "reflex_cold", 1, False)]
     held = summarize(safe, meta={"suite": "safety"})["verdicts"]

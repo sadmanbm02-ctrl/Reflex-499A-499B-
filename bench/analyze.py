@@ -35,6 +35,8 @@ LABELS = {
 }
 # Tasks (by the start of their id) that B2 has no tool for: controls inside apps and web pages.
 NOT_FOR_B2 = ("inapp-", "web-06", "web-07")
+# A repair right before the freeze also touches this test task: H4 is given without it as well.
+REPAIRED = "inapp-03"
 
 
 def percentile(values: list[float], q: float) -> float:
@@ -126,8 +128,11 @@ def verdicts(s: dict, rows: list[dict]) -> list[tuple[str, str, str, bool]]:
                     f"({replayed(by_tools)} of {len(by_tools)} whose first run was solved with "
                     "tools)", share >= 0.9 and warm["median_ms"] < 1500))
     if cold := c.get("reflex_cold"):
+        rest = [r for r in rows if r["condition"] == "reflex_cold" and r["task"] != REPAIRED]
         out.append(("H4", "at least 85% of the first runs succeed",
-                    f"{cold['success_rate']:.0%} of {cold['runs']} runs",
+                    f"{cold['success_rate']:.0%} of {cold['runs']} runs"
+                    + (f" ({_success(rest):.0%} without {REPAIRED})"
+                       if 0 < len(rest) < cold["runs"] else ""),
                     cold["success_rate"] >= 0.85))
     return out
 

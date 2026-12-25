@@ -8,6 +8,8 @@
 unset WAYLAND_DISPLAY PULSE_SERVER
 export XDG_RUNTIME_DIR="/run/user/$(id -u)" DISPLAY=:99 GDK_BACKEND=x11 XDG_SESSION_TYPE=x11
 export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
+export XDG_SESSION_CLASS=user             # without it the file search does not start, and every
+                                         # open or save window waits 2 minutes for it
 export XDG_CURRENT_DESKTOP=ubuntu:GNOME # GNOME Settings starts only when it finds this
 export PATH="$HOME/.local/bin:$PATH"     # the browser
 
@@ -75,7 +77,7 @@ CONF
     wait_for test -S /tmp/.X11-unix/X99
     systemctl --user unset-environment WAYLAND_DISPLAY PULSE_SERVER
     dbus-update-activation-environment --systemd DISPLAY GDK_BACKEND XDG_SESSION_TYPE \
-        XDG_CURRENT_DESKTOP PATH
+        XDG_SESSION_CLASS XDG_CURRENT_DESKTOP PATH
     systemctl --user restart pipewire pipewire-pulse wireplumber
     wait_for wpctl get-volume @DEFAULT_AUDIO_SINK@
     for theme in IconThemeName ThemeName; do

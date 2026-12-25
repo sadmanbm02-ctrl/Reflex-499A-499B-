@@ -873,6 +873,18 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
     setting it on Sadman's own Ollama needs their yes.
   * `apps.open` on Ubuntu had one more place that read the output of the started app (second try with `gtk-launch`): it would
     have waited until the app is closed. Both tries are one loop now, without pipes.
+* **25 December, 07:40: the main comparison is prepared; why file windows hung.**
+  * The rules of the main comparison stand in `docs/499B/BENCHMARK.md`, written before any agent ran on the test tasks.
+    It replaces `TEST_TASKS_DRAFT.md`, which is deleted at the freeze. The advisor has not read it yet.
+  * `bench/rounds.py` runs it: three rounds, the agents take turns in being first, a complete file is not measured again.
+    `bench/run.py` saves after every task, and a crash of an agent fails its task only.
+  * `bench/analyze.py` takes several files and judges H1 to H5 (`verdicts`). H3 counts only repeats that succeeded at R0: a
+    run that gave up without a plan is labelled R0 too. H2 now also leaves out web-06 and web-07 (advisor's point 12).
+  * **Found: the file search of Ubuntu never started on the test desktop** (`localsearch-3.service`: "unmet condition
+    XDG_SESSION_CLASS=user"). Every open or save window waited up to 120 s for it. A real desktop sets this variable;
+    `bench/ubuntu_desktop.sh` does now too. To be proven with web-05 and text-05.
+  * B1 comparison, round 3 with working typing: the OSWorld way finished 6 of 14 dev tasks (files-01/02/04, info-01/02,
+    multi-01, settings-01 and inapp-01 failed). v2 runs.
 * Next: (1) B1 the OSWorld way and the comparison by the stop rule above; (2) faults that the dev tasks show with Reflex
   and B2 (list above, `results/dev35.json`); (3) inapp-01 on a real document; (4) a question back for ambiguous
   requests, or report it as missing; (5) write and freeze the test tasks. No more latency tuning after (1) (advisor).

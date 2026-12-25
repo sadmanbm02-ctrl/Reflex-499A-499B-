@@ -220,6 +220,8 @@ def copy_file_text(p: Person, name: str) -> None:
 
 
 def rewrite_note(p: Person, text: str) -> None:
+    left, top, right, bottom = p.desk.rect(p.window("text editor"))
+    p.click((left + right) // 2, (top + bottom) // 2)  # a window of the setup may lack the focus
     p.press("ctrl+a")
     p.type(text)
     p.press("ctrl+s")

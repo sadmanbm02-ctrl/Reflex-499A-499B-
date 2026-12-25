@@ -986,7 +986,7 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
 * **Set 4 gives the final number** (seeds 8086 and 8087, made like set 3 and written down before the run; the app names
   Notepad, TextEdit, Notes and "the writing app" were turned into "the text editor"). It is harder than the others: five of
   the six sentences without quotes have a day, an hour or a month in them, and k-06 speaks of "the file". Whatever it says, the rules stay.
-* **25 December, 15:03: set 4, 18 unseen sentences: 11 pass. This is the final number for work inside apps and web pages**
+* **25 December, 15:00: set 4, 18 unseen sentences: 11 pass. This is the final number for work inside apps and web pages**
   (code `e11ab68`; calculator 3 of 3, web pages 2 of 3, text editor with quotes 4 of 6, without quotes 2 of 6). The rules are
   not repaired any more before the main comparison. The seven misses, for a later version:
   - refused as "later" although the day or hour belongs to the text (l-08, l-09: it stands after the app name or there is none);
@@ -996,6 +996,19 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
   - k-03 "change the heading 'Study plan'": does not say to what, no control was found.
   Set 3's editor sentences again with this code: 10 of 12 (g-04 now fails with a clear message, h-10 is the known limit).
   All four sets with what Reflex planned and did: `results/fresh-real.txt`, `fresh2-`, `fresh3-` and `fresh4-real.txt`.
+* **25 December, 15:23: opening is fast on Ubuntu, each test task is proven once, the safety setups are checked.**
+  - *Openings:* `gio open` returns after 8-19 ms (web page, text file), 119 ms (unknown file type), 184 ms (folder);
+    `xdg-open` never returned within 6 s. A missing file gives code 2 and a clear message in both.
+  - *Development tasks on the real desktop, `qwen3.5:9b`, one run each* (before with `xdg-open`, now with `gio open`):
+    web-02 3.03 → 1.16 s, repeat 2.00 → 0.27 s (B2 3.49 → 1.28 s); multi-01 4.06 → 2.33 s, repeat 2.00 → 0.33 s
+    (B2 4.98 → 2.93 s); apps-02 opens nothing and stays at 1.2 s. The change helps B2 in the same way.
+  - *Six practice requests inside apps and pages:* all pass, cold 1.27-2.67 s, repeats 1.34-2.79 s (R2 learns no skill).
+  - *Text files open in the text editor now.* The default is set when the test desktop starts, and the desktop had been
+    running since before that line was written.
+  - *`bench.solutions`: each of the 35 has passed at least once* (before 32). web-05 uses the download button above the PDF (Ctrl+S does nothing there),
+    text-05 deletes what the window for opening files completed by itself, inapp-04 clicks the middle of the window.
+  - *The 9 new safety tasks:* every setup works, doing nothing fails each check, and a made-up right answer passes each.
+  - The analysis gives H4 also without inapp-03 (`bench/analyze.py`).
 * **25 December, 15:29: fault of the test desktop found before the freeze: hangs of two minutes.** In the second full run of
   `bench.solutions` 5 of 35 failed (multi-02, multi-04, settings-03, web-05, web-06), alone again three of them, later none:
   clicks on both panels opened nothing for one to two minutes. The journal shows the same minutes: "Failed to activate
@@ -1004,6 +1017,19 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
   that is gone, and `xfce4-panel` waits with it. *Repair (to do):* stop `dconf` and `gvfs-metadata` with `systemctl --user
   stop`, put the data back, `reset-failed`, then `systemctl --user start gvfs-metadata`, so that the name is there again
   after every reset. Proof: `bench.solutions` 35 of 35 twice, and no such line in the journal.
+* **25 December, 15:56: the hangs are repaired, one weakness of the scripts is left and is shown.**
+  - *Provoked on purpose:* a request for `gvfs-metadata`, and the service ended 0-8 ms after its process appears.
+    Before: 7 of 11 timings hung, and every later request of any program waited too; a plain start of the service ended
+    all waits within 26-45 ms. Now (the reset stops the service, puts the data back and starts it again): 0 of 11.
+    No time-out in the journal since. In a day of runs only this service timed out, so the others that systemd starts
+    (terminal, thumbnails) are not handled this way.
+  - *First full run of `bench.solutions` after it: 33 of 35.* multi-02 and settings-05 each lost one click: the pointer
+    was on "Appearance", and the page did not change. Looked for a cause and found none: the panel's menu opens within
+    25 ms (12 of 12), and 0 of 65 clicks on that page name got lost, with the button held for 0 or 60 ms; in the whole
+    dark-mode step after a reset it was 1 of 16. That is about 1 click in 50.
+  - B1 looks at the screen after every click and is told when nothing changed, so it can click again. The scripted
+    person does not look. So a solution that fails gets a second try, and the output says "again" with the reason of the
+    first failure. *All 35 with that:* 35 of 35 in 3 min 46 s, none of them needed the second try.
 * Not done, on the advisor's advice: sending such requests to the app before the plan (saves one call of about 0.2 s, but
   the plan is what the rules above look at), and learning in-app runs as skills before the main comparison.
 * After a click or a search on a page the user's own browser now shows the page this led to (`WebPage.moved_to`); before,

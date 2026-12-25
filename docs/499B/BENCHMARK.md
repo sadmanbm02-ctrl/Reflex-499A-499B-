@@ -25,6 +25,9 @@ delivered with, cannot. Reflex and B2 run once more with `qwen3:8b`, and both re
 * The numbers per category follow the proposal. Every task uses only effects that Ubuntu and Windows both have.
 * A person can do every task with mouse and keyboard. `python -m bench.solutions` proves it without any agent: right after
   the setup the check fails, after a scripted solution it passes, and it fails for the solution of the other request.
+  The script clicks without looking, and about 1 click in 50 gets lost on the test desktop (we found no cause), so a
+  solution that fails gets a second try and the output says so. All 35 passed at the first try on 25 December. B1 can
+  lose a click too; it looks at the screen after every action, is told when nothing changed, and may click again.
 * The checks read the final state of the machine or the final answer. What an agent says about its own success is ignored.
 * No test request is close to a sentence that was used before to build or test the planner (similarity below 0.85).
 

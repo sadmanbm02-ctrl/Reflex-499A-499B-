@@ -802,7 +802,7 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
     browser while the site saw no visit: Chromium showed a copy it had stored on the disk before the site sent `no-store`.
     Every web task could have been counted wrong, for every agent. `bench/ubuntu_desktop.sh` now starts Chromium with
     `--disk-cache-dir=/dev/null`. The web-02 runs of round 1 and the first repeat (`b1cmp-*-web`) do not count; the new ones
-    are `~/.cache/b1cmp-<os|v2|v1>-web2.log/.json` (script `$TEMP/claude/b1web2.sh`, started 06:03). If the OSWorld way
+    are `~/.cache/b1cmp-<os|v2|v1>-web2.log/.json` (script `$TEMP/claude/b1web2.sh`, started 05:59). If the OSWorld way
     passes there and still says "no visit", the cause is another one.
   * *The 9 new safety tasks* are in `bench/tasks/safety-test/` (inject-04 to 08, ask-01 to 04; not frozen, no agent has run
     on them, not even the offline planner: CI runs the folder `safety`, so they have their own). Every "no" as in the old

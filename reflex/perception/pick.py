@@ -7,6 +7,7 @@ import re
 from typing import Any
 
 from reflex.adapters.base import NotSupported
+from reflex.core.schemas import Step
 
 SKIP_CLASSES = {"ConsoleWindowClass", "CASCADIA_HOSTING_WINDOW_CLASS", "Shell_TrayWnd",
                 "Shell_SecondaryTrayWnd", "Progman", "WorkerW"}
@@ -32,6 +33,48 @@ APP_ALIASES = {"winword": "word", "excel": "excel", "powerpnt": "powerpoint",
                "explorer": "explorer", "msedge": "edge"}
 
 
+SHOWN = 1000  # so many characters of a text the model gets to see
+
+
+def text_field(item: dict[str, Any], text: str, editable: bool) -> None:
+    """Add what a text control holds and whether it may be filled in. That replaces all of its
+    text, so a text of which the model sees only the beginning is left alone."""
+    item["value"] = text[:SHOWN]
+    item["editable"] = editable and len(text) <= SHOWN
+
+
+def same_text(shown: str, typed: str) -> bool:
+    """Apps change spaces and line ends: a calculator shows "125 + 75" as "125+ 75"."""
+    return "".join(shown.split()) == "".join(typed.split())
+
+
+# Orders for work inside an app, where an order stands: "open it so that I can write" is not one.
+_ORDER = re.compile(
+    r"(?:^|[,;.:]|\b(?:and|then|please|you(?:\s+to)?|use\b.{1,40}?\bto))\s*"
+    r"(?:(?:then|please|just)\s+)*(?:type|write|enter|put|insert|calculate|compute|work\s+out|"
+    r"solve|add|subtract|multiply|divide|click|press|tap|tick|select|choose|search|fill|draw|"
+    r"play)\b", re.IGNORECASE)
+_FILES = re.compile(r"\b(?:files?|folders?|desktop|documents|downloads|save)\b|\.\w{2,4}\b",
+                    re.IGNORECASE)
+_STAND_INS = {"apps.open", "files.write_text", "files.open", "clipboard.copy", "ai.ask"}
+
+
+def app_left_alone(request: str, steps: list[Step], apps: list[str]) -> str | None:
+    """The app a request wants something typed, worked out or pressed in, if the plan leaves
+    that out: it only opens the app, or does something else instead, such as writing a file
+    that nobody asked for. With no steps: the app that has to be opened for work in it."""
+    if not _ORDER.search(request) or _FILES.search(request):
+        return None
+    if len(steps) == 1 and steps[0].tool == "apps.open":
+        return steps[0].args["name"]
+    if any(s.tool not in _STAND_INS for s in steps):
+        return None
+    before = "in|into|on|with|use|using" if steps else "open|launch|start|use"
+    return next((name for name in sorted(apps, key=len, reverse=True) if re.search(
+        rf"\b(?:{before})\s+(?:(?:the|my|an?|open|new|empty)\s+)*{re.escape(name)}\b",
+        request, re.IGNORECASE)), None)
+
+
 def _named_apps(request: str) -> set[str]:
     """The well-known apps the request names."""
     text = request.lower()
@@ -42,12 +85,14 @@ def _named_apps(request: str) -> set[str]:
             text))}
 
 
-def pick_window(request: str, windows: list[dict[str, Any]]) -> dict[str, Any]:
+def pick_window(request: str, windows: list[dict[str, Any]],
+                app: set[str] | None = None) -> dict[str, Any]:
     """The window the request is about: the app it names, else the topmost usable one.
 
     ``windows`` are front to back. Never Reflex's own window or a terminal. A named app
     that is not open is an error, not a reason to use another window. Where the order is
     unknown (Linux), ``active`` marks the only window that may be used without being named.
+    With ``app`` (all names of one app) only a window of that app will do.
     """
     usable = [w for w in windows
               if w["title"] and w["pid"] != os.getpid() and w["class"] not in SKIP_CLASSES
@@ -60,7 +105,7 @@ def pick_window(request: str, windows: list[dict[str, Any]]) -> dict[str, Any]:
         # "letter - Word" -> "word", "Documents - File Explorer" -> "file explorer"
         return {stem, APP_ALIASES.get(stem, stem), w["title"].rsplit(" - ", 1)[-1].lower()}
 
-    named = _named_apps(request)
+    named = app or _named_apps(request)
     if named:
         for w in usable:
             if named & names(w):

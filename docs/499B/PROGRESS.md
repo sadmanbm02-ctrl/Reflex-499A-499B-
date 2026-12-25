@@ -905,6 +905,19 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
     opens the GNOME text editor. To do: set it in `bench/ubuntu_desktop.sh` (`gio mime text/plain org.gnome.TextEditor.desktop`).
   * text-05 (clipboard empty after Ctrl+O, path, Enter) and web-05 (no file after Ctrl+S, Enter) still fail with the file
     search setting. Next: one picture of each dialog.
+* **25 December, 13:33: work inside apps repaired (deliberate change before the freeze, seen by the advisor).** Practice
+  requests r2-01..06 on the real desktop with `qwen3.5:9b`: **6 of 6** (0 of 6 before), 1.2 to 2.7 s cold, 1 or 2 model
+  calls. Three separate faults: (a) the planner only opened the app or wrote a file, and the check let it pass: new rule
+  `app_left_alone` in `perception/pick.py`, used after the plan in `core/router.py` (`_run_in_app` opens the app if it has no
+  window, waits for its controls, goes on in R2); (b) two nameless text areas in the calculator, one of them read only: controls
+  now carry `value` and `editable`, text goes only into editable ones, a text longer than 1000 characters is never replaced,
+  nobody "clicks" a text field; (c) `127.0.0.1:8123/...` was no web page and "search" no action (`perception/page.py`).
+  `planner.md`, `planner.py` word rules, `check.md` and the tool list are unchanged, so the 13 model sets stay valid; 0 of their
+  231 sentences are sent another way. `ui.md` (not frozen) got one rule about fields and calculators.
+  The calculator re-spaces "125 + 75", so texts are compared without spaces. Suites green on both systems (before the new tests).
+* Still to do for this change: about 10 fresh sentences once (half of them ones that must NOT go to the app; written before the
+  run, report that number, not the six); R2 on Windows once (Notepad: `editable` from `ValueIsReadOnly`); Windows calculator has
+  probably no editable field and needs 7 clicks for "144/12=", the limit is 6 actions (Windows branch).
 * Next: (1) B1 the OSWorld way and the comparison by the stop rule above; (2) faults that the dev tasks show with Reflex
   and B2 (list above, `results/dev35.json`); (3) inapp-01 on a real document; (4) a question back for ambiguous
   requests, or report it as missing; (5) write and freeze the test tasks. No more latency tuning after (1) (advisor).

@@ -47,6 +47,7 @@ from reflex.memory.episodes import EpisodeLog
 from reflex.memory.skills import SkillMatch, SkillStore, render
 from reflex.memory.undo import UndoJournal
 from reflex.perception.page import WebPage, address_to_act_on, sends_unasked
+from reflex.perception.pick import KNOWN_APPS, TERMINAL_PROCESSES, app_left_alone
 from reflex.perception.screen import click_target, find, ollama_asker
 from reflex.perception.state import collect_state
 from reflex.safety.guard import check_request
@@ -266,6 +267,9 @@ class Router:
         self._left_out(outcome.dropped, warnings)
 
         used = {"model_calls": calls, "tokens_in": tin, "tokens_out": tout, "cost_usd": cost}
+        if plan.needs in (None, "in_app") and (app := app_left_alone(
+                request, plan.steps, [*self.ctx.adapter.app_names(), *KNOWN_APPS])):
+            return self._run_in_app(request, app, episode_id, plan, timer, used)
         if plan.needs == "in_app":  # controls inside a window: rung R2
             return self._run_r2(request, episode_id, plan, timer, used)
         if plan.needs == "vision":  # something only the pixels show: rung R3
@@ -401,10 +405,61 @@ class Router:
             self.ctx.page.close()
             self.ctx.page = None
 
+    def _run_in_app(self, request: str, app: str, episode_id: int, needs: Plan,
+                    timer: StageTimer, used: dict) -> EpisodeResult:
+        """Rung R2 in the app the request names. It is opened first if it has no window yet."""
+        names = self.ctx.adapter.process_names(app) | {app.lower()}
+        opening = Plan(plan_id=needs.plan_id, rung="R2",
+                       steps=[Step(id="s1", tool="apps.open", args={"name": app})])
+
+        def failed(message: str) -> EpisodeResult:
+            return EpisodeResult(request=request, rung="R2", status="failed", message=message,
+                                 plan=opening, **used)
+
+        def look() -> dict | None:
+            try:
+                return self.ctx.adapter.a11y_tree(request, self.ctx.config.a11y_node_cap, names)
+            except NotAvailableYet:
+                raise
+            except NotSupported:
+                return None  # no window yet
+
+        if names & {process.removesuffix(".exe") for process in TERMINAL_PROCESSES}:
+            return failed("Reflex does not control terminals.")
+        opened = []
+        try:
+            with timer.stage("perceive"):
+                snapshot = look()
+            if snapshot is None:
+                if blocked := self._static_check(opening, request):
+                    return failed(blocked).model_copy(update={"status": "blocked"})
+                out = self._execute(opening, request, episode_id, timer)
+                opened = out.records
+                if not out.ok:
+                    return failed(out.message).model_copy(
+                        update={"status": out.status, "steps": opened})
+                with timer.stage("perceive"):  # until its controls are there, and stay the same
+                    seen, until = None, time.monotonic() + 15
+                    while time.monotonic() < until and not self.killswitch.triggered:
+                        snapshot = look()
+                        count = len(snapshot["elements"]) if snapshot else 0
+                        if count and count == seen:
+                            break
+                        seen = count
+                        time.sleep(0.05)
+        except NotAvailableYet as exc:
+            return failed(str(exc)).model_copy(update={"status": "needs_escalation"})
+        return self._run_r2(request, episode_id, needs, timer, used, names, snapshot, opened)
+
     def _run_r2(self, request: str, episode_id: int, needs: Plan, timer: StageTimer,
-                used: dict) -> EpisodeResult:
-        """Read the window's controls, ask which to use, act; at most four rounds."""
-        records, warnings, done = [], [], []
+                used: dict, names: set[str] | None = None, first: dict | None = None,
+                opened: list | None = None) -> EpisodeResult:
+        """Read the window's controls, ask which to use, act; at most four rounds.
+
+        ``names``: only a window of this app; ``first`` what was read of it already, and
+        ``opened`` the step that opened it."""
+        records, warnings = [*(opened or [])], []
+        done = [r.message for r in records]
         plan = Plan(plan_id=needs.plan_id, steps=[], rung="R2")
         self.ctx.ui_selected = None
         app = None  # the process of the first window: later rounds must stay in it
@@ -429,8 +484,9 @@ class Router:
             self.on_event("R2: reading the controls of the window")
             try:
                 with timer.stage("perceive"):
-                    snapshot = (page or self.ctx.adapter).a11y_tree(
-                        request, self.ctx.config.a11y_node_cap)
+                    snapshot = first or (page or self.ctx.adapter).a11y_tree(
+                        request, self.ctx.config.a11y_node_cap, *([names] if names else []))
+                    first = None
             except (NotSupported, OSError) as exc:
                 # an app that accessibility cannot see may still be on the screen
                 if not (records or page) and (seen := self._run_r3(

@@ -108,21 +108,21 @@ def ui_schema(elements: list[dict], lines: bool = True) -> dict[str, Any]:
     """Output grammar for one rung R2 call: only ids that are on screen can be named."""
     ids = [e["id"] for e in elements]
     toggles = [e["id"] for e in elements if "on" in e]
-    # On a web page text goes only into fields, and a field is never "clicked": offered that,
-    # the model clicked the search box instead of the search button and called it done.
-    fields = [] if lines else [e["id"] for e in elements if e["role"] in ("Edit", "ComboBox")]
-    others = [i for i in ids if i not in toggles and i not in fields]
+    # Text goes only into fields, and a field is never "clicked": offered that, the model
+    # clicked the search box instead of the search button and called it done.
+    texts = [e["id"] for e in elements if e["role"] in ("Document", "Edit")]
+    fields = [e["id"] for e in elements if e["role"] in ("Document", "Edit", "ComboBox")
+              and e.get("editable", True)]
+    others = [i for i in ids if i not in toggles and i not in texts and (lines or i not in fields)]
 
     def shape(do: str, among: list[str] = ids, **extra: Any) -> dict[str, Any]:
         props = {"do": {"const": do}, "element": {"enum": among}, **extra}
         return {"type": "object", "properties": props, "required": list(props),
                 "additionalProperties": False}
 
-    if lines:
-        shapes = [shape("select_line", line={"type": "integer"}),
-                  shape("set_text", text={"type": "string"})]
-    else:  # a web page has no document lines
-        shapes = [shape("set_text", fields, text={"type": "string"})] if fields else []
+    shapes = [shape("set_text", fields, text={"type": "string"})] if fields else []
+    if lines and texts:  # a web page has no document lines
+        shapes.append(shape("select_line", texts, line={"type": "integer"}))
     if others:
         shapes.append(shape("click", others))
     if toggles:  # a toggle click must say which state is wanted

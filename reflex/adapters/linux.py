@@ -285,10 +285,11 @@ class LinuxAdapter(Adapter):
             return
         raise NotSupported("Install wl-clipboard (Wayland) or xclip (Xorg) for clipboard access.")
 
-    def a11y_tree(self, request: str, max_nodes: int = 150) -> dict[str, Any]:
+    def a11y_tree(self, request: str, max_nodes: int = 150,
+                  app: set[str] | None = None) -> dict[str, Any]:
         from reflex.perception import a11y_linux
 
-        return a11y_linux.get_tree(request, max_nodes)
+        return a11y_linux.get_tree(request, max_nodes, app)
 
     def ui_act(self, handle: Any, element: dict[str, Any], action: str,
                value: Any = None) -> dict[str, Any]:

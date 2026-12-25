@@ -241,6 +241,8 @@ def drop_after_power(steps: list[Step]) -> tuple[list[Step], list[Step]]:
 
 def _control_line(element: dict) -> str:
     extra = f" [{'on' if element['on'] else 'off'}]" if "on" in element else ""
+    if element.get("editable") is False:
+        extra += " (read only)"
     if element.get("value"):
         extra += f" = {element['value']!r}"
     return f"{element['id']} {element['role']} {element['name'][:60]!r}{extra}"

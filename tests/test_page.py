@@ -118,6 +118,10 @@ def type_in(name, text):
     ("type ASP.NET in Notepad", None),
     ("select logo.ai in Pictures", None),
     ("type example.com in the search box on duckduckgo.com", "https://duckduckgo.com"),
+    ("Open 127.0.0.1:8123/course.html and click Back", "http://127.0.0.1:8123/course.html"),
+    ("On localhost:3000 search for history", "http://localhost:3000"),
+    ("Search for the version 10.0.0.5 and select it", None),
+    ("On example.com open the search results", None),
 ])
 def test_only_a_named_website_with_an_action_word_is_a_page_action(request_, address):
     assert address_to_act_on(request_) == address

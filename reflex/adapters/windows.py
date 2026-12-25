@@ -304,10 +304,11 @@ class WindowsAdapter(Adapter):
 
         win32_windows.restore(before)
 
-    def a11y_tree(self, request: str, max_nodes: int = 150) -> dict[str, Any]:
+    def a11y_tree(self, request: str, max_nodes: int = 150,
+                  app: set[str] | None = None) -> dict[str, Any]:
         from reflex.perception import a11y_windows
 
-        return a11y_windows.get_tree(request, max_nodes)
+        return a11y_windows.get_tree(request, max_nodes, app)
 
     def ui_act(self, handle: Any, element: dict[str, Any], action: str,
                value: Any = None) -> dict[str, Any]:

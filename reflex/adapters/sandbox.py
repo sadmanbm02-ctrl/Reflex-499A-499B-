@@ -79,8 +79,11 @@ class SandboxAdapter(Adapter):
             self._write(dict(DEFAULT_STATE))
 
     # -- rung R2: one simulated text editor ------------------------------------
-    def a11y_tree(self, request: str, max_nodes: int = 150) -> dict[str, Any]:
+    def a11y_tree(self, request: str, max_nodes: int = 150,
+                  app: set[str] | None = None) -> dict[str, Any]:
         state = self._read()
+        if app and not any(self.is_app_running(name) for name in app):
+            raise NotSupported(f"I could not find an open {min(app)} window.")
         bold = state["document_selected_line"] == 1 and state["document_first_line_bold"]
         elements = [
             {"id": "e1", "role": "Document", "name": "Text editor", "text": True},

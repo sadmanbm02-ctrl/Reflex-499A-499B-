@@ -14,7 +14,7 @@ from typing import Any
 import psutil
 
 from reflex.adapters.base import NotAvailableYet, NotSupported
-from reflex.perception.pick import TERMINAL_PROCESSES, pick_window
+from reflex.perception.pick import SHOWN, TERMINAL_PROCESSES, pick_window, same_text, text_field
 
 MAX_VISITED = 3000  # a safety net for huge trees (web pages, spreadsheets)
 
@@ -116,17 +116,20 @@ def _walk(window) -> list[tuple[Any, dict[str, Any]]]:
         item["safe"] = "on" in item or _selects(node)
         if role in ("Document", "Edit") and node.get_text_iface() is not None:
             item["text"] = True
-            if role == "Edit":
-                item["value"] = _read(node)[:80]
+            text_field(item, _read(node, SHOWN + 1), states.contains(atspi.StateType.EDITABLE)
+                       and node.get_editable_text_iface() is not None)
+            if not (name or item["value"] or item["editable"]):
+                continue  # an empty message area
         out.append((node, item))
     out.sort(key=lambda pair: pair[1]["role"] not in ("Document", "Edit"))
     return out
 
 
-def _read(node) -> str:
+def _read(node, most: int | None = None) -> str:
     atspi = _atspi()
     node.clear_cache_single()
-    return atspi.Text.get_text(node, 0, atspi.Text.get_character_count(node))
+    count = atspi.Text.get_character_count(node)
+    return atspi.Text.get_text(node, 0, count if most is None else min(count, most))
 
 
 def line_span(text: str, number: int) -> tuple[int, int]:
@@ -138,17 +141,17 @@ def line_span(text: str, number: int) -> tuple[int, int]:
     return start, start + len(lines[number - 1])
 
 
-def get_tree(request: str, max_nodes: int = 150) -> dict[str, Any]:
+def get_tree(request: str, max_nodes: int = 150, app: set[str] | None = None) -> dict[str, Any]:
     try:
-        return _read_window(request, max_nodes)
+        return _read_window(request, max_nodes, app)
     except (NotSupported, NotAvailableYet):
         raise
     except Exception as exc:  # GLib.Error: it closed while being read, or stopped answering
         raise NotSupported("I could not read the window. Is it still open?") from exc
 
 
-def _read_window(request: str, max_nodes: int) -> dict[str, Any]:
-    window = pick_window(request, _windows())
+def _read_window(request: str, max_nodes: int, app: set[str] | None) -> dict[str, Any]:
+    window = pick_window(request, _windows(), app)
     items = [item for _, item in _walk(window["element"])[:max_nodes]]
     for n, item in enumerate(items, start=1):
         item["id"] = f"e{n}"
@@ -190,7 +193,7 @@ def act(handle: list[int], element: dict[str, Any], action: str,
         before = _read(target)
         atspi.EditableText.set_text_contents(target, str(value))
         after = _read(target)
-        return {"before": before, "after": after, "checked": after == str(value)}
+        return {"before": before, "after": after, "checked": same_text(after, str(value))}
 
     toggle = target.get_role_name() in TOGGLES
     if toggle:

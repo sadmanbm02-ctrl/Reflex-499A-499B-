@@ -66,8 +66,10 @@ class Adapter(ABC):
         """
         return {}
 
-    def a11y_tree(self, request: str, max_nodes: int = 150) -> dict[str, Any]:
-        """Rung R2: {"window", "handle", "elements"} for the window the request is about."""
+    def a11y_tree(self, request: str, max_nodes: int = 150,
+                  app: set[str] | None = None) -> dict[str, Any]:
+        """Rung R2: {"window", "handle", "elements"} for the window the request is about, or
+        for a window of ``app`` (all names of that app)."""
         raise NotAvailableYet("In-app control is not built for this system yet.")
 
     def ui_act(self, handle: Any, element: dict[str, Any], action: str,

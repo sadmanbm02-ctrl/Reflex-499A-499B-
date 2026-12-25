@@ -367,3 +367,66 @@ def test_undo_refuses_to_guess_a_partly_bold_line(tmp_path):
     assert not result.success and "Could not undo" in result.message
     assert agent.ctx.adapter.state()["document_first_line_bold"] is True
     agent.close()
+
+
+OPEN_CALC = [("apps.open", {"name": "calculator"})]
+A_FILE = [("files.write_text", {"path": "~/Desktop/x.txt", "text": "hi"})]
+
+
+@pytest.mark.parametrize(("request_", "plan", "app"), [
+    ("Work out 125 plus 75 in the calculator", OPEN_CALC, "calculator"),
+    ("Open the calculator and work out 11 times 12", OPEN_CALC, "calculator"),
+    ("Use the calculator to add 5 and 7", OPEN_CALC, "calculator"),
+    ("Write Good morning in the text editor", A_FILE, "text editor"),
+    ("Can you type hello into Notepad", A_FILE, "notepad"),
+    ("Open the calculator and work out 5*5", [], "calculator"),  # the planner said "in_app"
+    # the plan is all that was asked for
+    ("Open the calculator", OPEN_CALC, None),
+    ("Open the text editor so that I can write a letter", OPEN_CALC, None),
+    ("I want to work out something, open the calculator", OPEN_CALC, None),
+    ("Write hello in Notepad and save it on the Desktop", A_FILE, None),
+    ("Write hello into notes.txt with the text editor", A_FILE, None),
+    ("Click Export in Paint", [], None),  # Paint is not opened for a click
+    ("Open the calculator and mute the sound", [*OPEN_CALC, ("settings.mute", {"muted": True})],
+     None),
+])
+def test_work_that_a_plan_leaves_out_goes_to_the_app(request_, plan, app):
+    steps = [Step(id=f"s{n}", tool=t, args=a) for n, (t, a) in enumerate(plan, start=1)]
+    names = ["calculator", "text editor", "notepad", "paint"]
+    assert choice.app_left_alone(request_, steps, names) == app
+
+
+@pytest.mark.parametrize("already_open", [False, True])
+def test_the_app_is_opened_once_and_the_work_done_in_it(tmp_path, already_open):
+    agent = build_reflex(Config(), sandbox=tmp_path, confirm=lambda step, decision: True)
+    if already_open:
+        agent.ctx.adapter.open_app("calculator")
+    plan = Plan(plan_id="p", steps=[Step(id="s1", tool="apps.open", args={"name": "calculator"})])
+    agent.planner.plan = lambda request, state: SimpleNamespace(
+        plan=plan, response=None, dropped=[], error=None, refused=False)
+    seen = []
+
+    def ground(request, snapshot, done):
+        seen.append(list(done))
+        return GroundOutcome(_ui_steps([{"do": "select_line", "element": "e1", "line": 1}],
+                                       snapshot, request), True, None)
+
+    agent.planner.ground = ground
+    result = agent.handle("Open the calculator and type 5*5")
+    assert (result.status, result.rung) == ("done", "R2"), result.message
+    tools = [record.tool for record in result.steps]
+    assert tools == [*([] if already_open else ["apps.open"]), "ui.select_line"]
+    assert seen == [[] if already_open else ["opened calculator"]]
+
+
+def test_a_text_the_model_cannot_see_whole_is_not_replaced():
+    short, long, fixed = {"role": "Document"}, {"role": "Document"}, {"role": "Edit"}
+    choice.text_field(short, "125", True)
+    choice.text_field(long, "x" * (choice.SHOWN + 1), True)
+    choice.text_field(fixed, "ready", False)
+    assert [i["editable"] for i in (short, long, fixed)] == [True, False, False]
+    elements = [{**item, "id": f"e{n}", "name": ""} for n, item in enumerate((short, long, fixed))]
+    text = str(ui_schema([*elements, {"id": "e9", "role": "Button", "name": "="}]))
+    assert "{'const': 'set_text'}, 'element': {'enum': ['e0']}" in text
+    assert "{'const': 'click'}, 'element': {'enum': ['e9']}" in text
+    assert choice.same_text("125+ 75", "125 + 75") and not choice.same_text("12", "13")

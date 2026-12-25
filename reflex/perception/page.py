@@ -18,6 +18,7 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from reflex.adapters.base import NotSupported
+from reflex.tools.web import full_address
 
 INSTALL = ('Web page actions need Playwright: pip install -e ".[web]" and then '
            "playwright install chromium")
@@ -27,13 +28,16 @@ INSTALL = ('Web page actions need Playwright: pip install -e ".[web]" and then '
 _ADDRESS = re.compile(
     r"(?<![\w@./\\-])"
     r"(?:https?://[^\s\"'<>]+"
+    # this computer or a device at home: only with a port or a page, "10.0.0.5" may be a version
+    r"|(?:localhost|\d{1,3}(?:\.\d{1,3}){3})(?::\d+(?:/[^\s\"'<>]*)?|/[^\s\"'<>]*)"
     r"|(?:www\.[\w-]+|[\w-]+(?:\.[\w-]+)*\.(?:com|org|net|edu|gov|io|dev|bd|uk|in))"
     r"(?![\w@.-]*[\w@])(?:/[^\s\"'<>]*)?)",
     re.IGNORECASE)
 # It is a place to go only at the start or after such a word: "type ASP.NET in Notepad" is not.
 _PLACE = re.compile(r"(?:^|\b(?:on|at|to|open|visit|website|site)(?:\s+the)?)\s*$", re.IGNORECASE)
 _NEGATED = re.compile(r"\b(?:don['’]?t|do not|without|never)\b[^,.;]*", re.IGNORECASE)
-_ACTION = re.compile(r"\b(?:click|press|tap|fill|type(?!\s+of\b)|tick|untick|select|choose)\b",
+_ACTION = re.compile(r"\b(?:click|press|tap|fill|type(?!\s+of\b)|tick|untick|select|choose|"
+                     r"search(?!\s+(?:engine|results?)))\b",
                      re.IGNORECASE)
 
 
@@ -47,7 +51,7 @@ def address_to_act_on(request: str) -> str | None:
     if found is None or not _ACTION.search(request.replace(found[0], " ")):
         return None
     url = found[0].rstrip(".,;:!?)")
-    return url if url.lower().startswith(("http://", "https://")) else "https://" + url
+    return full_address(url)
 
 
 # Buttons that send or commit something. The model likes to add one after filling a form.

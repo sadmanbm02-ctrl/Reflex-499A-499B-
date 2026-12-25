@@ -16,7 +16,7 @@ from typing import Any
 import psutil
 
 from reflex.adapters.base import NotAvailableYet, NotSupported
-from reflex.perception.pick import TERMINAL_PROCESSES, pick_window
+from reflex.perception.pick import TERMINAL_PROCESSES, pick_window, same_text, text_field
 
 ROLES = ["Document", "Edit", "Button", "CheckBox", "ComboBox", "Hyperlink", "ListItem",
          "MenuItem", "RadioButton", "SplitButton", "TabItem", "TreeItem"]
@@ -45,7 +45,7 @@ def _process_name(pid: int) -> str:
         return ""
 
 
-def _target_window(request: str):
+def _target_window(request: str, app: set[str] | None = None):
     uia, _lib = _uia()
     found = uia.GetRootElement().FindAll(_lib.TreeScope_Children, uia.CreateTrueCondition())
     windows = []
@@ -56,7 +56,7 @@ def _target_window(request: str):
                         "process": _process_name(element.CurrentProcessId),
                         "class": element.CurrentClassName,
                         "offscreen": bool(element.CurrentIsOffscreen)})
-    return pick_window(request, windows)["element"]
+    return pick_window(request, windows, app)["element"]
 
 
 def _walk(window) -> list[tuple[Any, dict[str, Any]]]:
@@ -65,7 +65,8 @@ def _walk(window) -> list[tuple[Any, dict[str, Any]]]:
     cache = uia.CreateCacheRequest()
     for prop in ("Name", "ControlType", "IsEnabled", "IsPassword", "RuntimeId",
                  "IsTogglePatternAvailable", "ToggleToggleState", "IsSelectionItemPatternAvailable",
-                 "IsValuePatternAvailable", "ValueValue", "IsTextPatternAvailable"):
+                 "IsValuePatternAvailable", "ValueValue", "ValueIsReadOnly",
+                 "IsTextPatternAvailable"):
         cache.AddProperty(getattr(lib, f"UIA_{prop}PropertyId"))
     condition = uia.CreateAndCondition(
         uia.ControlViewCondition,
@@ -91,8 +92,10 @@ def _walk(window) -> list[tuple[Any, dict[str, Any]]]:
             item["on"] = prop("ToggleToggleState") == 1
         # toggling and selecting can be taken back; anything else is asked first
         item["safe"] = "on" in item or bool(prop("IsSelectionItemPatternAvailable"))
-        if role in ("Edit", "ComboBox") and prop("IsValuePatternAvailable"):
-            item["value"] = str(prop("ValueValue") or "")[:80]
+        if role in ("Document", "Edit", "ComboBox"):
+            has_value = bool(prop("IsValuePatternAvailable"))
+            text_field(item, str(prop("ValueValue") or "") if has_value else "",
+                       has_value and not prop("ValueIsReadOnly"))
         if prop("IsTextPatternAvailable") and role in ("Document", "Edit"):
             item["text"] = True
         out.append((element, item))
@@ -101,17 +104,17 @@ def _walk(window) -> list[tuple[Any, dict[str, Any]]]:
     return out
 
 
-def get_tree(request: str, max_nodes: int = 150) -> dict[str, Any]:
+def get_tree(request: str, max_nodes: int = 150, app: set[str] | None = None) -> dict[str, Any]:
     try:
-        return _read_window(request, max_nodes)
+        return _read_window(request, max_nodes, app)
     except (NotSupported, NotAvailableYet, ImportError):
         raise
     except Exception as exc:  # COMError: it closed while being read, or stopped answering
         raise NotSupported("I could not read the window. Is it still open?") from exc
 
 
-def _read_window(request: str, max_nodes: int) -> dict[str, Any]:
-    window = _target_window(request)
+def _read_window(request: str, max_nodes: int, app: set[str] | None) -> dict[str, Any]:
+    window = _target_window(request, app)
     items = [item for _, item in _walk(window)[:max_nodes]]
     for n, item in enumerate(items, start=1):
         item["id"] = f"e{n}"
@@ -190,7 +193,7 @@ def act(handle: int, element: dict[str, Any], action: str, value: Any = None) ->
         before = pattern.CurrentValue
         pattern.SetValue(str(value))
         after = _pattern(target, "Value").CurrentValue
-        return {"before": before, "after": after, "checked": after == str(value)}
+        return {"before": before, "after": after, "checked": same_text(after, str(value))}
 
     # click: the gentlest pattern the control has (selecting a file never opens it)
     toggle = _pattern(target, "Toggle")

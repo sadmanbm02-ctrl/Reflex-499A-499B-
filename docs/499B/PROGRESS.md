@@ -1042,6 +1042,29 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
   - *Meanwhile:* the Windows side of the benchmark is written, not run. It gets its own class (`WindowsMachine` in
     `bench/machine_windows.py`), so the tests, which fake only the Ubuntu side, can never close windows on a desktop that
     somebody uses. The 35 tasks need six apps there: browser, calculator, terminal, Notepad, File Explorer and Settings.
+* **25 December, 18:09:58: the 420 runs on Ubuntu are finished, no errors** (`results/ubuntu-main/`, raw rows and
+  `analysis.txt`). First runs: Reflex 78% of 105, median 0.94 s; B2 83%, 1.23 s; B1 54%, 39.1 s. Repeats: 81%, 0.016 s.
+  **H1 reached; H2 (19% faster than B2, goal 30%), H3 (54% of repeats at R0, goal 90%) and H4 (78%, goal 85%) not.**
+  - *Causes, looked at from 18:30 on, nothing changed yet.* **Faults of the benchmark, each shown by a test:**
+    1. *A menu that the run before left open stays open.* `reset()` does not close the menus of the panel. An open menu
+       takes the keyboard: after a clean start the calculator shows 540, after "menu open, then reset" it shows
+       nothing. B1's last action in round 2 was a click on the Applications menu, and Reflex came next: its inapp-02,
+       inapp-03 and inapp-04 of round 2 (cold and repeat, 6 runs) had no keyboard. B1 itself started apps-07 (round 1)
+       with the menu open, probably also settings-06 (round 2) and files-05 (rounds 2 and 3).
+    2. *The start is about 90 ms too early.* `_open()` waits until the window manager lists a window; Reflex sees the
+       app 85-98 ms later (8 of 8 tries). A repeat at R0 needs 4 ms, so apps-07 ("Which programs do I have open?") saw
+       only the desktop in all 3 repeats.
+    3. *info-04 does not accept MB.* B1's right answer "11881 MB of 15704 MB" counted as wrong (round 3).
+    4. *Programs of a normal Ubuntu desktop are missing in the test system:* `zip`, `alsa-utils`, `file-roller` (B1 typed
+       `zip` and `amixer`: multi-02 and settings-03, round 2).
+  - **Faults of Reflex so far (they stay in the numbers):** apps-04 "I need the browser and the settings" refused as a
+    setting it cannot read (3 of 3); info-05 and files-09 search without sub-folders and find 0 files (3 of 3 each), and
+    files-09 still says "done" although nothing was moved; info-06 says "read 287 characters" and not what the file says
+    (3 of 3); web-03 shows the page only up to a point before the answer (3 of 3); web-06 types the address into the
+    search field (3 of 3 first runs, repeats right); inapp-04 says "done", the file on the disk is unchanged (rounds 1
+    and 3, cause not looked at).
+  - *Repeats without R0 although the first run was solved with tools:* files-10, multi-02, multi-04, text-03 (3 each,
+    cause not looked at) and apps-06 (known, by design).
 * Not done, on the advisor's advice: sending such requests to the app before the plan (saves one call of about 0.2 s, but
   the plan is what the rules above look at), and learning in-app runs as skills before the main comparison.
 * After a click or a search on a page the user's own browser now shows the page this led to (`WebPage.moved_to`); before,

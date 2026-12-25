@@ -963,6 +963,14 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
   may differ. After set 3 there is **one** repair round, and only for faults that set 3 itself shows. Then set 4 gives the
   final number, and the code is frozen whatever it says. inapp-03 ("Type Exam on Sunday into the text editor", no quotes)
   stays in the test tasks even if Reflex refuses it; H4 is reported with and without it.
+* The 36 old sentences with `c48a5dd`: 34 pass (calculator 12 of 12, web pages 13 of 13, text editor 9 of 11, before 3 of 11).
+  Left as they are: b-08 "set the text editor to read ..." and d-09 "change 'quick' to 'fast' in this sentence".
+* How set 3 was made (written down at 14:53, before its result was known): seed 6174 for the whole set, and the first sentences
+  of each block were taken. The model did not follow "no quotation marks" (it wrote them, or gave no text at all, three
+  tries), so the six sentences without marks are six new quoted ones (seed 6175) from which a script takes the quotation
+  marks and colons, with "the text editor" for the app names of other systems (TextEdit, Pages, NoteEdit, Word). For the
+  course page the second sentence was taken, because the first only wants to see the link. The model was not told anything about
+  days or hours; six of the twelve texts have one all the same.
 * Not done, on the advisor's advice: sending such requests to the app before the plan (saves one call of about 0.2 s, but
   the plan is what the rules above look at), and learning in-app runs as skills before the main comparison.
 * After a click or a search on a page the user's own browser now shows the page this led to (`WebPage.moved_to`); before,

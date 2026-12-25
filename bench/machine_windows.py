@@ -1,0 +1,68 @@
+"""
+The test account on Windows: what ``bench/machine.py`` does on Ubuntu, with the means of Windows.
+
+A class of its own, so that the tests of the Ubuntu side can never reach real windows here.
+"""
+
+from __future__ import annotations
+
+import ctypes
+import os
+from pathlib import Path
+from typing import Any
+
+from bench.machine import Machine, _my_processes, _until
+from reflex.adapters import win32_windows
+from reflex.baselines.vision_react import require_test_account
+
+APPS = {"calculator": "calculator", "chrome": "browser", "edge": "browser",
+        "explorer": "file explorer", "notepad": "text editor", "settings": "settings",
+        "windowsterminal": "terminal"}
+# These go on without a window, and would show at the next start what they showed before.
+PROGRAMS = {"calculatorapp.exe", "chrome.exe", "msedge.exe", "notepad.exe", "systemsettings.exe",
+            "windowsterminal.exe"}
+TRACES = ("AppData/Roaming/Microsoft/Windows/PowerShell/PSReadLine",)
+_STORE, _EDGE = "AppData/Local/Packages/Microsoft.", "AppData/Local/Microsoft/Edge/User Data/"
+# shortcut: how a folder was sorted is in the registry and stays; put it back if a run changes it.
+APP_DATA = (_STORE + "WindowsCalculator_8wekyb3d8bbwe/Settings",
+            _STORE + "WindowsNotepad_8wekyb3d8bbwe/LocalState",
+            _STORE + "WindowsTerminal_8wekyb3d8bbwe/LocalState",
+            _EDGE + "Default", _EDGE + "Local State")
+
+
+class WindowsMachine(Machine):
+    apps, traces, app_data = APPS, TRACES, APP_DATA
+
+    def __init__(self, *args) -> None:
+        super().__init__(*args)
+        ctypes.windll.kernel32.SetThreadExecutionState(0x80000003)  # the screen stays on
+
+    def windows(self) -> list[dict[str, Any]]:
+        """The windows of all Store apps belong to one program, which draws their frames."""
+        return [{**w, "process": w["title"].lower()} if w["process"] == "applicationframehost"
+                else w for w in win32_windows.listing()]
+
+    def _close_apps(self) -> None:
+        """Ask first: a browser that was ended says so at its next start, and folder windows
+        belong to the program that is also the desktop, which must go on."""
+        win32_windows.close(self.windows())
+        _until(lambda: not self.windows(), 3)
+        self._end({w["pid"] for w in self.windows() if w["process"] != "explorer"}
+                  | _my_processes(PROGRAMS))
+
+    def _trash(self) -> list[str]:
+        """Every file in the Recycle Bin has a small file $I...: 28 bytes, then its old path."""
+        bins = Path(os.environ["SystemDrive"] + "\\", "$Recycle.Bin")
+        return [p.read_bytes()[28:].decode("utf-16-le").rstrip("\0").rsplit("\\", 1)[-1]
+                for p in bins.glob("*/$I*")]
+
+    def _forget(self) -> None:
+        super()._forget()
+        _shell("SHEmptyRecycleBinW", None, None, 7)  # no question, no window, no sound
+        _shell("SHAddToRecentDocs", 1, None)  # nothing given: forgets all recent files
+
+
+def _shell(name: str, *args) -> None:
+    """These calls delete what a person did, so they check the account themselves."""
+    require_test_account()
+    getattr(ctypes.windll.shell32, name)(*args)

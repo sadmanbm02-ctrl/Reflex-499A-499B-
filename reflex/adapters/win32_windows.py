@@ -64,7 +64,7 @@ def listing() -> list[dict[str, Any]]:
             process = psutil.Process(pid.value).name().lower().removesuffix(".exe")
         except psutil.Error:
             process = ""
-        out.append({"handle": hwnd, "title": title,
+        out.append({"handle": hwnd, "pid": pid.value, "title": title,
                     "process": PROCESS_NAMES.get(process, process)})
         return True
 

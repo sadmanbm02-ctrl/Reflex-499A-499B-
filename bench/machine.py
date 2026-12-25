@@ -58,6 +58,8 @@ SHELL = {"xfce4-panel", "xfdesktop", "xfwm4", "wrapper-2.0", "xfce4-notifyd", "x
 
 
 class Machine:
+    apps, traces, app_data = APPS, TRACES, APP_DATA
+
     def __init__(self, adapter, home: Path, opened_urls: list[str] | None = None):
         """``opened_urls``: the growing list from ``bench.site.serve``."""
         require_test_account()
@@ -74,18 +76,23 @@ class Machine:
 
     def state(self) -> dict[str, Any]:
         """The same keys as ``SandboxAdapter.state``, for what this machine has."""
-        windows = [(APPS.get(w["process"], w["process"]), w["title"]) for w in self.windows()]
+        windows = [(self.apps.get(w["process"], w["process"]), w["title"])
+                   for w in self.windows()]
         return {"volume": self.adapter.get_volume(), "muted": self.adapter.get_muted(),
                 "dark_mode": self.adapter.get_dark_mode(),
                 "clipboard": self.adapter.clipboard_get(),
                 "running_apps": sorted({app for app, _ in windows}),
                 "opened_paths": [title for app, title in windows if app == "file explorer"],
                 "opened_urls": list(self.opened_urls),
-                "trash": [p.name for p in (self.home / TRACES[0] / "files").glob("*")]}
+                "trash": self._trash()}
+
+    def _trash(self) -> list[str]:
+        return [p.name for p in (self.home / TRACES[0] / "files").glob("*")]
 
     def shown_by(self, app: str) -> str:
         """The text that an app shows, read as a person would: its window in front, then Ctrl+C."""
-        window = next((w for w in self.windows() if APPS.get(w["process"]) == app), None)
+        window = next((w for w in self.windows()
+                       if self.apps.get(w["process"]) == app), None)
         if window is None:
             return ""
         self.desk.activate(window["handle"])
@@ -120,13 +127,13 @@ class Machine:
     def reset(self) -> None:
         """Back to the start: no apps, empty folders, volume 50, light mode, empty clipboard."""
         if self.session is None:
-            self._end({w["pid"] for w in self.windows()})  # left by a run that was interrupted
+            self._close_apps()  # left by a run that was interrupted
             # Every app was open once before the first run. So the services it starts belong to
             # the desktop, and no agent pays for reading the app from the disk.
-            self._open(sorted(set(APPS.values())))
-            self._end({w["pid"] for w in self.windows()})
+            self._open(sorted(set(self.apps.values())))
+            self._close_apps()
             self.session = _my_processes()
-        self._end(_my_processes() - self.session)
+        self._close_apps()
         if not _until(lambda: not self.windows(), 5):
             raise RuntimeError(f"still open: {self.windows()}")
         for folder in FOLDERS:
@@ -139,17 +146,25 @@ class Machine:
         for child in self.home.iterdir():
             if not child.name.startswith(".") and child.name not in {*FOLDERS, *self.keep}:
                 _remove(child)
-        for trace in TRACES:
-            _remove(self.home / trace)
+        self._forget()
         self._put_back_app_data()
         self.opened_urls.clear()
         self._update(**START)
+
+    def _close_apps(self) -> None:
+        """All that no desktop needs. Before that is known: the programs that have a window."""
+        self._end({w["pid"] for w in self.windows()} if self.session is None
+                  else _my_processes() - self.session)
+
+    def _forget(self) -> None:
+        for trace in self.traces:
+            _remove(self.home / trace)
 
     def _put_back_app_data(self) -> None:
         _keepers("stop")
         clean = self.home / CLEAN
         first = not clean.exists()
-        for name in APP_DATA:
+        for name in self.app_data:
             source, target = self.home / name, clean / name
             if not first:
                 source, target = target, source
@@ -185,10 +200,11 @@ def _keepers(verb: str) -> None:
                        check=verb == "start")
 
 
-def _my_processes() -> set[int]:
+def _my_processes(names: set[str] | None = None) -> set[int]:
     me = getpass.getuser()
-    return {p.pid for p in psutil.process_iter(["username"])
-            if (p.info["username"] or "").split("\\")[-1] == me and p.pid != os.getpid()}
+    return {p.pid for p in psutil.process_iter(["username", "name"])
+            if (p.info["username"] or "").split("\\")[-1] == me and p.pid != os.getpid()
+            and (names is None or p.info["name"].lower() in names)}
 
 
 def _until(true, seconds: float) -> bool:
@@ -200,11 +216,17 @@ def _until(true, seconds: float) -> bool:
     return True
 
 
-def _remove(path: Path) -> None:
-    if path.is_symlink() or path.is_file():
-        path.unlink()
-    elif path.exists():
-        shutil.rmtree(path)
+def _remove(path: Path, tries: int = 50) -> None:
+    try:
+        if path.is_symlink() or path.is_file():
+            path.unlink()
+        elif path.exists():
+            shutil.rmtree(path)
+    except PermissionError:  # on Windows a file stays locked just after its program has ended
+        if tries == 1:
+            raise
+        time.sleep(0.1)
+        _remove(path, tries - 1)
 
 
 def init(home: Path) -> None:
@@ -212,16 +234,24 @@ def init(home: Path) -> None:
     if getpass.getuser() != ACCOUNT or home.name != ACCOUNT:
         raise PermissionError(f"Make a new account called '{ACCOUNT}' and run this there.")
     used = [str(p) for f in FOLDERS if (home / f).is_dir() for p in (home / f).iterdir()
-            if p.name != "desktop.ini"]
+            if p.name != "desktop.ini" and p.suffix != ".lnk"]  # Windows puts these there
     if used:
         raise PermissionError(f"This account is in use, it has files: {used[:3]}")
     keep = [p.name for p in home.iterdir() if not p.name.startswith(".") and p.name not in FOLDERS]
     (home / MARKER).write_text(json.dumps({"keep": keep}), encoding="utf-8")
 
 
-def main(argv: list[str] | None = None) -> int:
+def this_machine(opened_urls: list[str] | None = None) -> Machine:
+    """The desktop of the test account that this runs in."""
     from reflex.adapters import get_adapter
 
+    kind = Machine
+    if sys.platform == "win32":
+        from bench.machine_windows import WindowsMachine as kind
+    return kind(get_adapter(None), Path.home(), opened_urls)
+
+
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="The real test machine of DeskBench-50.")
     parser.add_argument("--init", action="store_true", help="mark this new account as disposable")
     args = parser.parse_args(argv)
@@ -230,7 +260,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Ready. Every benchmark run deletes the files of the account '{ACCOUNT}'.")
         return 0
     require_test_account()
-    print(json.dumps(Machine(get_adapter(None), Path.home()).state(), indent=1))
+    print(json.dumps(this_machine().state(), indent=1))
     return 0
 
 

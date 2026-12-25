@@ -55,7 +55,6 @@ from bench.checkers import run_checks  # noqa: E402
 from bench.setup import apply_setup  # noqa: E402
 from bench.site import serve  # noqa: E402
 from reflex import __version__  # noqa: E402
-from reflex.adapters import get_adapter  # noqa: E402
 from reflex.app import build_reflex  # noqa: E402
 from reflex.baselines.tool_react import ToolReActAgent  # noqa: E402
 from reflex.baselines.vision_react import VisionReActAgent  # noqa: E402
@@ -236,9 +235,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.suite == "test" and not args.real:
         parser.error("the test tasks are made for the real test desktop: use --real")
     if args.real:
-        from bench.machine import Machine
+        from bench.machine import this_machine
 
-        machine = Machine(get_adapter(None), Path.home(), opened_urls)
+        machine = this_machine(opened_urls)
         tasks = [t for t in tasks if not t.get("sandbox_only")]
         config.llm.vision_model = args.vision_model
     elif "b1" in conditions:

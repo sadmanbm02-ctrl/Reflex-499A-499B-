@@ -31,11 +31,10 @@ from urllib.request import urlopen
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT.parent))  # allow running from a clone without installing
 
-from bench.machine import APPS, Machine, _until  # noqa: E402
+from bench.machine import Machine, _until, this_machine  # noqa: E402
 from bench.run import judge, load_tasks  # noqa: E402
 from bench.setup import apply_setup  # noqa: E402
 from bench.site import serve  # noqa: E402
-from reflex.adapters import get_adapter  # noqa: E402
 from reflex.baselines.vision_react import act  # noqa: E402
 
 SITE = "127.0.0.1:8123"
@@ -70,7 +69,7 @@ class Person:
 
     def window(self, app: str) -> int | None:
         return next((w["handle"] for w in self.machine.windows()
-                     if APPS.get(w["process"]) == app), None)
+                     if self.machine.apps.get(w["process"]) == app), None)
 
     def open(self, *apps: str) -> None:
         for app in apps:
@@ -316,7 +315,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Prove that every test task can be done.")
     parser.add_argument("--only", default=None, help="comma-separated task ids")
     args = parser.parse_args(argv)
-    person = Person(Machine(get_adapter(None), Path.home(), serve()))
+    person = Person(this_machine(serve()))
     tasks = [t for t in load_tasks("test") if not args.only or t["id"] in args.only.split(",")]
     bad = again = 0
     for task in tasks:

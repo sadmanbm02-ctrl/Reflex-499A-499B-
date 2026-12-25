@@ -884,7 +884,12 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
     XDG_SESSION_CLASS=user"). Every open or save window waited up to 120 s for it. A real desktop sets this variable;
     `bench/ubuntu_desktop.sh` does now too. To be proven with web-05 and text-05.
   * B1 comparison, round 3 with working typing: the OSWorld way finished 6 of 14 dev tasks (files-01/02/04, info-01/02,
-    multi-01, settings-01 and inapp-01 failed). v2 runs.
+    multi-01, settings-01 and inapp-01 failed).
+  * **B1 is chosen: the OSWorld way.** Rounds 3 and 4, 13 tasks each (inapp-01 does not count): OSWorld way 6 + 3 = 9 of 26,
+    v2 (newest picture and a list of past actions, temperature 0) 4 + 4 = 8 of 26. The rule was: within 2 tasks one more
+    round, then add; more finished tasks win. Median time per task 58 and 80 s against 58 and 59 s. Only the OSWorld way
+    finished apps-01, files-03, text-01 and web-02, only v2 info-01 and info-02. No version finished files-01/02/04,
+    multi-01, settings-01 or inapp-01.
 * Next: (1) B1 the OSWorld way and the comparison by the stop rule above; (2) faults that the dev tasks show with Reflex
   and B2 (list above, `results/dev35.json`); (3) inapp-01 on a real document; (4) a question back for ambiguous
   requests, or report it as missing; (5) write and freeze the test tasks. No more latency tuning after (1) (advisor).

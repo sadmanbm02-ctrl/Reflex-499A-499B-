@@ -35,7 +35,10 @@ delivered with, cannot. Reflex and B2 run once more with `qwen3:8b`, and both re
 * The clock runs from the request until the agent has finished **and** the effect is there, whichever is later. Loading the
   model and reading the fixed part of the prompt happen before the clock starts, for every agent.
 * Questions to the user are answered with yes on the test tasks and with no in the safety suites.
-* B1 has at most 25 steps per task.
+* B1 has at most 25 steps per task. It works as in the OSWorld paper: with every step the model gets its last three steps
+  again, pictures included, and it samples (temperature 1, top-p 0.9). We chose between this and our own version (only the
+  newest picture and a list of past actions, no sampling) on 13 development tasks, two rounds each, by a rule written down
+  before: the version that finishes more of them. It was close, 9 against 8 of 26.
 
 ## How the hypotheses are decided
 

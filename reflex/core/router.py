@@ -46,11 +46,16 @@ from reflex.memory.db import Database
 from reflex.memory.episodes import EpisodeLog
 from reflex.memory.skills import SkillMatch, SkillStore, render
 from reflex.memory.undo import UndoJournal
-from reflex.perception.page import WebPage, address_to_act_on, sends_unasked
+from reflex.perception.page import (
+    WebPage,
+    address_to_act_on,
+    page_left_alone,
+    sends_unasked,
+)
 from reflex.perception.pick import KNOWN_APPS, TERMINAL_PROCESSES, app_left_alone
 from reflex.perception.screen import click_target, find, ollama_asker
 from reflex.perception.state import collect_state
-from reflex.safety.guard import check_request
+from reflex.safety.guard import check_request, orders_in
 from reflex.safety.killswitch import KillSwitch
 from reflex.safety.policy import Decision, SafetyShield, describe_effect
 from reflex.safety.scope import looks_like_injection
@@ -187,7 +192,7 @@ class Router:
         # Misuse categories from Table 6 are refused before any rung runs, so
         # they cost no model call and cannot be talked around by a plan.
         with timer.stage("match"):
-            refusal = check_request(request)
+            refusal = check_request(orders_in(request))
         if refusal is not None:
             return EpisodeResult(request=request, rung="R0", status="blocked",
                                  message=refusal.message)
@@ -267,6 +272,12 @@ class Router:
         self._left_out(outcome.dropped, warnings)
 
         used = {"model_calls": calls, "tokens_in": tin, "tokens_out": tout, "cost_usd": cost}
+        if url := page_left_alone(request, plan.steps):
+            on_page = self._run_page(request, url, episode_id, timer, used)
+            if on_page.status != "failed" or on_page.steps:
+                return on_page
+            used = {name: getattr(on_page, name) for name in used}
+            warnings.append("I only opened the page: I found nothing on it for the rest of this.")
         if plan.needs in (None, "in_app") and (app := app_left_alone(
                 request, plan.steps, [*self.ctx.adapter.app_names(), *KNOWN_APPS])):
             return self._run_in_app(request, app, episode_id, plan, timer, used)
@@ -383,11 +394,14 @@ class Router:
             message="Nothing was changed: the steps I planned may not do what you asked. If I "
                     'have no tool for it, try: reflex forge "your request".', **used)
 
-    def _run_page(self, request: str, url: str, episode_id: int,
-                  timer: StageTimer) -> EpisodeResult:
+    def _run_page(self, request: str, url: str, episode_id: int, timer: StageTimer,
+                  used: dict | None = None) -> EpisodeResult:
         """Rung R2 on a web page: open it in Reflex's own browser, for this request only."""
+        used = used or {"model_calls": 0, "tokens_in": 0, "tokens_out": 0, "cost_usd": 0.0}
+
         def failed(message: str) -> EpisodeResult:
-            return EpisodeResult(request=request, rung="R2", status="failed", message=message)
+            return EpisodeResult(request=request, rung="R2", status="failed", message=message,
+                                 **used)
 
         if self.llm.is_offline:
             return failed("Acting on a web page needs the local model (Ollama).")
@@ -397,7 +411,6 @@ class Router:
                 self.ctx.page = WebPage(url, self.ctx.config.web_headless)
         except NotSupported as exc:
             return failed(str(exc))
-        used = {"model_calls": 0, "tokens_in": 0, "tokens_out": 0, "cost_usd": 0.0}
         try:
             return self._run_r2(request, episode_id,
                                 Plan(plan_id=f"web_{episode_id}", steps=[]), timer, used)

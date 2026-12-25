@@ -377,10 +377,21 @@ A_FILE = [("files.write_text", {"path": "~/Desktop/x.txt", "text": "hi"})]
     ("Work out 125 plus 75 in the calculator", OPEN_CALC, "calculator"),
     ("Open the calculator and work out 11 times 12", OPEN_CALC, "calculator"),
     ("Use the calculator to add 5 and 7", OPEN_CALC, "calculator"),
+    ("Work out 3.14 times 2.50 in the calculator", OPEN_CALC, "calculator"),
     ("Write Good morning in the text editor", A_FILE, "text editor"),
     ("Can you type hello into Notepad", A_FILE, "notepad"),
     ("Open the calculator and work out 5*5", [], "calculator"),  # the planner said "in_app"
+    # what a request gives to work with (quoted words, numbers) and the plan does not use
+    ("I need the calculator to show 1000 minus 375.", OPEN_CALC, "calculator"),
+    ('Can you set the text editor to read "Notes"?', [("apps.open", {"name": "text editor"})],
+     "text editor"),
+    ('Write "Q3 launch" into the editor for me.', A_FILE, "text editor"),
+    ('Please open the editor with the words "Call before 3" in it.', A_FILE, "text editor"),
+    ('Add this line to the editor: "Bring the contract."', A_FILE, "text editor"),
     # the plan is all that was asked for
+    ("Bring the calculator to the front", OPEN_CALC, None),
+    ("Open LibreOffice 26", [("apps.open", {"name": "libreoffice 26"})], None),
+    ('Write "hello" in a file called a on the Desktop', A_FILE, None),
     ("Open the calculator", OPEN_CALC, None),
     ("Open the text editor so that I can write a letter", OPEN_CALC, None),
     ("I want to work out something, open the calculator", OPEN_CALC, None),
@@ -417,6 +428,17 @@ def test_the_app_is_opened_once_and_the_work_done_in_it(tmp_path, already_open):
     tools = [record.tool for record in result.steps]
     assert tools == [*([] if already_open else ["apps.open"]), "ui.select_line"]
     assert seen == [[] if already_open else ["opened calculator"]]
+
+
+def test_the_keys_of_a_calculator_that_can_be_typed_in_are_not_offered():
+    keys = [{"id": f"k{n}", "role": "Button", "name": name} for n, name in
+            enumerate([*"0123456789", "\u00d7", "\u200e( )", "=", "x\u00b2", "Undo"])]
+    field = {"id": "f", "role": "Document", "name": "", "editable": True}
+    left = choice.without_keypad([field, *keys])
+    assert [e["name"] for e in left] == ["", "=", "x\u00b2", "Undo"]
+    assert choice.without_keypad(keys) == keys  # nothing to type in: the keys are the only way
+    pages = [field, *keys[:5]]  # page numbers, not a keypad
+    assert choice.without_keypad(pages) == pages
 
 
 def test_a_text_the_model_cannot_see_whole_is_not_replaced():

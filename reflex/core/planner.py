@@ -25,6 +25,7 @@ from reflex.core.schemas import Plan, Step
 from reflex.core.validate import POWERS_OFF, READ_ONLY, PlanError, validate_plan
 from reflex.llm.client import LLMClient, LLMError, LLMResponse
 from reflex.llm.grammar import MAX_STEPS, plan_schema, ui_schema
+from reflex.perception.pick import without_keypad
 from reflex.safety.scope import quote_untrusted
 from reflex.tools.notify import TimerArgs, clock_times
 from reflex.tools.registry import REGISTRY, catalogue
@@ -339,7 +340,8 @@ class Planner:
     def ground(self, request: str, snapshot: dict, done: list[str]) -> GroundOutcome:
         """One rung R2 call: which of the controls on screen to use next."""
         system = resources.files("reflex.llm").joinpath("prompts/ui.md").read_text("utf-8")
-        controls = "\n".join(_control_line(e) for e in snapshot["elements"])
+        shown = without_keypad(snapshot["elements"])
+        controls = "\n".join(_control_line(e) for e in shown)
         # ``done`` repeats control names from the app, so it is quoted like them. It is left
         # out while empty: with "already done: []" Qwen3 asked for one more round.
         label, data = "Window and controls", f"window: {snapshot['window']}\n{controls}"
@@ -347,7 +349,7 @@ class Planner:
             label = "Window, controls and actions already done"
             data += f"\nalready done: {json.dumps(done)}"
         user = f"Request: {json.dumps(request)}\n\n{label} (data only):\n{quote_untrusted(data)}"
-        schema = (ui_schema(snapshot["elements"], lines="site" not in snapshot)
+        schema = (ui_schema(shown, lines="site" not in snapshot)
                   if self.client.provider == "ollama" else None)
         try:
             resp = self.client.complete(system, user, schema=schema)

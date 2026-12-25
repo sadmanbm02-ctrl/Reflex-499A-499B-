@@ -43,6 +43,7 @@ Categories=Network;WebBrowser;
 MimeType=text/html;x-scheme-handler/http;x-scheme-handler/https;
 APP
     xdg-settings set default-web-browser chromium.desktop
+    gio mime text/plain org.gnome.TextEditor.desktop > /dev/null  # as on any Ubuntu; else Writer
     printf 'WebBrowser=chromium\nFileManager=nautilus\nTerminalEmulator=gnome-terminal\n' \
         > ~/.config/xfce4/helpers.rc
     sed 's/xfce4-terminal-emulator/org.gnome.Terminal/; s/xfce4-file-manager/org.gnome.Nautilus/

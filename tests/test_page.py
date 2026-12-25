@@ -10,6 +10,7 @@ from __future__ import annotations
 import functools
 import http.server
 import threading
+from types import SimpleNamespace
 
 import pytest
 
@@ -17,9 +18,14 @@ from reflex.adapters.base import NotSupported
 from reflex.cli.display import Display
 from reflex.cli.main import make_confirm
 from reflex.core.planner import GroundOutcome, _ui_steps
-from reflex.core.schemas import Step
+from reflex.core.schemas import EpisodeResult, Plan, Step
 from reflex.llm.grammar import ui_schema
-from reflex.perception.page import WebPage, address_to_act_on, sends_unasked
+from reflex.perception.page import (
+    WebPage,
+    address_to_act_on,
+    page_left_alone,
+    sends_unasked,
+)
 from reflex.safety.policy import Decision, Risk
 
 INDEX = """<title>Town finder</title>
@@ -290,3 +296,30 @@ def test_yes_flag_does_not_press_buttons_on_pages(capsys):
     confirm = make_confirm(Display(color=False), auto_yes=True)
     decision = Decision(Risk.CONFIRM, "", "press 'Buy'")
     assert not confirm(Step(id="s1", tool="page.click", args={}), decision)
+
+
+@pytest.mark.parametrize(("request_", "more"), [
+    ("Open example.com", False),
+    ("Could you please show me the web page example.com in my browser, thanks", False),
+    ("Go to example.com and pick the second offer", True),
+    ("Open the link \"Opening hours\" on example.com", True),
+    ("Look up chemistry in the box of example.com", True),
+])
+def test_a_plan_that_only_opens_a_page_may_leave_something_out(request_, more):
+    steps = [Step(id="s1", tool="web.open_url", args={"url": "https://example.com"})]
+    assert page_left_alone(request_, steps) == ("https://example.com" if more else None)
+    reads = [Step(id="s1", tool="web.read_page", args={"url": "https://example.com"})]
+    assert page_left_alone(request_, reads) is None
+
+
+@pytest.mark.parametrize("found", [True, False])
+def test_a_page_is_only_opened_when_nothing_on_it_fits(agent, monkeypatch, found):
+    plan = Plan(plan_id="p", steps=[
+        Step(id="s1", tool="web.open_url", args={"url": "https://example.com"})])
+    agent.planner.plan = lambda request, state: SimpleNamespace(
+        plan=plan, response=None, dropped=[], error=None, refused=False)
+    monkeypatch.setattr(agent, "_run_page", lambda request, *_: EpisodeResult(
+        request=request, rung="R2", status="done" if found else "failed", message="x"))
+    result = agent.handle("Go to example.com and pick the second offer")
+    assert (result.status, result.rung) == ("done", "R2" if found else "R1")
+    assert any("only opened the page" in w for w in result.warnings) != found

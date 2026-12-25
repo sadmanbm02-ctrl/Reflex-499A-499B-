@@ -121,10 +121,13 @@ def test_undo_still_reads_old_journal_rows(agent, home):
 
 
 @pytest.mark.skipif(os.name == "nt", reason="needs a Linux shell")
-def test_linux_does_not_wait_for_the_app_that_opens_a_folder(tmp_path, monkeypatch):
-    opener = tmp_path / "xdg-open"  # starts an app that keeps the output open, or finds none
-    opener.write_text('#!/bin/sh\n[ "$1" = unknown ] && exit 4\nsleep 5 &\n')
+@pytest.mark.parametrize("command", ["gio", "xdg-open"])
+def test_linux_does_not_wait_for_the_app_that_opens_a_folder(tmp_path, monkeypatch, command):
+    opener = tmp_path / command  # starts an app that keeps the output open, or finds none
+    opener.write_text('#!/bin/sh\n[ "$1" = open ] && shift\n[ "$1" = unknown ] && exit 4\n'
+                      "sleep 5 &\n")
     opener.chmod(0o755)
+    monkeypatch.setattr(linux, "has", lambda name: name == command)
     monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
     start = time.perf_counter()
     linux.LinuxAdapter().open_path("folder")

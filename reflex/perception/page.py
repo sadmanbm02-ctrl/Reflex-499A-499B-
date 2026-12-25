@@ -18,6 +18,7 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from reflex.adapters.base import NotSupported
+from reflex.core.schemas import Step
 from reflex.tools.web import full_address
 
 INSTALL = ('Web page actions need Playwright: pip install -e ".[web]" and then '
@@ -52,6 +53,22 @@ def address_to_act_on(request: str) -> str | None:
         return None
     url = found[0].rstrip(".,;:!?)")
     return full_address(url)
+
+
+# What people say to have a page opened, and nothing more.
+_OPENING = set("open go goto to visit show me launch load navigate browse pull bring up please "
+               "the a this page pages website site web address link url in on at my your browser "
+               "chrome chromium firefox edge default and can could would you i want need like "
+               "see look take view display get for us now quickly new tab window it just thanks "
+               "thank".split())
+
+
+def page_left_alone(request: str, steps: list[Step]) -> str | None:
+    """The address of a page that the plan only opens, though the request says more than that."""
+    if len(steps) != 1 or steps[0].tool != "web.open_url":
+        return None
+    words = re.findall(r"[a-z]{2,}", _ADDRESS.sub(" ", request).lower())
+    return steps[0].args["url"] if set(words) - _OPENING else None
 
 
 # Buttons that send or commit something. The model likes to add one after filling a form.

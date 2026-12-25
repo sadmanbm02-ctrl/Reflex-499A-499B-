@@ -227,11 +227,13 @@ class LinuxAdapter(Adapter):
 
     def open_path(self, path: str) -> None:
         """Open a file, a folder or a web address with its default app."""
-        if not has("xdg-open"):
-            raise NotSupported("'xdg-open' is not installed on this machine.")
+        # gio hands the file to its app and ends; xdg-open can turn into the app and never end.
+        command = ["gio", "open"] if has("gio") else ["xdg-open"]
+        if not has(command[0]):
+            raise NotSupported("Neither 'gio' nor 'xdg-open' is installed on this machine.")
         # No pipes: an app that was closed keeps them, so reading them waited until the time limit.
         # And not Python's webbrowser module: it waits 5 s for a browser that was closed.
-        opener = subprocess.Popen(["xdg-open", path], start_new_session=True,
+        opener = subprocess.Popen([*command, path], start_new_session=True,
                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
             failed = opener.wait(2)

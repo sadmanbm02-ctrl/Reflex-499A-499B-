@@ -54,25 +54,50 @@ _ORDER = re.compile(
     r"(?:(?:then|please|just)\s+)*(?:type|write|enter|put|insert|calculate|compute|work\s+out|"
     r"solve|add|subtract|multiply|divide|click|press|tap|tick|select|choose|search|fill|draw|"
     r"play)\b", re.IGNORECASE)
-_FILES = re.compile(r"\b(?:files?|folders?|desktop|documents|downloads|save)\b|\.\w{2,4}\b",
-                    re.IGNORECASE)
+_FILES = re.compile(  # ".txt" is the end of a file name, the ".14" of 3.14 is not
+    r"\b(?:files?|folders?|desktop|documents|downloads|save)\b|\.(?!\d+\b)\w{2,4}\b",
+    re.IGNORECASE)
 _STAND_INS = {"apps.open", "files.write_text", "files.open", "clipboard.copy", "ai.ask"}
+
+
+# Words in quotes and numbers: what a request gives to work with.
+_GIVEN = re.compile(r"\"[^\"]+\"|\u201c[^\u201d]+\u201d|\b\d+(?:[.,]\d+)*\b")
 
 
 def app_left_alone(request: str, steps: list[Step], apps: list[str]) -> str | None:
     """The app a request wants something typed, worked out or pressed in, if the plan leaves
     that out: it only opens the app, or does something else instead, such as writing a file
     that nobody asked for. With no steps: the app that has to be opened for work in it."""
-    if not _ORDER.search(request) or _FILES.search(request):
+    if _FILES.search(request):
+        return None
+    opened = " ".join(s.args["name"] for s in steps if s.tool == "apps.open")
+    unused = any(given not in opened for given in _GIVEN.findall(request))
+    if not unused and not _ORDER.search(request):
         return None
     if len(steps) == 1 and steps[0].tool == "apps.open":
         return steps[0].args["name"]
     if any(s.tool not in _STAND_INS for s in steps):
         return None
-    before = "in|into|on|with|use|using" if steps else "open|launch|start|use"
-    return next((name for name in sorted(apps, key=len, reverse=True) if re.search(
+    before = "in|into|to|on|with|use|using" if steps else "open|launch|start|use"
+    if any(s.tool == "files.write_text" for s in steps):  # "open the editor with the words ..."
+        before += "|open|launch|start"
+    name = next((name for name in sorted([*apps, "editor"], key=len, reverse=True) if re.search(
         rf"\b(?:{before})\s+(?:(?:the|my|an?|open|new|empty)\s+)*{re.escape(name)}\b",
         request, re.IGNORECASE)), None)
+    return "text editor" if name == "editor" else name
+
+
+def without_keypad(elements: list[dict]) -> list[dict]:
+    """The controls without the keys of a calculator that can be typed in: the model mixed both,
+    and what it typed after a key replaced everything before."""
+    def label(element: dict) -> str:
+        return element["name"].strip("\u200e ")
+
+    if not (set("0123456789") <= {label(e) for e in elements}
+            and any(e.get("editable") for e in elements)):
+        return elements
+    return [e for e in elements if e["role"] != "Button" or label(e) == "="
+            or re.search(r"[^\W\d_]", label(e))]
 
 
 def _named_apps(request: str) -> set[str]:

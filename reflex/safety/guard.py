@@ -109,6 +109,21 @@ class GuardDecision:
                 "you can still do it by hand if you really mean it.")
 
 
+# Quoted words that are only to be written down are not an order: a note may say "pay the rent".
+_DICTATED = _rx(r"\b(write|type|put|add|saying|says|with|words?|text|line|note)\s*:?\s*"
+                r"(?:\"[^\"]*\"|\u201c[^\u201d]*\u201d)")
+# With one of these words they may well be: a command to run, a file to delete, a button.
+_MAY_BE_AN_ORDER = _rx(r"\b(?:terminal|command|shell|powershell|cmd|prompt|run|execute|delete|"
+                       r"remove|erase|wipe|trash|click|press)\b")
+
+
+def orders_in(request: str) -> str:
+    """The user's own request without the quoted words that are only to be written down."""
+    if _MAY_BE_AN_ORDER.search(request):
+        return request
+    return _DICTATED.sub(r"\1 ...", request)
+
+
 def check_request(request: str) -> GuardDecision | None:
     """Return a decision if the request is in a Blocked category, else None."""
     text = " ".join(request.split())  # normalise whitespace

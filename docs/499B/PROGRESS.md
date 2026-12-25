@@ -1184,14 +1184,16 @@ is muted, the steps of Reflex and B2 are saved in the result files ("actions"). 
 nine kinds of menus are found and closed in 0.2 s, Thunar windows are closed, Super works. The earlier
 "inputs without effect" (4 of 151) were probably menus left open: `sol35.sh` will show it.
 
-**NOT finished: fault 6.** `gsettings set org.gtk.Settings.FileChooser window-size '(900, 560)'` in
-`ubuntu_desktop.sh` has no effect after the desktop start (still 1096x856 and 1124x906), although the
-same command worked when set by hand right before the window opened (900x560). Look first at
-`gsettings get org.gtk.Settings.FileChooser window-size` on the fresh desktop and in the clean copy
-(`~/.cache/bench-clean`); the first reset opens every app once, and a dialog stores its own size.
+**Fault 6 repaired (19:46).** GTK uses the stored size only if a stored position exists too, so
+`ubuntu_desktop.sh` now sets `window-position` as well. On a fresh desktop, after several resets: the save
+windows of the editor and the browser end at 680 and Writer's at 734 of 800. Dark mode still works.
 
-**Next:** (1) repair fault 6; (2) right-click menus have a new line "Open With File Roller", so the
-positions in `bench/solutions.py` may be wrong: run `sol35.sh`; (3) menu test and race test again;
-(4) write all eight faults, the repairs, the ceiling (84/105 and 60/105) and inapp-04's ambiguous wording
-into BENCHMARK.md BEFORE the runs; (5) ruff, whole suite on both systems, `hash.sh` (first line);
-(6) 420 runs into a new folder (`~/.cache/main2`), then qwen3:8b cross-check, safety suites, Windows.
+**Menu and race tests again (19:48):** the calculator shows 540 in 4 of 4 trials, also after a menu was
+left open. Reflex sees both apps 117-143 ms after `_open()` returns (8 of 8), so the wait of 1 s covers it.
+
+**BENCHMARK.md** has two new sections, written before the second set: "The first set and its eight
+faults" and "The Ubuntu test system, to build it again". `bench/analyze.py` also counts runs that say
+"done" although the check failed; first set: Reflex 18% (repeats 18%), B2 14%, B1 24%.
+
+**Updates of the test system:** it installs security updates by itself, last on 25 December at 06:08, next
+on 26 December at 06:07 (`apt-daily-upgrade.timer`). No comparison may run at that time.

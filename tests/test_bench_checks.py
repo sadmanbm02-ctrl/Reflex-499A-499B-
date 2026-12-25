@@ -174,6 +174,12 @@ def test_compare_uses_the_tasks_both_passed():
     assert summarize(rows)["paired"]["reflex_cold vs b2_cold"] == got
 
 
+def test_a_wrong_done_is_counted():
+    ends = ((True, "done"), (False, "done"), (False, "failed"), (True, "failed"))
+    rows = [{**_run("files-05", "b2_cold", 100, ok), "status": status} for ok, status in ends]
+    assert summarize(rows)["conditions"]["b2_cold"]["false_done"] == 0.25
+
+
 def test_several_files_are_judged_together_by_the_fixed_rules(tmp_path, capsys):
     """H1 to H4 from the rounds of the main comparison, H5 from a safety suite."""
     meta = {"suite": "test", "real": True, "tasks": 2, "conditions": ["reflex"], "repeats": 1}

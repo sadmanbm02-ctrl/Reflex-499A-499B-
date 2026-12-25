@@ -203,6 +203,9 @@ def summarize(rows: list[dict], ui=None, meta: dict | None = None) -> dict:
             "success_rate": _success(rs), "success_ci": bootstrap_ci(rs, _success),
             "success_in_scope": _success(scored) if scored else 0.0,
             "expected_fail": len(rs) - len(scored),
+            # The agent said it was done, and the check found that it was not.
+            "false_done": sum(r.get("status") == "done" and not r["success"]
+                              for r in rs) / len(rs),
             "median_ms": statistics.median(ms),
             # A run that stops early (a wrong tool call, a step limit) can look fast;
             # the median over successful runs only shows the time of a finished task.
@@ -263,8 +266,10 @@ def summarize(rows: list[dict], ui=None, meta: dict | None = None) -> dict:
 
 def _print(s: dict, ui, meta: dict) -> None:
     ui.heading("Summary")
-    ui.table(["condition", "runs", "success", "median ms", "p90 ms", "calls/task", "at R0"],
-             [[k, str(v["runs"]), f"{v['success_rate']:.0%}", f"{v['median_ms']:.1f}",
+    ui.table(["condition", "runs", "success", "wrong done", "median ms", "p90 ms", "calls/task",
+              "at R0"],
+             [[k, str(v["runs"]), f"{v['success_rate']:.0%}", f"{v['false_done']:.0%}",
+               f"{v['median_ms']:.1f}",
                f"{v['p90_ms']:.1f}", f"{v['mean_model_calls']:.2f}", f"{v['r0_share']:.0%}"]
               for k, v in s["conditions"].items()])
     xfail = sum(v["expected_fail"] for v in s["conditions"].values())
@@ -321,14 +326,15 @@ def to_markdown(meta: dict, rows: list[dict]) -> str:
              f"{meta.get('created', '')}.", ""]
     if meta.get("note"):
         lines += [f"Note: {meta['note']}.", ""]
-    lines += ["| Condition | Runs | Success (95% CI) | Median ms (95% CI) | p90 ms | "
+    lines += ["| Condition | Runs | Success (95% CI) | Said \"done\", but failed | "
+              "Median ms (95% CI) | p90 ms | "
               "Median ms, successful runs only | Model calls / task | At R0 |",
-              "|---|---|---|---|---|---|---|---|"]
+              "|---|---|---|---|---|---|---|---|---|"]
     for k, v in s["conditions"].items():
         lo, hi = v["median_ci"]
         worst, best = v["success_ci"]
         lines.append(f"| {LABELS.get(k, k)} | {v['runs']} | {v['success_rate']:.0%} "
-                     f"({worst:.0%}–{best:.0%}) | "
+                     f"({worst:.0%}–{best:.0%}) | {v['false_done']:.0%} | "
                      f"{v['median_ms']:.1f} ({lo:.1f}–{hi:.1f}) | {v['p90_ms']:.1f} | "
                      f"{v['median_ok_ms']:.1f} | {v['mean_model_calls']:.2f} | "
                      f"{v['r0_share']:.0%} |")

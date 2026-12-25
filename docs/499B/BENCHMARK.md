@@ -1,7 +1,8 @@
 # The main comparison: what is measured, and how
 
 This page was written before any agent ran on the test tasks. It fixes the tasks, the runs and the rules that decide the
-five hypotheses of the proposal (Section 6), so that nothing can be chosen after the results are known.
+five hypotheses of the proposal (Section 6), so that nothing can be chosen after the results are known. One section is
+newer: "The first set and its eight faults" was written after the first 420 runs and before the second 420.
 
 ## Who is compared
 
@@ -85,6 +86,72 @@ printed beside it.
 * If the benchmark itself is at fault (a check, a setup, an app that does not start), the fault is repaired and written down
   here, and the task is run again for all four conditions.
 * A fault of Reflex stays in the results. It may be repaired later, and then both numbers are reported.
+
+## The first set and its eight faults
+
+The first 420 runs on Ubuntu were made on 25 December ([raw files and analysis](results/ubuntu-main/)). Afterwards we
+looked at the failed runs of all four conditions, and by hand on the test desktop at every place where the benchmark
+itself could be the reason. It had eight faults:
+
+| | Fault | Whom it touched | Repair |
+|---|---|---|---|
+| 1 | A menu that one run left open stayed open and took the keyboard from the next run | Reflex: inapp-02, 03, 04 in round 2. B1: apps-07, probably settings-06 and files-05 | The reset closes every menu and stops the benchmark if one stays open |
+| 2 | The clock started about 0.09 s before the opened apps could be seen through the accessibility interface | Reflex: the repeats of apps-07, all 3 | One second of waiting after the setup, before the clock, for all |
+| 3 | info-04 did not accept a right answer in MB | B1, round 3 | Any usual unit counts |
+| 4 | Three programs of a normal Ubuntu were missing: `zip`, `amixer` and the archive manager | B1: multi-02, settings-03 | Installed |
+| 5 | Files on the desktop could not be opened, renamed or moved to the trash through their icons | B1: files-05, files-06, text-05 | The file service of the Xfce desktop (`thunar`) installed; hidden in the menu, because Ubuntu's own file manager is there |
+| 6 | The save window was taller than the screen, and its Save button could not be seen | B1: web-05, perhaps web-04 | It opens at 900 x 560 |
+| 7 | Dark mode was on, but no program turned dark | B1: settings-05, settings-06, multi-04 | The missing desktop service (`xdg-desktop-portal`) installed |
+| 8 | At volume 0 GNOME Settings shows "muted", but the check read "not muted" | B1: three right runs of settings-03 and settings-06 counted as failed | Volume 0 counts as muted |
+
+Two smaller changes: the Super key opens the menu, as on any Ubuntu (B1 pressed it 7 times without an effect), and the
+result files now hold every tool call of Reflex and B2.
+
+Fixed before the second set:
+
+* **All 420 runs are repeated, because the reset is part of every run. The second set is the main result, whatever it
+  shows.** The first set stays published next to it.
+* Reflex, B2, B1, the tasks and the model did not change in between.
+* Most of these faults hurt B1. So B1 will probably do better in the second set, and Reflex's lead over it may shrink.
+* The repairs cannot rescue the missed goals H3 and H4. If every run of Reflex that a fault touched passes now, Reflex
+  reaches about 84 of 105 first runs (80%, goal 85%) and 60 of 105 repeats at R0 (57%, goal 90%).
+* Beside the hypotheses we report how often each agent said "done" although the task had failed. In the first set Reflex
+  did so in 19 of its 23 failed first runs.
+* The last words of inapp-04 ("and save it") can be read in two ways. That is a weakness of the task and not a fault of the
+  benchmark, so it stays as it is.
+* We found these faults by looking at failed runs. A fault that made a run pass wrongly would not show up this way;
+  against that stands only the test that every check fails before the solution and for the solution of the other request.
+
+## The Ubuntu test system, to build it again
+
+It is a WSL system of its own, made from Ubuntu's image for WSL (26.04.1). `/etc/wsl.conf` turns `automount` and
+`interop` off, so nothing in it can reach the files or programs of Windows, and its user `bench` has no `sudo`. The exact
+versions of the programs stand beside the results (`versions.txt`).
+
+1. As root, the desktop, the apps, and what the repairs of faults 4, 5 and 7 added:
+
+   ```bash
+   apt-get install --no-install-recommends xvfb xfwm4 xfce4-panel xfce4-settings xfce4-notifyd xfdesktop4 \
+     xfce4-pulseaudio-plugin dbus-x11 at-spi2-core gir1.2-atspi-2.0 python3-gi python3-venv python3-dev gcc unzip xclip \
+     libnotify-bin xdg-utils pipewire-pulse wireplumber pavucontrol fonts-dejavu-core nautilus gnome-calculator \
+     gnome-text-editor gnome-terminal gnome-control-center gnome-system-monitor evince eog libreoffice-writer \
+     libreoffice-gtk3 zip alsa-utils file-roller thunar xdg-desktop-portal xdg-desktop-portal-gtk
+   sed -i '0,/^\[Desktop Entry\]/s//[Desktop Entry]\nNoDisplay=true/' -s /usr/share/applications/thunar*.desktop
+   ```
+
+2. As `bench`, in a copy of this repository (`playwright install --with-deps chromium` names the libraries that the browser
+   needs, if any are missing):
+
+   ```bash
+   python3 -m venv --system-site-packages .venv
+   .venv/bin/pip install -e ".[dev,linux,ml,vision,web]"
+   .venv/bin/playwright install chromium
+   .venv/bin/python -m bench.machine --init
+   ```
+
+3. A model server (Ollama) on port 11434 with `qwen3.5:9b` and the two speed settings of [SETUP.md](../SETUP.md). Ours runs
+   in a second WSL system on the same laptop.
+4. The 420 runs: `source bench/ubuntu_desktop.sh && .venv/bin/python -m bench.rounds RESULTS_FOLDER`
 
 ## The 35 test tasks
 

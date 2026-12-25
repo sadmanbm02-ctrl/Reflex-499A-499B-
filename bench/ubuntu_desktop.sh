@@ -90,7 +90,9 @@ CONF
     gsettings set org.gnome.desktop.interface toolkit-accessibility true
     gsettings set org.gnome.TextEditor restore-session false
     # The save window is made for bigger screens: its Save button was below the edge of this one.
+    # It uses a stored size only if there is a stored position too.
     gsettings set org.gtk.Settings.FileChooser window-size '(900, 560)'
+    gsettings set org.gtk.Settings.FileChooser window-position '(190, 100)'
     # The Super key opens the menu, as on any Ubuntu.
     xfconf-query -c xfce4-keyboard-shortcuts -p /commands/custom/Super_L -n -t string \
         -s xfce4-popup-applicationsmenu

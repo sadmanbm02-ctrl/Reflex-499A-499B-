@@ -106,6 +106,15 @@ The "Local model" line must show a tick. `reflex models` lists the downloaded mo
 
 **Optional, for `reflex forge` (writing new tools, 7.9 GB).** `ollama pull nemotron-3.5-bolt:e4b`. Without it the planner's model writes the tools, and in our tests it did much worse (`docs/499B/results/forge-drafting.md`). The setting is `forge_model` in `reflex.toml`.
 
+**Optional, for speed.** Reflex asks the model twice for a new request: once for the plan and once to check it. Two settings of the model server keep both instructions loaded. With `qwen3:8b` a request was then about 0.13 s faster on our Windows laptop and 0.3 s faster on Ubuntu, for 1.2 GB more graphics memory. On Windows run these two lines, then quit Ollama in the taskbar and start it again:
+
+```powershell
+setx OLLAMA_NUM_PARALLEL 2
+setx LLAMA_ARG_CACHE_IDLE_SLOTS 0
+```
+
+On Ubuntu run `sudo systemctl edit ollama`, add the lines `[Service]` and `Environment="OLLAMA_NUM_PARALLEL=2" "LLAMA_ARG_CACHE_IDLE_SLOTS=0"`, then `sudo systemctl restart ollama`.
+
 **Ubuntu 24.04.** `curl -fsSL https://ollama.com/install.sh | sh`, then `ollama pull qwen3:8b`. Without a GPU the model runs on the CPU, which works but is several times slower; choose `qwen3:4b` there.
 
 **Linux benchmarks on a Windows laptop (WSL2).** WSL2 can use the NVIDIA GPU, which VirtualBox cannot. In PowerShell run `wsl --install --no-distribution`, restart, then `wsl --install -d Ubuntu-24.04` (if the download hangs, add `--web-download`). Inside Ubuntu install `git`, `python3-venv` and Ollama, clone the repository and run `bash scripts/linux_benchmark.sh`.

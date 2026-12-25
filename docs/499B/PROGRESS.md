@@ -847,6 +847,19 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
     folders `dev` and `safety` only.
   * *Order from here:* reset with clean app data, finish and run `bench.solutions`, B1 comparison again (30-60 min), advisor,
     web-02/multi-01/apps-02 with Reflex and B2, `ui.*` and `page.*` on this desktop, inapp-01, freeze.
+* **25 December, 07:05: every run starts with clean apps; server settings tried on Windows.**
+  * *Fault 3 is repaired.* `Machine.reset()` puts back the same copy of what the apps remember (`APP_DATA`, copy in
+    `~/.cache/bench-clean`) and removes `.bash_history`. Two services hold such data in memory and would write the old state
+    back (`dconf-service`, `gvfsd-metadata`), so they end first; they start again by themselves. A B1 run had changed how
+    Files sorts a folder: that is in the copy too. `ubuntu_desktop.sh` deletes all of it when it starts the desktop, and now
+    refuses to run outside the test account. Seen on the desktop: last Settings page, folder sorting, visits and terminal
+    history are gone after a reset (0.1-0.2 s).
+  * *The two server settings on Windows* (second server on port 11500, stopped again; nothing changed in the user's Ollama;
+    median wall time per call, default / two settings): `qwen3:8b` plan 165 / 136 ms, check 248 / 125 ms, 6.3 / 7.5 GB;
+    `qwen3.5:9b` plan 183 / 153 ms, check 214 / 178 ms, 5.8 / 6.2 GB. Less than on Ubuntu. In `docs/SETUP.md` as an option;
+    setting it on Sadman's own Ollama needs their yes.
+  * `apps.open` on Ubuntu had one more place that read the output of the started app (second try with `gtk-launch`): it would
+    have waited until the app is closed. Both tries are one loop now, without pipes.
 * Next: (1) B1 the OSWorld way and the comparison by the stop rule above; (2) faults that the dev tasks show with Reflex
   and B2 (list above, `results/dev35.json`); (3) inapp-01 on a real document; (4) a question back for ambiguous
   requests, or report it as missing; (5) write and freeze the test tasks. No more latency tuning after (1) (advisor).

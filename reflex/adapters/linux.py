@@ -208,19 +208,16 @@ class LinuxAdapter(Adapter):
         if name.lower().strip() in {"shutdown", "poweroff", "reboot", "halt"}:
             raise NotSupported(f"'{name}' is a power command, not an app.")
         entry = menu_entry(name) if has("gtk-launch") else None
+        candidates = APP_ALIASES.get(name.lower().strip(), [name.lower().strip()])
         # no pipes: the app would inherit them, and reading them would wait until it closes
-        if entry and subprocess.run(["gtk-launch", entry[0]], stdout=subprocess.DEVNULL,
-                                    stderr=subprocess.DEVNULL).returncode == 0:
-            return {"app": entry[0]}
-        for candidate in APP_ALIASES.get(name.lower().strip(), [name.lower().strip()]):
-            if has("gtk-launch"):
-                # gtk-launch uses the .desktop file name, e.g. "org.gnome.Calculator"
-                proc = subprocess.run(["gtk-launch", candidate], capture_output=True)
-                if proc.returncode == 0:
-                    return {"app": candidate}
+        quiet = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+        for candidate in [*([entry[0]] if entry else []), *candidates]:
+            # gtk-launch uses the .desktop file name, e.g. "org.gnome.Calculator"
+            if has("gtk-launch") and not subprocess.run(["gtk-launch", candidate],
+                                                        **quiet).returncode:
+                return {"app": candidate}
             if has(candidate):
-                subprocess.Popen([candidate], start_new_session=True,
-                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                subprocess.Popen([candidate], start_new_session=True, **quiet)
                 return {"app": candidate}
         raise NotSupported(f"Could not find an app called '{name}'.")
 

@@ -16,6 +16,12 @@
 - Apps open by the name in the Start menu (Windows, Store apps too) or the applications menu (Ubuntu), and "browser" is the default browser. An unknown name is an error now; on Windows it was reported as opened.
 - Fixed on Windows: "close File Explorer" would have ended `explorer.exe`, which is also the taskbar and the desktop. Only its windows close now.
 - Faster planning: the local model is prepared so that each request goes on exactly after the fixed instructions (reading a plan with `qwen3.5:9b` takes 0.12 s, before 0.4 s), and the time of the second check of a plan is shown on its own.
+- Reflex asks back when a request does not say which file or app it means ("Delete the report" with two reports), and does nothing until it knows. The command line then ends with exit code 2.
+- Fixed on Ubuntu: opening a web page took 5 s when the browser was closed, and opening a folder up to 10 s. Starting an app, or copying to the clipboard, could keep the command waiting until that app was closed.
+- Fixed: a table was split wrongly when the plan gave the name of the label column in the place of the file.
+- The benchmark also runs on a real desktop, in an account made only for it (`bench/machine.py`, `bench/ubuntu_desktop.sh`). Every run starts with the same empty folders and the same clean apps.
+- A baseline that only sees the screen and moves the mouse (B1), built like OSWorld's screenshot agent. It runs only in that account.
+- 35 test tasks and 9 more safety tasks (not frozen yet). `python -m bench.solutions` does every test task with the mouse and the keyboard, without any agent, and shows that its checks tell a right end from a wrong one.
 - What was done, measured and left out: `docs/499B/README.md` and `docs/499B/PROGRESS.md`. User guide: `docs/CLI.md`.
 
 ## 20 December 2026 (after v0.2.1)

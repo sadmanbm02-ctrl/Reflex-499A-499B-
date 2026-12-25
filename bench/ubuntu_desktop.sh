@@ -14,6 +14,12 @@ export PATH="$HOME/.local/bin:$PATH"     # the browser
 wait_for() { for _ in $(seq 100); do "$@" > /dev/null 2>&1 && return; sleep 0.1; done; }
 
 if ! pgrep -u "$(id -u)" -x Xvfb > /dev/null; then
+    [ -f ~/.reflex-bench ] || { echo "Not the test account (python -m bench.machine --init)"; return 1; }
+    # What the apps remember of earlier runs goes: the list of bench/machine.py.
+    pkill -u "$(id -u)" -x 'dconf-service|gvfsd-metadata'
+    rm -rf ~/.cache/bench-clean ~/.config/dconf ~/.config/google-chrome-for-testing/Default \
+        ~/.config/gtk-3.0 ~/.config/libreoffice ~/.config/nautilus ~/.config/pavucontrol.ini \
+        ~/.local/share/gvfs-metadata ~/.local/share/nautilus ~/.local/share/org.gnome.TextEditor
     xfconf=~/.config/xfce4/xfconf/xfce-perchannel-xml office=~/.config/libreoffice/4/user
     mkdir -p ~/.config/pipewire/pipewire.conf.d ~/.cache ~/.local/bin ~/.local/share/applications \
         "$xfconf" "$office"

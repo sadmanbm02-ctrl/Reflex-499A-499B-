@@ -38,8 +38,10 @@ SITE = "127.0.0.1:8123"
 SCREEN = (1280, 800)
 # Where to click, in pixels of the desktop that bench/ubuntu_desktop.sh starts.
 OPEN = {"terminal": [(568, 776)], "file explorer": [(616, 776)], "browser": [(664, 776)],
-        "text editor": [(712, 776)], "calculator": [(50, 13), (0, 0), (0, 0)],
-        "settings": [(50, 13), (0, 0), (0, 0)]}
+        "text editor": [(712, 776)], "calculator": [(50, 13), (65, 71), (215, 96)],
+        "settings": [(50, 13), (55, 45), (208, 71)]}
+# The same in the Settings window, from its corner: the names of two pages in the list on the left.
+SOUND, APPEARANCE = (74, 213), (93, 342)
 
 
 class Person:
@@ -86,11 +88,24 @@ class Person:
         self.press("enter")
         time.sleep(2)
 
-    def setting(self, page: str, *places: tuple[int, int]) -> None:
+    def setting(self, *places: tuple[int, int]) -> None:
         if not self.window("settings"):
             self.open("settings")
-        for place in places:
-            self.click(*place)
+        window = self.window("settings")
+        self.desk.activate(window)
+        left, top, *_ = self.desk.rect(window)
+        for x, y in places:
+            self.click(left + x, top + y)
+
+    def mute(self) -> None:
+        """Click the speaker, which turns the sound off, or on again."""
+        self.setting(SOUND, (476, 201))
+
+    def volume(self, percent: int) -> None:
+        self.setting(SOUND, (511 + round(3.52 * percent), 201))
+
+    def dark_mode(self, on: bool) -> None:
+        self.setting(APPEARANCE, (710 if on else 510, 201))
 
 
 def page(path: str) -> str:

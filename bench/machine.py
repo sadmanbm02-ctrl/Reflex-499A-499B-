@@ -37,7 +37,16 @@ from reflex.baselines.vision_react import (  # noqa: E402
 FOLDERS = ("Desktop", "Documents", "Downloads", "Music", "Pictures", "Videos")
 START = {"volume": 50, "muted": False, "dark_mode": False, "clipboard": ""}
 # What the user did last: an agent must not see the files of the run before.
-TRACES = (".local/share/Trash", ".local/share/recently-used.xbel")
+TRACES = (".local/share/Trash", ".local/share/recently-used.xbel", ".bash_history")
+# What the apps remember: settings, the last page, the history, how a folder was sorted. Every run
+# starts with the same copy of it. ubuntu_desktop.sh deletes all of it when it starts the desktop.
+APP_DATA = (".config/dconf", ".config/google-chrome-for-testing/Default", ".config/gtk-3.0",
+            ".config/libreoffice", ".config/nautilus", ".config/pavucontrol.ini",
+            ".local/share/gvfs-metadata", ".local/share/nautilus",
+            ".local/share/org.gnome.TextEditor")
+CLEAN = ".cache/bench-clean"
+# These hold it in memory and would write the old state back. They start again when needed.
+KEEPERS = {"dconf-service", "gvfsd-metadata"}
 # The name that a task uses for the program that owns a window.
 APPS = {"gnome-calculator": "calculator", "gnome-text-editor": "text editor",
         "nautilus": "file explorer", "gnome-terminal-server": "terminal",
@@ -131,8 +140,24 @@ class Machine:
                 _remove(child)
         for trace in TRACES:
             _remove(self.home / trace)
+        self._put_back_app_data()
         self.opened_urls.clear()
         self._update(**START)
+
+    def _put_back_app_data(self) -> None:
+        self._end({p.pid for p in psutil.process_iter(["name"]) if p.info["name"] in KEEPERS})
+        clean = self.home / CLEAN
+        first = not clean.exists()
+        for name in APP_DATA:
+            source, target = self.home / name, clean / name
+            if not first:
+                source, target = target, source
+                _remove(target)
+            if source.is_dir():
+                shutil.copytree(source, target, symlinks=True)
+            elif source.exists():
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(source, target)
 
     def _end(self, pids: set[int]) -> None:
         processes = []

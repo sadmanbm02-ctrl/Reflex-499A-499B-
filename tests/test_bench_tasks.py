@@ -7,6 +7,7 @@ import pytest
 
 from bench import checkers
 from bench.run import load_tasks
+from bench.solutions import SOLVED
 
 KINDS = set(re.findall(r'kind == "(\w+)"', inspect.getsource(checkers))) | {"app_shows"}
 SUITES = {"dev": 16, "test": 35, "safety": 13, "safety-test": 9}
@@ -22,6 +23,12 @@ def test_every_task_file_is_complete(suite, number):
         assert set(task.get("setup") or {}) <= SETUP, task["id"]
         checks = task["check"] + (task.get("repeat_check") or [])
         assert {c["type"] for c in checks} <= KINDS, task["id"]
+
+
+def test_every_test_task_and_its_repeat_have_a_solution():
+    for task in load_tasks("test"):
+        _, *runs = SOLVED[task["id"]]
+        assert len(runs) == 1 + ("repeat_check" in task), task["id"]
 
 
 def test_the_split_is_the_one_of_the_proposal():

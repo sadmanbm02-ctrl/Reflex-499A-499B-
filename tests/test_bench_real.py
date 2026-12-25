@@ -78,6 +78,23 @@ def test_reset_clears_the_folders_and_keeps_the_rest(desk):
     assert desk.adapter.set == {"volume": 50, "muted": False, "dark_mode": False, "clipboard": ""}
 
 
+def test_every_run_starts_with_the_same_app_data(desk):
+    history = desk.home / ".config/google-chrome-for-testing/Default/History"
+    history.parent.mkdir(parents=True)
+    history.write_text("clean")
+    desk.machine.reset()
+    history.write_text("the run before")
+    (desk.home / ".config/pavucontrol.ini").write_text("new")
+    desk.machine.reset()
+    assert history.read_text() == "clean"
+    assert not (desk.home / ".config/pavucontrol.ini").exists()
+
+
+def test_the_desktop_starts_without_any_app_data():
+    script = (m.ROOT / "ubuntu_desktop.sh").read_text(encoding="utf-8")
+    assert all(name in script for name in (*m.APP_DATA, m.CLEAN, *m.KEEPERS))
+
+
 def test_reset_does_not_follow_a_link_out_of_the_account(desk, tmp_path):
     outside = tmp_path / "outside"
     outside.mkdir()

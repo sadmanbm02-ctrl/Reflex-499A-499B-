@@ -1061,10 +1061,13 @@ numbers exclude `inapp-01` from the paired comparison in `analyze.py`.
     setting it cannot read (3 of 3); info-05 and files-09 search without sub-folders and find 0 files (3 of 3 each), and
     files-09 still says "done" although nothing was moved; info-06 says "read 287 characters" and not what the file says
     (3 of 3); web-03 shows the page only up to a point before the answer (3 of 3); web-06 types the address into the
-    search field (3 of 3 first runs, repeats right); inapp-04 says "done", the file on the disk is unchanged (rounds 1
-    and 3, cause not looked at).
-  - *Repeats without R0 although the first run was solved with tools:* files-10, multi-02, multi-04, text-03 (3 each,
-    cause not looked at) and apps-06 (known, by design).
+    search field (3 of 3 first runs, repeats right); inapp-04 puts the text in, then clicks "Close" for "save it" and says
+    "done"; the file on the disk is unchanged (rounds 1 and 3).
+  - *Repeats without R0 although the first run was solved with tools* (3 runs each), all limits of the Reflex Compiler:
+    text-03 learned "Copy the text {text} at 5 {text_3} in {text_2} 412 to the clipboard" (single words became blanks,
+    the numbers stayed fixed); multi-04 learned "Close the {name_2} {name}, ..." from "text editor", so "Close the
+    calculator" does not fit; multi-02 kept "PowerPoint" because the plan says `*.ppt*`; files-10 learned nothing;
+    apps-06 is the known one-word blank. In a sandbox the repeat of text-03 planned a file search and said "done".
 * Not done, on the advisor's advice: sending such requests to the app before the plan (saves one call of about 0.2 s, but
   the plan is what the rules above look at), and learning in-app runs as skills before the main comparison.
 * After a click or a search on a page the user's own browser now shows the page this led to (`WebPage.moved_to`); before,

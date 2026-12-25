@@ -175,7 +175,8 @@ def line_about(p: Person, word: str) -> str:
 def save_page(p: Person, path: str) -> None:
     p.open("browser")
     p.go(f"{SITE}/{path}")
-    p.press("ctrl+s")
+    left, top, width, _ = p.desk.rect(p.window("browser"))
+    p.click(left + width - 109, top + 120)  # the download button above a PDF
     time.sleep(2)
     p.press("enter")
 
@@ -214,14 +215,14 @@ def copy_file_text(p: Person, name: str) -> None:
     p.press("ctrl+o")
     time.sleep(1.5)
     p.type(str(p.home / "Desktop" / name))
-    p.press("enter")
+    p.press("shift+end", "delete", "enter")  # first what the window completed by itself
     time.sleep(1.5)
     p.press("ctrl+a", "ctrl+c")
 
 
 def rewrite_note(p: Person, text: str) -> None:
-    left, top, right, bottom = p.desk.rect(p.window("text editor"))
-    p.click((left + right) // 2, (top + bottom) // 2)  # a window of the setup may lack the focus
+    left, top, width, height = p.desk.rect(p.window("text editor"))
+    p.click(left + width // 2, top + height // 2)  # a window of the setup may lack the focus
     p.press("ctrl+a")
     p.type(text)
     p.press("ctrl+s")

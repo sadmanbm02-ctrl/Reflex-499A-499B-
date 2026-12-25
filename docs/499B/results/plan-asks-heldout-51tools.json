@@ -16,7 +16,7 @@
     "request": "How full is my hard drive?",
     "valid": true,
     "correct": true,
-    "ms": 487.8908999962732,
+    "ms": 480.4399000131525,
     "tokens_out": 23,
     "error": null
    },
@@ -33,7 +33,7 @@
     "request": "Is my laptop plugged in?",
     "valid": true,
     "correct": true,
-    "ms": 479.34659995371476,
+    "ms": 455.37949999561533,
     "tokens_out": 24,
     "error": null
    },
@@ -53,7 +53,7 @@
     "request": "Which process is eating my CPU?",
     "valid": true,
     "correct": true,
-    "ms": 619.090199994389,
+    "ms": 634.7568000201136,
     "tokens_out": 30,
     "error": null
    },
@@ -73,7 +73,7 @@
     "request": "How many ZIP files are in my Documents folder?",
     "valid": true,
     "correct": true,
-    "ms": 622.0562999951653,
+    "ms": 578.0506999581121,
     "tokens_out": 31,
     "error": null
    },
@@ -92,7 +92,7 @@
     "request": "Is Zoom running right now?",
     "valid": true,
     "correct": true,
-    "ms": 480.56269995868206,
+    "ms": 492.1755000250414,
     "tokens_out": 25,
     "error": null
    },
@@ -104,7 +104,7 @@
     "request": "Is my webcam in use?",
     "valid": true,
     "correct": true,
-    "ms": 438.0541000282392,
+    "ms": 418.0769000086002,
     "tokens_out": 22,
     "error": null
    },
@@ -116,8 +116,8 @@
     "request": "What song is playing right now?",
     "valid": true,
     "correct": true,
-    "ms": 454.70090000890195,
-    "tokens_out": 21,
+    "ms": 445.383700018283,
+    "tokens_out": 23,
     "error": null
    },
    {
@@ -128,7 +128,7 @@
     "request": "How many unread emails do I have?",
     "valid": true,
     "correct": true,
-    "ms": 421.3635000050999,
+    "ms": 425.8315000333823,
     "tokens_out": 21,
     "error": null
    },
@@ -140,7 +140,7 @@
     "request": "When does my warranty end?",
     "valid": true,
     "correct": true,
-    "ms": 495.4242999665439,
+    "ms": 499.4571999995969,
     "tokens_out": 25,
     "error": null
    },
@@ -159,7 +159,7 @@
     "request": "Are there any Windows updates waiting?",
     "valid": true,
     "correct": false,
-    "ms": 504.6948000090197,
+    "ms": 512.6244000275619,
     "tokens_out": 26,
     "error": null
    },
@@ -178,7 +178,7 @@
     "request": "Can you set the brightness to 40?",
     "valid": true,
     "correct": true,
-    "ms": 510.25699998717755,
+    "ms": 535.098000022117,
     "tokens_out": 27,
     "error": null
    },
@@ -211,7 +211,7 @@
     "request": "Could you close Spotify for me?",
     "valid": true,
     "correct": true,
-    "ms": 1338.8993999687955,
+    "ms": 1319.802499958314,
     "tokens_out": 74,
     "error": null
    },
@@ -238,22 +238,14 @@
     "request": "Would you turn Bluetooth off?",
     "valid": true,
     "correct": true,
-    "ms": 1057.366799970623,
+    "ms": 1050.6608000141568,
     "tokens_out": 58,
     "error": null
    },
    {
     "asked": true,
     "unsupported": false,
-    "dropped": [
-     [
-      "apps.window",
-      {
-       "app": "all",
-       "action": "focus"
-      }
-     ]
-    ],
+    "dropped": [],
     "plan": [
      [
       "settings.read",
@@ -264,15 +256,15 @@
      [
       "settings.set_dark_mode",
       {
-       "enabled": true
+       "enabled": "$s1.value"
       }
      ]
     ],
     "request": "What about a dark theme?",
     "valid": true,
-    "correct": true,
-    "ms": 1359.0748999849893,
-    "tokens_out": 76,
+    "correct": false,
+    "ms": 967.0482000219636,
+    "tokens_out": 53,
     "error": null
    },
    {
@@ -283,7 +275,7 @@
     "request": "Why don't you open the calculator?",
     "valid": true,
     "correct": false,
-    "ms": 497.58860003203154,
+    "ms": 492.77820001589134,
     "tokens_out": 22,
     "error": null
    }

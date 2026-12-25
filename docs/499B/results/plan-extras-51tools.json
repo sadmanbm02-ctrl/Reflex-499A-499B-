@@ -26,7 +26,7 @@
     "request": "Organize the Desktop by type",
     "valid": true,
     "correct": true,
-    "ms": 929.9090999993496,
+    "ms": 940.8656000159681,
     "tokens_out": 56,
     "error": null
    },
@@ -43,7 +43,7 @@
     "request": "How much battery do I have left?",
     "valid": true,
     "correct": true,
-    "ms": 529.7161000198685,
+    "ms": 504.22949995845556,
     "tokens_out": 24,
     "error": null
    },
@@ -63,7 +63,7 @@
     "request": "Download https://example.com/report.pdf into Documents",
     "valid": true,
     "correct": true,
-    "ms": 654.5080000068992,
+    "ms": 611.1427000141703,
     "tokens_out": 35,
     "error": null
    },
@@ -80,7 +80,7 @@
     "request": "Show me my IP address",
     "valid": true,
     "correct": true,
-    "ms": 509.17660002596676,
+    "ms": 507.63290002942085,
     "tokens_out": 24,
     "error": null
    },
@@ -107,7 +107,7 @@
     "request": "Move all the ZIP files from Downloads to Documents",
     "valid": true,
     "correct": true,
-    "ms": 1203.7347999867052,
+    "ms": 1166.6196000296623,
     "tokens_out": 61,
     "error": null
    },
@@ -126,7 +126,7 @@
     "request": "Set the volume to 25%",
     "valid": true,
     "correct": true,
-    "ms": 566.4049000479281,
+    "ms": 593.1835999945179,
     "tokens_out": 27,
     "error": null
    },
@@ -145,7 +145,7 @@
     "request": "Create a folder called Invoices in Documents",
     "valid": true,
     "correct": true,
-    "ms": 629.9767000018619,
+    "ms": 642.4291000002995,
     "tokens_out": 30,
     "error": null
    },
@@ -162,7 +162,7 @@
     "request": "How much free disk space is there?",
     "valid": true,
     "correct": true,
-    "ms": 510.7950000092387,
+    "ms": 494.1143000032753,
     "tokens_out": 23,
     "error": null
    },
@@ -181,7 +181,7 @@
     "request": "Turn off dark mode",
     "valid": true,
     "correct": true,
-    "ms": 522.8598000248894,
+    "ms": 543.8488000072539,
     "tokens_out": 27,
     "error": null
    },
@@ -207,7 +207,7 @@
     "request": "Zip the Pictures folder",
     "valid": true,
     "correct": false,
-    "ms": 1138.5883000330068,
+    "ms": 1134.4769999850541,
     "tokens_out": 62,
     "error": null
    },
@@ -230,7 +230,7 @@
     "request": "Copy my IP address to the clipboard",
     "valid": true,
     "correct": true,
-    "ms": 898.1446999823675,
+    "ms": 894.2011999897659,
     "tokens_out": 49,
     "error": null
    },
@@ -256,7 +256,7 @@
     "request": "Set the volume to 30% and send me a notification when it's done",
     "valid": true,
     "correct": true,
-    "ms": 1132.51849997323,
+    "ms": 1150.7267999695614,
     "tokens_out": 61,
     "error": null
    },
@@ -277,7 +277,7 @@
     "request": "Write the words buy milk into todo.txt on the Desktop",
     "valid": true,
     "correct": true,
-    "ms": 727.5016999919899,
+    "ms": 739.1678000567481,
     "tokens_out": 38,
     "error": null
    },
@@ -303,7 +303,7 @@
     "request": "Download https://example.com/report.pdf into Documents and open it",
     "valid": true,
     "correct": true,
-    "ms": 1143.5759000014514,
+    "ms": 1195.3706000349484,
     "tokens_out": 60,
     "error": null
    }

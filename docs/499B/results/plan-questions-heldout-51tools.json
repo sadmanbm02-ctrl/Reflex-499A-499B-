@@ -18,7 +18,7 @@
     "request": "Is my PC in dark mode?",
     "valid": true,
     "correct": true,
-    "ms": 513.8547000242397,
+    "ms": 523.0905000353232,
     "tokens_out": 26,
     "error": null
    },
@@ -37,7 +37,7 @@
     "request": "Is wireless switched off?",
     "valid": true,
     "correct": true,
-    "ms": 457.6410999870859,
+    "ms": 491.0372000304051,
     "tokens_out": 25,
     "error": null
    },
@@ -56,7 +56,7 @@
     "request": "Do I have Bluetooth on right now?",
     "valid": true,
     "correct": true,
-    "ms": 538.7006999808364,
+    "ms": 565.892199985683,
     "tokens_out": 26,
     "error": null
    },
@@ -75,7 +75,7 @@
     "request": "How bright is my display?",
     "valid": true,
     "correct": true,
-    "ms": 491.2609000457451,
+    "ms": 503.63549997564405,
     "tokens_out": 25,
     "error": null
    },
@@ -94,7 +94,7 @@
     "request": "Is battery saver active?",
     "valid": true,
     "correct": true,
-    "ms": 549.1271000355482,
+    "ms": 515.5494000064209,
     "tokens_out": 26,
     "error": null
    },
@@ -111,7 +111,7 @@
     "request": "Are the speakers muted?",
     "valid": true,
     "correct": true,
-    "ms": 469.94680003263056,
+    "ms": 468.0453999899328,
     "tokens_out": 24,
     "error": null
    },
@@ -130,7 +130,7 @@
     "request": "Is Firefox open?",
     "valid": true,
     "correct": true,
-    "ms": 505.94420003471896,
+    "ms": 507.73260003188625,
     "tokens_out": 25,
     "error": null
    },
@@ -151,7 +151,7 @@
     "request": "How many pictures are in my Pictures folder?",
     "valid": true,
     "correct": true,
-    "ms": 662.9671000409871,
+    "ms": 668.4103000443429,
     "tokens_out": 34,
     "error": null
    },
@@ -171,7 +171,7 @@
     "request": "How many text files do I have in Downloads?",
     "valid": true,
     "correct": true,
-    "ms": 617.0468999771401,
+    "ms": 622.2126999637112,
     "tokens_out": 31,
     "error": null
    },
@@ -191,7 +191,7 @@
     "request": "Which program is using the most CPU?",
     "valid": true,
     "correct": true,
-    "ms": 596.8391000060365,
+    "ms": 563.2040000054985,
     "tokens_out": 30,
     "error": null
    },
@@ -208,7 +208,7 @@
     "request": "What percentage is my battery at?",
     "valid": true,
     "correct": true,
-    "ms": 460.2201000088826,
+    "ms": 452.628500002902,
     "tokens_out": 24,
     "error": null
    },
@@ -225,7 +225,7 @@
     "request": "How much RAM is free?",
     "valid": true,
     "correct": true,
-    "ms": 455.59520000824705,
+    "ms": 463.85519998148084,
     "tokens_out": 23,
     "error": null
    }

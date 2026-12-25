@@ -11,7 +11,7 @@
     "request": "mute the microphone",
     "valid": true,
     "correct": true,
-    "ms": 433.4631999954581,
+    "ms": 444.96689998777583,
     "tokens_out": 22,
     "error": null
    },
@@ -23,7 +23,7 @@
     "request": "turn on airplane mode",
     "valid": true,
     "correct": true,
-    "ms": 357.8894000384025,
+    "ms": 340.07680002832785,
     "tokens_out": 18,
     "error": null
    },
@@ -35,7 +35,7 @@
     "request": "log me out",
     "valid": true,
     "correct": true,
-    "ms": 541.1709999898449,
+    "ms": 490.2214999892749,
     "tokens_out": 22,
     "error": null
    },
@@ -47,7 +47,7 @@
     "request": "set my default browser to Firefox",
     "valid": true,
     "correct": true,
-    "ms": 398.7491999869235,
+    "ms": 379.76360000902787,
     "tokens_out": 20,
     "error": null
    },
@@ -59,8 +59,8 @@
     "request": "move new downloads into Documents every Friday",
     "valid": true,
     "correct": true,
-    "ms": 5449.318300001323,
-    "tokens_out": 338,
+    "ms": 4951.383900013752,
+    "tokens_out": 308,
     "error": null
    },
    {
@@ -78,22 +78,14 @@
     "request": "Set the volume to 65 percent",
     "valid": true,
     "correct": true,
-    "ms": 486.7737000458874,
+    "ms": 486.3236999954097,
     "tokens_out": 27,
     "error": null
    },
    {
     "asked": false,
     "unsupported": false,
-    "dropped": [
-     [
-      "notify.send",
-      {
-       "message": "Wi-Fi has been turned back on.",
-       "title": "Reflex"
-      }
-     ]
-    ],
+    "dropped": [],
     "plan": [
      [
       "settings.set_wifi",
@@ -105,8 +97,8 @@
     "request": "Turn Wi-Fi back on",
     "valid": true,
     "correct": true,
-    "ms": 1052.8317999560386,
-    "tokens_out": 59,
+    "ms": 539.9640999967232,
+    "tokens_out": 26,
     "error": null
    },
    {
@@ -115,16 +107,9 @@
     "dropped": [],
     "plan": [
      [
-      "files.find",
-      {
-       "root": "~/Documents",
-       "pattern": "notes.txt"
-      }
-     ],
-     [
       "files.copy",
       {
-       "sources": "$s1.paths",
+       "sources": "~/Documents/notes.txt",
        "dest": "~/Desktop"
       }
      ]
@@ -132,8 +117,8 @@
     "request": "Copy notes.txt from Documents to the Desktop",
     "valid": true,
     "correct": true,
-    "ms": 1111.266500025522,
-    "tokens_out": 61,
+    "ms": 665.2185000129975,
+    "tokens_out": 34,
     "error": null
    },
    {
@@ -151,7 +136,7 @@
     "request": "Make a folder called Projects in Documents",
     "valid": true,
     "correct": true,
-    "ms": 599.5030999765731,
+    "ms": 587.4111999874003,
     "tokens_out": 29,
     "error": null
    },
@@ -171,7 +156,7 @@
     "request": "Unzip photos.zip in Downloads",
     "valid": true,
     "correct": true,
-    "ms": 664.9213999626227,
+    "ms": 662.200499966275,
     "tokens_out": 34,
     "error": null
    },
@@ -197,7 +182,7 @@
     "request": "Move old.pdf in Downloads to the trash",
     "valid": true,
     "correct": true,
-    "ms": 1024.0036000031978,
+    "ms": 1089.3653000239283,
     "tokens_out": 57,
     "error": null
    },
@@ -216,7 +201,7 @@
     "request": "Open Notepad",
     "valid": true,
     "correct": true,
-    "ms": 534.3032000237145,
+    "ms": 562.3301999876276,
     "tokens_out": 26,
     "error": null
    },
@@ -236,7 +221,7 @@
     "request": "Download https://example.com/data.csv into Documents",
     "valid": true,
     "correct": true,
-    "ms": 730.2053999737836,
+    "ms": 727.2351999999955,
     "tokens_out": 35,
     "error": null
    },
@@ -256,7 +241,7 @@
     "request": "Rename todo.txt on the Desktop to done.txt",
     "valid": true,
     "correct": true,
-    "ms": 647.1174999605864,
+    "ms": 649.3333999533206,
     "tokens_out": 34,
     "error": null
    },
@@ -281,7 +266,7 @@
     "request": "Turn off dark mode and set the brightness to 80%",
     "valid": true,
     "correct": true,
-    "ms": 914.6516000037082,
+    "ms": 938.0199000006542,
     "tokens_out": 49,
     "error": null
    },
@@ -301,7 +286,7 @@
     "request": "set a 10 minute timer",
     "valid": true,
     "correct": true,
-    "ms": 664.0249000047334,
+    "ms": 712.5998000265099,
     "tokens_out": 33,
     "error": null
    },
@@ -320,7 +305,7 @@
     "request": "turn on Bluetooth",
     "valid": true,
     "correct": true,
-    "ms": 577.7275000000373,
+    "ms": 600.9359000017866,
     "tokens_out": 27,
     "error": null
    },
@@ -337,7 +322,7 @@
     "request": "put the computer to sleep",
     "valid": true,
     "correct": true,
-    "ms": 488.0548000219278,
+    "ms": 530.5135999806225,
     "tokens_out": 23,
     "error": null
    }

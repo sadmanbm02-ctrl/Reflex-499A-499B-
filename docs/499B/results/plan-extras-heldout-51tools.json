@@ -26,7 +26,7 @@
     "request": "Zip the Documents folder and let me know once it is done",
     "valid": true,
     "correct": true,
-    "ms": 1261.8099999963306,
+    "ms": 1267.65749999322,
     "tokens_out": 70,
     "error": null
    },
@@ -52,7 +52,7 @@
     "request": "Make a folder called Trip in Documents and ping me after",
     "valid": true,
     "correct": false,
-    "ms": 1076.0971999843605,
+    "ms": 1175.755400035996,
     "tokens_out": 60,
     "error": null
    },
@@ -78,7 +78,7 @@
     "request": "Turn on dark mode and give me a heads-up when you finish",
     "valid": true,
     "correct": true,
-    "ms": 1101.7522999900393,
+    "ms": 1147.29549997719,
     "tokens_out": 57,
     "error": null
    },
@@ -103,7 +103,7 @@
     "request": "Look up my IP address and jot it down in a text file on the Desktop",
     "valid": true,
     "correct": true,
-    "ms": 1192.3491000197828,
+    "ms": 1188.9818999916315,
     "tokens_out": 62,
     "error": null
    },
@@ -126,7 +126,7 @@
     "request": "Check the battery and stick the number on my clipboard",
     "valid": true,
     "correct": true,
-    "ms": 932.4469999992289,
+    "ms": 889.8129000444897,
     "tokens_out": 49,
     "error": null
    },
@@ -152,7 +152,7 @@
     "request": "Rename todo.txt on the Desktop to done.txt and pull it up for me",
     "valid": true,
     "correct": true,
-    "ms": 1100.98069999367,
+    "ms": 1138.406899990514,
     "tokens_out": 60,
     "error": null
    },
@@ -172,7 +172,7 @@
     "request": "Find the PDFs in Downloads",
     "valid": true,
     "correct": true,
-    "ms": 646.4250999852084,
+    "ms": 670.8734999992885,
     "tokens_out": 31,
     "error": null
    },
@@ -191,7 +191,7 @@
     "request": "Turn Wi-Fi off",
     "valid": true,
     "correct": true,
-    "ms": 527.3714999784715,
+    "ms": 547.2007999778725,
     "tokens_out": 26,
     "error": null
    },
@@ -211,7 +211,7 @@
     "request": "Unzip archive.zip in Downloads",
     "valid": true,
     "correct": true,
-    "ms": 680.7079000282101,
+    "ms": 677.3710999987088,
     "tokens_out": 34,
     "error": null
    },
@@ -230,7 +230,7 @@
     "request": "Set brightness to 30 percent",
     "valid": true,
     "correct": true,
-    "ms": 540.7280999934301,
+    "ms": 552.1470000385307,
     "tokens_out": 27,
     "error": null
    },
@@ -250,7 +250,7 @@
     "request": "What is using the most memory right now?",
     "valid": true,
     "correct": true,
-    "ms": 606.7317000124604,
+    "ms": 651.2637000414543,
     "tokens_out": 30,
     "error": null
    },
@@ -277,7 +277,7 @@
     "request": "Copy budget.xlsx from Documents to the Desktop",
     "valid": true,
     "correct": true,
-    "ms": 1059.19040000299,
+    "ms": 1118.136000004597,
     "tokens_out": 61,
     "error": null
    }

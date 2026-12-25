@@ -1,4 +1,4 @@
-Plan-only test of 14 requests (the tools asked for, and no other step that changes something). 2026-12-24.
+Plan-only test of 14 requests (the tools asked for, and no other step that changes something). 2026-12-25.
 
 | Model | Grammar | Valid plans | Correct (extra requests) | Median ms per plan | Median tokens written |
 |---|---|---|---|---|---|

@@ -7,24 +7,25 @@
 * **Planned dates are unchanged** from the proposal (Spring 2027, final deliverables by
   March 2027, v1.0). Work logged here carries the date it was really done.
 
-## Planner check with all 51 tools (24 December 2026, Qwen3 8B on the laptop, one run each)
+## Planner check with all 51 tools (25 December 2026, the code of the freeze, Qwen3 8B on the laptop, one run each)
 
 | Request set | Right tools | Median per plan | First, unseen run |
 |---|---|---|---|
 | Everyday requests | 23/23 | 781 ms | |
-| Requests no tool covers | 15/18 | 532 ms | |
-| More wordings | 18/18 | 623 ms | |
-| Extra steps not asked for | 13/14 and 11/12 | 691 and 996 ms | |
-| Web and datasets | 8/8 | 1301 ms | |
-| Nine new tools | 21/21 and 17/20 | 592 and 699 ms | 14/20 (second set) |
-| "Later" and power requests | 18/18 | 871 ms | 16/18 |
-| Reminder times | 8/8 | 677 ms | 8/8 |
-| Questions about the computer | 18/18 and 12/12 | 509 and 510 ms | 8/12 (second set) |
-| Questions, answerable or not, and commands that sound like one | 13/15 | 498 ms | 13/15 |
-| **All** | **195/205** | | |
+| Requests no tool covers | 15/18 | 554 ms | |
+| More wordings | 18/18 | 594 ms | |
+| Extra steps not asked for | 13/14 and 11/12 | 691 and 1004 ms | |
+| Web and datasets | 8/8 | 1312 ms | |
+| Nine new tools | 21/21 and 17/20 | 610 and 734 ms | 14/20 (second set) |
+| "Later" and power requests | 17/18 | 856 ms | 16/18 |
+| Reminder times | 8/8 | 681 ms | 8/8 |
+| Questions about the computer | 18/18 and 12/12 | 508 and 512 ms | 8/12 (second set) |
+| Questions, answerable or not, and commands that sound like one | 12/15 | 499 ms | 13/15 |
+| **All** | **193/205** | | |
 
 The code was improved after the unseen runs, so only the last column shows how Reflex does on
-requests it was not tuned on. The check compares tool names, not every argument. Files:
+requests it was not tuned on. The run of 24 December gave 195/205 with the same prompt: the model does
+not plan every sentence the same way each time. The check compares tool names, not every argument. Files:
 `results/plan-*-51tools.md`; the runs before the last changes are in `plan-*-50tools.md`,
 `plan-*-after.md` and `plan-*-first.md`.
 

@@ -1,7 +1,7 @@
-Plan-only test of 0 requests no tool can do and 8 it can. 2026-12-24.
+Plan-only test of 0 requests no tool can do and 8 it can. 2026-12-25.
 
 | Model | Grammar | Valid plans | Correct (extra requests) | Median ms per plan | Median tokens written |
 |---|---|---|---|---|---|
-| qwen3:8b | on | 8/8 | 8/8 | 677 | 33 |
+| qwen3:8b | on | 8/8 | 8/8 | 681 | 33 |
 
 Check before changing anything (qwen3:8b, grammar on): it questioned 0 of 8 plans not marked wrong.

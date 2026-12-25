@@ -1233,7 +1233,7 @@ system installs updates then. Rehearsal before it: clean, 15 of 16 runs passed; 
 the folder was made, then it clicked the wrong folder in the file manager until step 25; every input had arrived).
 Until it ends: no test suite, no push to the test system, nothing else on the GPU.
 
-**Windows, prepared while the second set runs (25 December, 20:25).** New: `bench/windows_account.py` (tests in
+**Windows, prepared while the second set runs (25 December, 20:11).** New: `bench/windows_account.py` (tests in
 `tests/test_bench_windows.py`, not tried in a real second account yet). Facts of this PC: 1280 x 800 is one of its screen
 modes; `C:/Users/bench` does not exist yet; Python 145 MB, packages 483 MB and Playwright's browsers 1753 MB are copied to
 `C:/Users/Public/reflex-bench` (119 GB free). The account `bench` may write there only into `out`. Every Windows account
@@ -1252,3 +1252,6 @@ Order for Windows:
    them once before the clean copy (`.cache/bench-clean`) is made; can a program without a window bring apps to the front?
    Then menu and race test, a Windows version of `Person` for all 35 solutions, a rehearsal, 420 runs.
 5. Afterwards: delete the account and `C:/Users/Public/reflex-bench`.
+
+First look at 20:11: 68 of the 70 runs of Reflex's first round are done. Failed first runs: apps-04, files-09, inapp-04,
+info-05, info-06, web-03, web-06, all known faults of Reflex; inapp-02 and inapp-03, which menus had spoiled, passed.

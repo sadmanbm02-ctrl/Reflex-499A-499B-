@@ -122,11 +122,11 @@ _CHANGES = r"^\W*(?:please )?(?:delete|remove|erase|trash|move|rename|copy)\b"
 _ONLY_LOOKS = ("\n\nThis asks for something to be changed: plan the step that changes it too, not "
                "only the search.")
 # With only "first set_text the search field", it looked for the words among the controls.
-_PAGE_RULE = ("7. If the page has a field for searching (not one for an email, a name or a message) "
-              "and the request is\n   to find, search for, look for or look up something, any words at "
-              "all, set_text those words into it,\n   then click its button. Example: for \"look "
-              "for tables\" set_text \"tables\". Rule 3 does not apply then.\n   Never type an "
-              "address: the page is already open.\n")
+_PAGE_RULE = (
+    "7. If the page has a field for searching (not one for an email, a name or a message) and the "
+    "request is\n   to find, search for, look for or look up something, any words at all, set_text "
+    "those words into it,\n   then click its button. Example: for \"look for tables\" set_text "
+    "\"tables\". Rule 3 does not apply then.\n   Never type an address: the page is already open.\n")
 
 
 def _only_looks(request: str, plan: Plan) -> bool:

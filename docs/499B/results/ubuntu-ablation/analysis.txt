@@ -1,0 +1,41 @@
+
+Summary
+  condition       runs  success  wrong done  median ms  p90 ms  calls/task  at R0
+  reflex_cold     105   80%      17%         1057.4     2184.3  1.74        0%   
+  reflex_warm     105   86%      14%         25.7       2083.3  0.69        63%  
+  no-batch_cold   105   86%      11%         1349.7     3649.5  3.41        0%   
+  no-batch_warm   105   89%      1%          1333.5     2919.6  3.18        0%   
+  no-check_cold   105   80%      17%         826.9      1855.5  1.11        0%   
+  no-check_warm   105   86%      14%         18.8       1767.6  0.49        66%  
+  no-r2_cold      105   71%      11%         870.0      2006.4  1.66        0%   
+  no-r2_warm      105   74%      11%         18.3       1865.6  0.60        63%  
+  no-skills_cold  105   80%      17%         1011.7     2123.4  1.74        0%   
+  no-skills_warm  105   80%      17%         995.9      1972.4  1.74        0%   
+  reflex_cold vs no-batch_cold: success -6 points (-17 to +6); all runs 22% lower
+    27 of 35 tasks passed by both: median 1018 vs 1257 ms, 19% lower (95% interval 7% to 37% lower)
+  reflex_warm vs no-batch_warm: success -3 points (-17 to +11); all runs 98% lower
+    27 of 35 tasks passed by both: median 17 vs 1256 ms, 99% lower (95% interval 82% to 99% lower)
+  reflex_cold vs no-check_cold: success +0 points (+0 to +0); all runs 28% higher
+    28 of 35 tasks passed by both: median 1075 vs 809 ms, 33% higher (95% interval -41% to -10% lower)
+  reflex_warm vs no-check_warm: success +0 points (+0 to +0); all runs 36% higher
+    30 of 35 tasks passed by both: median 23 vs 17 ms, 38% higher (95% interval -1093% to 11% lower)
+  reflex_cold vs no-r2_cold: success +9 points (+0 to +20); all runs 22% higher
+    25 of 35 tasks passed by both: median 1005 vs 952 ms, 6% higher (95% interval -14% to 5% lower)
+  reflex_warm vs no-r2_warm: success +11 points (+3 to +23); all runs 40% higher
+    26 of 35 tasks passed by both: median 16 vs 15 ms, 6% higher (95% interval -35% to 7% lower)
+  reflex_cold vs no-skills_cold: success +0 points (+0 to +0); all runs 5% higher
+    28 of 35 tasks passed by both: median 1075 vs 1019 ms, 5% higher (95% interval -16% to 5% lower)
+  reflex_warm vs no-skills_warm: success +6 points (+0 to +14); all runs 97% lower
+    28 of 35 tasks passed by both: median 20 vs 959 ms, 98% lower (95% interval 4% to 99% lower)
+  H3 not reached: at least 90% of the repeats at R0, median below 1.5 s. 57% at R0, median 0.03 s (60 of 75 whose first run was solved with tools)
+  H4 not reached: at least 85% of the first runs succeed. 80% of 105 runs (79% without inapp-03)
+  reflex_cold: one model call takes a median of 489 ms (reading the prompt 122 ms, writing the plan 388 ms)
+  reflex_warm: one model call takes a median of 708 ms (reading the prompt 155 ms, writing the plan 458 ms)
+  no-batch_cold: one model call takes a median of 464 ms (reading the prompt 146 ms, writing the plan 302 ms)
+  no-batch_warm: one model call takes a median of 467 ms (reading the prompt 144 ms, writing the plan 304 ms)
+  no-check_cold: one model call takes a median of 688 ms (reading the prompt 128 ms, writing the plan 517 ms)
+  no-check_warm: one model call takes a median of 826 ms (reading the prompt 157 ms, writing the plan 581 ms)
+  no-r2_cold: one model call takes a median of 486 ms (reading the prompt 115 ms, writing the plan 367 ms)
+  no-r2_warm: one model call takes a median of 649 ms (reading the prompt 124 ms, writing the plan 445 ms)
+  no-skills_cold: one model call takes a median of 487 ms (reading the prompt 117 ms, writing the plan 385 ms)
+  no-skills_warm: one model call takes a median of 451 ms (reading the prompt 116 ms, writing the plan 403 ms)

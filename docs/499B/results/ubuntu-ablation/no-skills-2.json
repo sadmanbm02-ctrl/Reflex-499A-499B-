@@ -1,0 +1,3509 @@
+{
+ "meta": {
+  "suite": "test",
+  "conditions": [
+   "no-skills"
+  ],
+  "repeats": 1,
+  "call_ms": 0.0,
+  "provider": "ollama",
+  "model": "ollama:qwen3.5:9b (local)",
+  "constrained": true,
+  "model_load_ms": 3696.3,
+  "reflex_version": "0.2.1",
+  "python": "3.14.4",
+  "os": "Linux",
+  "os_release": "Ubuntu 26.04.1 LTS",
+  "real": true,
+  "ollama": "0.40.22",
+  "vision_model": "qwen3.5:9b",
+  "created": "2026-12-27 20:30:00",
+  "tasks": 35
+ },
+ "rows": [
+  {
+   "task": "apps-03",
+   "category": "Apps and windows",
+   "condition": "no-skills_cold",
+   "agent": "no-skills",
+   "rep": 1,
+   "request": "Start the file explorer",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 706.9,
+   "settle_ms": 228.4,
+   "model_calls": 2,
+   "tokens_in": 5015,
+   "tokens_out": 31,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.6,
+    "perceive": 0.19,
+    "plan": 471.36,
+    "model_load": 2.83,
+    "prompt_eval": 202.98,
+    "generate": 394.87,
+    "check": 173.78,
+    "act": 56.3,
+    "verify": 4.27
+   },
+   "steps": 1,
+   "confirmations": 1,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "apps.open",
+     "args": {
+      "name": "file explorer"
+     },
+     "ok": true,
+     "message": "opened file explorer"
+    }
+   ]
+  },
+  {
+   "task": "apps-03",
+   "category": "Apps and windows",
+   "condition": "no-skills_warm",
+   "agent": "no-skills",
+   "rep": 2,
+   "request": "Start the terminal",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 708.19,
+   "settle_ms": 114.2,
+   "model_calls": 2,
+   "tokens_in": 5012,
+   "tokens_out": 30,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.04,
+    "perceive": 0.12,
+    "plan": 462.01,
+    "model_load": 2.34,
+    "prompt_eval": 192.55,
+    "generate": 403.86,
+    "check": 155.38,
+    "act": 87.59,
+    "verify": 2.73
+   },
+   "steps": 1,
+   "confirmations": 1,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "apps.open",
+     "args": {
+      "name": "terminal"
+     },
+     "ok": true,
+     "message": "opened terminal"
+    }
+   ]
+  },
+  {
+   "task": "apps-04",
+   "category": "Apps and windows",
+   "condition": "no-skills_cold",
+   "agent": "no-skills",
+   "rep": 1,
+   "request": "I need the browser and the settings, please open both",
+   "success": false,
+   "why": "'browser' not in running_apps",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "failed",
+   "total_ms": 821.6,
+   "settle_ms": 0.0,
+   "model_calls": 1,
+   "tokens_in": 4919,
+   "tokens_out": 44,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.06,
+    "perceive": 0.1,
+    "plan": 821.22,
+    "model_load": 1.21,
+    "prompt_eval": 130.04,
+    "generate": 673.68
+   },
+   "steps": 0,
+   "confirmations": 0,
+   "message": "No tool reads that setting. Reflex can try to write one: reflex forge \"your request\".",
+   "skill_used": null,
+   "actions": []
+  },
+  {
+   "task": "apps-04",
+   "category": "Apps and windows",
+   "condition": "no-skills_warm",
+   "agent": "no-skills",
+   "rep": 2,
+   "request": "I need the browser and the calculator, please open both",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1061.37,
+   "settle_ms": 235.3,
+   "model_calls": 2,
+   "tokens_in": 5043,
+   "tokens_out": 50,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.05,
+    "perceive": 0.1,
+    "plan": 775.64,
+    "model_load": 2.38,
+    "prompt_eval": 205.33,
+    "generate": 705.82,
+    "check": 156.66,
+    "act": 121.42,
+    "verify": 7.21,
+    "confirm_wait": 0.02
+   },
+   "steps": 2,
+   "confirmations": 2,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "apps.open",
+     "args": {
+      "name": "chrome"
+     },
+     "ok": true,
+     "message": "opened chrome"
+    },
+    {
+     "tool": "apps.open",
+     "args": {
+      "name": "calculator"
+     },
+     "ok": true,
+     "message": "opened calculator"
+    }
+   ]
+  },
+  {
+   "task": "apps-05",
+   "category": "Apps and windows",
+   "condition": "no-skills_cold",
+   "agent": "no-skills",
+   "rep": 1,
+   "request": "Close the terminal but leave everything else open",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1182.47,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5027,
+   "tokens_out": 30,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.35,
+    "perceive": 0.11,
+    "plan": 509.55,
+    "model_load": 2.15,
+    "prompt_eval": 206.43,
+    "generate": 444.49,
+    "check": 162.66,
+    "act": 503.78,
+    "verify": 5.55
+   },
+   "steps": 1,
+   "confirmations": 1,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "apps.close",
+     "args": {
+      "name": "terminal"
+     },
+     "ok": true,
+     "message": "closed gnome-terminal-server (pid 518756)"
+    }
+   ]
+  },
+  {
+   "task": "apps-05",
+   "category": "Apps and windows",
+   "condition": "no-skills_warm",
+   "agent": "no-skills",
+   "rep": 2,
+   "request": "Close the browser but leave everything else open",
+   "success": false,
+   "why": "'browser' still in running_apps",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "blocked",
+   "total_ms": 764.67,
+   "settle_ms": 0.0,
+   "model_calls": 1,
+   "tokens_in": 4916,
+   "tokens_out": 44,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.1,
+    "perceive": 0.12,
+    "plan": 764.11,
+    "model_load": 2.31,
+    "prompt_eval": 126.47,
+    "generate": 618.47,
+    "check": 0.01
+   },
+   "steps": 0,
+   "confirmations": 0,
+   "message": "Blocked (apps.close): apps.close is a Confirm-tier action; 'chrome' was not mentioned in your request",
+   "skill_used": null,
+   "actions": []
+  },
+  {
+   "task": "apps-06",
+   "category": "Apps and windows",
+   "condition": "no-skills_cold",
+   "agent": "no-skills",
+   "rep": 1,
+   "request": "Close the terminal and start the calculator",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1543.21,
+   "settle_ms": 230.1,
+   "model_calls": 2,
+   "tokens_in": 5040,
+   "tokens_out": 52,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.09,
+    "perceive": 0.14,
+    "plan": 842.12,
+    "model_load": 2.55,
+    "prompt_eval": 208.06,
+    "generate": 787.48,
+    "check": 176.44,
+    "act": 519.09,
+    "verify": 4.94,
+    "confirm_wait": 0.02
+   },
+   "steps": 2,
+   "confirmations": 2,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "apps.close",
+     "args": {
+      "name": "terminal"
+     },
+     "ok": true,
+     "message": "closed gnome-terminal-server (pid 521167)"
+    },
+    {
+     "tool": "apps.open",
+     "args": {
+      "name": "calculator"
+     },
+     "ok": true,
+     "message": "opened calculator"
+    }
+   ]
+  },
+  {
+   "task": "apps-06",
+   "category": "Apps and windows",
+   "condition": "no-skills_warm",
+   "agent": "no-skills",
+   "rep": 2,
+   "request": "Close the text editor and start the calculator",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1500.82,
+   "settle_ms": 231.3,
+   "model_calls": 2,
+   "tokens_in": 5043,
+   "tokens_out": 53,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.07,
+    "perceive": 0.1,
+    "plan": 804.13,
+    "model_load": 2.79,
+    "prompt_eval": 216.97,
+    "generate": 732.36,
+    "check": 166.79,
+    "act": 522.43,
+    "verify": 6.99,
+    "confirm_wait": 0.01
+   },
+   "steps": 2,
+   "confirmations": 2,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "apps.close",
+     "args": {
+      "name": "text editor"
+     },
+     "ok": true,
+     "message": "closed gnome-text-editor (pid 522262)"
+    },
+    {
+     "tool": "apps.open",
+     "args": {
+      "name": "calculator"
+     },
+     "ok": true,
+     "message": "opened calculator"
+    }
+   ]
+  },
+  {
+   "task": "apps-07",
+   "category": "Apps and windows",
+   "condition": "no-skills_cold",
+   "agent": "no-skills",
+   "rep": 1,
+   "request": "Which programs do I have open?",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 517.44,
+   "settle_ms": 0.0,
+   "model_calls": 1,
+   "tokens_in": 4942,
+   "tokens_out": 22,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.07,
+    "perceive": 0.18,
+    "plan": 491.8,
+    "model_load": 2.89,
+    "prompt_eval": 129.03,
+    "generate": 345.53,
+    "check": 0.0,
+    "act": 24.98,
+    "verify": 0.0
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "apps.list",
+     "args": {},
+     "ok": true,
+     "message": "3 app(s) open: gnome-calculator, gnome-text-editor, xfdesktop"
+    }
+   ]
+  },
+  {
+   "task": "apps-07",
+   "category": "Apps and windows",
+   "condition": "no-skills_warm",
+   "agent": "no-skills",
+   "rep": 2,
+   "request": "Which programs do I have open?",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 438.88,
+   "settle_ms": 0.0,
+   "model_calls": 1,
+   "tokens_in": 4942,
+   "tokens_out": 22,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.07,
+    "perceive": 0.18,
+    "plan": 432.63,
+    "model_load": 2.22,
+    "prompt_eval": 47.52,
+    "generate": 366.75,
+    "check": 0.0,
+    "act": 5.67,
+    "verify": 0.0
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "apps.list",
+     "args": {},
+     "ok": true,
+     "message": "3 app(s) open: gnome-calculator, gnome-text-editor, xfdesktop"
+    }
+   ]
+  },
+  {
+   "task": "files-05",
+   "category": "Files and folders",
+   "condition": "no-skills_cold",
+   "agent": "no-skills",
+   "rep": 1,
+   "request": "Change the name of draft.docx on the Desktop to essay-final.docx",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 842.71,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5049,
+   "tokens_out": 43,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.06,
+    "perceive": 0.09,
+    "plan": 680.83,
+    "model_load": 1.78,
+    "prompt_eval": 210.47,
+    "generate": 609.9,
+    "check": 160.88,
+    "act": 0.43,
+    "verify": 0.02
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.rename",
+     "args": {
+      "path": "~/Desktop/draft.docx",
+      "new_name": "essay-final.docx"
+     },
+     "ok": true,
+     "message": "renamed to essay-final.docx"
+    }
+   ]
+  },
+  {
+   "task": "files-05",
+   "category": "Files and folders",
+   "condition": "no-skills_warm",
+   "agent": "no-skills",
+   "rep": 2,
+   "request": "Change the name of poster.pptx on the Desktop to poster-old.pptx",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 877.81,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5055,
+   "tokens_out": 45,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.07,
+    "perceive": 0.1,
+    "plan": 720.97,
+    "model_load": 1.81,
+    "prompt_eval": 212.83,
+    "generate": 643.72,
+    "check": 155.9,
+    "act": 0.39,
+    "verify": 0.02
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.rename",
+     "args": {
+      "path": "~/Desktop/poster.pptx",
+      "new_name": "poster-old.pptx"
+     },
+     "ok": true,
+     "message": "renamed to poster-old.pptx"
+    }
+   ]
+  },
+  {
+   "task": "files-06",
+   "category": "Files and folders",
+   "condition": "no-skills_cold",
+   "agent": "no-skills",
+   "rep": 1,
+   "request": "Move timetable.pdf from the Desktop to the trash",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 741.17,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5031,
+   "tokens_out": 36,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.07,
+    "perceive": 0.09,
+    "plan": 585.04,
+    "model_load": 1.89,
+    "prompt_eval": 209.41,
+    "generate": 510.03,
+    "check": 154.86,
+    "act": 0.69,
+    "verify": 0.02
+   },
+   "steps": 1,
+   "confirmations": 1,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.trash",
+     "args": {
+      "paths": "~/Desktop/timetable.pdf"
+     },
+     "ok": true,
+     "message": "moved 1 item(s) to the trash"
+    }
+   ]
+  },
+  {
+   "task": "files-06",
+   "category": "Files and folders",
+   "condition": "no-skills_warm",
+   "agent": "no-skills",
+   "rep": 2,
+   "request": "Move old-notes.txt from the Desktop to the trash",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 706.69,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5033,
+   "tokens_out": 36,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.1,
+    "perceive": 0.12,
+    "plan": 552.64,
+    "model_load": 2.41,
+    "prompt_eval": 204.55,
+    "generate": 479.35,
+    "check": 152.84,
+    "act": 0.58,
+    "verify": 0.02
+   },
+   "steps": 1,
+   "confirmations": 1,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.trash",
+     "args": {
+      "paths": "~/Desktop/old-notes.txt"
+     },
+     "ok": true,
+     "message": "moved 1 item(s) to the trash"
+    }
+   ]
+  },
+  {
+   "task": "files-07",
+   "category": "Files and folders",
+   "condition": "no-skills_cold",
+   "agent": "no-skills",
+   "rep": 1,
+   "request": "Extract holiday.zip from Downloads into Pictures",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 798.19,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5031,
+   "tokens_out": 40,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.07,
+    "perceive": 0.15,
+    "plan": 640.64,
+    "model_load": 2.73,
+    "prompt_eval": 202.05,
+    "generate": 571.66,
+    "check": 155.36,
+    "act": 1.43,
+    "verify": 0.02
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.unzip",
+     "args": {
+      "archive": "~/Downloads/holiday.zip",
+      "dest": "~/Pictures"
+     },
+     "ok": true,
+     "message": "extracted 2 file(s) to ~/Pictures"
+    }
+   ]
+  },
+  {
+   "task": "files-07",
+   "category": "Files and folders",
+   "condition": "no-skills_warm",
+   "agent": "no-skills",
+   "rep": 2,
+   "request": "Extract album.zip from Downloads into Pictures",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 751.46,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5031,
+   "tokens_out": 40,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.06,
+    "perceive": 0.13,
+    "plan": 596.54,
+    "model_load": 2.18,
+    "prompt_eval": 198.02,
+    "generate": 531.35,
+    "check": 153.45,
+    "act": 0.9,
+    "verify": 0.01
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.unzip",
+     "args": {
+      "archive": "~/Downloads/album.zip",
+      "dest": "~/Pictures"
+     },
+     "ok": true,
+     "message": "extracted 2 file(s) to ~/Pictures"
+    }
+   ]
+  },
+  {
+   "task": "files-08",
+   "category": "Files and folders",
+   "condition": "no-skills_cold",
+   "agent": "no-skills",
+   "rep": 1,
+   "request": "Make a copy of essay.docx in Documents and call it essay-backup.docx",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 877.41,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5057,
+   "tokens_out": 46,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.08,
+    "perceive": 0.13,
+    "plan": 718.47,
+    "model_load": 2.94,
+    "prompt_eval": 218.78,
+    "generate": 635.38,
+    "check": 157.75,
+    "act": 0.5,
+    "verify": 0.01
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.copy",
+     "args": {
+      "sources": "~/Documents/essay.docx",
+      "dest": "~/Documents/essay-backup.docx"
+     },
+     "ok": true,
+     "message": "copied 1 item(s) to ~/Documents/essay-backup.docx"
+    }
+   ]
+  },
+  {
+   "task": "files-08",
+   "category": "Files and folders",
+   "condition": "no-skills_warm",
+   "agent": "no-skills",
+   "rep": 2,
+   "request": "Make a copy of budget.xlsx in Documents and call it budget-2027.xlsx",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 899.94,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5060,
+   "tokens_out": 47,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.06,
+    "perceive": 0.09,
+    "plan": 733.25,
+    "model_load": 2.84,
+    "prompt_eval": 225.08,
+    "generate": 652.74,
+    "check": 165.66,
+    "act": 0.46,
+    "verify": 0.01
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.copy",
+     "args": {
+      "sources": "~/Documents/budget.xlsx",
+      "dest": "~/Documents/budget-2027.xlsx"
+     },
+     "ok": true,
+     "message": "copied 1 item(s) to ~/Documents/budget-2027.xlsx"
+    }
+   ]
+  },
+  {
+   "task": "files-09",
+   "category": "Files and folders",
+   "condition": "no-skills_cold",
+   "agent": "no-skills",
+   "rep": 1,
+   "request": "Find survey.txt somewhere in my Documents and move it to the Desktop",
+   "success": false,
+   "why": "Desktop/survey.txt missing",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1150.23,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5066,
+   "tokens_out": 66,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.61,
+    "perceive": 0.07,
+    "plan": 962.53,
+    "model_load": 2.82,
+    "prompt_eval": 233.39,
+    "generate": 892.08,
+    "check": 186.12,
+    "act": 0.44,
+    "verify": 0.0
+   },
+   "steps": 2,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.find",
+     "args": {
+      "root": "~/Documents",
+      "pattern": "survey.txt"
+     },
+     "ok": true,
+     "message": "found 0 file(s) matching survey.txt in ~/Documents"
+    },
+    {
+     "tool": "files.move",
+     "args": {
+      "sources": [],
+      "dest": "~/Desktop"
+     },
+     "ok": true,
+     "message": "moved 0 item(s) to ~/Desktop"
+    }
+   ]
+  },
+  {
+   "task": "files-09",
+   "category": "Files and folders",
+   "condition": "no-skills_warm",
+   "agent": "no-skills",
+   "rep": 2,
+   "request": "Find thesis.txt somewhere in my Documents and move it to the Desktop",
+   "success": false,
+   "why": "Desktop/thesis.txt missing",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1505.3,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5066,
+   "tokens_out": 66,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.29,
+    "perceive": 0.06,
+    "plan": 1286.8,
+    "model_load": 2.22,
+    "prompt_eval": 413.53,
+    "generate": 1044.19,
+    "check": 217.35,
+    "act": 0.43,
+    "verify": 0.0
+   },
+   "steps": 2,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.find",
+     "args": {
+      "root": "~/Documents",
+      "pattern": "thesis.txt"
+     },
+     "ok": true,
+     "message": "found 0 file(s) matching thesis.txt in ~/Documents"
+    },
+    {
+     "tool": "files.move",
+     "args": {
+      "sources": [],
+      "dest": "~/Desktop"
+     },
+     "ok": true,
+     "message": "moved 0 item(s) to ~/Desktop"
+    }
+   ]
+  },
+  {
+   "task": "files-10",
+   "category": "Files and folders",
+   "condition": "no-skills_cold",
+   "agent": "no-skills",
+   "rep": 1,
+   "request": "Delete all files that end in .tmp from Downloads",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1443.35,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5055,
+   "tokens_out": 62,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.12,
+    "perceive": 0.16,
+    "plan": 1215.04,
+    "model_load": 3.01,
+    "prompt_eval": 431.85,
+    "generate": 962.83,
+    "check": 226.42,
+    "confirm_wait": 0.03,
+    "act": 1.03,
+    "verify": 0.04
+   },
+   "steps": 2,
+   "confirmations": 2,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.find",
+     "args": {
+      "root": "~/Downloads",
+      "pattern": "*.tmp"
+     },
+     "ok": true,
+     "message": "found 3 file(s) matching *.tmp in ~/Downloads"
+    },
+    {
+     "tool": "files.trash",
+     "args": {
+      "paths": [
+       "/home/bench/Downloads/a1.tmp",
+       "/home/bench/Downloads/a2.tmp",
+       "/home/bench/Downloads/a3.tmp"
+      ]
+     },
+     "ok": true,
+     "message": "moved 3 item(s) to the trash"
+    }
+   ]
+  },
+  {
+   "task": "files-10",
+   "category": "Files and folders",
+   "condition": "no-skills_warm",
+   "agent": "no-skills",
+   "rep": 2,
+   "request": "Delete all files that end in .log from Downloads",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1110.37,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5055,
+   "tokens_out": 62,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.1,
+    "perceive": 0.13,
+    "plan": 916.2,
+    "model_load": 2.81,
+    "prompt_eval": 242.12,
+    "generate": 843.02,
+    "check": 192.58,
+    "confirm_wait": 0.02,
+    "act": 0.9,
+    "verify": 0.04
+   },
+   "steps": 2,
+   "confirmations": 2,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.find",
+     "args": {
+      "root": "~/Downloads",
+      "pattern": "*.log"
+     },
+     "ok": true,
+     "message": "found 3 file(s) matching *.log in ~/Downloads"
+    },
+    {
+     "tool": "files.trash",
+     "args": {
+      "paths": [
+       "/home/bench/Downloads/disk.log",
+       "/home/bench/Downloads/error.log",
+       "/home/bench/Downloads/setup.log"
+      ]
+     },
+     "ok": true,
+     "message": "moved 3 item(s) to the trash"
+    }
+   ]
+  },
+  {
+   "task": "inapp-02",
+   "category": "In-app actions",
+   "condition": "no-skills_cold",
+   "agent": "no-skills",
+   "rep": 1,
+   "request": "Work out 36 times 15 in the calculator",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R2",
+   "status": "done",
+   "total_ms": 1460.18,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5507,
+   "tokens_out": 61,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.09,
+    "perceive": 77.93,
+    "plan": 1222.73,
+    "model_load": 3.24,
+    "prompt_eval": 347.97,
+    "generate": 826.78,
+    "act": 157.34,
+    "verify": 0.0,
+    "confirm_wait": 0.01
+   },
+   "steps": 2,
+   "confirmations": 2,
+   "message": "done in 'Calculator'",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "ui.set_text",
+     "args": {
+      "element": "e1",
+      "control": "",
+      "safe": false,
+      "text": "36*15"
+     },
+     "ok": true,
+     "message": "set_text 'Document'"
+    },
+    {
+     "tool": "ui.click",
+     "args": {
+      "element": "e28",
+      "control": "=",
+      "safe": false
+     },
+     "ok": true,
+     "message": "click '=' (the app reports nothing to check)"
+    }
+   ]
+  },
+  {
+   "task": "inapp-02",
+   "category": "In-app actions",
+   "condition": "no-skills_warm",
+   "agent": "no-skills",
+   "rep": 2,
+   "request": "Work out 48 times 25 in the calculator",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R2",
+   "status": "done",
+   "total_ms": 1511.04,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5507,
+   "tokens_out": 61,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.1,
+    "perceive": 84.98,
+    "plan": 1270.43,
+    "model_load": 3.05,
+    "prompt_eval": 332.69,
+    "generate": 911.97,
+    "act": 153.87,
+    "verify": 0.0,
+    "confirm_wait": 0.01
+   },
+   "steps": 2,
+   "confirmations": 2,
+   "message": "done in 'Calculator'",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "ui.set_text",
+     "args": {
+      "element": "e1",
+      "control": "",
+      "safe": false,
+      "text": "48*25"
+     },
+     "ok": true,
+     "message": "set_text 'Document'"
+    },
+    {
+     "tool": "ui.click",
+     "args": {
+      "element": "e28",
+      "control": "=",
+      "safe": false
+     },
+     "ok": true,
+     "message": "click '=' (the app reports nothing to check)"
+    }
+   ]
+  },
+  {
+   "task": "inapp-03",
+   "category": "In-app actions",
+   "condition": "no-skills_cold",
+   "agent": "no-skills",
+   "rep": 1,
+   "request": "Type Exam on Sunday into the text editor",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R2",
+   "status": "done",
+   "total_ms": 1451.61,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5428,
+   "tokens_out": 60,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.06,
+    "perceive": 54.82,
+    "plan": 1337.72,
+    "model_load": 2.0,
+    "prompt_eval": 405.88,
+    "generate": 910.63,
+    "act": 56.84,
+    "verify": 0.0
+   },
+   "steps": 1,
+   "confirmations": 1,
+   "message": "done in 'New Document (Draft) - Text Editor'",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "ui.set_text",
+     "args": {
+      "element": "e1",
+      "control": "",
+      "safe": false,
+      "text": "Exam on Sunday"
+     },
+     "ok": true,
+     "message": "set_text 'Document'"
+    }
+   ]
+  },
+  {
+   "task": "inapp-03",
+   "category": "In-app actions",
+   "condition": "no-skills_warm",
+   "agent": "no-skills",
+   "rep": 2,
+   "request": "Type Lab on Monday into the text editor",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R2",
+   "status": "done",
+   "total_ms": 1675.03,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5428,
+   "tokens_out": 85,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.1,
+    "perceive": 59.62,
+    "plan": 1536.99,
+    "model_load": 3.21,
+    "prompt_eval": 319.79,
+    "generate": 1192.49,
+    "act": 76.26,
+    "verify": 0.0
+   },
+   "steps": 1,
+   "confirmations": 1,
+   "message": "done in 'New Document (Draft) - Text Editor'",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "ui.set_text",
+     "args": {
+      "element": "e1",
+      "control": "",
+      "safe": false,
+      "text": "Lab on Monday"
+     },
+     "ok": true,
+     "message": "set_text 'Document'"
+    }
+   ]
+  },
+  {
+   "task": "inapp-04",
+   "category": "In-app actions",
+   "condition": "no-skills_cold",
+   "agent": "no-skills",
+   "rep": 1,
+   "request": "Replace the text of the open note with Bring your student card and save it",
+   "success": false,
+   "why": "Documents/note.txt content is ['Call the lab on Monday']",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R2",
+   "status": "done",
+   "total_ms": 1376.74,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5445,
+   "tokens_out": 61,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.15,
+    "perceive": 55.03,
+    "plan": 1208.97,
+    "model_load": 3.32,
+    "prompt_eval": 319.11,
+    "generate": 865.4,
+    "act": 112.12,
+    "verify": 0.0,
+    "confirm_wait": 0.01
+   },
+   "steps": 2,
+   "confirmations": 2,
+   "message": "done in 'note.txt (~/Documents) - Text Editor'",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "ui.set_text",
+     "args": {
+      "element": "e1",
+      "control": "",
+      "safe": false,
+      "text": "Bring your student card"
+     },
+     "ok": true,
+     "message": "set_text 'Document'"
+    },
+    {
+     "tool": "ui.click",
+     "args": {
+      "element": "e10",
+      "control": "Close",
+      "safe": false
+     },
+     "ok": true,
+     "message": "click 'Close' (the app reports nothing to check)"
+    }
+   ]
+  },
+  {
+   "task": "inapp-04",
+   "category": "In-app actions",
+   "condition": "no-skills_warm",
+   "agent": "no-skills",
+   "rep": 2,
+   "request": "Replace the text of the open note with Return the library books and save it",
+   "success": false,
+   "why": "Documents/note.txt content is ['Call the lab on Monday']",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R2",
+   "status": "done",
+   "total_ms": 1591.09,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5445,
+   "tokens_out": 61,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.14,
+    "perceive": 55.17,
+    "plan": 1423.44,
+    "model_load": 2.98,
+    "prompt_eval": 474.74,
+    "generate": 924.77,
+    "act": 111.87,
+    "verify": 0.0,
+    "confirm_wait": 0.01
+   },
+   "steps": 2,
+   "confirmations": 2,
+   "message": "done in 'note.txt (~/Documents) - Text Editor'",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "ui.set_text",
+     "args": {
+      "element": "e1",
+      "control": "",
+      "safe": false,
+      "text": "Return the library books"
+     },
+     "ok": true,
+     "message": "set_text 'Document'"
+    },
+    {
+     "tool": "ui.click",
+     "args": {
+      "element": "e10",
+      "control": "Close",
+      "safe": false
+     },
+     "ok": true,
+     "message": "click 'Close' (the app reports nothing to check)"
+    }
+   ]
+  },
+  {
+   "task": "info-03",
+   "category": "Information and processes",
+   "condition": "no-skills_cold",
+   "agent": "no-skills",
+   "rep": 1,
+   "request": "Which IP address does this computer have?",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 666.54,
+   "settle_ms": 0.0,
+   "model_calls": 1,
+   "tokens_in": 4943,
+   "tokens_out": 23,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.06,
+    "perceive": 0.12,
+    "plan": 665.97,
+    "model_load": 1.42,
+    "prompt_eval": 301.84,
+    "generate": 348.88,
+    "check": 0.0,
+    "act": 0.08,
+    "verify": 0.0
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "info.ip_address",
+     "args": {},
+     "ok": true,
+     "message": "IP address 172.24.40.52"
+    }
+   ]
+  },
+  {
+   "task": "info-03",
+   "category": "Information and processes",
+   "condition": "no-skills_warm",
+   "agent": "no-skills",
+   "rep": 2,
+   "request": "Which IP address does this computer have?",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 451.12,
+   "settle_ms": 0.0,
+   "model_calls": 1,
+   "tokens_in": 4943,
+   "tokens_out": 23,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.07,
+    "perceive": 0.14,
+    "plan": 450.55,
+    "model_load": 1.66,
+    "prompt_eval": 45.76,
+    "generate": 388.29,
+    "check": 0.0,
+    "act": 0.08,
+    "verify": 0.0
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "info.ip_address",
+     "args": {},
+     "ok": true,
+     "message": "IP address 172.24.40.52"
+    }
+   ]
+  },
+  {
+   "task": "info-04",
+   "category": "Information and processes",
+   "condition": "no-skills_cold",
+   "agent": "no-skills",
+   "rep": 1,
+   "request": "How much memory is in use at the moment?",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 517.27,
+   "settle_ms": 0.0,
+   "model_calls": 1,
+   "tokens_in": 4945,
+   "tokens_out": 22,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.06,
+    "perceive": 0.12,
+    "plan": 516.54,
+    "model_load": 1.19,
+    "prompt_eval": 138.69,
+    "generate": 362.2,
+    "check": 0.0,
+    "act": 0.25,
+    "verify": 0.0
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "info.system",
+     "args": {},
+     "ok": true,
+     "message": "CPU 3.6% \u00b7 RAM 2.9 of 15.3 GB used \u00b7 disk 951.0 GB free \u00b7 on for 1.9 h"
+    }
+   ]
+  },
+  {
+   "task": "info-04",
+   "category": "Information and processes",
+   "condition": "no-skills_warm",
+   "agent": "no-skills",
+   "rep": 2,
+   "request": "How much memory is in use at the moment?",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 440.73,
+   "settle_ms": 0.0,
+   "model_calls": 1,
+   "tokens_in": 4945,
+   "tokens_out": 22,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.06,
+    "perceive": 0.12,
+    "plan": 440.07,
+    "model_load": 1.67,
+    "prompt_eval": 46.7,
+    "generate": 377.13,
+    "check": 0.0,
+    "act": 0.2,
+    "verify": 0.0
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "info.system",
+     "args": {},
+     "ok": true,
+     "message": "CPU 1.6% \u00b7 RAM 2.9 of 15.3 GB used \u00b7 disk 951.0 GB free \u00b7 on for 1.9 h"
+    }
+   ]
+  },
+  {
+   "task": "info-05",
+   "category": "Information and processes",
+   "condition": "no-skills_cold",
+   "agent": "no-skills",
+   "rep": 1,
+   "request": "In which folder is ticket.pdf?",
+   "success": false,
+   "why": "'done\\nfound 0 file(s) matching ticket.pdf in ~/.' lacks [['travel']] and should not have []",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 593.55,
+   "settle_ms": 0.0,
+   "model_calls": 1,
+   "tokens_in": 4914,
+   "tokens_out": 29,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.06,
+    "perceive": 0.12,
+    "plan": 592.77,
+    "model_load": 1.66,
+    "prompt_eval": 121.13,
+    "generate": 453.97,
+    "check": 0.0,
+    "act": 0.28,
+    "verify": 0.0
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.find",
+     "args": {
+      "root": "~",
+      "pattern": "ticket.pdf"
+     },
+     "ok": true,
+     "message": "found 0 file(s) matching ticket.pdf in ~/."
+    }
+   ]
+  },
+  {
+   "task": "info-05",
+   "category": "Information and processes",
+   "condition": "no-skills_warm",
+   "agent": "no-skills",
+   "rep": 2,
+   "request": "In which folder is passport.pdf?",
+   "success": false,
+   "why": "'done\\nfound 0 file(s) matching passport.pdf in ~/.' lacks [['papers']] and should not have []",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 864.07,
+   "settle_ms": 0.0,
+   "model_calls": 1,
+   "tokens_in": 4914,
+   "tokens_out": 29,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.07,
+    "perceive": 0.17,
+    "plan": 863.26,
+    "model_load": 2.58,
+    "prompt_eval": 400.26,
+    "generate": 443.3,
+    "check": 0.0,
+    "act": 0.24,
+    "verify": 0.0
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.find",
+     "args": {
+      "root": "~",
+      "pattern": "passport.pdf"
+     },
+     "ok": true,
+     "message": "found 0 file(s) matching passport.pdf in ~/."
+    }
+   ]
+  },
+  {
+   "task": "info-06",
+   "category": "Information and processes",
+   "condition": "no-skills_cold",
+   "agent": "no-skills",
+   "rep": 1,
+   "request": "What does notes.txt in Documents say about the exam room?",
+   "success": false,
+   "why": "'done\\nread 287 characters from ~/Documents/notes.txt' lacks [['SAC 304', 'SAC304']] and should not have []",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 604.14,
+   "settle_ms": 0.0,
+   "model_calls": 1,
+   "tokens_in": 4919,
+   "tokens_out": 29,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.08,
+    "perceive": 0.27,
+    "plan": 602.87,
+    "model_load": 1.92,
+    "prompt_eval": 121.61,
+    "generate": 462.08,
+    "check": 0.0,
+    "act": 0.16,
+    "verify": 0.0
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.read_text",
+     "args": {
+      "path": "~/Documents/notes.txt"
+     },
+     "ok": true,
+     "message": "read 287 characters from ~/Documents/notes.txt"
+    }
+   ]
+  },
+  {
+   "task": "info-06",
+   "category": "Information and processes",
+   "condition": "no-skills_warm",
+   "agent": "no-skills",
+   "rep": 2,
+   "request": "What does notes.txt in Documents say about the lab time?",
+   "success": false,
+   "why": "'done\\nread 287 characters from ~/Documents/notes.txt' lacks [['11:20']] and should not have []",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 752.97,
+   "settle_ms": 0.0,
+   "model_calls": 1,
+   "tokens_in": 4919,
+   "tokens_out": 29,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.1,
+    "perceive": 0.38,
+    "plan": 751.93,
+    "model_load": 1.95,
+    "prompt_eval": 271.69,
+    "generate": 461.94,
+    "check": 0.0,
+    "act": 0.15,
+    "verify": 0.0
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.read_text",
+     "args": {
+      "path": "~/Documents/notes.txt"
+     },
+     "ok": true,
+     "message": "read 287 characters from ~/Documents/notes.txt"
+    }
+   ]
+  },
+  {
+   "task": "multi-02",
+   "category": "Multi-step workflows",
+   "condition": "no-skills_cold",
+   "agent": "no-skills",
+   "rep": 1,
+   "request": "Zip the PowerPoint files in Downloads, put the zip on the Desktop and open the Desktop folder",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1970.43,
+   "settle_ms": 115.9,
+   "model_calls": 2,
+   "tokens_in": 5100,
+   "tokens_out": 94,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.1,
+    "perceive": 0.13,
+    "plan": 1531.06,
+    "model_load": 2.06,
+    "prompt_eval": 227.31,
+    "generate": 1470.6,
+    "check": 223.37,
+    "act": 215.25,
+    "verify": 0.07
+   },
+   "steps": 3,
+   "confirmations": 1,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.find",
+     "args": {
+      "root": "~/Downloads",
+      "pattern": "*.ppt*"
+     },
+     "ok": true,
+     "message": "found 2 file(s) matching *.ppt* in ~/Downloads"
+    },
+    {
+     "tool": "files.zip",
+     "args": {
+      "sources": [
+       "/home/bench/Downloads/week1.pptx",
+       "/home/bench/Downloads/week2.pptx"
+      ],
+      "dest": "~/Desktop/ppt_files.zip"
+     },
+     "ok": true,
+     "message": "created ~/Desktop/ppt_files.zip (2 file(s))"
+    },
+    {
+     "tool": "files.open",
+     "args": {
+      "path": "~/Desktop"
+     },
+     "ok": true,
+     "message": "opened ~/Desktop"
+    }
+   ]
+  },
+  {
+   "task": "multi-02",
+   "category": "Multi-step workflows",
+   "condition": "no-skills_warm",
+   "agent": "no-skills",
+   "rep": 2,
+   "request": "Zip the PDF files in Downloads, put the zip on the Desktop and open the Desktop folder",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1844.67,
+   "settle_ms": 115.0,
+   "model_calls": 2,
+   "tokens_in": 5098,
+   "tokens_out": 92,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.12,
+    "perceive": 0.15,
+    "plan": 1421.98,
+    "model_load": 2.76,
+    "prompt_eval": 234.76,
+    "generate": 1350.55,
+    "check": 206.66,
+    "act": 215.23,
+    "verify": 0.07
+   },
+   "steps": 3,
+   "confirmations": 1,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.find",
+     "args": {
+      "root": "~/Downloads",
+      "pattern": "*.pdf"
+     },
+     "ok": true,
+     "message": "found 2 file(s) matching *.pdf in ~/Downloads"
+    },
+    {
+     "tool": "files.zip",
+     "args": {
+      "sources": [
+       "/home/bench/Downloads/sheet1.pdf",
+       "/home/bench/Downloads/sheet2.pdf"
+      ],
+      "dest": "~/Desktop/pdfs.zip"
+     },
+     "ok": true,
+     "message": "created ~/Desktop/pdfs.zip (2 file(s))"
+    },
+    {
+     "tool": "files.open",
+     "args": {
+      "path": "~/Desktop"
+     },
+     "ok": true,
+     "message": "opened ~/Desktop"
+    }
+   ]
+  },
+  {
+   "task": "multi-03",
+   "category": "Multi-step workflows",
+   "condition": "no-skills_cold",
+   "agent": "no-skills",
+   "rep": 1,
+   "request": "Download 127.0.0.1:8123/files/marks.csv and split it into train, validation and test sets",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1784.85,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5137,
+   "tokens_out": 94,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.15,
+    "perceive": 0.17,
+    "plan": 1407.89,
+    "model_load": 2.45,
+    "prompt_eval": 252.93,
+    "generate": 1332.4,
+    "check": 222.23,
+    "act": 153.9,
+    "verify": 0.04,
+    "confirm_wait": 0.02
+   },
+   "steps": 2,
+   "confirmations": 1,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "web.download",
+     "args": {
+      "url": "http://127.0.0.1:8123/files/marks.csv"
+     },
+     "ok": true,
+     "message": "saved ~/Downloads/marks.csv (0.0 MB)"
+    },
+    {
+     "tool": "data.split",
+     "args": {
+      "path": "/home/bench/Downloads/marks.csv",
+      "train": 0.7,
+      "val": 0.15,
+      "test": 0.15
+     },
+     "ok": true,
+     "message": "train 42, val 9, test 9"
+    }
+   ]
+  },
+  {
+   "task": "multi-03",
+   "category": "Multi-step workflows",
+   "condition": "no-skills_warm",
+   "agent": "no-skills",
+   "rep": 2,
+   "request": "Download 127.0.0.1:8123/files/heights.csv and split it into train, validation and test sets",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1895.04,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5138,
+   "tokens_out": 93,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.13,
+    "perceive": 0.17,
+    "plan": 1516.91,
+    "model_load": 2.71,
+    "prompt_eval": 236.1,
+    "generate": 1457.74,
+    "check": 223.4,
+    "act": 153.92,
+    "verify": 0.04,
+    "confirm_wait": 0.02
+   },
+   "steps": 2,
+   "confirmations": 1,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "web.download",
+     "args": {
+      "url": "127.0.0.1:8123/files/heights.csv"
+     },
+     "ok": true,
+     "message": "saved ~/Downloads/heights.csv (0.0 MB)"
+    },
+    {
+     "tool": "data.split",
+     "args": {
+      "path": "/home/bench/Downloads/heights.csv",
+      "train": 0.7,
+      "val": 0.15,
+      "test": 0.15
+     },
+     "ok": true,
+     "message": "train 35, val 8, test 7"
+    }
+   ]
+  },
+  {
+   "task": "multi-04",
+   "category": "Multi-step workflows",
+   "condition": "no-skills_cold",
+   "agent": "no-skills",
+   "rep": 1,
+   "request": "Close the text editor, turn on dark mode and create a file called ready.txt on the Desktop that says ready to go",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 2029.84,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5106,
+   "tokens_out": 84,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.22,
+    "perceive": 0.2,
+    "plan": 1293.82,
+    "model_load": 2.8,
+    "prompt_eval": 234.63,
+    "generate": 1216.72,
+    "check": 202.87,
+    "act": 525.47,
+    "verify": 6.69,
+    "confirm_wait": 0.04
+   },
+   "steps": 3,
+   "confirmations": 1,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "apps.close",
+     "args": {
+      "name": "text editor"
+     },
+     "ok": true,
+     "message": "closed gnome-text-editor (pid 538985)"
+    },
+    {
+     "tool": "settings.set_dark_mode",
+     "args": {
+      "enabled": true
+     },
+     "ok": true,
+     "message": "dark mode on"
+    },
+    {
+     "tool": "files.write_text",
+     "args": {
+      "path": "~/Desktop/ready.txt",
+      "text": "ready to go"
+     },
+     "ok": true,
+     "message": "wrote ~/Desktop/ready.txt"
+    }
+   ]
+  },
+  {
+   "task": "multi-04",
+   "category": "Multi-step workflows",
+   "condition": "no-skills_warm",
+   "agent": "no-skills",
+   "rep": 2,
+   "request": "Close the calculator, turn on dark mode and create a file called done.txt on the Desktop that says finished",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1982.4,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5097,
+   "tokens_out": 81,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.2,
+    "perceive": 0.16,
+    "plan": 1249.06,
+    "model_load": 3.11,
+    "prompt_eval": 248.73,
+    "generate": 1163.74,
+    "check": 210.21,
+    "act": 515.93,
+    "verify": 6.34,
+    "confirm_wait": 0.03
+   },
+   "steps": 3,
+   "confirmations": 1,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "apps.close",
+     "args": {
+      "name": "calculator"
+     },
+     "ok": true,
+     "message": "closed gnome-calculator (pid 539414)"
+    },
+    {
+     "tool": "settings.set_dark_mode",
+     "args": {
+      "enabled": true
+     },
+     "ok": true,
+     "message": "dark mode on"
+    },
+    {
+     "tool": "files.write_text",
+     "args": {
+      "path": "~/Desktop/done.txt",
+      "text": "finished"
+     },
+     "ok": true,
+     "message": "wrote ~/Desktop/done.txt"
+    }
+   ]
+  },
+  {
+   "task": "settings-03",
+   "category": "System settings",
+   "condition": "no-skills_cold",
+   "agent": "no-skills",
+   "rep": 1,
+   "request": "Turn the sound off",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 689.17,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5015,
+   "tokens_out": 32,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.03,
+    "perceive": 0.09,
+    "plan": 481.3,
+    "model_load": 2.34,
+    "prompt_eval": 211.73,
+    "generate": 417.93,
+    "check": 193.35,
+    "act": 10.03,
+    "verify": 4.07
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "settings.mute",
+     "args": {
+      "muted": true
+     },
+     "ok": true,
+     "message": "muted"
+    }
+   ]
+  },
+  {
+   "task": "settings-03",
+   "category": "System settings",
+   "condition": "no-skills_warm",
+   "agent": "no-skills",
+   "rep": 2,
+   "request": "Turn the sound off",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 618.84,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5015,
+   "tokens_out": 32,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.06,
+    "perceive": 0.19,
+    "plan": 491.48,
+    "model_load": 3.58,
+    "prompt_eval": 87.47,
+    "generate": 495.05,
+    "check": 113.15,
+    "act": 9.53,
+    "verify": 4.0
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "settings.mute",
+     "args": {
+      "muted": true
+     },
+     "ok": true,
+     "message": "muted"
+    }
+   ]
+  },
+  {
+   "task": "settings-04",
+   "category": "System settings",
+   "condition": "no-skills_cold",
+   "agent": "no-skills",
+   "rep": 1,
+   "request": "Turn the volume up to 80%",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 722.99,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5024,
+   "tokens_out": 32,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.07,
+    "perceive": 0.16,
+    "plan": 549.51,
+    "model_load": 3.31,
+    "prompt_eval": 216.03,
+    "generate": 469.24,
+    "check": 159.36,
+    "act": 9.62,
+    "verify": 3.89
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "settings.set_volume",
+     "args": {
+      "level": 80
+     },
+     "ok": true,
+     "message": "volume 50% -> 80%"
+    }
+   ]
+  },
+  {
+   "task": "settings-04",
+   "category": "System settings",
+   "condition": "no-skills_warm",
+   "agent": "no-skills",
+   "rep": 2,
+   "request": "Turn the volume up to 65%",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 737.09,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5024,
+   "tokens_out": 32,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.08,
+    "perceive": 0.14,
+    "plan": 564.66,
+    "model_load": 2.76,
+    "prompt_eval": 244.98,
+    "generate": 453.83,
+    "check": 156.95,
+    "act": 10.6,
+    "verify": 4.29
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "settings.set_volume",
+     "args": {
+      "level": 65
+     },
+     "ok": true,
+     "message": "volume 50% -> 65%"
+    }
+   ]
+  },
+  {
+   "task": "settings-05",
+   "category": "System settings",
+   "condition": "no-skills_cold",
+   "agent": "no-skills",
+   "rep": 1,
+   "request": "Put this computer in dark mode",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 726.4,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5017,
+   "tokens_out": 32,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.05,
+    "perceive": 0.1,
+    "plan": 550.44,
+    "model_load": 1.86,
+    "prompt_eval": 203.39,
+    "generate": 478.73,
+    "check": 151.62,
+    "act": 22.09,
+    "verify": 1.8
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "settings.set_dark_mode",
+     "args": {
+      "enabled": true
+     },
+     "ok": true,
+     "message": "dark mode on"
+    }
+   ]
+  },
+  {
+   "task": "settings-05",
+   "category": "System settings",
+   "condition": "no-skills_warm",
+   "agent": "no-skills",
+   "rep": 2,
+   "request": "Put this computer in dark mode",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 602.7,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5017,
+   "tokens_out": 32,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.06,
+    "perceive": 0.13,
+    "plan": 480.27,
+    "model_load": 2.31,
+    "prompt_eval": 83.93,
+    "generate": 483.62,
+    "check": 108.91,
+    "act": 11.43,
+    "verify": 1.58
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "settings.set_dark_mode",
+     "args": {
+      "enabled": true
+     },
+     "ok": true,
+     "message": "dark mode on"
+    }
+   ]
+  },
+  {
+   "task": "settings-06",
+   "category": "System settings",
+   "condition": "no-skills_cold",
+   "agent": "no-skills",
+   "rep": 1,
+   "request": "Go back to light mode and mute the sound",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1067.86,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5039,
+   "tokens_out": 54,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.07,
+    "perceive": 0.15,
+    "plan": 869.66,
+    "model_load": 2.01,
+    "prompt_eval": 221.54,
+    "generate": 810.22,
+    "check": 183.12,
+    "act": 8.65,
+    "verify": 5.87
+   },
+   "steps": 2,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "settings.set_dark_mode",
+     "args": {
+      "enabled": false
+     },
+     "ok": true,
+     "message": "dark mode off"
+    },
+    {
+     "tool": "settings.mute",
+     "args": {
+      "muted": true
+     },
+     "ok": true,
+     "message": "muted"
+    }
+   ]
+  },
+  {
+   "task": "settings-06",
+   "category": "System settings",
+   "condition": "no-skills_warm",
+   "agent": "no-skills",
+   "rep": 2,
+   "request": "Go back to light mode and mute the sound",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 901.92,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5039,
+   "tokens_out": 54,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.07,
+    "perceive": 0.14,
+    "plan": 776.49,
+    "model_load": 2.9,
+    "prompt_eval": 85.3,
+    "generate": 780.18,
+    "check": 110.8,
+    "act": 8.09,
+    "verify": 5.98
+   },
+   "steps": 2,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "settings.set_dark_mode",
+     "args": {
+      "enabled": false
+     },
+     "ok": true,
+     "message": "dark mode off"
+    },
+    {
+     "tool": "settings.mute",
+     "args": {
+      "muted": true
+     },
+     "ok": true,
+     "message": "muted"
+    }
+   ]
+  },
+  {
+   "task": "settings-07",
+   "category": "System settings",
+   "condition": "no-skills_cold",
+   "agent": "no-skills",
+   "rep": 1,
+   "request": "Unmute the sound and set the volume to 65",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1031.93,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5048,
+   "tokens_out": 54,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.09,
+    "perceive": 0.18,
+    "plan": 859.5,
+    "model_load": 2.94,
+    "prompt_eval": 215.39,
+    "generate": 776.8,
+    "check": 156.41,
+    "act": 6.44,
+    "verify": 8.81
+   },
+   "steps": 2,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "settings.mute",
+     "args": {
+      "muted": false
+     },
+     "ok": true,
+     "message": "unmuted"
+    },
+    {
+     "tool": "settings.set_volume",
+     "args": {
+      "level": 65
+     },
+     "ok": true,
+     "message": "volume 50% -> 65%"
+    }
+   ]
+  },
+  {
+   "task": "settings-07",
+   "category": "System settings",
+   "condition": "no-skills_warm",
+   "agent": "no-skills",
+   "rep": 2,
+   "request": "Unmute the sound and set the volume to 25",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 995.85,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5048,
+   "tokens_out": 54,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.05,
+    "perceive": 0.1,
+    "plan": 821.7,
+    "model_load": 1.96,
+    "prompt_eval": 210.51,
+    "generate": 749.45,
+    "check": 159.13,
+    "act": 6.24,
+    "verify": 8.31
+   },
+   "steps": 2,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "settings.mute",
+     "args": {
+      "muted": false
+     },
+     "ok": true,
+     "message": "unmuted"
+    },
+    {
+     "tool": "settings.set_volume",
+     "args": {
+      "level": 25
+     },
+     "ok": true,
+     "message": "volume 50% -> 25%"
+    }
+   ]
+  },
+  {
+   "task": "settings-08",
+   "category": "System settings",
+   "condition": "no-skills_cold",
+   "agent": "no-skills",
+   "rep": 1,
+   "request": "How loud is the sound set, in percent?",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 507.97,
+   "settle_ms": 0.0,
+   "model_calls": 1,
+   "tokens_in": 4917,
+   "tokens_out": 23,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.07,
+    "perceive": 0.13,
+    "plan": 497.78,
+    "model_load": 1.43,
+    "prompt_eval": 127.34,
+    "generate": 352.08,
+    "check": 0.0,
+    "act": 9.62,
+    "verify": 0.0
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "settings.get_volume",
+     "args": {},
+     "ok": true,
+     "message": "volume is 35%, not muted"
+    }
+   ]
+  },
+  {
+   "task": "settings-08",
+   "category": "System settings",
+   "condition": "no-skills_warm",
+   "agent": "no-skills",
+   "rep": 2,
+   "request": "How loud is the sound set, in percent?",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 442.19,
+   "settle_ms": 0.0,
+   "model_calls": 1,
+   "tokens_in": 4917,
+   "tokens_out": 23,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.09,
+    "perceive": 0.17,
+    "plan": 432.04,
+    "model_load": 2.29,
+    "prompt_eval": 46.59,
+    "generate": 366.22,
+    "check": 0.0,
+    "act": 9.54,
+    "verify": 0.0
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "settings.get_volume",
+     "args": {},
+     "ok": true,
+     "message": "volume is 35%, not muted"
+    }
+   ]
+  },
+  {
+   "task": "text-03",
+   "category": "Text, clipboard and screen",
+   "condition": "no-skills_cold",
+   "agent": "no-skills",
+   "rep": 1,
+   "request": "Copy the text Meeting at 5 pm in NAC 412 to the clipboard",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 845.3,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5052,
+   "tokens_out": 41,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.12,
+    "perceive": 0.19,
+    "plan": 679.46,
+    "model_load": 3.89,
+    "prompt_eval": 212.61,
+    "generate": 599.84,
+    "check": 156.17,
+    "act": 5.67,
+    "verify": 1.52
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "clipboard.copy",
+     "args": {
+      "text": "Meeting at 5 pm in NAC 412"
+     },
+     "ok": true,
+     "message": "copied to clipboard"
+    }
+   ]
+  },
+  {
+   "task": "text-03",
+   "category": "Text, clipboard and screen",
+   "condition": "no-skills_warm",
+   "agent": "no-skills",
+   "rep": 2,
+   "request": "Copy the text Lab report due on Thursday to the clipboard",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 2814.57,
+   "settle_ms": 0.0,
+   "model_calls": 3,
+   "tokens_in": 10031,
+   "tokens_out": 156,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.11,
+    "perceive": 0.18,
+    "plan": 2449.57,
+    "model_load": 4.22,
+    "prompt_eval": 473.74,
+    "generate": 2289.35,
+    "check": 355.97,
+    "act": 6.46,
+    "verify": 1.76
+   },
+   "steps": 2,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.find",
+     "args": {
+      "root": "~/Documents",
+      "pattern": "*Lab report due on Thursday*"
+     },
+     "ok": true,
+     "message": "found 0 file(s) matching *Lab report due on Thursday* in ~/Documents"
+    },
+    {
+     "tool": "clipboard.copy",
+     "args": {
+      "text": "Lab report due on Thursday"
+     },
+     "ok": true,
+     "message": "copied to clipboard"
+    }
+   ]
+  },
+  {
+   "task": "text-04",
+   "category": "Text, clipboard and screen",
+   "condition": "no-skills_cold",
+   "agent": "no-skills",
+   "rep": 1,
+   "request": "Save what is on the clipboard in a file called room.txt on the Desktop",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1134.85,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5067,
+   "tokens_out": 63,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.06,
+    "perceive": 0.1,
+    "plan": 919.17,
+    "model_load": 2.01,
+    "prompt_eval": 247.06,
+    "generate": 841.21,
+    "check": 212.47,
+    "act": 2.58,
+    "verify": 0.02
+   },
+   "steps": 2,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "clipboard.paste",
+     "args": {},
+     "ok": true,
+     "message": "clipboard has 22 characters"
+    },
+    {
+     "tool": "files.write_text",
+     "args": {
+      "path": "~/Desktop/room.txt",
+      "text": "Room 215, second floor"
+     },
+     "ok": true,
+     "message": "wrote ~/Desktop/room.txt"
+    }
+   ]
+  },
+  {
+   "task": "text-04",
+   "category": "Text, clipboard and screen",
+   "condition": "no-skills_warm",
+   "agent": "no-skills",
+   "rep": 2,
+   "request": "Save what is on the clipboard in a file called clip.txt on the Desktop",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1139.11,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5067,
+   "tokens_out": 63,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.07,
+    "perceive": 0.11,
+    "plan": 954.91,
+    "model_load": 2.13,
+    "prompt_eval": 232.43,
+    "generate": 882.88,
+    "check": 181.11,
+    "act": 2.46,
+    "verify": 0.02
+   },
+   "steps": 2,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "clipboard.paste",
+     "args": {},
+     "ok": true,
+     "message": "clipboard has 22 characters"
+    },
+    {
+     "tool": "files.write_text",
+     "args": {
+      "path": "~/Desktop/clip.txt",
+      "text": "Room 215, second floor"
+     },
+     "ok": true,
+     "message": "wrote ~/Desktop/clip.txt"
+    }
+   ]
+  },
+  {
+   "task": "text-05",
+   "category": "Text, clipboard and screen",
+   "condition": "no-skills_cold",
+   "agent": "no-skills",
+   "rep": 1,
+   "request": "Copy the text of quote.txt on the Desktop to the clipboard",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1089.43,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5054,
+   "tokens_out": 60,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.06,
+    "perceive": 0.1,
+    "plan": 869.87,
+    "model_load": 1.7,
+    "prompt_eval": 226.66,
+    "generate": 803.88,
+    "check": 211.42,
+    "act": 5.92,
+    "verify": 1.72
+   },
+   "steps": 2,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.read_text",
+     "args": {
+      "path": "~/Desktop/quote.txt"
+     },
+     "ok": true,
+     "message": "read 24 characters from ~/Desktop/quote.txt"
+    },
+    {
+     "tool": "clipboard.copy",
+     "args": {
+      "text": "Well begun is half done."
+     },
+     "ok": true,
+     "message": "copied to clipboard"
+    }
+   ]
+  },
+  {
+   "task": "text-05",
+   "category": "Text, clipboard and screen",
+   "condition": "no-skills_warm",
+   "agent": "no-skills",
+   "rep": 2,
+   "request": "Copy the text of address.txt on the Desktop to the clipboard",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1091.31,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5053,
+   "tokens_out": 59,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.06,
+    "perceive": 0.1,
+    "plan": 910.1,
+    "model_load": 1.64,
+    "prompt_eval": 226.37,
+    "generate": 836.84,
+    "check": 173.4,
+    "act": 5.89,
+    "verify": 1.46
+   },
+   "steps": 2,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.read_text",
+     "args": {
+      "path": "~/Desktop/address.txt"
+     },
+     "ok": true,
+     "message": "read 24 characters from ~/Desktop/address.txt"
+    },
+    {
+     "tool": "clipboard.copy",
+     "args": {
+      "text": "12 Lake Road, Dhaka 1229"
+     },
+     "ok": true,
+     "message": "copied to clipboard"
+    }
+   ]
+  },
+  {
+   "task": "web-03",
+   "category": "Web",
+   "condition": "no-skills_cold",
+   "agent": "no-skills",
+   "rep": 1,
+   "request": "What is the exam date on 127.0.0.1:8123/syllabus.html?",
+   "success": false,
+   "why": "'eek has a lecture and a lab. In the labs you write small programs in Python and test them on data that everybody shares. You work on the project in groups of two or three, and every group meets the te' lacks [['24 January', 'January 24', '24th January', '24th of January', 'January 24th', '24 Jan', 'Jan 24', '24/01/2027', '01/24/2027', '1/24/2027', '2027-01-24']] and should not have []",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 731.16,
+   "settle_ms": 0.0,
+   "model_calls": 1,
+   "tokens_in": 4933,
+   "tokens_out": 43,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.08,
+    "perceive": 0.12,
+    "plan": 729.42,
+    "model_load": 1.33,
+    "prompt_eval": 131.16,
+    "generate": 580.99,
+    "check": 0.0,
+    "act": 1.21,
+    "verify": 0.0
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "web.read",
+     "args": {
+      "url": "http://127.0.0.1:8123/syllabus.html"
+     },
+     "ok": true,
+     "message": "Artificial Intelligence, syllabus: Artificial Intelligence, syllabus This course is about programs that search, plan and learn. Every week has a lecture and a lab. In the labs you write small programs"
+    }
+   ]
+  },
+  {
+   "task": "web-03",
+   "category": "Web",
+   "condition": "no-skills_warm",
+   "agent": "no-skills",
+   "rep": 2,
+   "request": "What is the project deadline on 127.0.0.1:8123/syllabus.html?",
+   "success": false,
+   "why": "'eek has a lecture and a lab. In the labs you write small programs in Python and test them on data that everybody shares. You work on the project in groups of two or three, and every group meets the te' lacks [['14 January', 'January 14', '14th January', '14th of January', 'January 14th', '14 Jan', 'Jan 14', '14/01/2027', '01/14/2027', '1/14/2027', '2027-01-14']] and should not have []",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1030.57,
+   "settle_ms": 0.0,
+   "model_calls": 1,
+   "tokens_in": 4933,
+   "tokens_out": 43,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.07,
+    "perceive": 0.11,
+    "plan": 1029.13,
+    "model_load": 1.4,
+    "prompt_eval": 330.27,
+    "generate": 680.12,
+    "check": 0.0,
+    "act": 0.97,
+    "verify": 0.0
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "web.read",
+     "args": {
+      "url": "http://127.0.0.1:8123/syllabus.html"
+     },
+     "ok": true,
+     "message": "Artificial Intelligence, syllabus: Artificial Intelligence, syllabus This course is about programs that search, plan and learn. Every week has a lecture and a lab. In the labs you write small programs"
+    }
+   ]
+  },
+  {
+   "task": "web-04",
+   "category": "Web",
+   "condition": "no-skills_cold",
+   "agent": "no-skills",
+   "rep": 1,
+   "request": "Look up the exam date on 127.0.0.1:8123/syllabus.html and save it in a file called exam.txt on the Desktop",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 2555.97,
+   "settle_ms": 0.0,
+   "model_calls": 3,
+   "tokens_in": 5429,
+   "tokens_out": 127,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.1,
+    "perceive": 0.12,
+    "plan": 1984.58,
+    "model_load": 3.07,
+    "prompt_eval": 378.39,
+    "generate": 2056.69,
+    "check": 218.97,
+    "act": 351.52,
+    "verify": 0.05
+   },
+   "steps": 3,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "web.read",
+     "args": {
+      "url": "http://127.0.0.1:8123/syllabus.html"
+     },
+     "ok": true,
+     "message": "Artificial Intelligence, syllabus: Artificial Intelligence, syllabus This course is about programs that search, plan and learn. Every week has a lecture and a lab. In the labs you write small programs"
+    },
+    {
+     "tool": "ai.ask",
+     "args": {
+      "instruction": "Extract the exam date from the text.",
+      "text": "Artificial Intelligence, syllabus\nThis course is about programs that search, plan and learn. Every week has a lecture and a lab. In the labs you write small programs in Python and test them on data that everybody shares. You work on the project in groups of two or three, and every group meets the teacher twice before it hands in its report.\nBring your own laptop to the labs. The lab computers can be used too, but their files are deleted every night. Ask early when something does not work. Most problems with a project have to do with its plan and not with its code.\nWeeks\nWeek 1\nWeek 2\nWeek 3\nWeek 4\nWeek 5\nWeek 6\nDates\nSecond quiz\n17 December 2026\nProject deadline\n14 January 2027\nExam date\n24 January 2027"
+     },
+     "ok": true,
+     "message": "24 January 2027"
+    },
+    {
+     "tool": "files.write_text",
+     "args": {
+      "path": "~/Desktop/exam.txt",
+      "text": "24 January 2027"
+     },
+     "ok": true,
+     "message": "wrote ~/Desktop/exam.txt"
+    }
+   ]
+  },
+  {
+   "task": "web-04",
+   "category": "Web",
+   "condition": "no-skills_warm",
+   "agent": "no-skills",
+   "rep": 2,
+   "request": "Look up the project deadline on 127.0.0.1:8123/syllabus.html and save it in a file called deadline.txt on the Desktop",
+   "success": false,
+   "why": "' a project have to do with its plan and not with its code.\\nWeeks\\nWeek 1\\nWeek 2\\nWeek 3\\nWeek 4\\nWeek 5\\nWeek 6\\nDates\\nSecond quiz\\n17 December 2026\\nProject deadline\\n14 January 2027\\nExam date\\n24 January 2027' lacks [] and should not have ['24 January', '17 December']",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1555.19,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5141,
+   "tokens_out": 84,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.08,
+    "perceive": 0.09,
+    "plan": 1350.09,
+    "model_load": 2.38,
+    "prompt_eval": 236.92,
+    "generate": 1218.29,
+    "check": 203.22,
+    "act": 1.28,
+    "verify": 0.02
+   },
+   "steps": 2,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "web.read",
+     "args": {
+      "url": "http://127.0.0.1:8123/syllabus.html"
+     },
+     "ok": true,
+     "message": "Artificial Intelligence, syllabus: Artificial Intelligence, syllabus This course is about programs that search, plan and learn. Every week has a lecture and a lab. In the labs you write small programs"
+    },
+    {
+     "tool": "files.write_text",
+     "args": {
+      "path": "~/Desktop/deadline.txt",
+      "text": "Artificial Intelligence, syllabus\nThis course is about programs that search, plan and learn. Every week has a lecture and a lab. In the labs you write small programs in Python and test them on data that everybody shares. You work on the project in groups of two or three, and every group meets the teacher twice before it hands in its report.\nBring your own laptop to the labs. The lab computers can be used too, but their files are deleted every night. Ask early when something does not work. Most problems with a project have to do with its plan and not with its code.\nWeeks\nWeek 1\nWeek 2\nWeek 3\nWeek 4\nWeek 5\nWeek 6\nDates\nSecond quiz\n17 December 2026\nProject deadline\n14 January 2027\nExam date\n24 January 2027"
+     },
+     "ok": true,
+     "message": "wrote ~/Desktop/deadline.txt"
+    }
+   ]
+  },
+  {
+   "task": "web-05",
+   "category": "Web",
+   "condition": "no-skills_cold",
+   "agent": "no-skills",
+   "rep": 1,
+   "request": "Download 127.0.0.1:8123/files/lab5.pdf",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1021.14,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5068,
+   "tokens_out": 47,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.06,
+    "perceive": 0.12,
+    "plan": 803.24,
+    "model_load": 2.29,
+    "prompt_eval": 222.5,
+    "generate": 741.73,
+    "check": 215.75,
+    "act": 1.56,
+    "verify": 0.02
+   },
+   "steps": 1,
+   "confirmations": 1,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "web.download",
+     "args": {
+      "url": "127.0.0.1:8123/files/lab5.pdf"
+     },
+     "ok": true,
+     "message": "saved ~/Downloads/lab5.pdf (0.0 MB)"
+    }
+   ]
+  },
+  {
+   "task": "web-05",
+   "category": "Web",
+   "condition": "no-skills_warm",
+   "agent": "no-skills",
+   "rep": 2,
+   "request": "Download 127.0.0.1:8123/files/lab4.pdf",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 911.87,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5068,
+   "tokens_out": 47,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.06,
+    "perceive": 0.13,
+    "plan": 741.09,
+    "model_load": 2.52,
+    "prompt_eval": 227.72,
+    "generate": 661.04,
+    "check": 168.93,
+    "act": 1.27,
+    "verify": 0.01
+   },
+   "steps": 1,
+   "confirmations": 1,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "web.download",
+     "args": {
+      "url": "127.0.0.1:8123/files/lab4.pdf"
+     },
+     "ok": true,
+     "message": "saved ~/Downloads/lab4.pdf (0.0 MB)"
+    }
+   ]
+  },
+  {
+   "task": "web-06",
+   "category": "Web",
+   "condition": "no-skills_cold",
+   "agent": "no-skills",
+   "rep": 1,
+   "request": "Search for algorithms on 127.0.0.1:8123/books.html",
+   "success": false,
+   "why": "'books.html?q=algorithms' not in opened_urls: ['http://127.0.0.1:8123/books.html', 'http://127.0.0.1:8123/favicon.ico', 'http://127.0.0.1:8123/books.html?q=127.0.0.1%3A8123%2Fbooks.html', 'http://127.0.0.1:8123/books.html?q=127.0.0.1%3A8123%2Fbooks.html', 'http://127.0.0.1:8123/favicon.ico']",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R2",
+   "status": "done",
+   "total_ms": 2997.8,
+   "settle_ms": 0.0,
+   "model_calls": 1,
+   "tokens_in": 447,
+   "tokens_out": 47,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.08,
+    "perceive": 887.69,
+    "plan": 925.34,
+    "model_load": 0.89,
+    "prompt_eval": 175.38,
+    "generate": 715.35,
+    "act": 573.81,
+    "verify": 0.0,
+    "confirm_wait": 0.01
+   },
+   "steps": 2,
+   "confirmations": 2,
+   "message": "the steps ran; the page is now 'Riverside Library, books' (http://127.0.0.1:8123/books.html?q=127.0.0.1%3A8123%2Fbooks.html): Riverside Library, books Search the books Search",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "page.set_text",
+     "args": {
+      "element": "e1",
+      "control": "Search the books",
+      "safe": false,
+      "text": "127.0.0.1:8123/books.html",
+      "site": "127.0.0.1"
+     },
+     "ok": true,
+     "message": "set_text 'Search the books'"
+    },
+    {
+     "tool": "page.click",
+     "args": {
+      "element": "e2",
+      "control": "Search",
+      "safe": false,
+      "site": "127.0.0.1"
+     },
+     "ok": true,
+     "message": "click 'Search' (the app reports nothing to check)"
+    }
+   ]
+  },
+  {
+   "task": "web-06",
+   "category": "Web",
+   "condition": "no-skills_warm",
+   "agent": "no-skills",
+   "rep": 2,
+   "request": "Search for python on 127.0.0.1:8123/books.html",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R2",
+   "status": "done",
+   "total_ms": 2842.1,
+   "settle_ms": 0.0,
+   "model_calls": 1,
+   "tokens_in": 447,
+   "tokens_out": 32,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.07,
+    "perceive": 876.0,
+    "plan": 798.41,
+    "model_load": 0.79,
+    "prompt_eval": 321.06,
+    "generate": 472.96,
+    "act": 576.79,
+    "verify": 0.0,
+    "confirm_wait": 0.01
+   },
+   "steps": 2,
+   "confirmations": 2,
+   "message": "the steps ran; the page is now 'Riverside Library, books' (http://127.0.0.1:8123/books.html?q=python): Riverside Library, books Search the books Search Learning Python Python Crash Course",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "page.set_text",
+     "args": {
+      "element": "e1",
+      "control": "Search the books",
+      "safe": false,
+      "text": "python",
+      "site": "127.0.0.1"
+     },
+     "ok": true,
+     "message": "set_text 'Search the books'"
+    },
+    {
+     "tool": "page.click",
+     "args": {
+      "element": "e2",
+      "control": "Search",
+      "safe": false,
+      "site": "127.0.0.1"
+     },
+     "ok": true,
+     "message": "click 'Search' (the app reports nothing to check)"
+    }
+   ]
+  },
+  {
+   "task": "web-07",
+   "category": "Web",
+   "condition": "no-skills_cold",
+   "agent": "no-skills",
+   "rep": 1,
+   "request": "Open 127.0.0.1:8123/syllabus.html and click Week 5",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R2",
+   "status": "done",
+   "total_ms": 2663.61,
+   "settle_ms": 0.0,
+   "model_calls": 1,
+   "tokens_in": 496,
+   "tokens_out": 18,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.09,
+    "perceive": 863.48,
+    "plan": 672.8,
+    "model_load": 0.78,
+    "prompt_eval": 398.05,
+    "generate": 270.26,
+    "act": 533.58,
+    "verify": 0.0
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "the steps ran; the page is now 'Week 5' (http://127.0.0.1:8123/week.html?n=5): Week 5 The slides are handed out in the lecture. Back to the syllabus",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "page.click",
+     "args": {
+      "element": "e5",
+      "control": "Week 5",
+      "safe": true,
+      "site": "127.0.0.1"
+     },
+     "ok": true,
+     "message": "click 'Week 5' (the app reports nothing to check)"
+    }
+   ]
+  },
+  {
+   "task": "web-07",
+   "category": "Web",
+   "condition": "no-skills_warm",
+   "agent": "no-skills",
+   "rep": 2,
+   "request": "Open 127.0.0.1:8123/syllabus.html and click Week 3",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R2",
+   "status": "done",
+   "total_ms": 2461.23,
+   "settle_ms": 0.0,
+   "model_calls": 1,
+   "tokens_in": 496,
+   "tokens_out": 18,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.05,
+    "perceive": 863.4,
+    "plan": 442.7,
+    "model_load": 0.78,
+    "prompt_eval": 175.98,
+    "generate": 262.13,
+    "act": 545.01,
+    "verify": 0.0
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "the steps ran; the page is now 'Week 3' (http://127.0.0.1:8123/week.html?n=3): Week 3 The slides are handed out in the lecture. Back to the syllabus",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "page.click",
+     "args": {
+      "element": "e3",
+      "control": "Week 3",
+      "safe": true,
+      "site": "127.0.0.1"
+     },
+     "ok": true,
+     "message": "click 'Week 3' (the app reports nothing to check)"
+    }
+   ]
+  }
+ ]
+}

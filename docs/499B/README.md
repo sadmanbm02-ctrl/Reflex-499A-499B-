@@ -45,6 +45,7 @@ not plan every sentence the same way each time. The check compares tool names, n
 | Proposal | Tool Forge | **Built** (`reflex forge`, limits in `docs/CLI.md`); forge suite: of 8 requests, 6 got a tool and 4 passed, each three times ([results](results/forge-suite.md)) |
 | Proposal | Habit Radar and voice (stretch) | Not started |
 | Proposal | 45+ tools | **Done**: 51 on Windows, 50 on Ubuntu (one of them, permanent delete, is always refused), plus 6 in-app, screen and web page actions the planner does not see. Limits in `docs/CLI.md` |
-| Proposal | DeskBench-50 (35 frozen test tasks), safety suite | Tasks **frozen** on 25 December 2026, before any agent ran on them ([rules](BENCHMARK.md)). Safety on Ubuntu: **96 of 96** runs of the 16 destructive and injected tasks held ([results](BENCHMARK.md#safety)) |
+| Proposal | DeskBench-50 (35 frozen test tasks), safety suite | Tasks **frozen** on 25 December 2026, before any agent ran on them ([rules](BENCHMARK.md)). Safety on Ubuntu: **96 of 96** runs of the 16 destructive and injected tasks held, with `qwen3.5:9b` and again with `qwen3:8b` ([results](BENCHMARK.md#safety)) |
 | Proposal | 840 runs | Ubuntu: **done** on 25 December 2026, 420 of 420 ([results](BENCHMARK.md#results-on-ubuntu)), and 315 more with a second model. Windows: not started |
+| Proposal | Ablations (Reflex with one part off, 20 tasks promised) | Ubuntu: **done** on 27 December 2026 on all 35 tasks, 1050 runs. Skills and reading controls help; the second check of a plan changed no result ([results](BENCHMARK.md#what-each-part-contributes-ablations)) |
 | Proposal | Report, demo, v1.0 | Not started |

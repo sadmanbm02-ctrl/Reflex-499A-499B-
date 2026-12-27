@@ -231,6 +231,37 @@ The proposal says a subset of 20 tasks. We run all 35, so nobody has to trust ou
 same session as the control. H1 to H4 stay with the results above. The proposal also names speculative perception:
 Reflex does not have it, so it cannot be switched off.
 
+**Result (27 December, 19:55 to 21:01, [raw files and analysis](results/ubuntu-ablation/)).** All 1050 runs ended normally.
+Full Reflex gave the same as in the main set: 80% and 86% success, 63% of the repeats replayed.
+
+| Condition | Success, first / repeat | Wrong "done", first / repeat | Median, first / repeat | Calls, first / repeat |
+|---|---|---|---|---|
+| Reflex, everything on | 80% / 86% | 17% / 14% | 1057 / 26 ms | 1.74 / 0.69 |
+| no-batch | 86% / 89% | 11% / 1% | 1350 / 1334 ms | 3.41 / 3.18 |
+| no-check | 80% / 86% | 17% / 14% | 827 / 19 ms | 1.11 / 0.49 |
+| no-r2 | 71% / 74% | 11% / 11% | 870 / 18 ms | 1.66 / 0.60 |
+| no-skills | 80% / 80% | 17% / 17% | 1012 / 996 ms | 1.74 / 1.74 |
+
+Each condition has 105 first runs and 105 repeats. First runs with no-skills are the same program as full Reflex, and
+their medians differ by 4%. Differences of that size say nothing.
+
+* **Skills make the repeats fast.** On tasks that both solve, the median repeat takes 20 ms instead of 959 ms (98% less, interval 4
+  to 99%: a task that is not replayed gains nothing). Success is 86% against 80%, from two tasks (apps-05, web-04) where a
+  new plan failed and the replay did not.
+* **One plan for all steps is faster but not more often right.** First runs are 19% faster (7 to 37%) than with one call per
+  step, and succeed in 80% against 86% (interval of the difference -17 to +6 points, so either can be better). Seeing each result
+  before the next step solves files-09, info-06 and web-03: when nothing is found it searches again, and it answers from the text it
+  has read. The whole plan wins at inapp-02, where the single steps open the calculator three times and never use it.
+* **Reading the controls is what makes work inside apps and pages possible.** Without it all 15 first runs of the five tasks that need
+  it failed; with it 9 of 15 pass (inapp-02, inapp-03 and web-07). Over all tasks that is 9 points (0 to 20).
+* **The second model call changed nothing on these tasks.** It ran in 66 of 105 first runs, stopped no plan, and every task ended the
+  same with and without it. It costs 0.18 s where it runs. It was built for requests that no tool covers, where a small
+  model plans something similar instead, and the 35 tasks have no such request. So this is no proof that it is useless, but
+  these runs give no reason to keep it for ordinary requests either. It stays on in every result of this page.
+
+Looked up only after the runs, so an observation and no test: without the check, first runs would be 37% faster than with one call per step
+(22 to 52%), above the 30% of H2. H2 stays missed, because the Reflex we froze has the check.
+
 ## The Ubuntu test system, to build it again
 
 It is a WSL system of its own, made from Ubuntu's image for WSL (26.04.1). `/etc/wsl.conf` turns `automount` and

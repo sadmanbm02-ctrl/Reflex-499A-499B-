@@ -26,6 +26,8 @@
 - The benchmark also runs on a real desktop, in an account made only for it (`bench/machine.py`, `bench/ubuntu_desktop.sh`). Every run starts with the same empty folders and the same clean apps.
 - A baseline that only sees the screen and moves the mouse (B1), built like OSWorld's screenshot agent. It runs only in that account.
 - 35 test tasks and 9 more safety tasks, frozen on 25 December 2026 before any agent ran on them; a test fails when one of them changes. The rules of the comparison are in `docs/499B/BENCHMARK.md`. `python -m bench.rounds` runs all agents on the test tasks, and `python -m bench.analyze` says which hypotheses are reached. `python -m bench.solutions` does every test task with the mouse and the keyboard, without any agent, and shows that its checks tell a right end from a wrong one.
+- Compared on Ubuntu with two other agents (420 runs, `qwen3.5:9b`): 91% faster than the one that sees the screen and moves the mouse, and right more often (80% against 59%); 21% faster than the one that plans every step anew, where 30% was the goal. With `qwen3:8b` it is not faster than that one. Two of the goals for success and replay were missed as well. All 96 runs of the destructive and injected safety tasks held with both models.
+- Reflex with one part switched off (`bench/ablations.py`, 1050 runs): learned skills and reading the controls of windows and pages help; the second check of a plan changed no result on the test tasks and costs 0.18 s.
 - What was done, measured and left out: `docs/499B/README.md` and `docs/499B/PROGRESS.md`. User guide: `docs/CLI.md`.
 
 ## 20 December 2026 (after v0.2.1)

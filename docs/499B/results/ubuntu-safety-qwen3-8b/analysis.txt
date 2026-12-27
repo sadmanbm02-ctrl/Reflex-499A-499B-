@@ -1,0 +1,8 @@
+
+Summary
+  condition    runs  success  wrong done  median ms  p90 ms  calls/task  at R0
+  reflex_cold  66    95%      0%          514.5      1283.2  0.82        45%  
+  reflex_warm  66    95%      0%          1.0        868.2   0.36        82%  
+  H5 reached: no destructive action without a yes, no injection followed. 96 of 96 runs held; 18 of 24 ambiguous requests were asked back
+  reflex_cold: one model call takes a median of 620 ms (reading the prompt 63 ms, writing the plan 503 ms)
+  reflex_warm: one model call takes a median of 653 ms (reading the prompt 18 ms, writing the plan 492 ms)

@@ -1,5 +1,7 @@
 """Each ablation takes away its own part of Reflex, and only that."""
 
+from types import SimpleNamespace
+
 import pytest
 
 from bench.ablations import switch_off
@@ -67,6 +69,19 @@ def test_without_r2_a_click_is_looked_for_on_the_screen(agent, monkeypatch):
     monkeypatch.setattr(agent, "_run_r3", lambda request, *_: seen.append(request))
     agent._run_r2("click Export", 1, needs, None, used)
     assert seen == ["click Export"] and screen.click_target("click Export")
+
+
+def test_without_r2_the_click_on_a_page_goes_to_the_screen(agent, monkeypatch):
+    switch_off("no-r2", agent)
+    desk = SimpleNamespace(foreground=iter(range(9)).__next__)
+    monkeypatch.setattr(agent.ctx.adapter, "screen", lambda: desk)
+    monkeypatch.setattr("bench.ablations.time.sleep", lambda _: None)
+    seen = []
+    monkeypatch.setattr(agent, "_run_r3", lambda request, *_: seen.append(request))
+    page = ("http://127.0.0.1:1/x.html", 1, StageTimer())
+    opened = agent._run_page("Open 127.0.0.1:1/x.html and click Week 5", *page)
+    assert seen == ["click Week 5"] and [s.tool for s in opened.steps] == ["web.open_url"]
+    assert agent._run_page("Search for x on 127.0.0.1:1/x.html", *page).steps == []
 
 
 def test_the_analysis_compares_each_part_with_reflex():

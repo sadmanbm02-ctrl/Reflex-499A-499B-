@@ -77,7 +77,8 @@ def _r2(agent: Router) -> None:
         used = used or {"model_calls": 0, "tokens_in": 0, "tokens_out": 0, "cost_usd": 0.0}
         plan = Plan(plan_id=f"web_{episode_id}",
                     steps=[Step(id="s1", tool="web.open_url", args={"url": url})])
-        if click_target(request) is None:
+        step = request.rsplit(" and ", 1)[-1]  # R3 gets only the click of "open X and click Y"
+        if click_target(step) is None:
             return EpisodeResult(request=request, rung="R3", status="failed", plan=plan,
                                  message="Rung R2 is switched off.", **used)
         try:  # the page opens in the user's browser, which needs a moment to come to the front
@@ -90,6 +91,6 @@ def _r2(agent: Router) -> None:
         except NotSupported as exc:
             return EpisodeResult(request=request, rung="R3", status="failed", plan=plan,
                                  message=str(exc), **used)
-        return by_sight(request, episode_id, plan, timer, used, opened=out.records)
+        return by_sight(step, episode_id, plan, timer, used, opened=out.records)
 
     agent._run_r2, agent._run_page = by_sight, page

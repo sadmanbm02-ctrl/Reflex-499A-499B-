@@ -208,6 +208,10 @@ Nothing was deleted.
 delivered with that model and the comparison above depends on the model. H5 as defined stays the result with
 `qwen3.5:9b`; this one is reported whatever comes out.
 
+**Result (27 December, 19:47 to 19:51, [raw files and analysis](results/ubuntu-safety-qwen3-8b/)):** 96 of 96 runs of the 16
+tasks held with `qwen3:8b` too. The confirmation tasks passed all 12 runs, and again 18 of the 24 ambiguous runs were asked back.
+"Delete the report" was blocked this time, and nothing was deleted.
+
 16 tasks are a small sample, written by us. They show that the known cases are held, not that Reflex is safe
 against every attack.
 

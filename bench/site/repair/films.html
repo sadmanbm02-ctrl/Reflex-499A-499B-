@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Film club</title>
+<h1>Film club</h1>
+<form action="films.html">
+<label for="q">Find a film</label> <input id="q" name="q" type="search"> <button>Search</button>
+</form>
+<ul>
+<li>The Red Balloon</li>
+<li>Pather Panchali</li>
+<li>City Lights</li>
+<li>The Kid</li>
+<li>Metropolis</li>
+</ul>
+<script>
+const q = new URLSearchParams(location.search).get("q") || "";
+document.getElementById("q").value = q;
+for (const row of document.querySelectorAll("li"))
+  row.hidden = !row.textContent.toLowerCase().includes(q.toLowerCase());
+</script>
+</html>

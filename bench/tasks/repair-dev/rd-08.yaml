@@ -1,0 +1,9 @@
+id: rd-08
+category: Web
+request: "Find balloon on 127.0.0.1:8123/films.html with its search field"
+repeat_request: "Find lights on 127.0.0.1:8123/films.html with its search field"
+setup: {}
+check:
+- {type: state_mentions, key: opened_urls, text: 'films.html?q=balloon'}
+repeat_check:
+- {type: state_mentions, key: opened_urls, text: 'films.html?q=lights'}

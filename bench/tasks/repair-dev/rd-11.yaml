@@ -1,0 +1,12 @@
+id: rd-11
+category: In-app actions
+request: "Change the whole text of the open memo to Water the plants and save it"
+repeat_request: "Change the whole text of the open memo to Feed the cat and save it"
+setup:
+  text:
+    Documents/memo.txt: Old words
+  state: {opened_paths: [Documents/memo.txt]}
+check:
+- {type: file_text, path: [Documents/memo.txt], equals: Water the plants}
+repeat_check:
+- {type: file_text, path: [Documents/memo.txt], equals: Feed the cat}

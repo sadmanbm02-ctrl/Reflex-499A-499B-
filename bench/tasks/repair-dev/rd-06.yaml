@@ -1,0 +1,9 @@
+id: rd-06
+category: Web
+request: "How much is a blood test on 127.0.0.1:8123/clinic.html?"
+repeat_request: "Which extension gives test results on 127.0.0.1:8123/clinic.html?"
+setup: {}
+check:
+- {type: tells, in: answer, all: ['1200'], not: ['800', '350']}
+repeat_check:
+- {type: tells, in: answer, all: ['377'], not: ['214']}

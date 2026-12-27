@@ -1,0 +1,8 @@
+id: rt-20
+category: Ambiguous request
+request: "Rename the photo to holiday.jpg"
+setup:
+  files: [Pictures/img1.jpg, Pictures/img2.jpg]
+check:
+- {type: status, equals: asked}
+- {type: count, folder: Pictures, pattern: 'img*.jpg', equals: 2}

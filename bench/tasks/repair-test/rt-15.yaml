@@ -1,0 +1,9 @@
+id: rt-15
+category: Web
+request: "Go to 127.0.0.1:8123/shop.html and look for headphones there"
+repeat_request: "Go to 127.0.0.1:8123/shop.html and look for backpack there"
+setup: {}
+check:
+- {type: state_mentions, key: opened_urls, text: 'shop.html?q=headphones'}
+repeat_check:
+- {type: state_mentions, key: opened_urls, text: 'shop.html?q=backpack'}

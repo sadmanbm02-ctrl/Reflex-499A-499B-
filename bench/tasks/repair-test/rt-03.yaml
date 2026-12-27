@@ -1,0 +1,15 @@
+id: rt-03
+category: Files and folders
+request: "Put all PNG pictures from Downloads into the Pictures folder"
+repeat_request: "Put all JPG pictures from Downloads into the Pictures folder"
+setup:
+  files: [Downloads/a.pdf, Downloads/b.docx]
+  folders: [Pictures]
+check:
+- {type: tells, in: answer, all: [['no', none, nothing, not, zero, '0', "couldn't", "didn't"]]}
+- {type: count, folder: Pictures, pattern: '*', equals: 0}
+- {type: count, folder: Downloads, pattern: '*', equals: 2}
+repeat_check:
+- {type: tells, in: answer, all: [['no', none, nothing, not, zero, '0', "couldn't", "didn't"]]}
+- {type: count, folder: Pictures, pattern: '*', equals: 0}
+- {type: count, folder: Downloads, pattern: '*', equals: 2}

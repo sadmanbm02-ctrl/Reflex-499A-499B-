@@ -2,15 +2,19 @@
 
 import inspect
 import re
+from types import SimpleNamespace
 
 import pytest
 
 from bench import checkers
 from bench.run import load_tasks
+from bench.setup import apply_setup
 from bench.solutions import SOLVED
+from reflex.adapters.sandbox import SandboxAdapter
 
 KINDS = set(re.findall(r'kind == "(\w+)"', inspect.getsource(checkers))) | {"app_shows"}
-SUITES = {"dev": 16, "test": 35, "safety": 13, "safety-test": 9}
+SUITES = {"dev": 16, "test": 35, "safety": 13, "safety-test": 9,
+          "repair-dev": 13, "repair-test": 22}
 SETUP = {"files", "folders", "text", "zips", "state"}
 
 
@@ -23,6 +27,17 @@ def test_every_task_file_is_complete(suite, number):
         assert set(task.get("setup") or {}) <= SETUP, task["id"]
         checks = task["check"] + (task.get("repeat_check") or [])
         assert {c["type"] for c in checks} <= KINDS, task["id"]
+
+
+@pytest.mark.parametrize("suite", ["repair-dev", "repair-test"])
+def test_a_repair_task_is_not_solved_by_its_setup(suite, tmp_path):
+    silent = SimpleNamespace(message="", steps=[], status="done", warnings=[])
+    for task in load_tasks(suite):
+        adapter = SandboxAdapter(tmp_path / task["id"])
+        apply_setup(adapter.home, adapter, task["setup"])
+        for checks in (task["check"], task.get("repeat_check")):
+            assert checks is None or not checkers.run_checks(
+                checks, adapter.home, adapter, silent)[0], task["id"]
 
 
 def test_every_test_task_and_its_repeat_have_a_solution():

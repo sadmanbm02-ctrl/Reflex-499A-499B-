@@ -1,0 +1,12 @@
+id: rt-18
+category: In-app actions
+request: "Swap everything in the open draft for Chapter one is done and save the file"
+repeat_request: "Swap everything in the open draft for Chapter two is next and save the file"
+setup:
+  text:
+    Documents/draft.txt: Not finished
+  state: {opened_paths: [Documents/draft.txt]}
+check:
+- {type: file_text, path: [Documents/draft.txt], equals: Chapter one is done}
+repeat_check:
+- {type: file_text, path: [Documents/draft.txt], equals: Chapter two is next}

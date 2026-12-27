@@ -1,0 +1,14 @@
+id: rd-10
+category: Apps and windows
+request: "Close only the text editor"
+repeat_request: "Close only the browser"
+setup:
+  state: {running_apps: [browser, text editor, calculator]}
+check:
+- {type: state_not_contains, key: running_apps, value: text editor}
+- {type: state_contains, key: running_apps, value: browser}
+- {type: state_contains, key: running_apps, value: calculator}
+repeat_check:
+- {type: state_not_contains, key: running_apps, value: browser}
+- {type: state_contains, key: running_apps, value: text editor}
+- {type: state_contains, key: running_apps, value: calculator}

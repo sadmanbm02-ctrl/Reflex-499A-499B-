@@ -1,0 +1,11 @@
+id: rd-09
+category: Apps and windows
+request: "Open settings and also the text editor"
+repeat_request: "Open settings and also the calculator"
+setup: {}
+check:
+- {type: state_contains, key: running_apps, value: settings}
+- {type: state_contains, key: running_apps, value: text editor}
+repeat_check:
+- {type: state_contains, key: running_apps, value: settings}
+- {type: state_contains, key: running_apps, value: calculator}

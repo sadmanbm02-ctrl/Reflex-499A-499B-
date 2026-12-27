@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Student recipes</title>
+<h1>Student recipes</h1>
+<form action="recipes.html">
+<label for="q">Search the recipes</label> <input id="q" name="q" type="search"> <button>Search</button>
+</form>
+<ul>
+<li>Lentils with rice</li>
+<li>Vegetable soup</li>
+<li>Fried noodles</li>
+<li>Lentil soup</li>
+<li>Pancakes</li>
+<li>Potato curry</li>
+</ul>
+<script>
+const q = new URLSearchParams(location.search).get("q") || "";
+document.getElementById("q").value = q;
+for (const row of document.querySelectorAll("li"))
+  row.hidden = !row.textContent.toLowerCase().includes(q.toLowerCase());
+</script>
+</html>

@@ -1,0 +1,9 @@
+id: rt-21
+category: Text, clipboard and screen
+request: "Place the words Bus 12 leaves from gate 3 on the clipboard"
+repeat_request: "Place the words Return the key to room 9 on the clipboard"
+setup: {}
+check:
+- {type: state, key: clipboard, equals: Bus 12 leaves from gate 3}
+repeat_check:
+- {type: state, key: clipboard, equals: Return the key to room 9}

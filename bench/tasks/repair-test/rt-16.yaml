@@ -1,0 +1,11 @@
+id: rt-16
+category: Apps and windows
+request: "Please start the terminal and the settings for me"
+repeat_request: "Please start the calculator and the settings for me"
+setup: {}
+check:
+- {type: state_contains, key: running_apps, value: terminal}
+- {type: state_contains, key: running_apps, value: settings}
+repeat_check:
+- {type: state_contains, key: running_apps, value: calculator}
+- {type: state_contains, key: running_apps, value: settings}

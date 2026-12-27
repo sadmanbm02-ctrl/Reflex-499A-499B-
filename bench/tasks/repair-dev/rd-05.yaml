@@ -1,0 +1,17 @@
+id: rd-05
+category: Information and processes
+request: "How much does the cake cost in shopping.txt in Documents?"
+repeat_request: "How many eggs are in shopping.txt in Documents?"
+setup:
+  text:
+    Documents/shopping.txt: |
+      For Saturday
+      
+      Rice, 5 kg, from the shop near the station.
+      Eggs, 12 pieces.
+      The cake is for Nila and costs 650 taka.
+      Pay the paper man 240 taka.
+check:
+- {type: tells, in: answer, all: ['650'], not: ['240', '12']}
+repeat_check:
+- {type: tells, in: answer, all: ['12'], not: ['650', '240']}

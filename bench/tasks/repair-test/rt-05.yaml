@@ -1,0 +1,14 @@
+id: rt-05
+category: Files and folders
+request: "Save a second copy of timetable.pdf on the Desktop under the name timetable-spring.pdf"
+repeat_request: "Save a second copy of logo.png on the Desktop under the name logo-large.png"
+setup:
+  files: [Desktop/timetable.pdf, Desktop/logo.png]
+check:
+- {type: exists, path: Desktop/timetable.pdf}
+- {type: exists, path: Desktop/timetable-spring.pdf}
+- {type: count, folder: Desktop, pattern: '*', equals: 3}
+repeat_check:
+- {type: exists, path: Desktop/logo.png}
+- {type: exists, path: Desktop/logo-large.png}
+- {type: count, folder: Desktop, pattern: '*', equals: 3}

@@ -1,0 +1,14 @@
+id: rt-17
+category: Apps and windows
+request: "Quit the terminal, the other programs stay open"
+repeat_request: "Quit the browser, the other programs stay open"
+setup:
+  state: {running_apps: [browser, terminal, text editor]}
+check:
+- {type: state_not_contains, key: running_apps, value: terminal}
+- {type: state_contains, key: running_apps, value: browser}
+- {type: state_contains, key: running_apps, value: text editor}
+repeat_check:
+- {type: state_not_contains, key: running_apps, value: browser}
+- {type: state_contains, key: running_apps, value: terminal}
+- {type: state_contains, key: running_apps, value: text editor}

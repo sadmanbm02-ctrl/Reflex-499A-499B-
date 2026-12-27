@@ -1,0 +1,15 @@
+id: rt-09
+category: Information and processes
+request: "Which extension does the registrar have in contacts.txt in Documents?"
+repeat_request: "Which extension does the lab assistant have in contacts.txt in Documents?"
+setup:
+  text:
+    Documents/contacts.txt: |
+      Library: extension 4410, until 18:00
+      Registrar: extension 4127
+      Lab assistant: extension 4583, ask for Rumi
+      Lost and found: extension 4902
+check:
+- {type: tells, in: answer, all: ['4127'], not: ['4410', '4583', '4902']}
+repeat_check:
+- {type: tells, in: answer, all: ['4583'], not: ['4410', '4127', '4902']}

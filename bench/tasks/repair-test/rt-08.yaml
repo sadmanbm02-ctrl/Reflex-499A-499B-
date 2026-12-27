@@ -1,0 +1,17 @@
+id: rt-08
+category: Information and processes
+request: "According to packing.txt on the Desktop, when does the bus leave?"
+repeat_request: "According to packing.txt on the Desktop, when are we back?"
+setup:
+  text:
+    Desktop/packing.txt: |
+      Trip to the sea
+      
+      The bus leaves at 6:25 from the north gate.
+      Lunch is at 12:40, bring something to drink.
+      Two towels, sun cream, a hat.
+      We are back at 21:10.
+check:
+- {type: tells, in: answer, all: ['6:25'], not: ['12:40', '21:10']}
+repeat_check:
+- {type: tells, in: answer, all: ['21:10'], not: ['6:25', '12:40']}

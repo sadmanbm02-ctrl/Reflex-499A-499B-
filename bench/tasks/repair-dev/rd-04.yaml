@@ -1,0 +1,10 @@
+id: rd-04
+category: Information and processes
+request: "I can't find bill-may.pdf, which folder is it in?"
+repeat_request: "I can't find form.pdf, which folder is it in?"
+setup:
+  files: [Documents/home/water/bill-may.pdf, Documents/home/lease.pdf, Documents/uni/form.pdf]
+check:
+- {type: tells, in: answer, all: [water], not: [uni]}
+repeat_check:
+- {type: tells, in: answer, all: [uni], not: [water]}

@@ -127,6 +127,40 @@ Fixed before the second set:
 * We found these faults by looking at failed runs. A fault that made a run pass wrongly would not show up this way;
   against that stands only the test that every check fails before the solution and for the solution of the other request.
 
+## Results on Ubuntu
+
+The second set, 420 runs on 25 December 2026, 20:06 to 22:04 ([raw files, analysis, versions](results/ubuntu-main2/)).
+All 420 runs ended normally; none had to be repeated.
+
+| | Reflex, first run | Reflex, repeat | B2 | B1 |
+|---|---|---|---|---|
+| Successful runs of 105 | 84 (80%) | 90 (86%) | 87 (83%) | 62 (59%) |
+| Said "done" although it was not | 17% | 14% | 14% | 21% |
+| Median time | 992 ms | 27 ms | 1292 ms | 27.7 s |
+| Model calls per task | 1.74 | 0.69 | 3.70 | 10.82 |
+| Successful in the first set | 82 | 85 | 87 | 57 |
+
+| | Goal | Result | |
+|---|---|---|---|
+| H1 | 50% faster than B1, at most 5 points less successful | 91% faster on the 9 tasks both always solve, 21 points more successful | **reached** |
+| H2 | 30% faster than B2 | 21% faster (9 to 36%) on 25 tasks | missed |
+| H3 | 90% of the repeats at R0, median below 1.5 s | 57%, median 0.03 s | missed |
+| H4 | 85% of the first runs succeed | 80% (79% without inapp-03) | missed |
+
+The first set gave the same answer to each of the four. As expected above, B1 did better in the second set (54% to 59%).
+
+**Why Reflex failed.** All 21 failed first runs are 7 tasks that failed in all three rounds, so they are faults of Reflex
+and not chance:
+
+* It does not see what a tool found: files-09, info-06 and web-03 need the content of a file or page before the answer
+  is known, and Reflex plans everything before it starts. B2, which looks at each result, solves all three.
+* The search for a file does not look into sub-folders and then says "done" with 0 files: info-05 (also files-09).
+* web-06 types the address into the search field; apps-04 is refused ("No tool reads that setting"); inapp-04 clicks
+  "Close" instead of saving. The words of inapp-04 ("... and save it") can be understood in two ways: a weak task.
+
+B2 failed all runs of six tasks. Three of them happen inside an app (inapp-02 to inapp-04), for which it has no tools.
+H1 compares speed on 9 tasks only, because B1 solved only 11 of the 35 tasks in all three rounds.
+
 ## The Ubuntu test system, to build it again
 
 It is a WSL system of its own, made from Ubuntu's image for WSL (26.04.1). `/etc/wsl.conf` turns `automount` and

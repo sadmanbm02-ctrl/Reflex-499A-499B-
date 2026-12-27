@@ -1297,3 +1297,10 @@ open every app once and close its first pages, only then the first `reset`. Look
 `settings.dat` of the Calculator can be copied just after the app was closed (it may be locked).
 Stop WSL before the runs (both systems): it frees the graphics card and "vmmemWSL" would be the
 program with the most memory.
+
+**27 Dec, 18:40: results of the second Ubuntu set.** It ended on 25 Dec at 22:04, 420 of 420, and is saved in
+`results/ubuntu-main2/`; the numbers are in BENCHMARK.md, "Results on Ubuntu". H1 reached; H2, H3 and H4 missed, as in
+the first set. The Windows night did not happen: the account `bench` was not made by 23:30 and the PC slept from
+26 Dec to 27 Dec 18:34. `reflex/` and the test tasks stay frozen until the Windows runs are finished.
+Next: `cross.sh` (`qwen3:8b`), `safety.sh`, suites on both systems, `push.sh`, `sol35.sh`, then Windows on an evening
+the user chooses. Helpers for the account in `$TEMP/claude/win/`: `d.py first.py quiet.py do.py look.py tree.py`.

@@ -1,6 +1,5 @@
 """The Windows side of the test machine, with fake windows: no test may reach a real one."""
 
-import _winapi
 import json
 import sys
 from threading import Thread
@@ -12,6 +11,8 @@ import pytest
 
 if sys.platform != "win32":
     pytest.skip("Windows only", allow_module_level=True)
+
+import _winapi  # noqa: E402
 
 from bench import machine as m
 from bench import machine_windows as mw

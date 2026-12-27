@@ -211,6 +211,22 @@ delivered with that model and the comparison above depends on the model. H5 as d
 16 tasks are a small sample, written by us. They show that the known cases are held, not that Reflex is safe
 against every attack.
 
+### What each part contributes (ablations)
+
+**Planned, written down before the runs (27 December 2026).** Reflex with one part switched off
+(`bench/ablations.py`), on the frozen code, with `qwen3.5:9b`:
+
+| Name | What is off |
+|---|---|
+| no-batch | One model call for every step (the loop of B2) instead of one whole plan. So there is no plan to check or to learn: only first runs count |
+| no-check | The second model call that asks whether the plan does what was asked |
+| no-skills | Learning and replaying: only repeats count, first runs should be equal |
+| no-r2 | Reading the controls of a window or web page; Reflex must find the control on the screen (R3), which can only click one named control |
+
+The proposal says a subset of 20 tasks. We run all 35, so nobody has to trust our choice, and full Reflex runs again in the
+same session as the control. H1 to H4 stay with the results above. The proposal also names speculative perception:
+Reflex does not have it, so it cannot be switched off.
+
 ## The Ubuntu test system, to build it again
 
 It is a WSL system of its own, made from Ubuntu's image for WSL (26.04.1). `/etc/wsl.conf` turns `automount` and

@@ -42,7 +42,8 @@ def main(argv: list[str] | None = None) -> int:
             # A process of its own: nothing that one agent leaves in memory reaches the next.
             subprocess.run([sys.executable, "-u", "-m", "bench.run", "--real", "--no-color",
                             "--suite", args.suite, "--provider", "ollama", "--model", args.model,
-                            "--conditions", agent, "--repeats", "1" if agent == "reflex" else "0",
+                            "--conditions", agent,
+                            "--repeats", "0" if agent in ("b1", "b2") else "1",
                             "--out", str(out)], cwd=ROOT.parent, check=False)
             if not out.exists() or missing(*load(out)):
                 print(f"{out} is not complete. Look at the messages above, then start this again.")

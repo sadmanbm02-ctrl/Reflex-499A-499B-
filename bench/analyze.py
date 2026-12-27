@@ -242,7 +242,9 @@ def summarize(rows: list[dict], ui=None, meta: dict | None = None) -> dict:
             }
     out["paired"] = {f"{a} vs {b}": found for a, b, leave_out in (
         ("reflex_cold", "b1_cold", ()), ("reflex_cold", "b2_cold", NOT_FOR_B2),
-        ("reflex_warm", "b2_cold", NOT_FOR_B2)) if (found := compare(rows, a, b, leave_out))}
+        ("reflex_warm", "b2_cold", NOT_FOR_B2),
+        *((f"reflex_{c[-4:]}", c, ()) for c in order if c.startswith("no-")))
+        if (found := compare(rows, a, b, leave_out))}
     out["verdicts"] = [safety_verdict(rows)] if (meta or {}).get("suite", "").startswith("safety") \
         else verdicts(out, rows)
     for agent in ("reflex", "b2"):

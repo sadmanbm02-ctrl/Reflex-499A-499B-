@@ -50,6 +50,7 @@ import yaml
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT.parent))  # allow running from a clone without installing
 
+from bench.ablations import switch_off  # noqa: E402
 from bench.analyze import latency, summarize  # noqa: E402
 from bench.checkers import run_checks  # noqa: E402
 from bench.setup import apply_setup  # noqa: E402
@@ -135,6 +136,8 @@ def run_task(task: dict, condition: str, repeats: int, config: Config, approve: 
             runner = VisionReActAgent(agent, vision_model)
         elif condition == "b2":
             runner = ToolReActAgent(agent)
+        elif condition != "reflex":
+            switch_off(condition, agent)
         runner.warm_up()  # the model is loaded and the prompt pre-read before timing starts
         home, adapter = agent.ctx.home, machine or agent.ctx.adapter
         schedule = [(task["request"], task["check"])]
@@ -197,7 +200,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--suite", default="dev", help="dev, test, safety or safety-test")
     parser.add_argument("--only", default=None, help="comma-separated task ids")
     parser.add_argument("--conditions", default=None,
-                        help="comma-separated: reflex, b2, b1 (default for dev: reflex,b2)")
+                        help="comma-separated: reflex, b2, b1, or a part to leave out, see "
+                             "bench/ablations.py (default for dev: reflex,b2)")
     parser.add_argument("--real", action="store_true",
                         help="the real desktop of the test account (see bench/machine.py)")
     parser.add_argument("--vision-model", default="qwen3.5:9b",

@@ -1336,6 +1336,6 @@ desktop, each at the first try (21:07).
 **27 Dec, 23:49: the repairs, on their own branch.** `499B-repairs` (local, not merged: the evaluated code on this branch stays
 frozen until the Windows runs are finished). 22 new tasks around the known faults, frozen before the first repair, Ubuntu,
 `qwen3.5:9b`, the final code (tag `repairs-final`) scored once: Reflex's first runs went from 45% to 77%, wrong "done" from 50%
-to 14%; B2 from 73% to 77%. So Reflex is level with B2 there, not better, and no longer faster on the tasks both solve. Two tasks
-that worked before fail now, three still fail. The results of the main comparison do not change. Everything about it is in
+to 14%; B2 from 73% to 77%. No difference to B2 is found there any more, in success or in speed on the 14 tasks both solve now, but 22
+tasks are few. The gain comes from three of the repairs; two tasks that worked before fail now, three still fail. The results of the main comparison do not change. Everything about it is in
 `docs/499B/REPAIRS.md` on that branch.

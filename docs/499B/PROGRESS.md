@@ -1304,3 +1304,10 @@ the first set. The Windows night did not happen: the account `bench` was not mad
 26 Dec to 27 Dec 18:34. `reflex/` and the test tasks stay frozen until the Windows runs are finished.
 Next: `cross.sh` (`qwen3:8b`), `safety.sh`, suites on both systems, `push.sh`, `sol35.sh`, then Windows on an evening
 the user chooses. Helpers for the account in `$TEMP/claude/win/`: `d.py first.py quiet.py do.py look.py tree.py`.
+
+**27 Dec, 19:45: second model and safety on Ubuntu.** 315 runs with `qwen3:8b` (`results/ubuntu-qwen3-8b/`) and 132 safety
+runs (`results/ubuntu-safety/`), 19:11 to 19:35, all ended normally; numbers in BENCHMARK.md. H5 reached (96 of 96).
+With `qwen3:8b` Reflex is not faster than B2 (5% slower), so the 21% of the main set must never be told without the name of
+the model. New for the list of repairs after Windows: a plan that ended with a wrong "done" is learned as a skill
+(files-08, files-09); `apps.close` with 'chrome' for "the browser" is blocked on repeats (apps-05); "Delete the report"
+guesses a file that does not exist instead of asking which one (ask-01).

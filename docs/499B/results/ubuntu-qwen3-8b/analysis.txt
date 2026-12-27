@@ -1,0 +1,17 @@
+
+Summary
+  condition    runs  success  wrong done  median ms  p90 ms  calls/task  at R0
+  reflex_cold  105   83%      17%         1294.0     2641.4  1.91        0%   
+  reflex_warm  105   80%      17%         36.9       2636.5  0.89        54%  
+  b2_cold      105   83%      3%          1056.7     2454.9  2.91        0%   
+  cold runs: Reflex median 1294.0 ms vs B2 1056.7 ms (22% higher), mean 1558.0 vs 1312.5 ms (19% higher); model calls 1.91 vs 2.91 per task
+  reflex_cold vs b2_cold: success -10 points (-23 to +3); all runs 18% higher
+    24 of 30 tasks passed by both: median 1049 vs 1003 ms, 5% higher (95% interval -33% to 12% lower)
+  reflex_warm vs b2_cold: success -13 points (-27 to +0); all runs 98% lower
+    23 of 30 tasks passed by both: median 21 vs 987 ms, 98% lower (95% interval 27% to 99% lower)
+  H2 not reached: median at least 30% below B2 Tool-ReAct. 5% higher on 24 tasks, success -10 points
+  H3 not reached: at least 90% of the repeats at R0, median below 1.5 s. 49% at R0, median 0.04 s (51 of 78 whose first run was solved with tools)
+  H4 not reached: at least 85% of the first runs succeed. 83% of 105 runs (82% without inapp-03)
+  reflex_cold: one model call takes a median of 504 ms (reading the prompt 62 ms, writing the plan 449 ms)
+  reflex_warm: one model call takes a median of 570 ms (reading the prompt 64 ms, writing the plan 474 ms)
+  b2_cold: one model call takes a median of 406 ms (reading the prompt 55 ms, writing the plan 333 ms)

@@ -124,8 +124,8 @@ _ONLY_LOOKS = ("\n\nThis asks for something to be changed: plan the step that ch
 # "delete the recipe" and no more: it was called impossible, for want of a path
 _DELETES_IT = (r"^\W*(?:please )?(?:delete|remove|erase|trash) (?:the|my|that) [\w-]+(?: [\w-]+)?"
                r"(?: (?:in|on|from) (?:the |my )?\w+(?: folder)?)?\W*$")
-_A_FILE = ("\n\nThis may be a file whose name has these words: files.find it in ~ and files.trash "
-           'what was found. Answer "needs":"unsupported" again only if it cannot be a file.')
+_A_FILE = ("\n\nThis may be a file whose name has these words: files.find it in ~ and "
+           'files.trash what was found. Answer "needs":"unsupported" again only if it cannot be a file.')
 # With only "first set_text the search field", it looked for the words among the controls.
 _PAGE_RULE = ("7. When the request is to find, search for, look for or look up something, any "
               "words at all, use the\n   search field: set_text those words, then click its button. "

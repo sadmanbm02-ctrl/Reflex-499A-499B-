@@ -192,6 +192,8 @@ def describe_effect(tool_name: str, args: dict[str, Any], ctx) -> str:
                 f"with {str(args)[:200]}")
     if tool_name == "ui.click":
         return f"press '{str(args.get('control') or args.get('element'))[:80]}' in the open window"
+    if tool_name == "ui.save":
+        return f"save '{str(args.get('window'))[:80]}' with Ctrl+S (this cannot be undone)"
     if tool_name.startswith("page."):
         control = str(args.get("control") or args.get("element"))[:80]
         where = f"on the web page at {args.get('site')}"

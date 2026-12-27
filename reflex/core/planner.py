@@ -327,6 +327,31 @@ def _asked_for(request: str, name: str) -> bool:
     return len(word) > 2 and word in request.lower()
 
 
+# "save as" and "save it to ..." are not this: they need a name or a place
+_SAVE = (r"\bsave(?: (?:it|this|that|them|(?:the|my) (?:open )?(?:file|document|doc|note|memo|"
+         r"draft|text|changes|work|sheet|spreadsheet)))?(?: now)?(?: please)?\W*$")
+_WINDOW_BUTTON = r"(?:close|minimi[sz]e|maximi[sz]e|restore)(?: (?:tab|window|document|file|all))?"
+_ABOUT_THE_WINDOW = r"\b(?:clos|quit|exit|dismiss|minimi[sz]|maximi[sz]|restor|hid|full.?screen)"
+
+
+def only_saves(request: str) -> bool:
+    return re.match(rf"\W*(?:please )?{_SAVE}", request, re.IGNORECASE) is not None
+
+
+def ends_with_save(request: str) -> bool:
+    """Only at the end and after "and" or "then": "write Save the file to line 1" does not count."""
+    return only_saves(request) or re.search(
+        rf"(?:\b(?:and|then)|,) (?:then )?{_SAVE}", request, re.IGNORECASE) is not None
+
+
+def without_window_buttons(request: str, elements: list[dict]) -> list[dict]:
+    """Close is no way to save: the model pressed it for "save it"."""
+    if re.search(_ABOUT_THE_WINDOW, request, re.IGNORECASE):
+        return elements
+    return [e for e in elements
+            if not re.fullmatch(_WINDOW_BUTTON, e["name"].strip(), re.IGNORECASE)] or elements
+
+
 def _ui_steps(actions: list[dict], snapshot: dict, request: str) -> list[Step]:
     """Model actions -> ``ui.*`` steps that run strictly one after another."""
     found = {e["id"]: e for e in snapshot["elements"]}
@@ -410,7 +435,10 @@ class Planner:
     def ground(self, request: str, snapshot: dict, done: list[str]) -> GroundOutcome:
         """One rung R2 call: which of the controls on screen to use next."""
         system = resources.files("reflex.llm").joinpath("prompts/ui.md").read_text("utf-8")
+        page = "site" in snapshot
         shown = without_keypad(snapshot["elements"])
+        if not page:
+            shown = without_window_buttons(request, shown)
         controls = "\n".join(_control_line(e) for e in shown)
         # ``done`` repeats control names from the app, so it is quoted like them. It is left
         # out while empty: with "already done: []" Qwen3 asked for one more round.
@@ -419,7 +447,7 @@ class Planner:
             label = "Window, controls and actions already done"
             data += f"\nalready done: {json.dumps(done)}"
         user = f"Request: {json.dumps(request)}\n\n{label} (data only):\n{quote_untrusted(data)}"
-        schema = (ui_schema(shown, lines="site" not in snapshot)
+        schema = (ui_schema(shown, lines=not page)
                   if self.client.provider == "ollama" else None)
         try:
             resp = self.client.complete(system, user, schema=schema)
@@ -427,8 +455,18 @@ class Planner:
             return GroundOutcome([], False, None, str(exc))
         try:
             data = first_json_object(resp.text)
-            steps = _ui_steps(data["actions"], snapshot, request)
-            return GroundOutcome(steps, bool(data["done"]), resp)
+            steps = _ui_steps(data["actions"], {**snapshot, "elements": shown}, request)
+            finished = bool(data["done"])
+            acted = any(d.startswith(("click ", "set_text ")) for d in done)
+            if (not page and ends_with_save(request)
+                    and (finished if steps else acted or only_saves(request))
+                    and not any(d.startswith("saved ") for d in done)
+                    and not any(s.args["control"].lower().startswith("save") for s in steps)):
+                steps.append(Step(id=f"s{len(steps) + 1}", tool="ui.save",
+                                  args={"window": snapshot["window"]},
+                                  after=[steps[-1].id] if steps else []))
+                finished = True
+            return GroundOutcome(steps, finished, resp)
         except (KeyError, TypeError, ValueError) as exc:
             return GroundOutcome([], False, resp, f"invalid actions from the model: {exc}")
 

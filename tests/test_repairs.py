@@ -8,7 +8,14 @@ from types import SimpleNamespace
 import pytest
 
 import reflex.tools  # noqa: F401
-from reflex.core.planner import Planner, answer_it, is_question, rename_the_copy
+from reflex.core.planner import (
+    Planner,
+    answer_it,
+    ends_with_save,
+    is_question,
+    rename_the_copy,
+    without_window_buttons,
+)
 from reflex.core.schemas import Plan, Step
 from reflex.core.unclear import question
 from reflex.perception.page import without_address
@@ -123,3 +130,79 @@ def test_open_the_settings_is_planned_once_more():
     planner = Planner(SimpleNamespace(provider="fake", complete=complete), "linux")
     outcome = planner.plan("Open the settings", {})
     assert [s.tool for s in outcome.plan.steps] == ["apps.open"] and len(calls) == 2
+
+
+@pytest.mark.parametrize("request_, save", [
+    ("Change the text of the open note to Buy milk and save it", True),
+    ("Make line 1 bold, then save the document.", True),
+    ("Save the file", True),
+    ("Replace the text of the open note with Save the whales", False),
+    ("Change the title to Notes and save it as notes.txt", False),
+    ("Make the first line bold", False)])
+def test_save_it_is_a_step_of_its_own(request_, save):
+    assert ends_with_save(request_) == save
+
+
+def _ground(request, actions, done=(), finished=True):
+    window = {"window": "memo.txt - Editor", "handle": 7, "elements": [
+        {"id": "e1", "role": "Document", "name": "text", "editable": True},
+        {"id": "e2", "role": "Button", "name": "Close"}]}
+    prompts = []
+
+    def complete(system, user, schema=None, **_):
+        prompts.append(user)
+        return SimpleNamespace(text=json.dumps({"actions": actions, "done": finished}), model="m",
+                               ms=1.0, input_tokens=0, output_tokens=0, prompt_ms=0.0)
+
+    planner = Planner(SimpleNamespace(provider="fake", complete=complete), "linux")
+    return planner.ground(request, window, list(done)), prompts[0]
+
+
+def test_the_save_comes_after_the_edit_and_close_is_not_offered():
+    request, write = "Change the text to Buy milk and save it", {
+        "do": "set_text", "element": "e1", "text": "Buy milk"}
+    outcome, prompt = _ground(request, [write])
+    assert [(s.tool, s.after) for s in outcome.steps] == [("ui.set_text", []), ("ui.save", ["s1"])]
+    assert outcome.done and "'Close'" not in prompt
+    assert not _ground(request, [], finished=False)[0].steps  # nothing was changed yet
+    assert _ground(request, [], ["set_text 'text'"], False)[0].steps[0].tool == "ui.save"
+    assert not _ground(request, [], ["set_text 'text'", "saved 'memo.txt'"])[0].steps
+    assert "'Close'" in _ground("Close this window", [])[1]
+    assert without_window_buttons("x", [{"name": "Close"}]) == [{"name": "Close"}]
+
+
+class _Desk:
+    """An editor that marks unsaved changes, with a dialog or another window in the way."""
+
+    def __init__(self, title="*memo.txt - Editor", front=7, after="memo.txt - Editor"):
+        self.title, self.front, self.after, self.pressed = title, front, after, []
+
+    def window(self, request, handle):
+        return 7, self.title
+
+    def activate(self, handle):
+        return True
+
+    def foreground(self):
+        return self.front
+
+
+@pytest.mark.parametrize("desk, message, ok", [
+    (_Desk(), "saved 'memo.txt - Editor'", True),
+    (_Desk(title="memo.txt - Editor"), "nothing to check", True),
+    (_Desk(front=9), "did not save", False),
+    (_Desk(after="*memo.txt - Editor"), "", False)])
+def test_saving_is_checked_in_the_title(agent, monkeypatch, desk, message, ok):
+    def act(where, reply, size):
+        desk.pressed.append(reply["key"])
+        desk.title = desk.after
+
+    monkeypatch.setattr("reflex.baselines.vision_react.act", act)
+    monkeypatch.setattr(agent.ctx.adapter, "screen", lambda: desk, raising=False)
+    agent.ctx.ui_snapshot = {"handle": 7, "window": "memo.txt - Editor", "elements": []}
+    out = agent.executor.run(Plan(plan_id="p", rung="R2", steps=[
+        Step(id="s1", tool="ui.save", args={"window": "memo.txt - Editor"})]), "save it", 1)
+    assert out.ok == ok and message in (out.records[0].message + out.message)
+    assert desk.pressed == ([] if desk.front == 9 else ["ctrl+s"])  # never into another window
+    if ok:
+        assert "cannot take back" in agent.handle("undo that").warnings[0]

@@ -8,12 +8,17 @@ router so the Safety Shield and the confirmation question can show it.
 
 from __future__ import annotations
 
+import time
+
 from pydantic import BaseModel, Field
 
 from reflex.adapters.base import NotSupported
 from reflex.core.schemas import Risk, ToolResult
 from reflex.perception import screen
+from reflex.perception.desktop import INSTALL
 from reflex.tools.registry import register
+
+UNSAVED = ("*", "•", "●")  # how apps mark unsaved changes at the start of the title
 
 
 class ElementArgs(BaseModel):
@@ -109,6 +114,50 @@ def set_text(args: SetTextArgs, ctx) -> ToolResult:
           hidden=True)
 def select_line(args: SelectLineArgs, ctx) -> ToolResult:
     return _act(args, ctx, "select_line", args.line)
+
+
+# -- saving: apps seldom show a Save control, but nearly all of them know Ctrl+S -------------
+
+
+class SaveArgs(BaseModel):
+    window: str  # its title, for the question
+
+
+def _no_save_undo(inverse: dict, ctx) -> None:
+    raise NotSupported(f"'{inverse['window']}' was saved, which I cannot take back. Use the app's "
+                       "own undo and save again.")
+
+
+@register("ui.save", "Save the open document.", SaveArgs, risk=Risk.CONFIRM, verify=_verify,
+          undo=_no_save_undo, hidden=True)
+def save(args: SaveArgs, ctx) -> ToolResult:
+    from reflex.baselines.vision_react import act
+
+    desk = ctx.adapter.screen()
+    handle, title = desk.window(args.window, ctx.ui_snapshot["handle"])
+    if not desk.activate(handle) or desk.foreground() != handle:  # keys go to the front window
+        raise NotSupported(f"I could not bring '{title}' to the front, so I did not save. Press "
+                           "Ctrl+S in it.")
+    title = desk.window(args.window, handle)[1]
+    try:
+        act(desk, {"action": "key", "key": "ctrl+s"}, (0, 0))
+    except ImportError as exc:
+        raise NotSupported(INSTALL) from exc
+    checked, until = None, time.monotonic() + 2
+    if title.startswith(UNSAVED):
+        checked = False
+        while not checked and time.monotonic() < until:
+            time.sleep(0.05)
+            checked = not desk.window(args.window, handle)[1].startswith(UNSAVED)
+    else:
+        time.sleep(0.5)
+    if desk.foreground() != handle:
+        raise NotSupported("the app opened another window instead of saving. It may be asking "
+                           "where to save the file.")
+    note = "" if checked is not None else " (the app reports nothing to check)"
+    return ToolResult(output={"control": "Save", "checked": checked},
+                      message=f"saved '{title.lstrip(''.join(UNSAVED))}'{note}",
+                      inverse={"window": title})
 
 
 # -- web pages: the same actions in Reflex's own browser (CSE499B) ------------------------

@@ -221,7 +221,8 @@ class X11Desktop(_Desktop):
             if chosen is None:
                 raise NotSupported("That window is not open any more.")
         else:  # R2's handle on Linux is an accessibility one, which X11 does not know
-            chosen = pick_window(request, windows)
+            same = [w for w in windows if handle and w["pid"] == handle[0]]
+            chosen = pick_window(request, same or windows)
         if chosen["process"] in TERMINAL_PROCESSES:
             raise NotSupported("Reflex does not control terminals.")
         return chosen["handle"], chosen["title"]

@@ -6,11 +6,12 @@ stay as they are**: Reflex missed H2, H3 and H4, and no number here replaces the
 
 ## How it was done
 
-1. Before the first repair we wrote 35 new tasks around the known faults (commit `75943fd`): 13 for practice
+1. Before the first repair we wrote 35 new tasks around the known faults (commit `75943fd`, 20:01): 13 for practice
    (`bench/tasks/repair-dev`) and 22 for judging (`bench/tasks/repair-test`). The 22 were frozen at once.
-2. The unrepaired code ran on both groups.
-3. We repaired and practised on the 13 tasks and on sentences and files of our own, never on the 22.
-4. After the last change all checks were repeated. Then the final code (tag `repairs-final`) ran **once** on the 22 tasks,
+2. The first and largest group of repairs was written next (`7c608dd`, 20:04).
+3. The unrepaired code ran on both groups (from about 21:10).
+4. More repairs followed until 23:11. We practised on the 13 tasks and on sentences and files of our own.
+5. After the last change all checks were repeated. Then the final code (tag `repairs-final`) ran **once** on the 22 tasks,
    three rounds, together with the step-by-step baseline B2, because some repairs are in tools that both use.
 
 The 22 tasks were chosen where Reflex was weak, so they are harder for it than an ordinary mix. Their result can only
@@ -18,20 +19,27 @@ be read as before against after, not next to the 35 tasks of the main comparison
 
 ## What was repaired
 
-| Fault in the main comparison | Repair |
-|---|---|
-| A search did not look into sub-folders, and "done" came with 0 files (files-09, info-05) | A file named in full is also looked for in sub-folders; a step that has nothing to act on fails and says so |
-| A question about a file or page showed the text instead of the answer (info-06, web-03) | The plan gets a second step in which the model answers from the text |
-| The whole page was written into the file instead of the one fact (web-04) | A rule and an example in the planner prompt: take the fact out first |
-| "Copy a as b" renamed the original (files-08) | The rename is put on the copy |
-| The address was typed into the search field of a page (web-06) | The page step sees the request without the address, sees which fields are empty, and has a rule for searching |
-| "Open the settings" was read as a question about a setting (apps-04) | Planned a second time with a hint |
-| "Close the browser" was blocked, because "chrome" was not said (apps-05) | "The browser" covers the browser programs |
-| "Save it" pressed Close (inapp-04) | A new step presses Ctrl+S in the right window, after a yes, and reads in the title whether it was saved |
-| "Delete the report" guessed a file (ask-01) | Reflex looks for files with that name: with one it asks for the yes, with several it asks which one |
-| Moving a file to the trash that is not there said "done" | It fails with "Not found" |
+The last column says what the 22 new tasks showed: only three of these repairs brought a gain there.
 
-Two model calls for one plan are counted as two. The rule for asking before a dangerous step did not change.
+| Fault in the main comparison | Repair | On the new tasks |
+|---|---|---|
+| A search did not look into sub-folders, and "done" came with 0 files (files-09, info-05) | A file named in full is also looked for in sub-folders; a step that has nothing to act on fails and says so | **Gain:** rt-01, rt-02, rt-06 |
+| A question about a file or page showed the text instead of the answer (info-06, web-03) | The plan gets a second step in which the model answers from the text | **Gain:** rt-08 to rt-11 |
+| The whole page was written into the file instead of the one fact (web-04) | A rule and an example in the planner prompt: take the fact out first | **Gain:** rt-12, rt-13 |
+| "Copy a as b" renamed the original (files-08) | The rename is put on the copy | **No gain:** rt-04 worked before and fails now, rt-05 still fails |
+| The address was typed into the search field of a page (web-06) | The page step sees the request without the address, sees which fields are empty, and has a rule for searching | **No gain:** rt-14 worked before too, rt-15 worked before and fails now |
+| "Open the settings" was read as a question about a setting (apps-04) | Planned a second time with a hint | **No gain:** rt-16 still fails |
+| "Save it" pressed Close (inapp-04) | A new step presses Ctrl+S in the right window, after a yes, and reads in the title whether it was saved | **No gain:** rt-18 still fails, before it comes to saving |
+| "Close the browser" was blocked, because "chrome" was not said (apps-05) | "The browser" covers the browser programs | Not shown: rt-17 worked before too |
+| "Delete the report" guessed a file (ask-01) | Reflex looks for files with that name: with one it asks for the yes, with several it asks which one | Not shown: rt-19 and rt-20 worked before too |
+| Moving a file to the trash that is not there said "done" (seen in our own trials) | It fails with "Not found" | No task for it |
+
+Two model calls for one plan are counted as two.
+
+**Changes near the safety rules.** Which actions need a yes is the same as before; saving with Ctrl+S is new and needs one too. The
+check that a request really named what is changed was widened in two places: when the plan is checked, the name that
+was searched for counts and not only the folder, and "the browser" stands for Chrome, Chromium, Firefox, Edge and
+Brave. The real files are still checked right before the step runs.
 
 ## Result: the 22 new tasks, scored once
 
@@ -50,18 +58,21 @@ Reflex gained 32 points in first runs (95% interval 5 to 59, over tasks) and 32 
 (0 to 14), one task, rt-05. In every column a task passed in all three rounds or in none, so this is a sample of 22 tasks,
 not of 66.
 
-**What it means.** On requests of the kinds that Reflex used to fail, it now succeeds as often as the step-by-step agent.
-It is not better than it.
+**What it means.** Nine tasks were gained and two lost. All nine belong to three kinds of fault: files in
+sub-folders, questions about a text, and taking one fact out of it. The other repairs did not show a gain here. Between Reflex and B2
+no difference is found any more (0 points), but 22 tasks cannot rule out a large one in either direction (23 less to 23 more).
 
-**What it cost.** Reflex makes more model calls than before, and its first runs are slower. On the 14 tasks that both agents
-solve now, Reflex is as fast as B2 (1225 and 1222 ms; interval from 29% slower to 27% faster). A repeat succeeds from
-memory (R0) in 18 of the 48 runs that count for it; that share is still far from the goal of H3.
+**What it cost.** Reflex makes more model calls than before. On the 8 tasks it solved both before and after, the median went
+from 1063 to 1145 ms. On the 14 tasks that both agents solve now, no speed difference to B2 is found (1225 and 1222 ms;
+interval from 29% slower to 27% faster).
+
+**Repeats from memory.** 18 of 66 repeats (27%) succeed at R0, before 9 of 66 (14%). The goal of H3 is 90%.
 
 **What still fails, first runs:**
 
 | Task | What happens | Before |
 |---|---|---|
-| rt-04, "Duplicate thesis.tex ... as thesis-old.tex" | The plan leaves the new name out and says "done" | **solved: a step back** |
+| rt-04, "Duplicate thesis.tex ... as thesis-old.tex" | The copy is made without the new name, and Reflex says "done" | **solved: a step back** |
 | rt-15, "... shop.html and look for headphones there" | The page is read instead of searched, and Reflex says "done" | **solved: a step back** |
 | rt-05, a second copy under a new name | Looks in Downloads and not on the Desktop, finds nothing and says so | failed |
 | rt-16, "start the terminal and the settings" | Still read as a question about a setting; the second try does not help here | failed |
@@ -83,5 +94,8 @@ repairing and prove little.
 ## Limits
 
 * We wrote the 22 tasks ourselves, knowing the faults. They test the repaired kinds of request, not everyday use.
+* **The 22 tasks were frozen, but not hidden from us.** While the later repairs were made we had read them and had seen which ones
+  the unrepaired code failed, and rt-18 was read again while the save step was written. No repair was tried on them.
+  The repairs behind all nine gains are from 20:04, before the first run on these tasks.
 * One model and Ubuntu only. The 22 tasks did not run with `qwen3:8b`, and nothing of this was tried on a real Windows desktop.
 * The 35 tasks of the main comparison did not run again with the repaired code.

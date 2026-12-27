@@ -126,7 +126,8 @@ _PAGE_RULE = (
     "7. If the page has a field for searching (not one for an email, a name or a message) and the "
     "request is\n   to find, search for, look for or look up something, any words at all, set_text "
     "those words into it,\n   then click its button. Example: for \"look for tables\" set_text "
-    "\"tables\". Rule 3 does not apply then.\n   Never type an address: the page is already open.\n")
+    "\"tables\". Rule 3 does not apply then.\n   Never type an address: the page is already "
+    "open.\n")
 
 
 def _only_looks(request: str, plan: Plan) -> bool:

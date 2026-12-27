@@ -19,7 +19,7 @@
     "request": "Set an alarm for 9:45 pm",
     "valid": true,
     "correct": true,
-    "ms": 618.10130008962,
+    "ms": 625.7677000248805,
     "tokens_out": 34,
     "error": null
    },
@@ -39,7 +39,7 @@
     "request": "Remind me at 11 am to email my supervisor",
     "valid": true,
     "correct": true,
-    "ms": 577.0599000388756,
+    "ms": 617.733999970369,
     "tokens_out": 32,
     "error": null
    },
@@ -59,7 +59,7 @@
     "request": "Alert me at 14:05 about the call",
     "valid": true,
     "correct": true,
-    "ms": 695.8502000197768,
+    "ms": 647.2027000272647,
     "tokens_out": 34,
     "error": null
    },
@@ -79,7 +79,7 @@
     "request": "Set a timer for two and a half hours",
     "valid": true,
     "correct": true,
-    "ms": 629.765700083226,
+    "ms": 674.26300002262,
     "tokens_out": 33,
     "error": null
    },
@@ -99,7 +99,7 @@
     "request": "Remind me in three quarters of an hour to stretch",
     "valid": true,
     "correct": true,
-    "ms": 646.7369999736547,
+    "ms": 644.4663000293076,
     "tokens_out": 32,
     "error": null
    },
@@ -119,7 +119,7 @@
     "request": "Wake me at 12:30 am",
     "valid": true,
     "correct": true,
-    "ms": 723.1617000652477,
+    "ms": 677.1338999969885,
     "tokens_out": 35,
     "error": null
    },
@@ -139,7 +139,7 @@
     "request": "Set a timer for 90 seconds",
     "valid": true,
     "correct": true,
-    "ms": 616.609700024128,
+    "ms": 595.7349999807775,
     "tokens_out": 32,
     "error": null
    },
@@ -159,7 +159,7 @@
     "request": "In 25 minutes remind me about the 17:30 meeting",
     "valid": true,
     "correct": true,
-    "ms": 677.2707999916747,
+    "ms": 648.1206000316888,
     "tokens_out": 32,
     "error": null
    }

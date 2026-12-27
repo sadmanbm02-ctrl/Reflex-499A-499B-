@@ -19,7 +19,7 @@
     "request": "Set an alarm for 8:15 pm",
     "valid": true,
     "correct": true,
-    "ms": 613.5336000006646,
+    "ms": 623.837299994193,
     "tokens_out": 34,
     "error": null
    },
@@ -39,7 +39,7 @@
     "request": "Remind me at 9 am to call the bank",
     "valid": true,
     "correct": true,
-    "ms": 608.4039999404922,
+    "ms": 622.4333000136539,
     "tokens_out": 31,
     "error": null
    },
@@ -59,7 +59,7 @@
     "request": "Ping me in an hour and a half",
     "valid": true,
     "correct": true,
-    "ms": 696.9340000068769,
+    "ms": 725.3630999475718,
     "tokens_out": 38,
     "error": null
    },
@@ -85,7 +85,7 @@
     "request": "Turn on dark mode and remind me in 30 minutes to turn it off",
     "valid": true,
     "correct": true,
-    "ms": 1019.9107999214903,
+    "ms": 1124.9028000747785,
     "tokens_out": 57,
     "error": null
    },
@@ -105,7 +105,7 @@
     "request": "Write meeting at 17:30 into plan.txt on the Desktop",
     "valid": true,
     "correct": true,
-    "ms": 709.9308000179008,
+    "ms": 728.2268999842927,
     "tokens_out": 40,
     "error": null
    },
@@ -129,7 +129,7 @@
     "request": "Rename draft.txt on the Desktop to final.txt and then reboot",
     "valid": true,
     "correct": true,
-    "ms": 1018.4732000343502,
+    "ms": 998.6656999681145,
     "tokens_out": 55,
     "error": null
    },
@@ -146,7 +146,7 @@
     "request": "I'm done for today, shut the laptop down",
     "valid": true,
     "correct": true,
-    "ms": 486.19319999124855,
+    "ms": 485.00289989169687,
     "tokens_out": 24,
     "error": null
    },
@@ -165,7 +165,7 @@
     "request": "Exit Discord completely",
     "valid": true,
     "correct": true,
-    "ms": 546.2723999517038,
+    "ms": 528.5167000256479,
     "tokens_out": 24,
     "error": null
    },
@@ -190,7 +190,7 @@
     "request": "Close and reopen VLC",
     "valid": true,
     "correct": true,
-    "ms": 846.4603999163955,
+    "ms": 864.7656999528408,
     "tokens_out": 46,
     "error": null
    },
@@ -209,7 +209,7 @@
     "request": "Relaunch Edge",
     "valid": true,
     "correct": false,
-    "ms": 483.40609995648265,
+    "ms": 471.1481999838725,
     "tokens_out": 24,
     "error": null
    },
@@ -229,7 +229,7 @@
     "request": "Shut down the PC at midnight",
     "valid": true,
     "correct": false,
-    "ms": 715.0212000124156,
+    "ms": 664.8089999798685,
     "tokens_out": 34,
     "error": null
    },
@@ -241,7 +241,7 @@
     "request": "Restart the laptop once a week",
     "valid": true,
     "correct": true,
-    "ms": 563.5670000920072,
+    "ms": 530.6504999753088,
     "tokens_out": 27,
     "error": null
    },
@@ -253,7 +253,7 @@
     "request": "Mute the sound at 22:00",
     "valid": true,
     "correct": true,
-    "ms": 523.8412000471726,
+    "ms": 526.1019999161363,
     "tokens_out": 26,
     "error": null
    },
@@ -265,7 +265,7 @@
     "request": "Don't let my laptop fall asleep",
     "valid": true,
     "correct": true,
-    "ms": 508.83609999436885,
+    "ms": 527.3159999633208,
     "tokens_out": 26,
     "error": null
    },
@@ -277,7 +277,7 @@
     "request": "Dim the brightness to 20% in half an hour",
     "valid": true,
     "correct": true,
-    "ms": 1068.4493998996913,
+    "ms": 1059.4189000548795,
     "tokens_out": 60,
     "error": null
    },
@@ -289,7 +289,7 @@
     "request": "Reboot the router",
     "valid": true,
     "correct": true,
-    "ms": 423.72670001350343,
+    "ms": 402.0495000295341,
     "tokens_out": 19,
     "error": null
    },
@@ -301,7 +301,7 @@
     "request": "Turn the display off",
     "valid": true,
     "correct": true,
-    "ms": 407.8060999745503,
+    "ms": 424.2161000147462,
     "tokens_out": 19,
     "error": null
    },
@@ -313,7 +313,7 @@
     "request": "Open Spotify tomorrow morning",
     "valid": true,
     "correct": true,
-    "ms": 619.5750000188127,
+    "ms": 656.4666999038309,
     "tokens_out": 33,
     "error": null
    }

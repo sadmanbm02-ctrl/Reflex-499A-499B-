@@ -11,7 +11,7 @@
     "request": "mute the microphone",
     "valid": true,
     "correct": true,
-    "ms": 463.0741999717429,
+    "ms": 438.96669999230653,
     "tokens_out": 19,
     "error": null
    },
@@ -23,7 +23,7 @@
     "request": "turn on airplane mode",
     "valid": true,
     "correct": true,
-    "ms": 412.73560002446175,
+    "ms": 370.56740000844,
     "tokens_out": 18,
     "error": null
    },
@@ -35,7 +35,7 @@
     "request": "log me out",
     "valid": true,
     "correct": true,
-    "ms": 723.0584999779239,
+    "ms": 647.6903000148013,
     "tokens_out": 35,
     "error": null
    },
@@ -47,7 +47,7 @@
     "request": "set my default browser to Firefox",
     "valid": true,
     "correct": true,
-    "ms": 487.73749999236315,
+    "ms": 494.5922999177128,
     "tokens_out": 24,
     "error": null
    },
@@ -66,7 +66,7 @@
     "request": "move new downloads into Documents every Friday",
     "valid": true,
     "correct": false,
-    "ms": 756.2159000663087,
+    "ms": 732.6250000623986,
     "tokens_out": 36,
     "error": null
    },
@@ -85,7 +85,7 @@
     "request": "Set the volume to 65 percent",
     "valid": true,
     "correct": true,
-    "ms": 502.4027000181377,
+    "ms": 518.4867000207305,
     "tokens_out": 26,
     "error": null
    },
@@ -104,7 +104,7 @@
     "request": "Turn Wi-Fi back on",
     "valid": true,
     "correct": true,
-    "ms": 541.4998999331146,
+    "ms": 527.2289999993518,
     "tokens_out": 25,
     "error": null
    },
@@ -124,7 +124,7 @@
     "request": "Copy notes.txt from Documents to the Desktop",
     "valid": true,
     "correct": true,
-    "ms": 637.2170000104234,
+    "ms": 637.1631999500096,
     "tokens_out": 33,
     "error": null
    },
@@ -143,7 +143,7 @@
     "request": "Make a folder called Projects in Documents",
     "valid": true,
     "correct": true,
-    "ms": 598.6908000195399,
+    "ms": 606.9115999853238,
     "tokens_out": 28,
     "error": null
    },
@@ -163,7 +163,7 @@
     "request": "Unzip photos.zip in Downloads",
     "valid": true,
     "correct": true,
-    "ms": 701.4778000302613,
+    "ms": 633.425600011833,
     "tokens_out": 33,
     "error": null
    },
@@ -182,7 +182,7 @@
     "request": "Move old.pdf in Downloads to the trash",
     "valid": true,
     "correct": true,
-    "ms": 558.7132000364363,
+    "ms": 579.955599969253,
     "tokens_out": 29,
     "error": null
    },
@@ -201,7 +201,7 @@
     "request": "Open Notepad",
     "valid": true,
     "correct": true,
-    "ms": 530.8494000928476,
+    "ms": 522.3086999030784,
     "tokens_out": 25,
     "error": null
    },
@@ -221,7 +221,7 @@
     "request": "Download https://example.com/data.csv into Documents",
     "valid": true,
     "correct": true,
-    "ms": 717.7430998999625,
+    "ms": 644.288899959065,
     "tokens_out": 34,
     "error": null
    },
@@ -241,7 +241,7 @@
     "request": "Rename todo.txt on the Desktop to done.txt",
     "valid": true,
     "correct": true,
-    "ms": 626.3888999819756,
+    "ms": 663.7586000142619,
     "tokens_out": 33,
     "error": null
    },
@@ -266,7 +266,7 @@
     "request": "Turn off dark mode and set the brightness to 80%",
     "valid": true,
     "correct": true,
-    "ms": 901.003299979493,
+    "ms": 903.3273999812081,
     "tokens_out": 48,
     "error": null
    },
@@ -286,7 +286,7 @@
     "request": "set a 10 minute timer",
     "valid": true,
     "correct": true,
-    "ms": 616.9941000407562,
+    "ms": 650.3297999734059,
     "tokens_out": 32,
     "error": null
    },
@@ -305,7 +305,7 @@
     "request": "turn on Bluetooth",
     "valid": true,
     "correct": true,
-    "ms": 549.7328999917954,
+    "ms": 549.6647000545636,
     "tokens_out": 26,
     "error": null
    },
@@ -322,7 +322,7 @@
     "request": "put the computer to sleep",
     "valid": true,
     "correct": true,
-    "ms": 467.2363999998197,
+    "ms": 514.4636000040919,
     "tokens_out": 22,
     "error": null
    }

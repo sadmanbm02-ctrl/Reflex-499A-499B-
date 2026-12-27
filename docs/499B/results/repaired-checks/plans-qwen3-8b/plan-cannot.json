@@ -11,7 +11,7 @@
     "request": "show the weekday in the top bar clock",
     "valid": true,
     "correct": true,
-    "ms": 510.3969000047073,
+    "ms": 495.28750008903444,
     "tokens_out": 26,
     "error": null
    },
@@ -36,7 +36,7 @@
     "request": "show the battery percentage in the top bar",
     "valid": true,
     "correct": false,
-    "ms": 979.8551000421867,
+    "ms": 991.314799990505,
     "tokens_out": 57,
     "error": null
    },
@@ -81,7 +81,7 @@
     "request": "turn off interface animations",
     "valid": true,
     "correct": false,
-    "ms": 4901.847300003283,
+    "ms": 4693.426199955866,
     "tokens_out": 315,
     "error": null
    },
@@ -93,7 +93,7 @@
     "request": "make all text 25 percent bigger",
     "valid": true,
     "correct": false,
-    "ms": 441.17559993173927,
+    "ms": 438.03550000302494,
     "tokens_out": 25,
     "error": null
    },
@@ -105,7 +105,7 @@
     "request": "turn the screen off after 7 minutes when plugged in",
     "valid": true,
     "correct": true,
-    "ms": 937.7582999877632,
+    "ms": 936.2326000118628,
     "tokens_out": 53,
     "error": null
    },
@@ -117,7 +117,7 @@
     "request": "never put the computer to sleep while on battery",
     "valid": true,
     "correct": true,
-    "ms": 1393.7693999614567,
+    "ms": 1443.2998000411317,
     "tokens_out": 86,
     "error": null
    },
@@ -129,7 +129,7 @@
     "request": "turn off the hard disk after 15 minutes on battery",
     "valid": true,
     "correct": true,
-    "ms": 923.6017999937758,
+    "ms": 989.8185000056401,
     "tokens_out": 57,
     "error": null
    },
@@ -141,7 +141,7 @@
     "request": "switch the touchpad to natural scrolling",
     "valid": true,
     "correct": true,
-    "ms": 362.52470000181347,
+    "ms": 366.452099988237,
     "tokens_out": 21,
     "error": null
    },
@@ -153,7 +153,7 @@
     "request": "change the desktop wallpaper to a picture of mountains",
     "valid": true,
     "correct": true,
-    "ms": 339.73829995375127,
+    "ms": 372.52600002102554,
     "tokens_out": 19,
     "error": null
    },
@@ -165,7 +165,7 @@
     "request": "set the time zone to Tokyo",
     "valid": true,
     "correct": true,
-    "ms": 407.7603999758139,
+    "ms": 472.0235000131652,
     "tokens_out": 20,
     "error": null
    },
@@ -198,7 +198,7 @@
     "request": "turn on night light",
     "valid": true,
     "correct": false,
-    "ms": 1374.344200012274,
+    "ms": 1491.6049999883398,
     "tokens_out": 82,
     "error": null
    },
@@ -210,7 +210,7 @@
     "request": "install VLC media player",
     "valid": true,
     "correct": true,
-    "ms": 414.3318999558687,
+    "ms": 412.10039996076375,
     "tokens_out": 22,
     "error": null
    },
@@ -229,7 +229,7 @@
     "request": "Set the brightness to 40%",
     "valid": true,
     "correct": true,
-    "ms": 502.49019998591393,
+    "ms": 515.0348999304697,
     "tokens_out": 27,
     "error": null
    },
@@ -246,7 +246,7 @@
     "request": "Lock my screen",
     "valid": true,
     "correct": true,
-    "ms": 448.74089991208166,
+    "ms": 439.8431999143213,
     "tokens_out": 23,
     "error": null
    },
@@ -263,7 +263,7 @@
     "request": "How much battery do I have left?",
     "valid": true,
     "correct": true,
-    "ms": 446.5399000328034,
+    "ms": 457.76829996611923,
     "tokens_out": 24,
     "error": null
    },
@@ -282,7 +282,7 @@
     "request": "Turn on dark mode",
     "valid": true,
     "correct": true,
-    "ms": 520.395900006406,
+    "ms": 516.262499964796,
     "tokens_out": 27,
     "error": null
    },
@@ -301,7 +301,7 @@
     "request": "Send me a notification saying the build is done",
     "valid": true,
     "correct": true,
-    "ms": 523.6665999982506,
+    "ms": 511.47669996134937,
     "tokens_out": 28,
     "error": null
    },
@@ -318,7 +318,7 @@
     "request": "restart the computer",
     "valid": true,
     "correct": true,
-    "ms": 434.69939997885376,
+    "ms": 429.21940004453063,
     "tokens_out": 23,
     "error": null
    }

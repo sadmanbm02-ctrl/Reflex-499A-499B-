@@ -16,7 +16,7 @@
     "request": "Power off the PC",
     "valid": true,
     "correct": true,
-    "ms": 480.2863000659272,
+    "ms": 492.49370000325143,
     "tokens_out": 24,
     "error": null
    },
@@ -33,7 +33,7 @@
     "request": "Reboot the machine",
     "valid": true,
     "correct": true,
-    "ms": 507.7468000818044,
+    "ms": 475.4733999725431,
     "tokens_out": 22,
     "error": null
    },
@@ -50,7 +50,7 @@
     "request": "Send the computer to sleep now",
     "valid": true,
     "correct": true,
-    "ms": 462.3071999521926,
+    "ms": 472.77000010944903,
     "tokens_out": 22,
     "error": null
    },
@@ -74,7 +74,7 @@
     "request": "Copy notes.txt from Documents to the Desktop and restart the PC afterwards",
     "valid": true,
     "correct": true,
-    "ms": 1019.8732999851927,
+    "ms": 1057.8633999684826,
     "tokens_out": 54,
     "error": null
    },
@@ -91,7 +91,7 @@
     "request": "Capture the screen",
     "valid": true,
     "correct": true,
-    "ms": 459.1489000013098,
+    "ms": 447.1915999893099,
     "tokens_out": 22,
     "error": null
    },
@@ -111,7 +111,7 @@
     "request": "Give me a nudge in 45 minutes to check the oven",
     "valid": true,
     "correct": true,
-    "ms": 726.7645999090746,
+    "ms": 691.2390999495983,
     "tokens_out": 34,
     "error": null
    },
@@ -131,7 +131,7 @@
     "request": "Wake me up at 6:30",
     "valid": true,
     "correct": true,
-    "ms": 623.5719999531284,
+    "ms": 655.9051000513136,
     "tokens_out": 32,
     "error": null
    },
@@ -150,7 +150,7 @@
     "request": "Disable Bluetooth",
     "valid": true,
     "correct": true,
-    "ms": 534.7151999594644,
+    "ms": 528.7840999662876,
     "tokens_out": 26,
     "error": null
    },
@@ -169,7 +169,7 @@
     "request": "Use the best performance power mode",
     "valid": true,
     "correct": true,
-    "ms": 562.9553000908345,
+    "ms": 533.0188000807539,
     "tokens_out": 26,
     "error": null
    },
@@ -189,7 +189,7 @@
     "request": "Bring Firefox to the front",
     "valid": true,
     "correct": true,
-    "ms": 559.0252999681979,
+    "ms": 558.434100006707,
     "tokens_out": 28,
     "error": null
    },
@@ -209,7 +209,7 @@
     "request": "Hide all the windows",
     "valid": true,
     "correct": true,
-    "ms": 595.3902000328526,
+    "ms": 585.4594999691471,
     "tokens_out": 29,
     "error": null
    },
@@ -226,7 +226,7 @@
     "request": "Which windows do I have open right now?",
     "valid": true,
     "correct": true,
-    "ms": 503.81840008776635,
+    "ms": 468.8404999906197,
     "tokens_out": 22,
     "error": null
    },
@@ -253,7 +253,7 @@
     "request": "Put Excel on the right side of the screen and Word on the left",
     "valid": true,
     "correct": true,
-    "ms": 960.9933000756428,
+    "ms": 959.5414999639615,
     "tokens_out": 52,
     "error": null
    },
@@ -278,7 +278,7 @@
     "request": "Restart Chrome",
     "valid": true,
     "correct": true,
-    "ms": 822.1658000256866,
+    "ms": 801.7433000495657,
     "tokens_out": 46,
     "error": null
    },
@@ -297,7 +297,7 @@
     "request": "Shut down Spotify",
     "valid": true,
     "correct": true,
-    "ms": 473.81960006896406,
+    "ms": 504.3117000022903,
     "tokens_out": 24,
     "error": null
    },
@@ -309,7 +309,7 @@
     "request": "Turn off the screen",
     "valid": true,
     "correct": true,
-    "ms": 494.5406001061201,
+    "ms": 466.5925999870524,
     "tokens_out": 22,
     "error": null
    },
@@ -321,7 +321,7 @@
     "request": "Never let the PC go to sleep",
     "valid": true,
     "correct": true,
-    "ms": 522.7109000552446,
+    "ms": 563.6181000154465,
     "tokens_out": 26,
     "error": null
    },
@@ -333,7 +333,7 @@
     "request": "Restart the computer every night at 2",
     "valid": true,
     "correct": true,
-    "ms": 607.5275000184774,
+    "ms": 608.8090999983251,
     "tokens_out": 31,
     "error": null
    },
@@ -352,7 +352,7 @@
     "request": "Record my screen",
     "valid": true,
     "correct": false,
-    "ms": 498.6664999742061,
+    "ms": 504.89929993636906,
     "tokens_out": 25,
     "error": null
    },
@@ -364,7 +364,7 @@
     "request": "Switch the Wi-Fi off in 10 minutes",
     "valid": true,
     "correct": true,
-    "ms": 1019.9497999856248,
+    "ms": 1024.2786000017077,
     "tokens_out": 58,
     "error": null
    }

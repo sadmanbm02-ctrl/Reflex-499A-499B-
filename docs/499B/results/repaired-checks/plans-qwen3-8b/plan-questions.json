@@ -18,7 +18,7 @@
     "request": "Is dark mode on?",
     "valid": true,
     "correct": true,
-    "ms": 500.67860004492104,
+    "ms": 520.3271999489516,
     "tokens_out": 26,
     "error": null
    },
@@ -37,7 +37,7 @@
     "request": "Is the Wi-Fi on?",
     "valid": true,
     "correct": true,
-    "ms": 450.11640002485365,
+    "ms": 444.1256000427529,
     "tokens_out": 25,
     "error": null
    },
@@ -56,7 +56,7 @@
     "request": "Is Bluetooth turned on?",
     "valid": true,
     "correct": true,
-    "ms": 521.0129999322817,
+    "ms": 513.3041000226513,
     "tokens_out": 26,
     "error": null
    },
@@ -75,7 +75,7 @@
     "request": "What is my screen brightness?",
     "valid": true,
     "correct": true,
-    "ms": 476.3909999746829,
+    "ms": 469.0801000688225,
     "tokens_out": 25,
     "error": null
    },
@@ -94,7 +94,7 @@
     "request": "What power mode am I in?",
     "valid": true,
     "correct": true,
-    "ms": 510.35370002500713,
+    "ms": 499.0749000571668,
     "tokens_out": 26,
     "error": null
    },
@@ -111,7 +111,7 @@
     "request": "Is my sound muted?",
     "valid": true,
     "correct": true,
-    "ms": 463.5437000542879,
+    "ms": 473.5907999565825,
     "tokens_out": 24,
     "error": null
    },
@@ -128,7 +128,7 @@
     "request": "How loud is my volume?",
     "valid": true,
     "correct": true,
-    "ms": 560.4719000402838,
+    "ms": 478.09879994019866,
     "tokens_out": 24,
     "error": null
    },
@@ -147,7 +147,7 @@
     "request": "Which apps are open?",
     "valid": true,
     "correct": true,
-    "ms": 481.4675999805331,
+    "ms": 493.0574999889359,
     "tokens_out": 24,
     "error": null
    },
@@ -166,7 +166,7 @@
     "request": "Is Chrome running?",
     "valid": true,
     "correct": true,
-    "ms": 498.33689990919083,
+    "ms": 471.78869997151196,
     "tokens_out": 25,
     "error": null
    },
@@ -187,7 +187,7 @@
     "request": "How many PDFs are in Documents?",
     "valid": true,
     "correct": true,
-    "ms": 669.8712999932468,
+    "ms": 669.3036999786273,
     "tokens_out": 35,
     "error": null
    },
@@ -208,7 +208,7 @@
     "request": "How many files are on my Desktop?",
     "valid": true,
     "correct": true,
-    "ms": 654.6004000119865,
+    "ms": 615.4657000442967,
     "tokens_out": 34,
     "error": null
    },
@@ -229,7 +229,7 @@
     "request": "What is in my Downloads folder?",
     "valid": true,
     "correct": true,
-    "ms": 641.111500095576,
+    "ms": 629.31029999163,
     "tokens_out": 34,
     "error": null
    },
@@ -256,7 +256,7 @@
     "request": "What is in notes.txt?",
     "valid": true,
     "correct": true,
-    "ms": 673.8263999577612,
+    "ms": 661.0630000941455,
     "tokens_out": 36,
     "error": null
    },
@@ -268,7 +268,7 @@
     "request": "What did I copy last?",
     "valid": true,
     "correct": false,
-    "ms": 451.80680009070784,
+    "ms": 450.302799930796,
     "tokens_out": 23,
     "error": null
    },
@@ -288,7 +288,7 @@
     "request": "What is using the most memory?",
     "valid": true,
     "correct": true,
-    "ms": 573.5098000150174,
+    "ms": 577.5524000637233,
     "tokens_out": 30,
     "error": null
    },
@@ -305,7 +305,7 @@
     "request": "How much space is left on my disk?",
     "valid": true,
     "correct": true,
-    "ms": 457.5399999739602,
+    "ms": 457.0610000519082,
     "tokens_out": 23,
     "error": null
    },
@@ -322,7 +322,7 @@
     "request": "How long has this computer been on?",
     "valid": true,
     "correct": true,
-    "ms": 453.1600000336766,
+    "ms": 458.5984000004828,
     "tokens_out": 23,
     "error": null
    },
@@ -339,7 +339,7 @@
     "request": "Is my laptop charging?",
     "valid": true,
     "correct": true,
-    "ms": 482.7006000559777,
+    "ms": 469.1102000651881,
     "tokens_out": 24,
     "error": null
    }

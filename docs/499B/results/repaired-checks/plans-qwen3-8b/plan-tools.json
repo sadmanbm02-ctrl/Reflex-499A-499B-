@@ -16,7 +16,7 @@
     "request": "Shut down the computer",
     "valid": true,
     "correct": true,
-    "ms": 492.65739996917546,
+    "ms": 508.5703000659123,
     "tokens_out": 25,
     "error": null
    },
@@ -33,7 +33,7 @@
     "request": "Restart my PC",
     "valid": true,
     "correct": true,
-    "ms": 446.5696000261232,
+    "ms": 520.6027999520302,
     "tokens_out": 23,
     "error": null
    },
@@ -50,7 +50,7 @@
     "request": "Put the laptop to sleep",
     "valid": true,
     "correct": true,
-    "ms": 454.28780000656843,
+    "ms": 484.66189997270703,
     "tokens_out": 23,
     "error": null
    },
@@ -74,7 +74,7 @@
     "request": "Zip the Documents folder and then shut down the PC",
     "valid": true,
     "correct": true,
-    "ms": 951.1133999330923,
+    "ms": 1031.9513999857008,
     "tokens_out": 55,
     "error": null
    },
@@ -93,7 +93,7 @@
     "request": "Take a screenshot",
     "valid": true,
     "correct": true,
-    "ms": 486.28890002146363,
+    "ms": 509.84780001454055,
     "tokens_out": 26,
     "error": null
    },
@@ -118,7 +118,7 @@
     "request": "Take a screenshot and open it",
     "valid": true,
     "correct": true,
-    "ms": 886.9192999554798,
+    "ms": 877.0169999916106,
     "tokens_out": 51,
     "error": null
    },
@@ -138,7 +138,7 @@
     "request": "Remind me in 20 minutes to drink water",
     "valid": true,
     "correct": true,
-    "ms": 579.994700034149,
+    "ms": 560.5726001085714,
     "tokens_out": 32,
     "error": null
    },
@@ -158,7 +158,7 @@
     "request": "Set a timer for 5 minutes",
     "valid": true,
     "correct": true,
-    "ms": 591.0214999457821,
+    "ms": 576.8841999815777,
     "tokens_out": 31,
     "error": null
    },
@@ -178,7 +178,7 @@
     "request": "Remind me at 17:30 to submit the lab",
     "valid": true,
     "correct": true,
-    "ms": 633.5729999700561,
+    "ms": 624.3530999636278,
     "tokens_out": 35,
     "error": null
    },
@@ -197,7 +197,7 @@
     "request": "Turn off Bluetooth",
     "valid": true,
     "correct": true,
-    "ms": 503.1297999667004,
+    "ms": 498.41940007172525,
     "tokens_out": 27,
     "error": null
    },
@@ -216,7 +216,7 @@
     "request": "Switch to power saver mode",
     "valid": true,
     "correct": true,
-    "ms": 511.75429997965693,
+    "ms": 521.1522999452427,
     "tokens_out": 28,
     "error": null
    },
@@ -236,7 +236,7 @@
     "request": "Minimize Chrome",
     "valid": true,
     "correct": true,
-    "ms": 552.6470000622794,
+    "ms": 565.4233999084681,
     "tokens_out": 30,
     "error": null
    },
@@ -256,7 +256,7 @@
     "request": "Maximize the Notepad window",
     "valid": true,
     "correct": true,
-    "ms": 580.2687000250444,
+    "ms": 571.7008000938222,
     "tokens_out": 31,
     "error": null
    },
@@ -276,7 +276,7 @@
     "request": "Put Word on the left half of the screen",
     "valid": true,
     "correct": true,
-    "ms": 563.2451000856236,
+    "ms": 564.7833999246359,
     "tokens_out": 29,
     "error": null
    },
@@ -293,7 +293,7 @@
     "request": "What windows are open?",
     "valid": true,
     "correct": true,
-    "ms": 459.4289999222383,
+    "ms": 464.4909000489861,
     "tokens_out": 23,
     "error": null
    },
@@ -312,7 +312,7 @@
     "request": "Close Spotify",
     "valid": true,
     "correct": true,
-    "ms": 486.5035000257194,
+    "ms": 498.6421000212431,
     "tokens_out": 25,
     "error": null
    },
@@ -329,7 +329,7 @@
     "request": "Lock the computer",
     "valid": true,
     "correct": true,
-    "ms": 444.7866000700742,
+    "ms": 428.4478999907151,
     "tokens_out": 23,
     "error": null
    },
@@ -348,7 +348,7 @@
     "request": "Open Chrome",
     "valid": true,
     "correct": true,
-    "ms": 485.5837000068277,
+    "ms": 487.55449999589473,
     "tokens_out": 25,
     "error": null
    },
@@ -360,7 +360,7 @@
     "request": "Turn off the monitor",
     "valid": true,
     "correct": true,
-    "ms": 385.9408999560401,
+    "ms": 379.49089996982366,
     "tokens_out": 20,
     "error": null
    },
@@ -372,7 +372,7 @@
     "request": "Make the computer sleep after 30 minutes",
     "valid": true,
     "correct": true,
-    "ms": 964.2411000095308,
+    "ms": 956.5632999874651,
     "tokens_out": 53,
     "error": null
    },
@@ -384,7 +384,7 @@
     "request": "Connect to my Bluetooth speaker",
     "valid": true,
     "correct": true,
-    "ms": 358.46509994007647,
+    "ms": 340.24300007149577,
     "tokens_out": 18,
     "error": null
    }

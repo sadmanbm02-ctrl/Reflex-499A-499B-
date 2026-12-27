@@ -112,7 +112,7 @@ def test_the_copy_is_renamed_not_the_original():
 
 
 def test_the_address_is_not_part_of_what_to_do_on_the_page():
-    assert without_address("On https://example.org/x click Next") == "On this page click Next"
+    assert without_address("On https://example.org/x click Next") == "On the website click Next"
 
 
 def test_open_the_settings_is_planned_once_more():
@@ -132,6 +132,20 @@ def test_open_the_settings_is_planned_once_more():
     assert [s.tool for s in outcome.plan.steps] == ["apps.open"] and len(calls) == 2
 
 
+def test_a_delete_that_only_looks_is_planned_once_more_and_never_done():
+    look = {"steps": [{"tool": "files.find", "args": {"root": "~/Documents", "pattern": "*a*"}}]}
+    calls = []
+
+    def complete(system, user, schema=None, **_):
+        calls.append(user)
+        return SimpleNamespace(text=json.dumps(look), model="m", ms=1.0, input_tokens=0,
+                               output_tokens=0, prompt_ms=0.0)
+
+    planner = Planner(SimpleNamespace(provider="fake", complete=complete), "linux")
+    assert "only looks" in planner.plan("Delete the letter", {}).error and len(calls) == 2
+    assert planner.plan("Find the letter", {}).plan and len(calls) == 3
+
+
 @pytest.mark.parametrize("request_, save", [
     ("Change the text of the open note to Buy milk and save it", True),
     ("Make line 1 bold, then save the document.", True),
@@ -143,10 +157,10 @@ def test_save_it_is_a_step_of_its_own(request_, save):
     assert ends_with_save(request_) == save
 
 
-def _ground(request, actions, done=(), finished=True):
+def _ground(request, actions, done=(), finished=True, button="Close"):
     window = {"window": "memo.txt - Editor", "handle": 7, "elements": [
         {"id": "e1", "role": "Document", "name": "text", "editable": True},
-        {"id": "e2", "role": "Button", "name": "Close"}]}
+        {"id": "e2", "role": "Button", "name": button}]}
     prompts = []
 
     def complete(system, user, schema=None, **_):
@@ -163,10 +177,12 @@ def test_the_save_comes_after_the_edit_and_close_is_not_offered():
         "do": "set_text", "element": "e1", "text": "Buy milk"}
     outcome, prompt = _ground(request, [write])
     assert [(s.tool, s.after) for s in outcome.steps] == [("ui.set_text", []), ("ui.save", ["s1"])]
-    assert outcome.done and "'Close'" not in prompt
-    assert not _ground(request, [], finished=False)[0].steps  # nothing was changed yet
-    assert _ground(request, [], ["set_text 'text'"], False)[0].steps[0].tool == "ui.save"
+    assert outcome.done and "'Close'" not in prompt and "save" not in prompt
+    assert not _ground(request, [])[0].steps  # nothing was changed yet
+    assert _ground(request, [], ["set_text 'text'"])[0].steps[0].tool == "ui.save"
     assert not _ground(request, [], ["set_text 'text'", "saved 'memo.txt'"])[0].steps
+    with_button = _ground(request, [write], button="Save")  # then the model is to press it
+    assert [s.tool for s in with_button[0].steps] == ["ui.set_text"] and "save" in with_button[1]
     assert "'Close'" in _ground("Close this window", [])[1]
     assert without_window_buttons("x", [{"name": "Close"}]) == [{"name": "Close"}]
 

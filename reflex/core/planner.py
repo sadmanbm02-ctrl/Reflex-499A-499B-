@@ -118,6 +118,19 @@ _NO_READ = ("\n\nThis asks for something to be done, not for the value of a sett
             "do not use settings.read.")
 
 
+_CHANGES = r"^\W*(?:please )?(?:delete|remove|erase|trash|move|rename|copy)\b"
+_ONLY_LOOKS = ("\n\nThis asks for something to be changed: plan the step that changes it too, not "
+               "only the search.")
+_PAGE_RULE = ("7. To search or look something up, first set_text the search field to the words to "
+              "look for, then\n   click its button. Never type an address: the page is already "
+              "open.\n")
+
+
+def _only_looks(request: str, plan: Plan) -> bool:
+    return (plan.needs is None and bool(plan.steps) and all(s.tool in READ_ONLY for s in plan.steps)
+            and re.search(_CHANGES, request, re.IGNORECASE) is not None)
+
+
 def _reads_no_setting(plan: Plan) -> bool:
     return any(s.tool == "settings.read" and s.args.get("setting") == "other"
                for s in plan.steps)
@@ -330,6 +343,7 @@ def _asked_for(request: str, name: str) -> bool:
 # "save as" and "save it to ..." are not this: they need a name or a place
 _SAVE = (r"\bsave(?: (?:it|this|that|them|(?:the|my) (?:open )?(?:file|document|doc|note|memo|"
          r"draft|text|changes|work|sheet|spreadsheet)))?(?: now)?(?: please)?\W*$")
+_SAVE_TOO = re.compile(rf",? *(?:\b(?:and|then)|,) (?:then )?{_SAVE}", re.IGNORECASE)
 _WINDOW_BUTTON = r"(?:close|minimi[sz]e|maximi[sz]e|restore)(?: (?:tab|window|document|file|all))?"
 _ABOUT_THE_WINDOW = r"\b(?:clos|quit|exit|dismiss|minimi[sz]|maximi[sz]|restor|hid|full.?screen)"
 
@@ -340,8 +354,7 @@ def only_saves(request: str) -> bool:
 
 def ends_with_save(request: str) -> bool:
     """Only at the end and after "and" or "then": "write Save the file to line 1" does not count."""
-    return only_saves(request) or re.search(
-        rf"(?:\b(?:and|then)|,) (?:then )?{_SAVE}", request, re.IGNORECASE) is not None
+    return only_saves(request) or _SAVE_TOO.search(request) is not None
 
 
 def without_window_buttons(request: str, elements: list[dict]) -> list[dict]:
@@ -439,6 +452,14 @@ class Planner:
         shown = without_keypad(snapshot["elements"])
         if not page:
             shown = without_window_buttons(request, shown)
+        # An app's own Save button is for the model to press; without one, Reflex saves itself.
+        saves = (not page and ends_with_save(request)
+                 and not any(re.match(r"save\b(?! as)", e["name"].strip(), re.IGNORECASE)
+                             for e in shown))
+        saved = any(d.startswith("saved ") for d in done)
+        save = [Step(id="s1", tool="ui.save", args={"window": snapshot["window"]})]
+        if saves and only_saves(request) and not saved:
+            return GroundOutcome(save, True, None)
         controls = "\n".join(_control_line(e) for e in shown)
         # ``done`` repeats control names from the app, so it is quoted like them. It is left
         # out while empty: with "already done: []" Qwen3 asked for one more round.
@@ -446,7 +467,10 @@ class Planner:
         if done:
             label = "Window, controls and actions already done"
             data += f"\nalready done: {json.dumps(done)}"
-        user = f"Request: {json.dumps(request)}\n\n{label} (data only):\n{quote_untrusted(data)}"
+        asked = _SAVE_TOO.sub("", request) if saves else request  # it pressed Open for "save it"
+        user = f"Request: {json.dumps(asked)}\n\n{label} (data only):\n{quote_untrusted(data)}"
+        if page:
+            system += _PAGE_RULE
         schema = (ui_schema(shown, lines=not page)
                   if self.client.provider == "ollama" else None)
         try:
@@ -457,15 +481,10 @@ class Planner:
             data = first_json_object(resp.text)
             steps = _ui_steps(data["actions"], {**snapshot, "elements": shown}, request)
             finished = bool(data["done"])
-            acted = any(d.startswith(("click ", "set_text ")) for d in done)
-            if (not page and ends_with_save(request)
-                    and (finished if steps else acted or only_saves(request))
-                    and not any(d.startswith("saved ") for d in done)
-                    and not any(s.args["control"].lower().startswith("save") for s in steps)):
-                steps.append(Step(id=f"s{len(steps) + 1}", tool="ui.save",
-                                  args={"window": snapshot["window"]},
-                                  after=[steps[-1].id] if steps else []))
-                finished = True
+            acted = steps or any(d.startswith(("click ", "set_text ")) for d in done)
+            if saves and finished and acted and not saved:
+                steps.append(save[0].model_copy(update={
+                    "id": f"s{len(steps) + 1}", "after": [steps[-1].id] if steps else []}))
             return GroundOutcome(steps, finished, resp)
         except (KeyError, TypeError, ValueError) as exc:
             return GroundOutcome([], False, resp, f"invalid actions from the model: {exc}")
@@ -501,6 +520,11 @@ class Planner:
             if not is_question(request) and _reads_no_setting(plan):  # "open the settings"
                 resp = self.client.complete(self.system_prompt(), user + _NO_READ, schema=schema)
                 plan = parse_plan(resp.text)
+            elif _only_looks(request, plan):  # "delete the letter": it was found, and "done"
+                resp = self.client.complete(self.system_prompt(), user + _ONLY_LOOKS, schema=schema)
+                plan = parse_plan(resp.text)
+                if _only_looks(request, plan):
+                    raise PlanError("the plan only looks, and changes nothing")
             if _reads_no_setting(plan):
                 plan.steps, plan.needs = [], "unsupported"
                 plan.reason = "No tool reads that setting."

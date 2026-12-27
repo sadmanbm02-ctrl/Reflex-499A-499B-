@@ -530,8 +530,9 @@ class Router:
             with timer.stage("plan"):
                 choice = self.planner.ground(
                     without_address(request) if page else request, snapshot, done)
-            for key, value in zip(used, self._account(choice.response, timer), strict=True):
-                used[key] += value
+            if choice.response or choice.error:  # a bare "save it" needs no model
+                for key, value in zip(used, self._account(choice.response, timer), strict=True):
+                    used[key] += value
             if choice.error:
                 return finish("failed", f"Planner error: {choice.error}")
             look_again = False

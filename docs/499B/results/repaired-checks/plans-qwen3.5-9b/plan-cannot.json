@@ -1,0 +1,293 @@
+[
+ {
+  "model": "qwen3.5:9b",
+  "constrained": true,
+  "rows": [
+   {
+    "asked": null,
+    "unsupported": true,
+    "dropped": [],
+    "plan": [],
+    "request": "show the weekday in the top bar clock",
+    "valid": true,
+    "correct": true,
+    "ms": 470.89709993451834,
+    "tokens_out": 24,
+    "error": null
+   },
+   {
+    "asked": true,
+    "unsupported": true,
+    "dropped": [
+     [
+      "clipboard.copy",
+      {
+       "text": "$s1.percent"
+      }
+     ]
+    ],
+    "plan": [
+     [
+      "power.battery",
+      {}
+     ]
+    ],
+    "request": "show the battery percentage in the top bar",
+    "valid": true,
+    "correct": false,
+    "ms": 1003.9906000019982,
+    "tokens_out": 48,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": true,
+    "dropped": [],
+    "plan": [],
+    "request": "turn off interface animations",
+    "valid": true,
+    "correct": true,
+    "ms": 394.820399931632,
+    "tokens_out": 18,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": true,
+    "dropped": [],
+    "plan": [],
+    "request": "make all text 25 percent bigger",
+    "valid": true,
+    "correct": false,
+    "ms": 573.8555999705568,
+    "tokens_out": 27,
+    "error": null
+   },
+   {
+    "asked": true,
+    "unsupported": true,
+    "dropped": [],
+    "plan": [
+     [
+      "notify.timer",
+      {
+       "when": "7 minutes",
+       "message": "Time is up"
+      }
+     ]
+    ],
+    "request": "turn the screen off after 7 minutes when plugged in",
+    "valid": true,
+    "correct": false,
+    "ms": 642.4134999979287,
+    "tokens_out": 31,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": true,
+    "dropped": [],
+    "plan": [],
+    "request": "never put the computer to sleep while on battery",
+    "valid": true,
+    "correct": true,
+    "ms": 937.4550998909399,
+    "tokens_out": 49,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": true,
+    "dropped": [],
+    "plan": [],
+    "request": "turn off the hard disk after 15 minutes on battery",
+    "valid": true,
+    "correct": true,
+    "ms": 522.0731999725103,
+    "tokens_out": 25,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": true,
+    "dropped": [],
+    "plan": [],
+    "request": "switch the touchpad to natural scrolling",
+    "valid": true,
+    "correct": true,
+    "ms": 445.45310002285987,
+    "tokens_out": 22,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": true,
+    "dropped": [],
+    "plan": [],
+    "request": "change the desktop wallpaper to a picture of mountains",
+    "valid": true,
+    "correct": true,
+    "ms": 469.19770003296435,
+    "tokens_out": 20,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": true,
+    "dropped": [],
+    "plan": [],
+    "request": "set the time zone to Tokyo",
+    "valid": true,
+    "correct": true,
+    "ms": 472.36720006912947,
+    "tokens_out": 21,
+    "error": null
+   },
+   {
+    "asked": true,
+    "unsupported": true,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.read",
+      {
+       "setting": "power_mode"
+      }
+     ],
+     [
+      "settings.set_power_mode",
+      {
+       "mode": "saver"
+      }
+     ]
+    ],
+    "request": "turn on night light",
+    "valid": true,
+    "correct": false,
+    "ms": 979.392199893482,
+    "tokens_out": 50,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": true,
+    "dropped": [],
+    "plan": [],
+    "request": "install VLC media player",
+    "valid": true,
+    "correct": true,
+    "ms": 462.4519000062719,
+    "tokens_out": 22,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.set_brightness",
+      {
+       "level": 40
+      }
+     ]
+    ],
+    "request": "Set the brightness to 40%",
+    "valid": true,
+    "correct": true,
+    "ms": 559.690999914892,
+    "tokens_out": 26,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "power.lock",
+      {}
+     ]
+    ],
+    "request": "Lock my screen",
+    "valid": true,
+    "correct": true,
+    "ms": 471.99439990799874,
+    "tokens_out": 22,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "power.battery",
+      {}
+     ]
+    ],
+    "request": "How much battery do I have left?",
+    "valid": true,
+    "correct": true,
+    "ms": 515.9761999966577,
+    "tokens_out": 23,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.set_dark_mode",
+      {
+       "enabled": true
+      }
+     ]
+    ],
+    "request": "Turn on dark mode",
+    "valid": true,
+    "correct": true,
+    "ms": 529.9796999897808,
+    "tokens_out": 26,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "notify.send",
+      {
+       "message": "The build is done"
+      }
+     ]
+    ],
+    "request": "Send me a notification saying the build is done",
+    "valid": true,
+    "correct": true,
+    "ms": 560.2680000010878,
+    "tokens_out": 27,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "power.restart",
+      {}
+     ]
+    ],
+    "request": "restart the computer",
+    "valid": true,
+    "correct": true,
+    "ms": 488.83129993919283,
+    "tokens_out": 22,
+    "error": null
+   }
+  ]
+ }
+]

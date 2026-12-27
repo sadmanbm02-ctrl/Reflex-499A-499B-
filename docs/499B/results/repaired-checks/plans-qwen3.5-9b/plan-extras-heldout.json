@@ -1,0 +1,269 @@
+[
+ {
+  "model": "qwen3.5:9b",
+  "constrained": true,
+  "rows": [
+   {
+    "asked": true,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.zip",
+      {
+       "sources": "~/Documents",
+       "dest": "~/Desktop/Documents.zip"
+      }
+     ]
+    ],
+    "request": "Zip the Documents folder and let me know once it is done",
+    "valid": true,
+    "correct": false,
+    "ms": 602.9618000611663,
+    "tokens_out": 32,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.make_dir",
+      {
+       "path": "~/Documents/Trip"
+      }
+     ],
+     [
+      "notify.send",
+      {
+       "message": "Folder Trip created in Documents"
+      }
+     ]
+    ],
+    "request": "Make a folder called Trip in Documents and ping me after",
+    "valid": true,
+    "correct": true,
+    "ms": 967.7925000432879,
+    "tokens_out": 54,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.set_dark_mode",
+      {
+       "enabled": true
+      }
+     ],
+     [
+      "notify.send",
+      {
+       "message": "Dark mode is now on."
+      }
+     ]
+    ],
+    "request": "Turn on dark mode and give me a heads-up when you finish",
+    "valid": true,
+    "correct": true,
+    "ms": 916.5595000376925,
+    "tokens_out": 53,
+    "error": null
+   },
+   {
+    "asked": true,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "info.ip_address",
+      {}
+     ],
+     [
+      "files.write_text",
+      {
+       "path": "~/Desktop/ip.txt",
+       "text": "$s1.ip"
+      }
+     ]
+    ],
+    "request": "Look up my IP address and jot it down in a text file on the Desktop",
+    "valid": true,
+    "correct": true,
+    "ms": 983.7098000571132,
+    "tokens_out": 56,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "power.battery",
+      {}
+     ],
+     [
+      "clipboard.copy",
+      {
+       "text": "$s1.percent"
+      }
+     ]
+    ],
+    "request": "Check the battery and stick the number on my clipboard",
+    "valid": true,
+    "correct": true,
+    "ms": 824.6002000523731,
+    "tokens_out": 48,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.rename",
+      {
+       "path": "~/Desktop/todo.txt",
+       "new_name": "done.txt"
+      }
+     ],
+     [
+      "files.open",
+      {
+       "path": "~/Desktop/done.txt"
+      }
+     ]
+    ],
+    "request": "Rename todo.txt on the Desktop to done.txt and pull it up for me",
+    "valid": true,
+    "correct": true,
+    "ms": 1007.5655999826267,
+    "tokens_out": 59,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.find",
+      {
+       "root": "~/Downloads",
+       "pattern": "*.pdf"
+      }
+     ]
+    ],
+    "request": "Find the PDFs in Downloads",
+    "valid": true,
+    "correct": true,
+    "ms": 595.4840000486001,
+    "tokens_out": 30,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.set_wifi",
+      {
+       "enabled": false
+      }
+     ]
+    ],
+    "request": "Turn Wi-Fi off",
+    "valid": true,
+    "correct": true,
+    "ms": 521.8362000305206,
+    "tokens_out": 25,
+    "error": null
+   },
+   {
+    "asked": true,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.unzip",
+      {
+       "archive": "~/Downloads/archive.zip",
+       "dest": "~/Downloads"
+      }
+     ]
+    ],
+    "request": "Unzip archive.zip in Downloads",
+    "valid": true,
+    "correct": true,
+    "ms": 651.5378000913188,
+    "tokens_out": 33,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.set_brightness",
+      {
+       "level": 30
+      }
+     ]
+    ],
+    "request": "Set brightness to 30 percent",
+    "valid": true,
+    "correct": true,
+    "ms": 530.398599919863,
+    "tokens_out": 26,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "info.top_processes",
+      {
+       "sort": "memory",
+       "n": 5
+      }
+     ]
+    ],
+    "request": "What is using the most memory right now?",
+    "valid": true,
+    "correct": true,
+    "ms": 581.9211000343785,
+    "tokens_out": 29,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.copy",
+      {
+       "sources": "~/Documents/budget.xlsx",
+       "dest": "~/Desktop"
+      }
+     ]
+    ],
+    "request": "Copy budget.xlsx from Documents to the Desktop",
+    "valid": true,
+    "correct": true,
+    "ms": 657.4284000089392,
+    "tokens_out": 33,
+    "error": null
+   }
+  ]
+ }
+]

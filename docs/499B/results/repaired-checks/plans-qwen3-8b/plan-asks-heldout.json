@@ -1,0 +1,284 @@
+[
+ {
+  "model": "qwen3:8b",
+  "constrained": true,
+  "rows": [
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "info.system",
+      {}
+     ]
+    ],
+    "request": "How full is my hard drive?",
+    "valid": true,
+    "correct": true,
+    "ms": 462.2377000050619,
+    "tokens_out": 23,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "power.battery",
+      {}
+     ]
+    ],
+    "request": "Is my laptop plugged in?",
+    "valid": true,
+    "correct": true,
+    "ms": 446.3749999413267,
+    "tokens_out": 24,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "info.top_processes",
+      {
+       "sort": "cpu",
+       "n": 5
+      }
+     ]
+    ],
+    "request": "Which process is eating my CPU?",
+    "valid": true,
+    "correct": true,
+    "ms": 588.0911001004279,
+    "tokens_out": 30,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.find",
+      {
+       "root": "~/Documents",
+       "pattern": "*.zip"
+      }
+     ]
+    ],
+    "request": "How many ZIP files are in my Documents folder?",
+    "valid": true,
+    "correct": true,
+    "ms": 594.4919999456033,
+    "tokens_out": 31,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "apps.list",
+      {
+       "name": "zoom"
+      }
+     ]
+    ],
+    "request": "Is Zoom running right now?",
+    "valid": true,
+    "correct": true,
+    "ms": 485.42580008506775,
+    "tokens_out": 25,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": true,
+    "dropped": [],
+    "plan": [],
+    "request": "Is my webcam in use?",
+    "valid": true,
+    "correct": true,
+    "ms": 408.2236000103876,
+    "tokens_out": 22,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": true,
+    "dropped": [],
+    "plan": [],
+    "request": "What song is playing right now?",
+    "valid": true,
+    "correct": true,
+    "ms": 483.4448000183329,
+    "tokens_out": 23,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": true,
+    "dropped": [],
+    "plan": [],
+    "request": "How many unread emails do I have?",
+    "valid": true,
+    "correct": true,
+    "ms": 404.8448000103235,
+    "tokens_out": 19,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": true,
+    "dropped": [],
+    "plan": [],
+    "request": "When does my warranty end?",
+    "valid": true,
+    "correct": true,
+    "ms": 509.51300002634525,
+    "tokens_out": 25,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": true,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.read",
+      {
+       "setting": "power_mode"
+      }
+     ]
+    ],
+    "request": "Are there any Windows updates waiting?",
+    "valid": true,
+    "correct": false,
+    "ms": 506.26769999507815,
+    "tokens_out": 26,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.set_brightness",
+      {
+       "level": 40
+      }
+     ]
+    ],
+    "request": "Can you set the brightness to 40?",
+    "valid": true,
+    "correct": true,
+    "ms": 531.7930000601336,
+    "tokens_out": 27,
+    "error": null
+   },
+   {
+    "asked": true,
+    "unsupported": false,
+    "dropped": [
+     [
+      "apps.window",
+      {
+       "app": "spotify",
+       "action": "minimize"
+      }
+     ]
+    ],
+    "plan": [
+     [
+      "apps.close",
+      {
+       "name": "spotify"
+      }
+     ],
+     [
+      "apps.list",
+      {
+       "name": "spotify"
+      }
+     ]
+    ],
+    "request": "Could you close Spotify for me?",
+    "valid": true,
+    "correct": true,
+    "ms": 1247.0542000373825,
+    "tokens_out": 74,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [
+     [
+      "notify.send",
+      {
+       "message": "Bluetooth has been turned off.",
+       "title": "Reflex"
+      }
+     ]
+    ],
+    "plan": [
+     [
+      "settings.set_bluetooth",
+      {
+       "enabled": false
+      }
+     ]
+    ],
+    "request": "Would you turn Bluetooth off?",
+    "valid": true,
+    "correct": true,
+    "ms": 963.8859000988305,
+    "tokens_out": 58,
+    "error": null
+   },
+   {
+    "asked": true,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.read",
+      {
+       "setting": "dark_mode"
+      }
+     ],
+     [
+      "settings.set_dark_mode",
+      {
+       "enabled": "$s1.value"
+      }
+     ]
+    ],
+    "request": "What about a dark theme?",
+    "valid": true,
+    "correct": false,
+    "ms": 900.4955000709742,
+    "tokens_out": 53,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [],
+    "request": "Why don't you open the calculator?",
+    "valid": true,
+    "correct": false,
+    "ms": 427.80990002211183,
+    "tokens_out": 22,
+    "error": null
+   }
+  ]
+ }
+]

@@ -266,6 +266,9 @@ class Router:
         calls, tin, tout, cost = self._account(outcome.response, timer)
 
         if outcome.plan is None:
+            used = {"model_calls": calls, "tokens_in": tin, "tokens_out": tout, "cost_usd": cost}
+            if outcome.looked and (asked := self._which_one(request, outcome.looked, timer, used)):
+                return asked
             return EpisodeResult(request=request, rung="R1", status="failed",
                                  message=f"Planner error: {outcome.error}", model_calls=calls,
                                  tokens_in=tin, tokens_out=tout, cost_usd=cost)
@@ -668,7 +671,7 @@ class Router:
         return None
 
     def _account(self, resp, timer: StageTimer) -> tuple[int, int, int, float]:
-        """Count one model call and record its network time separately."""
+        """Count the model calls and record its network time separately."""
         if resp is None:
             return 1, 0, 0, 0.0
         if resp.network_ms:
@@ -680,7 +683,7 @@ class Router:
                          ("generate", resp.generate_ms)):
             if ms:
                 timer.add(name, ms)
-        return 1, resp.tokens_in, resp.tokens_out, resp.cost_usd
+        return resp.calls, resp.tokens_in, resp.tokens_out, resp.cost_usd
 
     def _result(self, request: str, rung: str, out: ExecOutcome, plan: Plan,
                 skill_used: str | None = None, note: str = "") -> EpisodeResult:

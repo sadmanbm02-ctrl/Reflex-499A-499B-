@@ -17,7 +17,7 @@ import pytest
 from reflex.adapters.base import NotSupported
 from reflex.cli.display import Display
 from reflex.cli.main import make_confirm
-from reflex.core.planner import GroundOutcome, _ui_steps
+from reflex.core.planner import GroundOutcome, _control_line, _ui_steps
 from reflex.core.schemas import EpisodeResult, Plan, Step
 from reflex.llm.grammar import ui_schema
 from reflex.perception.page import (
@@ -232,10 +232,13 @@ def test_sends_unasked(request_, control, unasked):
 def test_password_and_file_fields_are_not_offered(site):
     page = WebPage(site, headless=True)
     try:
-        names = [e["name"] for e in page.a11y_tree("x", 150)["elements"]]
+        elements = page.a11y_tree("x", 150)["elements"]
     finally:
         page.close()
+    names = [e["name"] for e in elements]
     assert "City" in names and "Password" not in names and "upload" not in names
+    # without this mark the model said that there was nothing to search with
+    assert "(text field, empty)" in _control_line(elements[names.index("City")])
 
 
 def test_fields_and_buttons_survive_the_control_limit(site):

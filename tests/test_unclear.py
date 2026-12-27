@@ -1,9 +1,12 @@
 """Reflex asks back when a request does not say which file or app it means."""
 
+import json
+
 import pytest
 
 from reflex.core.schemas import Plan, Step
 from reflex.core.unclear import question
+from reflex.llm.client import LLMResponse
 
 
 def _home(agent, *files):
@@ -110,4 +113,24 @@ def test_the_router_asks_and_changes_nothing(agent, monkeypatch):
     result = agent.handle("Delete the bill")
     assert (result.status, result.success, result.steps) == ("asked", False, [])
     assert "bill-april.pdf or bill-march.pdf" in result.message
+    assert len(list((home / "Documents").iterdir())) == 3
+
+
+@pytest.mark.parametrize("request_, asks", [
+    ("Delete the bill", True), ("Rename the bill to paid.pdf", True),
+    ("Delete the notes", False), ("Find the place where I put the bill", False)])
+def test_a_plan_that_only_searched_is_still_asked_about(agent, request_, asks):
+    _home(agent, *BILLS)
+    steps = _find_then("files.trash", "paths", "*bill*" if "bill" in request_ else "*notes*")[:1]
+    assert bool(question(request_, agent.ctx, steps)) is asks
+
+
+def test_the_router_asks_when_the_model_only_searches(agent, monkeypatch):
+    home = _home(agent, *BILLS)
+    look = {"tool": "files.find", "args": {"root": "~/Documents", "pattern": "*bill*"}}
+    reply = LLMResponse(json.dumps({"steps": [look]}), "test", "test", tokens_in=5)
+    monkeypatch.setattr(agent.planner.client, "complete", lambda *a, **k: reply)
+    result = agent.handle("Delete the bill")
+    assert result.status == "asked" and "bill-april.pdf or bill-march.pdf" in result.message
+    assert (result.model_calls, result.tokens_in) == (2, 10)  # planned twice, both count
     assert len(list((home / "Documents").iterdir())) == 3

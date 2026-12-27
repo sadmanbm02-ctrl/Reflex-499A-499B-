@@ -143,6 +143,7 @@ class PlanOutcome:
     error: str | None = None
     dropped: list[Step] = field(default_factory=list)  # add-on steps the request did not ask for
     refused: bool = False  # by cannot_do, not by the model
+    looked: Plan | None = None  # a plan that only searches, for a request to change something
 
 
 @dataclass
@@ -504,6 +505,10 @@ class Planner:
         except ValueError:
             return False, resp
 
+    def _again(self, first: LLMResponse, user: str, schema: dict | None) -> LLMResponse:
+        """Plan once more after a plan that cannot be right. Both calls are counted."""
+        return self.client.complete(self.system_prompt(), user, schema=schema).with_costs_of(first)
+
     # ------------------------------------------------------------------ #
     def _call(self, request: str, user: str) -> PlanOutcome:
         schema = self._schema
@@ -518,13 +523,11 @@ class Planner:
         try:
             plan = parse_plan(resp.text)
             if not is_question(request) and _reads_no_setting(plan):  # "open the settings"
-                resp = self.client.complete(self.system_prompt(), user + _NO_READ, schema=schema)
+                resp = self._again(resp, user + _NO_READ, schema)
                 plan = parse_plan(resp.text)
             elif _only_looks(request, plan):  # "delete the letter": it was found, and "done"
-                resp = self.client.complete(self.system_prompt(), user + _ONLY_LOOKS, schema=schema)
+                resp = self._again(resp, user + _ONLY_LOOKS, schema)
                 plan = parse_plan(resp.text)
-                if _only_looks(request, plan):
-                    raise PlanError("the plan only looks, and changes nothing")
             if _reads_no_setting(plan):
                 plan.steps, plan.needs = [], "unsupported"
                 plan.reason = "No tool reads that setting."
@@ -541,6 +544,8 @@ class Planner:
                 validate_plan(plan, self.os_name)
         except (PlanError, ValueError) as exc:
             return PlanOutcome(None, resp, f"invalid plan from the model: {exc}")
+        if _only_looks(request, plan):
+            return PlanOutcome(None, resp, "the plan only looks, and changes nothing", looked=plan)
         # only the small local model adds steps; a plan with "needs" has no steps to run
         if plan.needs is None and self.client.provider == "ollama":
             plan.steps = answer_it(request, rename_the_copy(plan.steps))

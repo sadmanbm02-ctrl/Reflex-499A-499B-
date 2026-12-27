@@ -136,7 +136,10 @@ _DESCRIBE = """el => {
   if (tag === 'select') {
     out.value = el.selectedOptions[0] ? clean(el.selectedOptions[0].text) : '';
     out.name += ' ' + clean([...el.options].map(o => o.text).join(' '));
-  } else if (role === 'Edit') out.value = clean(el.value);
+  } else if (role === 'Edit') {
+    out.value = clean(el.value);
+    out.editable = !el.readOnly;  // else the model is not told that an empty field is one
+  }
   return out;
 }"""
 _SELECTOR = ("a[href],button,input,textarea,select,summary,[role=button],[role=link],"

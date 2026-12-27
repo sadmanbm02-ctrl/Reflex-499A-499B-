@@ -34,7 +34,7 @@ import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from urllib.parse import urlsplit
 
 from reflex.config import LLMConfig
@@ -66,6 +66,13 @@ class LLMResponse:
     load_ms: float = 0.0
     prompt_eval_ms: float = 0.0
     generate_ms: float = 0.0
+    calls: int = 1
+
+    def with_costs_of(self, earlier: LLMResponse) -> LLMResponse:
+        """This reply, with what the call before it cost added: the user waited for both."""
+        costs = ("tokens_in", "tokens_out", "cost_usd", "latency_ms", "network_ms", "wait_ms",
+                 "cache_read_tokens", "load_ms", "prompt_eval_ms", "generate_ms", "calls")
+        return replace(self, **{c: getattr(self, c) + getattr(earlier, c) for c in costs})
 
 
 def _strip_think(text: str) -> str:

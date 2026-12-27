@@ -66,10 +66,22 @@ def question(request: str, ctx: RunContext, steps: list[Step] | None = None) -> 
         return None
     if steps is None:
         return _names_nothing(text, ctx)
+    if all(s.tool in READ_ONLY for s in steps):  # it only searched: what would it have changed?
+        steps = [*steps, *_left_to_do(text, steps)]
     for step in steps:
         if step.tool in _CHANGES and (asked := _which_files(text, ctx, step, steps)):
             return asked
     return None
+
+
+def _left_to_do(text: str, steps: list[Step]) -> list[Step]:
+    """The change a request starts with ("delete the letter"), on the files its plan searches for.
+    It is only asked about, never run."""
+    found = [s for s in steps if s.tool == "files.find"]
+    for tool, (arg, verbs) in _CHANGES.items():
+        if found and re.match(rf"\W*(?:please )?(?:{verbs})\b", text):
+            return [Step(id="change", tool=tool, args={arg: f"${found[-1].id}.paths"})]
+    return []
 
 
 def _names_nothing(text: str, ctx: RunContext) -> str | None:

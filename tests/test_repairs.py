@@ -18,6 +18,7 @@ from reflex.core.planner import (
 )
 from reflex.core.schemas import Plan, Step
 from reflex.core.unclear import question
+from reflex.llm.client import LLMResponse
 from reflex.perception.page import without_address
 from reflex.safety.policy import Risk
 from reflex.tools.registry import REGISTRY
@@ -138,8 +139,7 @@ def test_a_delete_that_only_looks_is_planned_once_more_and_never_done():
 
     def complete(system, user, schema=None, **_):
         calls.append(user)
-        return SimpleNamespace(text=json.dumps(look), model="m", ms=1.0, input_tokens=0,
-                               output_tokens=0, prompt_ms=0.0)
+        return LLMResponse(json.dumps(look), "test", "m")
 
     planner = Planner(SimpleNamespace(provider="fake", complete=complete), "linux")
     assert "only looks" in planner.plan("Delete the letter", {}).error and len(calls) == 2

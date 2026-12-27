@@ -55,6 +55,11 @@ def address_to_act_on(request: str) -> str | None:
     return full_address(url)
 
 
+def without_address(request: str) -> str:
+    """The request as it reads on the page itself: a small model types the address otherwise."""
+    return _ADDRESS.sub("this page", request, count=1)
+
+
 # What people say to have a page opened, and nothing more.
 _OPENING = set("open go goto to visit show me launch load navigate browse pull bring up please "
                "the a this page pages website site web address link url in on at my your browser "

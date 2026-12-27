@@ -115,11 +115,11 @@ class _Generalizer:
         if isinstance(value, str):
             if REF_RE.match(value):  # references stay as they are
                 return value
-            # Free text at the end of the request ("... saying finish the report",
-            # "search for OSWorld benchmark") becomes ONE text slot, so a new
+            # Free text said word for word ("... saying finish the report",
+            # "copy the text See you at 5 to the clipboard") becomes ONE text slot, so a new
             # message with a different number of words still matches.
             phrase = value.strip()
-            if (" " in phrase and self.request.endswith(" " + phrase)
+            if (" " in phrase and f" {phrase} " in f"{self.request} "
                     and key not in PATH_KEYS):
                 return "{" + self._slot(phrase, key, tool, "str") + "}"
             marks: dict[str, str] = {}

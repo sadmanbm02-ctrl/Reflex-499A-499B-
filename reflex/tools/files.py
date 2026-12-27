@@ -19,6 +19,8 @@ from __future__ import annotations
 
 import base64
 import fnmatch
+import os
+import re
 import shutil
 import tempfile
 import uuid
@@ -78,6 +80,13 @@ class FindArgs(BaseModel):
     recursive: bool = Field(False, description="Also search sub-folders")
 
 
+def _walk(root: Path):
+    """Every file below ``root``, without hidden folders and the data of programs."""
+    for folder, below, names in os.walk(root):
+        below[:] = [b for b in below if not b.startswith(".") and b != "AppData"]
+        yield from (Path(folder, name) for name in names)
+
+
 def _verify_find(args: FindArgs, result: ToolResult, ctx) -> bool:
     # Post-condition: every reported path really exists.
     return all(Path(p).exists() for p in result.output.get("paths", []))
@@ -90,16 +99,22 @@ def find(args: FindArgs, ctx) -> ToolResult:
     if not root.is_dir():
         return ToolResult(ok=False, message=f"Folder not found: {ctx.pretty(root)}")
     patterns = [p.strip() for p in args.pattern.split("|") if p.strip()] or ["*"]
-    walker = root.rglob("*") if args.recursive else root.iterdir()
-    paths = sorted(
-        str(p) for p in walker
-        if p.is_file() and any(fnmatch.fnmatch(p.name.lower(), pat.lower()) for pat in patterns)
-    )
+
+    def matching(files) -> list[str]:
+        return sorted(str(p) for p in files if p.is_file() and any(
+            fnmatch.fnmatch(p.name.lower(), pat.lower()) for pat in patterns))
+
+    paths = matching(_walk(root) if args.recursive else root.iterdir())
+    # one file by its full name: it may be in a sub-folder that the user did not mention
+    if not (paths or args.recursive) and not re.search(r"[*?\[]", args.pattern):
+        paths = matching(_walk(root))
     kind = "" if args.pattern == "*" else f" matching {args.pattern}"
     if not (kind or args.recursive) and (folders := sum(p.is_dir() for p in root.iterdir())):
         kind = f" and {folders} folder(s)"
     return ToolResult(output={"paths": paths, "count": len(paths)},
-                      message=f"found {len(paths)} file(s){kind} in {ctx.pretty(root)}")
+                      message=f"found {len(paths)} file(s){kind} in {ctx.pretty(root)}"
+                              + (": " + ", ".join(ctx.pretty(Path(p)) for p in paths)
+                                 if 0 < len(paths) <= 3 else ""))
 
 
 # --------------------------------------------------------------------------- #
@@ -196,7 +211,8 @@ def _undo_copy(inverse: dict, ctx) -> None:
             p.unlink()
 
 
-@register("files.copy", "Copy files or folders into a folder.", MoveArgs,
+@register("files.copy", "Copy files or folders into a folder, or one file to a new "
+          "path (a second copy with another name).", MoveArgs,
           verify=_verify_copy, undo=_undo_copy, outputs=["copied", "paths", "count"])
 def copy(args: MoveArgs, ctx) -> ToolResult:
     sources = [ctx.resolve(s) for s in _as_list(args.sources)]

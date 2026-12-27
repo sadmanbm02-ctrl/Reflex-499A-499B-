@@ -51,6 +51,7 @@ from reflex.perception.page import (
     address_to_act_on,
     page_left_alone,
     sends_unasked,
+    without_address,
 )
 from reflex.perception.pick import KNOWN_APPS, TERMINAL_PROCESSES, app_left_alone
 from reflex.perception.screen import click_target, find, ollama_asker
@@ -527,7 +528,8 @@ class Router:
             self.ctx.ui_snapshot = snapshot
             self.on_event(f"R2: asking the model about '{snapshot['window']}'")
             with timer.stage("plan"):
-                choice = self.planner.ground(request, snapshot, done)
+                choice = self.planner.ground(
+                    without_address(request) if page else request, snapshot, done)
             for key, value in zip(used, self._account(choice.response, timer), strict=True):
                 used[key] += value
             if choice.error:

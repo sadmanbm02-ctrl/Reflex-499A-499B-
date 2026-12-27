@@ -87,6 +87,9 @@ def _words(text: str) -> set[str]:
     return {w for w in re.findall(r"[a-z0-9]+", text.lower()) if len(w) > 1} - STOPWORDS
 
 
+_BROWSERS = {"chrome", "chromium", "firefox", "edge", "msedge", "brave"}  # "close the browser"
+
+
 def out_of_scope_reason(tool_name: str, args: dict[str, Any], request: str, ctx,
                         ref_roots: dict[str, str] | None = None) -> str | None:
     """Return a reason if a destructive step acts on something the request never named.
@@ -117,7 +120,7 @@ def out_of_scope_reason(tool_name: str, args: dict[str, Any], request: str, ctx,
                     continue  # checked again at run time with the real paths
                 raw = ref_roots[step_id]
             if tool_name in ("apps.close", "info.end_process"):
-                if not (_words(raw) & named):
+                if not (_words(raw) & named or "browser" in named and _words(raw) & _BROWSERS):
                     return f"'{raw}' was not mentioned in your request"
                 continue
             path = ctx.resolve(raw)

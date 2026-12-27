@@ -17,6 +17,7 @@ import re
 import uuid
 from dataclasses import dataclass, field
 from importlib import resources
+from pathlib import PurePath
 from typing import Any
 
 from pydantic import ValidationError
@@ -113,6 +114,15 @@ _ONE_READ = ('\n\nThis is a question: plan one step, the tool that tells exactly
              '"needs":"unsupported" if there is none.')
 
 
+_NO_READ = ("\n\nThis asks for something to be done, not for the value of a setting: "
+            "do not use settings.read.")
+
+
+def _reads_no_setting(plan: Plan) -> bool:
+    return any(s.tool == "settings.read" and s.args.get("setting") == "other"
+               for s in plan.steps)
+
+
 @dataclass
 class PlanOutcome:
     plan: Plan | None
@@ -166,6 +176,44 @@ def drop_reminded(request: str, steps: list[Step]) -> tuple[list[Step], list[Ste
     for s in kept:
         s.after = [i for i in s.after if any(i == other.id for other in kept)]
     return kept, [s for s in steps if s not in kept]
+
+
+def is_question(request: str) -> bool:
+    """Does it want an answer? Unlike ``only_asks`` it may name a file or a page."""
+    text = request.lower().replace("\u2019", "'").strip()
+    return not re.search(r"^\W*(?:please|(?:can|could|would|will) you)\b", text) and (
+        text.endswith("?") or bool(re.search(_QUESTION, text)))
+
+
+def answer_it(request: str, steps: list[Step]) -> list[Step]:
+    """A question about a file or a page: let the model answer from the text, because showing
+    the start of the text, or only opening the page, is no answer."""
+    if len(steps) != 1 or not is_question(request) or steps[0].tool not in (
+            "files.read_text", "web.read", "web.open_url"):
+        return steps
+    read = steps[0]
+    if read.tool == "web.open_url":
+        read = Step(id=read.id, tool="web.read", args={"url": read.args["url"]}, after=[])
+    return [read, Step(id=f"{read.id}a", tool="ai.ask", after=[read.id],
+                       args={"instruction": request, "text": f"${read.id}.text"})]
+
+
+def rename_the_copy(steps: list[Step]) -> list[Step]:
+    """ "Copy a.txt as b.txt" planned as a copy and a rename of a.txt: the copy gets the name."""
+    for n, step in enumerate(steps):
+        if step.tool != "files.rename":
+            continue
+        for copy in (s for s in steps[:n] if s.tool == "files.copy"):
+            source = copy.args.get("sources")
+            source = source[0] if isinstance(source, list) and len(source) == 1 else source
+            origin = next((s.args.get("pattern") for s in steps if s.tool == "files.find"
+                           and str(source).startswith(f"${s.id}.")), source)
+            path = step.args.get("path")
+            if path == source or isinstance(origin, str) and isinstance(path, str) and \
+                    PurePath(path).name == PurePath(origin).name:
+                step.args["path"] = f"${copy.id}.paths.0"
+                step.after = sorted({*step.after, copy.id})
+    return steps
 
 
 def cannot_do(request: str, steps: list[Step]) -> str | None:
@@ -412,8 +460,10 @@ class Planner:
         reason = None
         try:
             plan = parse_plan(resp.text)
-            if any(s.tool == "settings.read" and s.args.get("setting") == "other"
-                   for s in plan.steps):
+            if not is_question(request) and _reads_no_setting(plan):  # "open the settings"
+                resp = self.client.complete(self.system_prompt(), user + _NO_READ, schema=schema)
+                plan = parse_plan(resp.text)
+            if _reads_no_setting(plan):
                 plan.steps, plan.needs = [], "unsupported"
                 plan.reason = "No tool reads that setting."
             plan.steps, dropped = drop_reminded(request, plan.steps)
@@ -431,6 +481,7 @@ class Planner:
             return PlanOutcome(None, resp, f"invalid plan from the model: {exc}")
         # only the small local model adds steps; a plan with "needs" has no steps to run
         if plan.needs is None and self.client.provider == "ollama":
+            plan.steps = answer_it(request, rename_the_copy(plan.steps))
             plan.steps, unasked = drop_unasked(request, plan.steps)
             dropped += unasked
         return PlanOutcome(plan, resp, dropped=dropped, refused=reason is not None)

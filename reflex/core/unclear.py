@@ -102,10 +102,19 @@ def _which_files(text: str, ctx: RunContext, step: Step, steps: list[Step]) -> s
         return (f'Which ones do you mean by "{by[1]}"? There are {_listed(targets)}. '
                 "Nothing was changed.") if odd and len(targets) > 1 else None
     words = _content(said)
+    if not targets and words:  # the search finds nothing: maybe the name was a guess
+        for find_step in steps:
+            if (find_step.tool == "files.find" and "$" not in str(find_step.args)
+                    and str(find_step.args.get("pattern", "*")).lower() not in text):
+                targets.append(ctx.resolve(find_step.args["root"]) / "?")
+    names = [t.name for t in targets]
+    if same := [t for t in targets if names.count(t.name) > 1 and t.name.lower() in text]:
+        return _which([ctx.pretty(t) for t in same], "file")
     for target in targets:
         there = target.exists()
         full = (target.stem if there else target.name).lower()
-        if re.search(rf"(?<![\w-]){re.escape(full)}(?![\w-])", text):
+        # "delete the report" does not name a file that is called just "report"
+        if (there or target.suffix) and re.search(rf"(?<![\w-]){re.escape(full)}(?![\w-])", text):
             continue  # the user said the whole name
         if not (there or any(s.tool not in READ_ONLY for s in steps[:steps.index(step)])):
             # a name the planner made up: whatever the words fit, in its folder or in the usual ones

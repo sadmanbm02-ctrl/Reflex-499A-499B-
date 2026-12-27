@@ -125,12 +125,29 @@ def test_open_the_settings_is_planned_once_more():
 
     def complete(system, user, schema=None, **_):
         calls.append(user)
-        return SimpleNamespace(text=json.dumps(plans[len(calls) - 1]), model="m", ms=1.0,
-                               input_tokens=0, output_tokens=0, prompt_ms=0.0)
+        return LLMResponse(json.dumps(plans[len(calls) - 1]), "test", "m")
 
     planner = Planner(SimpleNamespace(provider="fake", complete=complete), "linux")
     outcome = planner.plan("Open the settings", {})
     assert [s.tool for s in outcome.plan.steps] == ["apps.open"] and len(calls) == 2
+
+
+@pytest.mark.parametrize("request_, calls", [
+    ("Delete the recipe", 2), ("Please remove my old map from Documents.", 2),
+    ("Remove the background from photo.png and make it smaller", 1), ("Delete everything", 1)])
+def test_a_thing_to_delete_that_may_be_a_file_is_looked_for(request_, calls):
+    replies = [{"steps": [], "needs": "unsupported", "reason": "no path"}, {"steps": [
+        {"id": "s1", "tool": "files.find", "args": {"root": "~", "pattern": "*recipe*"}},
+        {"id": "s2", "tool": "files.trash", "args": {"paths": "$s1.paths"}, "after": ["s1"]}]}]
+    asked = []
+
+    def complete(system, user, schema=None, **_):
+        asked.append(user)
+        return LLMResponse(json.dumps(replies[len(asked) - 1]), "test", "m")
+
+    out = Planner(SimpleNamespace(provider="fake", complete=complete), "linux").plan(request_, {})
+    assert len(asked) == out.response.calls == calls
+    assert (out.plan.needs is None) == (calls == 2)
 
 
 def test_a_delete_that_only_looks_is_planned_once_more_and_never_done():

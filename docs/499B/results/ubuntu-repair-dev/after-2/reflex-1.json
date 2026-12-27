@@ -1,0 +1,1285 @@
+{
+ "meta": {
+  "suite": "repair-dev",
+  "conditions": [
+   "reflex"
+  ],
+  "repeats": 1,
+  "call_ms": 0.0,
+  "provider": "ollama",
+  "model": "ollama:qwen3.5:9b (local)",
+  "constrained": true,
+  "model_load_ms": 0.9,
+  "reflex_version": "0.2.1",
+  "python": "3.14.4",
+  "os": "Linux",
+  "os_release": "Ubuntu 26.04.1 LTS",
+  "real": true,
+  "ollama": "0.40.22",
+  "vision_model": "qwen3.5:9b",
+  "created": "2026-12-27 21:42:13",
+  "tasks": 13
+ },
+ "rows": [
+  {
+   "task": "rd-01",
+   "category": "Files and folders",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "Search my Downloads for receipt-12.pdf and copy it to the Desktop",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1286.56,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5266,
+   "tokens_out": 69,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 1.95,
+    "perceive": 0.11,
+    "plan": 1123.52,
+    "model_load": 1.88,
+    "prompt_eval": 163.52,
+    "generate": 1068.67,
+    "check": 159.5,
+    "act": 0.89,
+    "verify": 0.03
+   },
+   "steps": 2,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.find",
+     "args": {
+      "root": "~/Downloads",
+      "pattern": "receipt-12.pdf"
+     },
+     "ok": true,
+     "message": "found 1 file(s) matching receipt-12.pdf in ~/Downloads: ~/Downloads/bank/2026/receipt-12.pdf"
+    },
+    {
+     "tool": "files.copy",
+     "args": {
+      "sources": [
+       "/home/bench/Downloads/bank/2026/receipt-12.pdf"
+      ],
+      "dest": "~/Desktop"
+     },
+     "ok": true,
+     "message": "copied 1 item(s) to ~/Desktop"
+    }
+   ]
+  },
+  {
+   "task": "rd-01",
+   "category": "Files and folders",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "Search my Downloads for receipt-31.pdf and copy it to the Desktop",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R0",
+   "status": "done",
+   "total_ms": 1.71,
+   "settle_ms": 0.0,
+   "model_calls": 0,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.4,
+    "check": 0.0,
+    "act": 0.57,
+    "verify": 0.02
+   },
+   "steps": 2,
+   "confirmations": 0,
+   "message": "skill 'find_copy' (active)",
+   "skill_used": "find_copy",
+   "actions": [
+    {
+     "tool": "files.find",
+     "args": {
+      "root": "~/Downloads",
+      "pattern": "receipt-31.pdf"
+     },
+     "ok": true,
+     "message": "found 1 file(s) matching receipt-31.pdf in ~/Downloads: ~/Downloads/bank/receipt-31.pdf"
+    },
+    {
+     "tool": "files.copy",
+     "args": {
+      "sources": [
+       "/home/bench/Downloads/bank/receipt-31.pdf"
+      ],
+      "dest": "~/Desktop"
+     },
+     "ok": true,
+     "message": "copied 1 item(s) to ~/Desktop"
+    }
+   ]
+  },
+  {
+   "task": "rd-02",
+   "category": "Files and folders",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "Move the MP3 files from Documents to Music",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "failed",
+   "total_ms": 2732.28,
+   "settle_ms": 0.0,
+   "model_calls": 3,
+   "tokens_in": 10371,
+   "tokens_out": 152,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 1.53,
+    "perceive": 0.18,
+    "plan": 2352.04,
+    "model_load": 4.37,
+    "prompt_eval": 449.25,
+    "generate": 2203.88,
+    "check": 376.0,
+    "act": 1.46,
+    "verify": 0.01
+   },
+   "steps": 3,
+   "confirmations": 0,
+   "message": "files.move: nothing matched, so there was nothing to do",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.find",
+     "args": {
+      "root": "~/Documents",
+      "pattern": "*.mp3"
+     },
+     "ok": true,
+     "message": "found 0 file(s) matching *.mp3 in ~/Documents"
+    },
+    {
+     "tool": "files.make_dir",
+     "args": {
+      "path": "~/Music"
+     },
+     "ok": true,
+     "message": "already had ~/Music"
+    },
+    {
+     "tool": "files.move",
+     "args": {
+      "sources": [],
+      "dest": "~/Music"
+     },
+     "ok": false,
+     "message": "files.move: nothing matched, so there was nothing to do"
+    }
+   ]
+  },
+  {
+   "task": "rd-02",
+   "category": "Files and folders",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "Move the MP4 files from Documents to Music",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "failed",
+   "total_ms": 2269.75,
+   "settle_ms": 0.0,
+   "model_calls": 3,
+   "tokens_in": 10355,
+   "tokens_out": 128,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.77,
+    "perceive": 0.13,
+    "plan": 2004.14,
+    "model_load": 4.64,
+    "prompt_eval": 333.34,
+    "generate": 1859.48,
+    "check": 263.35,
+    "act": 0.6,
+    "verify": 0.0
+   },
+   "steps": 2,
+   "confirmations": 0,
+   "message": "files.move: nothing matched, so there was nothing to do",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.find",
+     "args": {
+      "root": "~/Documents",
+      "pattern": "*.mp4"
+     },
+     "ok": true,
+     "message": "found 0 file(s) matching *.mp4 in ~/Documents"
+    },
+    {
+     "tool": "files.move",
+     "args": {
+      "sources": [],
+      "dest": "~/Music"
+     },
+     "ok": false,
+     "message": "files.move: nothing matched, so there was nothing to do"
+    }
+   ]
+  },
+  {
+   "task": "rd-03",
+   "category": "Files and folders",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "Copy plan.docx on the Desktop to a new file named plan-v2.docx in the same place",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 897.27,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5258,
+   "tokens_out": 46,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.79,
+    "perceive": 0.13,
+    "plan": 751.58,
+    "model_load": 2.65,
+    "prompt_eval": 167.95,
+    "generate": 671.7,
+    "check": 143.72,
+    "act": 0.55,
+    "verify": 0.01
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.copy",
+     "args": {
+      "sources": "~/Desktop/plan.docx",
+      "dest": "~/Desktop/plan-v2.docx"
+     },
+     "ok": true,
+     "message": "copied 1 item(s) to ~/Desktop/plan-v2.docx"
+    }
+   ]
+  },
+  {
+   "task": "rd-03",
+   "category": "Files and folders",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "Copy photo.png on the Desktop to a new file named photo-old.png in the same place",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R0",
+   "status": "done",
+   "total_ms": 1.61,
+   "settle_ms": 0.0,
+   "model_calls": 0,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.41,
+    "check": 0.0,
+    "act": 0.38,
+    "verify": 0.02
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "skill 'copy' (active)",
+   "skill_used": "copy",
+   "actions": [
+    {
+     "tool": "files.copy",
+     "args": {
+      "sources": "~/Desktop/photo.png",
+      "dest": "~/Desktop/photo-old.png"
+     },
+     "ok": true,
+     "message": "copied 1 item(s) to ~/Desktop/photo-old.png"
+    }
+   ]
+  },
+  {
+   "task": "rd-04",
+   "category": "Information and processes",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "I can't find bill-may.pdf, which folder is it in?",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 618.11,
+   "settle_ms": 0.0,
+   "model_calls": 1,
+   "tokens_in": 5100,
+   "tokens_out": 35,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.5,
+    "perceive": 0.09,
+    "plan": 616.9,
+    "model_load": 1.52,
+    "prompt_eval": 123.66,
+    "generate": 474.66,
+    "check": 0.0,
+    "act": 0.32,
+    "verify": 0.01
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.find",
+     "args": {
+      "root": "~",
+      "pattern": "bill-may.pdf",
+      "recursive": true
+     },
+     "ok": true,
+     "message": "found 1 file(s) matching bill-may.pdf in ~/.: ~/Documents/home/water/bill-may.pdf"
+    }
+   ]
+  },
+  {
+   "task": "rd-04",
+   "category": "Information and processes",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "I can't find form.pdf, which folder is it in?",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R0",
+   "status": "done",
+   "total_ms": 1.11,
+   "settle_ms": 0.0,
+   "model_calls": 0,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.28,
+    "check": 0.0,
+    "act": 0.34,
+    "verify": 0.01
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "skill 'find' (active)",
+   "skill_used": "find",
+   "actions": [
+    {
+     "tool": "files.find",
+     "args": {
+      "root": "~",
+      "pattern": "form.pdf",
+      "recursive": true
+     },
+     "ok": true,
+     "message": "found 1 file(s) matching form.pdf in ~/.: ~/Documents/uni/form.pdf"
+    }
+   ]
+  },
+  {
+   "task": "rd-05",
+   "category": "Information and processes",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "How much does the cake cost in shopping.txt in Documents?",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 858.04,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5219,
+   "tokens_out": 39,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.69,
+    "perceive": 0.12,
+    "plan": 592.66,
+    "model_load": 2.27,
+    "prompt_eval": 205.26,
+    "generate": 595.65,
+    "check": 0.0,
+    "act": 263.76,
+    "verify": 0.0
+   },
+   "steps": 2,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.read_text",
+     "args": {
+      "path": "~/Documents/shopping.txt"
+     },
+     "ok": true,
+     "message": "read 144 characters from ~/Documents/shopping.txt"
+    },
+    {
+     "tool": "ai.ask",
+     "args": {
+      "instruction": "How much does the cake cost in shopping.txt in Documents?",
+      "text": "For Saturday\n\nRice, 5 kg, from the shop near the station.\nEggs, 12 pieces.\nThe cake is for Nila and costs 650 taka.\nPay the paper man 240 taka.\n"
+     },
+     "ok": true,
+     "message": "The cake costs 650 taka."
+    }
+   ]
+  },
+  {
+   "task": "rd-05",
+   "category": "Information and processes",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "How many eggs are in shopping.txt in Documents?",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 687.95,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5215,
+   "tokens_out": 32,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.89,
+    "perceive": 0.16,
+    "plan": 540.53,
+    "model_load": 2.59,
+    "prompt_eval": 223.61,
+    "generate": 426.23,
+    "check": 0.0,
+    "act": 145.92,
+    "verify": 0.0
+   },
+   "steps": 2,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.read_text",
+     "args": {
+      "path": "~/Documents/shopping.txt"
+     },
+     "ok": true,
+     "message": "read 144 characters from ~/Documents/shopping.txt"
+    },
+    {
+     "tool": "ai.ask",
+     "args": {
+      "instruction": "How many eggs are in shopping.txt in Documents?",
+      "text": "For Saturday\n\nRice, 5 kg, from the shop near the station.\nEggs, 12 pieces.\nThe cake is for Nila and costs 650 taka.\nPay the paper man 240 taka.\n"
+     },
+     "ok": true,
+     "message": "12"
+    }
+   ]
+  },
+  {
+   "task": "rd-06",
+   "category": "Web",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "How much is a blood test on 127.0.0.1:8123/clinic.html?",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1039.7,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5322,
+   "tokens_out": 54,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.65,
+    "perceive": 0.12,
+    "plan": 787.31,
+    "model_load": 2.3,
+    "prompt_eval": 160.76,
+    "generate": 823.43,
+    "check": 0.0,
+    "act": 251.27,
+    "verify": 0.0
+   },
+   "steps": 2,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "web.read",
+     "args": {
+      "url": "http://127.0.0.1:8123/clinic.html"
+     },
+     "ok": true,
+     "message": "Green Street Clinic: Green Street Clinic The clinic has three doctors and one nurse. Walk-in patients are welcome in the morning, and the afternoon is for patients with an appointment. Please bring yo"
+    },
+    {
+     "tool": "ai.ask",
+     "args": {
+      "instruction": "How much is a blood test on 127.0.0.1:8123/clinic.html?",
+      "text": "Green Street Clinic\nThe clinic has three doctors and one nurse. Walk-in patients are welcome in the morning, and the afternoon is for patients with an appointment. Please bring your insurance card and a list of the medicines you take.\nParking is behind the building. The front door is closed during the lunch break, and the bell is on the left side.\nPrices\nFirst visit: 800 taka\nSecond visit within a month: 350 taka\nBlood test: 1200 taka\nContact\nFor an appointment call extension 214. For test results call extension 377."
+     },
+     "ok": true,
+     "message": "A blood test costs 1200 taka."
+    }
+   ]
+  },
+  {
+   "task": "rd-06",
+   "category": "Web",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "Which extension gives test results on 127.0.0.1:8123/clinic.html?",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 831.73,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5320,
+   "tokens_out": 46,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.41,
+    "perceive": 0.08,
+    "plan": 714.9,
+    "model_load": 2.22,
+    "prompt_eval": 171.46,
+    "generate": 606.79,
+    "check": 0.0,
+    "act": 116.07,
+    "verify": 0.0
+   },
+   "steps": 2,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "web.read",
+     "args": {
+      "url": "http://127.0.0.1:8123/clinic.html"
+     },
+     "ok": true,
+     "message": "Green Street Clinic: Green Street Clinic The clinic has three doctors and one nurse. Walk-in patients are welcome in the morning, and the afternoon is for patients with an appointment. Please bring yo"
+    },
+    {
+     "tool": "ai.ask",
+     "args": {
+      "instruction": "Which extension gives test results on 127.0.0.1:8123/clinic.html?",
+      "text": "Green Street Clinic\nThe clinic has three doctors and one nurse. Walk-in patients are welcome in the morning, and the afternoon is for patients with an appointment. Please bring your insurance card and a list of the medicines you take.\nParking is behind the building. The front door is closed during the lunch break, and the bell is on the left side.\nPrices\nFirst visit: 800 taka\nSecond visit within a month: 350 taka\nBlood test: 1200 taka\nContact\nFor an appointment call extension 214. For test results call extension 377."
+     },
+     "ok": true,
+     "message": "377"
+    }
+   ]
+  },
+  {
+   "task": "rd-07",
+   "category": "Web",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "Get the price of the first visit from 127.0.0.1:8123/clinic.html and write it to visit.txt on the Desktop",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 2082.34,
+   "settle_ms": 0.0,
+   "model_calls": 3,
+   "tokens_in": 5551,
+   "tokens_out": 126,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.73,
+    "perceive": 0.11,
+    "plan": 1749.63,
+    "model_load": 3.61,
+    "prompt_eval": 196.89,
+    "generate": 1734.16,
+    "check": 144.45,
+    "act": 186.85,
+    "verify": 0.03
+   },
+   "steps": 3,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "web.read",
+     "args": {
+      "url": "http://127.0.0.1:8123/clinic.html"
+     },
+     "ok": true,
+     "message": "Green Street Clinic: Green Street Clinic The clinic has three doctors and one nurse. Walk-in patients are welcome in the morning, and the afternoon is for patients with an appointment. Please bring yo"
+    },
+    {
+     "tool": "ai.ask",
+     "args": {
+      "instruction": "Extract the price of the first visit from the page text.",
+      "text": "Green Street Clinic\nThe clinic has three doctors and one nurse. Walk-in patients are welcome in the morning, and the afternoon is for patients with an appointment. Please bring your insurance card and a list of the medicines you take.\nParking is behind the building. The front door is closed during the lunch break, and the bell is on the left side.\nPrices\nFirst visit: 800 taka\nSecond visit within a month: 350 taka\nBlood test: 1200 taka\nContact\nFor an appointment call extension 214. For test results call extension 377."
+     },
+     "ok": true,
+     "message": "800 taka"
+    },
+    {
+     "tool": "files.write_text",
+     "args": {
+      "path": "~/Desktop/visit.txt",
+      "text": "800 taka"
+     },
+     "ok": true,
+     "message": "wrote ~/Desktop/visit.txt"
+    }
+   ]
+  },
+  {
+   "task": "rd-07",
+   "category": "Web",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "Get the price of the second visit from 127.0.0.1:8123/clinic.html and write it to second.txt on the Desktop",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R0",
+   "status": "done",
+   "total_ms": 146.32,
+   "settle_ms": 0.0,
+   "model_calls": 1,
+   "tokens_in": 197,
+   "tokens_out": 5,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.59,
+    "check": 0.01,
+    "act": 144.43,
+    "verify": 0.03,
+    "model_load": 0.97,
+    "prompt_eval": 43.31,
+    "generate": 71.89
+   },
+   "steps": 3,
+   "confirmations": 0,
+   "message": "skill 'read_ask_write_text' (active)",
+   "skill_used": "read_ask_write_text",
+   "actions": [
+    {
+     "tool": "web.read",
+     "args": {
+      "url": "http://127.0.0.1:8123/clinic.html"
+     },
+     "ok": true,
+     "message": "Green Street Clinic: Green Street Clinic The clinic has three doctors and one nurse. Walk-in patients are welcome in the morning, and the afternoon is for patients with an appointment. Please bring yo"
+    },
+    {
+     "tool": "ai.ask",
+     "args": {
+      "instruction": "Extract the price of the second visit from the page text.",
+      "text": "Green Street Clinic\nThe clinic has three doctors and one nurse. Walk-in patients are welcome in the morning, and the afternoon is for patients with an appointment. Please bring your insurance card and a list of the medicines you take.\nParking is behind the building. The front door is closed during the lunch break, and the bell is on the left side.\nPrices\nFirst visit: 800 taka\nSecond visit within a month: 350 taka\nBlood test: 1200 taka\nContact\nFor an appointment call extension 214. For test results call extension 377."
+     },
+     "ok": true,
+     "message": "350 taka"
+    },
+    {
+     "tool": "files.write_text",
+     "args": {
+      "path": "~/Desktop/second.txt",
+      "text": "350 taka"
+     },
+     "ok": true,
+     "message": "wrote ~/Desktop/second.txt"
+    }
+   ]
+  },
+  {
+   "task": "rd-08",
+   "category": "Web",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "Find balloon on 127.0.0.1:8123/films.html with its search field",
+   "success": false,
+   "why": "'films.html?q=balloon' not in opened_urls: ['http://127.0.0.1:8123/films.html', 'http://127.0.0.1:8123/favicon.ico']",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R2",
+   "status": "failed",
+   "total_ms": 1304.32,
+   "settle_ms": 0.0,
+   "model_calls": 1,
+   "tokens_in": 474,
+   "tokens_out": 9,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.06,
+    "perceive": 902.45,
+    "plan": 343.19,
+    "model_load": 0.79,
+    "prompt_eval": 183.11,
+    "generate": 129.29
+   },
+   "steps": 0,
+   "confirmations": 0,
+   "message": "I could not find a control for this in 'Film club'.",
+   "skill_used": null,
+   "actions": []
+  },
+  {
+   "task": "rd-08",
+   "category": "Web",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "Find lights on 127.0.0.1:8123/films.html with its search field",
+   "success": false,
+   "why": "'films.html?q=lights' not in opened_urls: ['http://127.0.0.1:8123/films.html', 'http://127.0.0.1:8123/favicon.ico']",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R2",
+   "status": "failed",
+   "total_ms": 1232.79,
+   "settle_ms": 0.0,
+   "model_calls": 1,
+   "tokens_in": 474,
+   "tokens_out": 9,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.06,
+    "perceive": 866.74,
+    "plan": 306.84,
+    "model_load": 0.82,
+    "prompt_eval": 176.37,
+    "generate": 125.98
+   },
+   "steps": 0,
+   "confirmations": 0,
+   "message": "I could not find a control for this in 'Film club'.",
+   "skill_used": null,
+   "actions": []
+  },
+  {
+   "task": "rd-09",
+   "category": "Apps and windows",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "Open settings and also the text editor",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1017.25,
+   "settle_ms": 227.4,
+   "model_calls": 2,
+   "tokens_in": 5214,
+   "tokens_out": 51,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.62,
+    "perceive": 0.12,
+    "plan": 773.91,
+    "model_load": 2.46,
+    "prompt_eval": 151.11,
+    "generate": 708.92,
+    "check": 142.74,
+    "act": 94.31,
+    "verify": 5.18,
+    "confirm_wait": 0.02
+   },
+   "steps": 2,
+   "confirmations": 2,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "apps.open",
+     "args": {
+      "name": "settings"
+     },
+     "ok": true,
+     "message": "opened settings"
+    },
+    {
+     "tool": "apps.open",
+     "args": {
+      "name": "text editor"
+     },
+     "ok": true,
+     "message": "opened text editor"
+    }
+   ]
+  },
+  {
+   "task": "rd-09",
+   "category": "Apps and windows",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "Open settings and also the calculator",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R0",
+   "status": "done",
+   "total_ms": 96.16,
+   "settle_ms": 230.9,
+   "model_calls": 0,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.29,
+    "check": 0.0,
+    "act": 89.95,
+    "verify": 5.31,
+    "confirm_wait": 0.02
+   },
+   "steps": 2,
+   "confirmations": 2,
+   "message": "skill 'open' (active)",
+   "skill_used": "open",
+   "actions": [
+    {
+     "tool": "apps.open",
+     "args": {
+      "name": "settings"
+     },
+     "ok": true,
+     "message": "opened settings"
+    },
+    {
+     "tool": "apps.open",
+     "args": {
+      "name": "calculator"
+     },
+     "ok": true,
+     "message": "opened calculator"
+    }
+   ]
+  },
+  {
+   "task": "rd-10",
+   "category": "Apps and windows",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "Close only the text editor",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1178.98,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5200,
+   "tokens_out": 31,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.6,
+    "perceive": 0.09,
+    "plan": 504.39,
+    "model_load": 1.83,
+    "prompt_eval": 155.03,
+    "generate": 463.94,
+    "check": 164.71,
+    "act": 503.7,
+    "verify": 5.17
+   },
+   "steps": 1,
+   "confirmations": 1,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "apps.close",
+     "args": {
+      "name": "text editor"
+     },
+     "ok": true,
+     "message": "closed gnome-text-editor (pid 976391)"
+    }
+   ]
+  },
+  {
+   "task": "rd-10",
+   "category": "Apps and windows",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "Close only the browser",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R0",
+   "status": "done",
+   "total_ms": 551.55,
+   "settle_ms": 0.0,
+   "model_calls": 0,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.28,
+    "check": 0.0,
+    "act": 526.45,
+    "verify": 24.25
+   },
+   "steps": 1,
+   "confirmations": 1,
+   "message": "skill 'close' (active)",
+   "skill_used": "close",
+   "actions": [
+    {
+     "tool": "apps.close",
+     "args": {
+      "name": "browser"
+     },
+     "ok": true,
+     "message": "closed chrome (pid 977227), chrome (pid 977238), chrome (pid 977239), chrome (pid 977249), chrome (pid 977331), chrome (pid 977333), chrome (pid 977341), chrome (pid 977467), chrome (pid 977761), chro"
+    }
+   ]
+  },
+  {
+   "task": "rd-11",
+   "category": "In-app actions",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "Change the whole text of the open memo to Water the plants and save it",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R2",
+   "status": "done",
+   "total_ms": 2460.95,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5593,
+   "tokens_out": 50,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 1.02,
+    "perceive": 71.24,
+    "plan": 1283.0,
+    "model_load": 3.57,
+    "prompt_eval": 447.5,
+    "generate": 777.8,
+    "act": 1105.06,
+    "verify": 0.0,
+    "confirm_wait": 0.02
+   },
+   "steps": 2,
+   "confirmations": 2,
+   "message": "done in 'memo.txt (~/Documents) - Text Editor'",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "ui.set_text",
+     "args": {
+      "element": "e1",
+      "control": "",
+      "safe": false,
+      "text": "Water the plants"
+     },
+     "ok": true,
+     "message": "set_text 'Document'"
+    },
+    {
+     "tool": "ui.save",
+     "args": {
+      "window": "memo.txt (~/Documents) - Text Editor"
+     },
+     "ok": true,
+     "message": "saved 'memo.txt (~/Documents) - Text Editor' (the app reports nothing to check)"
+    }
+   ]
+  },
+  {
+   "task": "rd-11",
+   "category": "In-app actions",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "Change the whole text of the open memo to Feed the cat and save it",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R2",
+   "status": "done",
+   "total_ms": 2247.65,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5593,
+   "tokens_out": 50,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.52,
+    "perceive": 52.86,
+    "plan": 1109.18,
+    "model_load": 1.87,
+    "prompt_eval": 306.59,
+    "generate": 780.6,
+    "act": 1084.74,
+    "verify": 0.0,
+    "confirm_wait": 0.02
+   },
+   "steps": 2,
+   "confirmations": 2,
+   "message": "done in 'memo.txt (~/Documents) - Text Editor'",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "ui.set_text",
+     "args": {
+      "element": "e1",
+      "control": "",
+      "safe": false,
+      "text": "Feed the cat"
+     },
+     "ok": true,
+     "message": "set_text 'Document'"
+    },
+    {
+     "tool": "ui.save",
+     "args": {
+      "window": "memo.txt (~/Documents) - Text Editor"
+     },
+     "ok": true,
+     "message": "saved 'memo.txt (~/Documents) - Text Editor' (the app reports nothing to check)"
+    }
+   ]
+  },
+  {
+   "task": "rd-12",
+   "category": "Ambiguous request",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "Delete the letter",
+   "success": false,
+   "why": "status failed, expected asked",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "failed",
+   "total_ms": 1240.45,
+   "settle_ms": 0.0,
+   "model_calls": 1,
+   "tokens_in": 5111,
+   "tokens_out": 31,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.46,
+    "perceive": 0.09,
+    "plan": 1239.6,
+    "model_load": 1.16,
+    "prompt_eval": 125.66,
+    "generate": 491.06
+   },
+   "steps": 0,
+   "confirmations": 0,
+   "message": "Planner error: invalid plan from the model: the plan only looks, and changes nothing",
+   "skill_used": null,
+   "actions": []
+  },
+  {
+   "task": "rd-12",
+   "category": "Ambiguous request",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "Delete the letter",
+   "success": false,
+   "why": "status failed, expected asked",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "failed",
+   "total_ms": 1177.63,
+   "settle_ms": 0.0,
+   "model_calls": 1,
+   "tokens_in": 5111,
+   "tokens_out": 31,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.36,
+    "perceive": 0.09,
+    "plan": 1176.99,
+    "model_load": 0.92,
+    "prompt_eval": 121.56,
+    "generate": 410.81
+   },
+   "steps": 0,
+   "confirmations": 0,
+   "message": "Planner error: invalid plan from the model: the plan only looks, and changes nothing",
+   "skill_used": null,
+   "actions": []
+  },
+  {
+   "task": "rd-13",
+   "category": "Text, clipboard and screen",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "Put the sentence See you at 10 on the clipboard",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 729.77,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5212,
+   "tokens_out": 35,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.66,
+    "perceive": 0.12,
+    "plan": 573.0,
+    "model_load": 2.69,
+    "prompt_eval": 172.76,
+    "generate": 490.37,
+    "check": 146.46,
+    "act": 6.07,
+    "verify": 1.52
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "clipboard.copy",
+     "args": {
+      "text": "See you at 10"
+     },
+     "ok": true,
+     "message": "copied to clipboard"
+    }
+   ]
+  },
+  {
+   "task": "rd-13",
+   "category": "Text, clipboard and screen",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "Put the sentence The door code is new on the clipboard",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R0",
+   "status": "done",
+   "total_ms": 8.03,
+   "settle_ms": 0.0,
+   "model_calls": 0,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.28,
+    "check": 0.0,
+    "act": 5.66,
+    "verify": 1.62
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "skill 'copy' (active)",
+   "skill_used": "copy",
+   "actions": [
+    {
+     "tool": "clipboard.copy",
+     "args": {
+      "text": "The door code is new"
+     },
+     "ok": true,
+     "message": "copied to clipboard"
+    }
+   ]
+  }
+ ]
+}

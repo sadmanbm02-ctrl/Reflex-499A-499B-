@@ -192,6 +192,35 @@ versions of the programs stand beside the results (`versions.txt`).
    in a second WSL system on the same laptop.
 4. The 420 runs: `source bench/ubuntu_desktop.sh && .venv/bin/python -m bench.rounds RESULTS_FOLDER`
 
+## The Windows test account
+
+**Not used for any run yet (27 December 2026).** This is the prepared set-up; what has to change in the real account
+will be added here.
+
+The agents click and type by themselves, so they never run in the owner's account. They run in a second local account
+named `bench`, a standard user without administrator rights, on the same laptop. No program can work on the desktop of
+another account, so a small loop runs there and does the jobs that the owner puts into a folder.
+
+1. The owner makes the account in PowerShell as administrator, with a password of their own: `net user bench * /add`
+2. The owner copies Python, the browser and Reflex to `C:/Users/Public/reflex-bench` (about 2.4 GB). The account can
+   read this folder but can write only into `out`, so the agents under test can change neither Reflex nor the jobs:
+   `python -m bench.windows_account copy`
+3. In the account `bench`, one start of `C:/Users/Public/reflex-bench/start.cmd`. It refuses every other account, and an
+   account that already has files of its own.
+4. The owner gives a job: `python -m bench.windows_account run -m bench.rounds C:/Users/Public/reflex-bench/out/RESULTS`
+
+What differs from a fresh account, the same for all agents:
+
+* The screen is 1280 x 800, as on Ubuntu, so that all agents get pictures of the same size.
+* New windows may come to the front at once (the "foreground lock time" of Windows is 0), as when a person starts
+  Reflex from a terminal in front. The loop itself has no window.
+* The screen does not turn off during a run.
+* Between two runs, the open apps are closed, the files and the settings of the apps are put back, volume, light mode
+  and clipboard get the same start value, and the Recycle Bin and the list of recent files of this account are emptied. How a folder was sorted stays.
+* A run that deletes a file outside of this account stops the comparison.
+
+The checkers read text files as a person sees them, also in UTF-16, which Windows PowerShell writes.
+
 ## The 35 test tasks
 
 | Id | Request | Repeat |

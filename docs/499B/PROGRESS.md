@@ -1311,3 +1311,10 @@ With `qwen3:8b` Reflex is not faster than B2 (5% slower), so the 21% of the main
 the model. New for the list of repairs after Windows: a plan that ended with a wrong "done" is learned as a skill
 (files-08, files-09); `apps.close` with 'chrome' for "the browser" is blocked on repeats (apps-05); "Delete the report"
 guesses a file that does not exist instead of asking which one (ask-01).
+
+**27 Dec, 19:50: a sound link of WSL, and the ablations.** `sol35.sh` found 31 of 35: the four sound tasks failed, because at
+the start of the test system at 18:36 WSL put a link to its own sound server ("RDP Sink") where PipeWire's socket belongs.
+The Settings window then changed that server and the checks read ours. Repaired in `bench/ubuntu_desktop.sh`, 4 of 4 again.
+**No result is affected:** both main sets ran in one session of the test system (24 to 26 December) whose log does not have
+the error, and B1 changed volume and mute there through that window. Reflex and B2 do not use the window at all. Both suites pass
+(27 December, 19:44). New: `bench/ablations.py` (no-batch, no-check, no-r2, no-skills), planned in BENCHMARK.md before the runs.

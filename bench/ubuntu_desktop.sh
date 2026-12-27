@@ -79,6 +79,13 @@ CONF
     systemctl --user unset-environment WAYLAND_DISPLAY PULSE_SERVER
     dbus-update-activation-environment --systemd DISPLAY GDK_BACKEND XDG_SESSION_TYPE \
         XDG_SESSION_CLASS XDG_CURRENT_DESKTOP PATH
+    # At some starts WSL is first and puts a link to its own sound server where ours belongs. Then
+    # the apps change that one, and the checks look at ours.
+    if [ -L "$XDG_RUNTIME_DIR/pulse/native" ]; then
+        systemctl --user stop pipewire-pulse.socket pipewire-pulse.service
+        rm -f "$XDG_RUNTIME_DIR"/pulse/{native,pid}
+        systemctl --user start pipewire-pulse.socket
+    fi
     systemctl --user restart pipewire pipewire-pulse wireplumber
     wait_for wpctl get-volume @DEFAULT_AUDIO_SINK@
     for theme in IconThemeName ThemeName; do

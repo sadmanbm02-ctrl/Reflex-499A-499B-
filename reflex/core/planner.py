@@ -121,18 +121,12 @@ _NO_READ = ("\n\nThis asks for something to be done, not for the value of a sett
 _CHANGES = r"^\W*(?:please )?(?:delete|remove|erase|trash|move|rename|copy)\b"
 _ONLY_LOOKS = ("\n\nThis asks for something to be changed: plan the step that changes it too, not "
                "only the search.")
-# "delete the recipe" and no more: it was called impossible, for want of a path
-_DELETES_IT = (r"^\W*(?:please )?(?:delete|remove|erase|trash) (?:the|my|that) [\w-]+(?: [\w-]+)?"
-               r"(?: (?:in|on|from) (?:the |my )?\w+(?: folder)?)?\W*$")
-_A_FILE = ("\n\nThis may be a file whose name has these words: files.find it in ~ and "
-           'files.trash what was found. Answer "needs":"unsupported" again only if it cannot be '
-           "a file.")
 # With only "first set_text the search field", it looked for the words among the controls.
-_PAGE_RULE = ("7. When the request is to find, search for, look for or look up something, any "
-              "words at all, use the\n   search field: set_text those words, then click its "
-              "button. "
-              'Example: for "look for tables" set_text\n   "tables". Rule 3 does not apply then. '
-              "Never type an address: the page is already open.\n")
+_PAGE_RULE = ("7. If the page has a field for searching (not one for an email, a name or a message) and "
+              "the request is\n   to find, search for, look for or look up something, any words at "
+              "all, set_text those words into it,\n   then click its button. Example: for \"look "
+              "for tables\" set_text \"tables\". Rule 3 does not apply then.\n   Never type an "
+              "address: the page is already open.\n")
 
 
 def _only_looks(request: str, plan: Plan) -> bool:
@@ -536,9 +530,6 @@ class Planner:
                 plan = parse_plan(resp.text)
             elif _only_looks(request, plan):  # "delete the letter": it was found, and "done"
                 resp = self._again(resp, user + _ONLY_LOOKS, schema)
-                plan = parse_plan(resp.text)
-            elif plan.needs == "unsupported" and re.search(_DELETES_IT, request, re.IGNORECASE):
-                resp = self._again(resp, user + _A_FILE, schema)
                 plan = parse_plan(resp.text)
             if _reads_no_setting(plan):
                 plan.steps, plan.needs = [], "unsupported"

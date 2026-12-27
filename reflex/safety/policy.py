@@ -100,13 +100,13 @@ class SafetyShield:
         """Static check of a whole plan before execution (references unresolved)."""
         # Remember which folder each files.find step searches, so that a later
         # "files.trash($s1.paths)" can be scope-checked against that folder.
-        ref_roots = {s.id: str(s.args["root"]) for s in plan.steps
+        ref_roots = {s.id: (str(s.args["root"]), str(s.args.get("pattern", ""))) for s in plan.steps
                      if s.tool == "files.find" and isinstance(s.args.get("root"), str)}
         return [(step, self.check_step(step.tool, step.args, request, ref_roots))
                 for step in plan.steps]
 
     def check_step(self, tool_name: str, args: dict[str, Any], request: str,
-                   ref_roots: dict[str, str] | None = None) -> Decision:
+                   ref_roots: dict[str, tuple[str, str]] | None = None) -> Decision:
         """Decide the tier of one step. Works with or without resolved references."""
         tool = REGISTRY.get(tool_name)
         if tool is None:

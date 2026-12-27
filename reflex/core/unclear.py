@@ -22,9 +22,10 @@ from difflib import get_close_matches
 from pathlib import Path
 
 from reflex.core.context import RunContext
-from reflex.core.schemas import Step
+from reflex.core.schemas import Plan, Step
 from reflex.core.validate import READ_ONLY, PlanError, resolve_refs
-from reflex.tools.files import CATEGORIES, FindArgs, find
+from reflex.safety.scope import out_of_scope_reason
+from reflex.tools.files import CATEGORIES, FindArgs, find, walk
 
 # tool -> (its argument that says which files, the words that ask for it)
 _CHANGES = {
@@ -42,6 +43,9 @@ _MANY = (r"\b(?:all|every\w*|each|both|any\w*|what\w*|these|those|them|clear|emp
          r"(?!(?:has|was|canvas)\b)\w+[^\Wsiu]s)\b")
 _BY_WHAT = (r"\b(old(?:er|est)?|newe(?:r|st)|recent|latest|big(?:ger|gest)?|large(?:r|st)?|huge|"
             r"small(?:er|est)?|tiny|unused|unneeded|unnecessary|useless|(?:un)?important|outdated)\b")
+# one thing, and nothing else in the request
+_THE_ONE = (r"^\W*(?:please )?(?:delete|remove|erase|trash|move|rename) (?:the|my|that) "
+            r"(?!.*(?:,| and | then ))")
 _SAYS_NOTHING = set(
     "a an the my your our this that it its one please of in on at from and or then now just also "
     "again away rid out off for me i file folder item thing name named called rename recycle bin "
@@ -72,6 +76,45 @@ def question(request: str, ctx: RunContext, steps: list[Step] | None = None) -> 
         if step.tool in _CHANGES and (asked := _which_files(text, ctx, step, steps)):
             return asked
     return None
+
+
+def point_at(request: str, ctx: RunContext, plan: Plan) -> tuple[Plan, str | None]:
+    """ "Delete the recipe": the planner looks in the wrong folder, makes up a path or gives up,
+    so find the file here. One fits: the plan acts on it. More than one: the question to ask."""
+    text = " ".join(request.lower().replace("\u2019", "'").split())
+    said = _object(text, "delete|remove|erase|trash|move|rename")
+    if (plan.needs not in (None, "unsupported") or not re.match(_THE_ONE, text) or said is None
+            or re.search(rf"{_MANY}|{_BY_WHAT}|\bfolder\b", re.sub(_PLACE, "", said))
+            or any(s.tool != "files.find" and s.tool not in _CHANGES for s in plan.steps)):
+        return plan, None
+    change = next((s for s in plan.steps if s.tool in _CHANGES), None)
+    if change is None:
+        if re.search(r"^\W*(?:please )?(?:move|rename)", text):  # where to, or to what?
+            return plan, None
+        change = Step(id="s1", tool="files.trash", args={})
+    arg = _CHANGES[change.tool][0]
+    there = _targets(change, arg, plan.steps, ctx)
+    if there and all(p.exists() for p in there):
+        return plan, None
+    words, place = _content(said), re.search(_PLACE, said)
+    names = [place[1]] if place else _FOLDERS.split("|")
+    folders = [ctx.resolve(f"~/{name.title()}") for name in names]
+    for look in (_around, walk):  # sub-folders only if nothing is at the top
+        found = sorted({p for folder in folders if folder.is_dir() for p in look(folder)
+                        if words and _fits(words, p) == words
+                        and not out_of_scope_reason(
+                            "files.trash", {"paths": str(p)}, request, ctx)})
+        if found:
+            break
+    if not found:
+        return plan, None
+    paths = [ctx.pretty(p) for p in found]
+    if len(found) > 1:
+        names = sorted({p.name for p in found})
+        return plan, _which(names if len(names) == len(found) else paths, "file")
+    step = change.model_copy(update={"id": "s1", "after": [], "args": {
+        **change.args, arg: paths[0] if change.tool == "files.rename" else paths}})
+    return plan.model_copy(update={"steps": [step], "needs": None, "reason": None}), None
 
 
 def _left_to_do(text: str, steps: list[Step]) -> list[Step]:

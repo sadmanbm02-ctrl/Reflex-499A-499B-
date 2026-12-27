@@ -10,6 +10,7 @@ import pytest
 import reflex.tools  # noqa: F401
 from reflex.core.planner import (
     Planner,
+    PlanOutcome,
     answer_it,
     ends_with_save,
     is_question,
@@ -17,7 +18,7 @@ from reflex.core.planner import (
     without_window_buttons,
 )
 from reflex.core.schemas import Plan, Step
-from reflex.core.unclear import question
+from reflex.core.unclear import point_at, question
 from reflex.llm.client import LLMResponse
 from reflex.perception.page import without_address
 from reflex.safety.policy import Risk
@@ -132,24 +133,6 @@ def test_open_the_settings_is_planned_once_more():
     assert [s.tool for s in outcome.plan.steps] == ["apps.open"] and len(calls) == 2
 
 
-@pytest.mark.parametrize("request_, calls", [
-    ("Delete the recipe", 2), ("Please remove my old map from Documents.", 2),
-    ("Remove the background from photo.png and make it smaller", 1), ("Delete everything", 1)])
-def test_a_thing_to_delete_that_may_be_a_file_is_looked_for(request_, calls):
-    replies = [{"steps": [], "needs": "unsupported", "reason": "no path"}, {"steps": [
-        {"id": "s1", "tool": "files.find", "args": {"root": "~", "pattern": "*recipe*"}},
-        {"id": "s2", "tool": "files.trash", "args": {"paths": "$s1.paths"}, "after": ["s1"]}]}]
-    asked = []
-
-    def complete(system, user, schema=None, **_):
-        asked.append(user)
-        return LLMResponse(json.dumps(replies[len(asked) - 1]), "test", "m")
-
-    out = Planner(SimpleNamespace(provider="fake", complete=complete), "linux").plan(request_, {})
-    assert len(asked) == out.response.calls == calls
-    assert (out.plan.needs is None) == (calls == 2)
-
-
 def test_a_delete_that_only_looks_is_planned_once_more_and_never_done():
     look = {"steps": [{"tool": "files.find", "args": {"root": "~/Documents", "pattern": "*a*"}}]}
     calls = []
@@ -239,3 +222,54 @@ def test_saving_is_checked_in_the_title(agent, monkeypatch, desk, message, ok):
     assert desk.pressed == ([] if desk.front == 9 else ["ctrl+s"])  # never into another window
     if ok:
         assert "cannot take back" in agent.handle("undo that").warnings[0]
+
+
+GONE = [Step(id="s1", tool="files.trash", args={"paths": ["~/Documents/recipe"]})]
+ELSEWHERE = [Step(id="s1", tool="files.find", args={"root": "~/Desktop", "pattern": "*recipe*"}),
+             Step(id="s2", tool="files.trash", args={"paths": "$s1.paths"}, after=["s1"])]
+
+
+@pytest.mark.parametrize("steps", [GONE, ELSEWHERE, []])
+@pytest.mark.parametrize("files, status", [
+    (["Documents/recipe.docx"], "done"), (["Pictures/old/recipe.png"], "done"),
+    (["Documents/recipe-a.docx", "Downloads/recipe-b.docx"], "asked"),
+    (["Documents/recipe.docx", "Downloads/recipe.docx"], "asked"), (["Documents/a.txt"], "no")])
+def test_delete_the_recipe_finds_the_recipe(monkeypatch, agent, steps, files, status):
+    _put(agent, "Documents/notes.txt", *files)
+    plan = Plan(plan_id="p", steps=steps, needs=None if steps else "unsupported")
+    monkeypatch.setattr(agent.planner, "plan", lambda request, state: PlanOutcome(plan, None))
+    result = agent.handle("Delete the recipe")
+    assert result.status == status or status == "no" and not result.success
+    left = [name for name in files if (agent.ctx.home / name).exists()]
+    assert left == ([] if status == "done" else files)
+    assert (agent.ctx.home / "Documents/notes.txt").exists()
+
+
+def test_rename_the_diary_without_its_folder(monkeypatch, agent):
+    _put(agent, "Documents/diary.txt")
+    plan = Plan(plan_id="p", steps=[
+        Step(id="s1", tool="files.find", args={"root": "~/Desktop", "pattern": "diary*"}),
+        Step(id="s2", tool="files.rename", args={"path": "$s1.paths.0", "new_name": "day.txt"},
+             after=["s1"])])
+    monkeypatch.setattr(agent.planner, "plan", lambda request, state: PlanOutcome(plan, None))
+    assert agent.handle("Rename the diary to day.txt").success
+    assert (agent.ctx.home / "Documents/day.txt").exists()
+
+
+@pytest.mark.parametrize("request_", [
+    "Remove the background from photo.png and make it smaller", "Delete the printer",
+    "Delete the old recipe", "Delete the recipes", "Delete the recipe folder"])
+def test_what_is_not_one_named_file_stays_with_the_planner(agent, request_):
+    _put(agent, "Documents/recipe.docx", "Documents/photo.png")
+    plan = Plan(plan_id="p", steps=[], needs="unsupported")
+    assert point_at(request_, agent.ctx, plan) == (plan, None)
+
+
+def test_trashing_what_is_not_there_is_no_success(agent):
+    tool = REGISTRY["files.trash"]
+    _put(agent, "Documents/a.txt")
+    result = tool.run(tool.args.model_validate({"paths": ["~/Documents/b"]}), agent.ctx)
+    assert not result.ok and "Not found" in result.message
+    both = tool.args.model_validate({"paths": ["~/Documents/b", "~/Documents/a.txt"]})
+    result = tool.run(both, agent.ctx)
+    assert result.ok and "moved 1 item(s)" in result.message and "Not found" in result.message

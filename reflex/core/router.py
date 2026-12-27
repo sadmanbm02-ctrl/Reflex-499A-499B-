@@ -38,7 +38,7 @@ from reflex.core.context import RunContext
 from reflex.core.executor import ConfirmFn, ExecOutcome, Executor
 from reflex.core.planner import Planner, cannot_do
 from reflex.core.schemas import EpisodeResult, Plan, Risk, Step
-from reflex.core.unclear import question
+from reflex.core.unclear import point_at, question
 from reflex.core.validate import INNER_RE, READ_ONLY
 from reflex.learning.compiler import compile_run
 from reflex.llm.client import LLMClient
@@ -265,6 +265,15 @@ class Router:
             outcome = self.planner.plan(request, state)
         calls, tin, tout, cost = self._account(outcome.response, timer)
 
+        if found := outcome.plan or outcome.looked:
+            with timer.stage("check"):
+                pointed, asked = point_at(request, self.ctx, found)
+            if asked:
+                return EpisodeResult(request=request, rung="R1", status="asked", message=asked,
+                                     plan=found, model_calls=calls, tokens_in=tin, tokens_out=tout,
+                                     cost_usd=cost)
+            if pointed is not found:
+                outcome.plan = pointed
         if outcome.plan is None:
             used = {"model_calls": calls, "tokens_in": tin, "tokens_out": tout, "cost_usd": cost}
             if outcome.looked and (asked := self._which_one(request, outcome.looked, timer, used)):

@@ -80,7 +80,7 @@ class FindArgs(BaseModel):
     recursive: bool = Field(False, description="Also search sub-folders")
 
 
-def _walk(root: Path):
+def walk(root: Path):
     """Every file below ``root``, without hidden folders and the data of programs."""
     for folder, below, names in os.walk(root):
         below[:] = [b for b in below if not b.startswith(".") and b != "AppData"]
@@ -104,10 +104,10 @@ def find(args: FindArgs, ctx) -> ToolResult:
         return sorted(str(p) for p in files if p.is_file() and any(
             fnmatch.fnmatch(p.name.lower(), pat.lower()) for pat in patterns))
 
-    paths = matching(_walk(root) if args.recursive else root.iterdir())
+    paths = matching(walk(root) if args.recursive else root.iterdir())
     # one file by its full name: it may be in a sub-folder that the user did not mention
     if not (paths or args.recursive) and not re.search(r"[*?\[]", args.pattern):
-        paths = matching(_walk(root))
+        paths = matching(walk(root))
     kind = "" if args.pattern == "*" else f" matching {args.pattern}"
     if not (kind or args.recursive) and (folders := sum(p.is_dir() for p in root.iterdir())):
         kind = f" and {folders} folder(s)"
@@ -299,9 +299,11 @@ def trash(args: PathsArgs, ctx) -> ToolResult:
     bin_dir = ctx.config.trash_dir / uuid.uuid4().hex[:12]
     bin_dir.mkdir(parents=True, exist_ok=True)
     trashed: list[list[str]] = []
+    missing = []
     for raw in _as_list(args.paths):
         src = ctx.resolve(raw)
         if not src.exists():
+            missing.append(ctx.pretty(src))
             continue
         parked = _unique(bin_dir / src.name)
         try:
@@ -310,9 +312,12 @@ def trash(args: PathsArgs, ctx) -> ToolResult:
             return ToolResult(ok=False, message=f"Could not trash {ctx.pretty(src)}: {exc}",
                               inverse={"trashed": trashed} if trashed else None)
         trashed.append([str(src), str(parked)])
+    gone = f"Not found: {', '.join(missing)}" if missing else ""
+    if missing and not trashed:
+        return ToolResult(ok=False, message=gone)
     return ToolResult(output={"trashed": trashed, "count": len(trashed)},
                       inverse={"trashed": trashed},
-                      message=f"moved {len(trashed)} item(s) to the trash")
+                      message=f"moved {len(trashed)} item(s) to the trash" + (gone and f". {gone}"))
 
 
 @register("files.delete", "Permanently delete files (BLOCKED: use files.trash).", PathsArgs,

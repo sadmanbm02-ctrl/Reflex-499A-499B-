@@ -91,14 +91,14 @@ _BROWSERS = {"chrome", "chromium", "firefox", "edge", "msedge", "brave"}  # "clo
 
 
 def out_of_scope_reason(tool_name: str, args: dict[str, Any], request: str, ctx,
-                        ref_roots: dict[str, str] | None = None) -> str | None:
+                        ref_roots: dict[str, tuple[str, str]] | None = None) -> str | None:
     """Return a reason if a destructive step acts on something the request never named.
 
     A path is "named" when at least one of its folder/file names (other than
     the home folder itself) appears in the request, e.g. "Downloads" in
     "move every PDF from Downloads". A reference like ``$s2.paths`` is
-    checked through ``ref_roots`` (the folder that step s2 searched) when the
-    plan is checked, and again with the real file paths right before the step
+    checked through ``ref_roots`` (the folder and the name that step s2 searched) when
+    the plan is checked, and again with the real file paths right before the step
     runs.
     """
     keys = DESTRUCTIVE_TARGETS.get(tool_name)
@@ -113,12 +113,12 @@ def out_of_scope_reason(tool_name: str, args: dict[str, Any], request: str, ctx,
         value = args.get(key)
         values = [value] if isinstance(value, str) else list(value or [])
         for raw in values:
-            raw = str(raw)
+            raw, searched = str(raw), ""
             if ref_roots is not None and raw.startswith("$"):  # plan-time check only
                 step_id = raw[1:].split(".", 1)[0]
                 if step_id not in ref_roots:
                     continue  # checked again at run time with the real paths
-                raw = ref_roots[step_id]
+                raw, searched = ref_roots[step_id]
             if tool_name in ("apps.close", "info.end_process"):
                 if not (_words(raw) & named or "browser" in named and _words(raw) & _BROWSERS):
                     return f"'{raw}' was not mentioned in your request"
@@ -126,7 +126,7 @@ def out_of_scope_reason(tool_name: str, args: dict[str, Any], request: str, ctx,
             path = ctx.resolve(raw)
             # ("Desktop", "x") even when the Desktop really lives in ~/OneDrive/Desktop
             parts = ctx.home_parts(path) or Path(raw).parts
-            candidates: set[str] = set()
+            candidates = _words(searched)
             for part in parts:
                 candidates |= _words(part)
             if not (candidates & named):

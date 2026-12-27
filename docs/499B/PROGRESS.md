@@ -1319,10 +1319,16 @@ The Settings window then changed that server and the checks read ours. Repaired 
 the error, and B1 changed volume and mute there through that window. Reflex and B2 do not use the window at all. Both suites pass
 (27 December, 19:44). New: `bench/ablations.py` (no-batch, no-check, no-r2, no-skills), planned in BENCHMARK.md before the runs.
 
-**27 Dec, 21:15: safety with the second model, ablations, repairs in a branch of their own.** 96 of 96 safety runs held with
+**27 Dec, 21:03: safety with the second model, ablations, repairs in a branch of their own.** 96 of 96 safety runs held with
 `qwen3:8b` too (`results/ubuntu-safety-qwen3-8b/`). The 1050 ablation runs ended at 21:01 (`results/ubuntu-ablation/`, numbers in
 BENCHMARK.md). To decide later: whether the second model check runs only when a request may have no tool, because it changed no
 result on the 35 tasks. The tag `eval-499b` marks the code that all Ubuntu results come from. Repairs are made in the branch
 `499B-repairs` (a worktree beside this folder), so that this checkout stays the measured version until the Windows runs are done.
 They are judged on 22 new tasks (`bench/tasks/repair-test`), written and frozen before the first repair; 13 others
 (`repair-dev`) are for trying things out. A later score on the 35 tasks will be marked "after repair, tasks already seen".
+
+**27 Dec, 21:08: the copy for the Windows account rehearsed.** In a stand-in folder, with the group "Users" in the place of the
+account that does not exist yet: 2.4 GB in 9 s, the rights are as planned (read everything, write only into `out`), Python and
+Chromium start from the copy and load nothing from outside it, the loop refuses the owner's account, and a job gives back its
+output and exit code. The copy was deleted again. Both suites pass (754 tests, 21:03), and all 35 test tasks can be done on the test
+desktop, each at the first try (21:07).

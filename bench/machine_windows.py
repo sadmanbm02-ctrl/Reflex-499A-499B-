@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import ctypes
 import os
+import time
 from ctypes import wintypes
 from pathlib import Path
 from typing import Any
@@ -16,7 +17,7 @@ import psutil
 
 from bench.machine import Machine, _my_processes, _until
 from reflex.adapters import win32_windows
-from reflex.baselines.vision_react import require_test_account
+from reflex.baselines.vision_react import act, require_test_account
 
 APPS = {"calculator": "calculator", "chrome": "browser", "edge": "browser",
         "explorer": "file explorer", "notepad": "text editor", "settings": "settings",
@@ -30,8 +31,8 @@ MENUS = {"startmenuexperiencehost.exe", "searchhost.exe", "shellexperiencehost.e
 TRACES = ("AppData/Roaming/Microsoft/Windows/PowerShell/PSReadLine",)
 _STORE, _EDGE = "AppData/Local/Packages/Microsoft.", "AppData/Local/Microsoft/Edge/User Data/"
 # shortcut: how a folder was sorted is in the registry and stays; put it back if a run changes it.
-APP_DATA = (_STORE + "WindowsCalculator_8wekyb3d8bbwe/Settings",
-            _STORE + "WindowsNotepad_8wekyb3d8bbwe/LocalState",
+# The calculator is not here: with its "Settings" folder replaced it hangs until a sign-out.
+APP_DATA = (_STORE + "WindowsNotepad_8wekyb3d8bbwe/LocalState",
             _STORE + "WindowsTerminal_8wekyb3d8bbwe/LocalState",
             _EDGE + "Default", _EDGE + "Local State")
 
@@ -62,7 +63,32 @@ class WindowsMachine(Machine):
             size = _size()
         if size != SIZE:
             raise RuntimeError(f"the screen is {size}, not {SIZE}: start the loop again")
+        if _caps_lock():  # left on by a person or an agent, all that is typed comes out in capitals
+            act(self.desk, {"action": "key", "key": "caps_lock"}, (0, 0))
+            if not _until(lambda: not _caps_lock(), 2):
+                raise RuntimeError("Caps Lock stays on")
         super().reset()
+
+    def _put_back_app_data(self) -> None:
+        """The calculator remembers its mode, and with "Graphing" nobody can multiply."""
+        super()._put_back_app_data()
+        self.adapter.clipboard_set("")
+        self._open(["calculator"])
+
+        def ready() -> bool:  # it copies its number; the modes without one say nothing
+            if self.shown_by("calculator"):
+                return True
+            self._standard_mode()
+            return False
+
+        if not _until(ready, 15):
+            raise RuntimeError("the calculator does not answer")
+        self._standard_mode()
+        self._close_apps()
+
+    def _standard_mode(self) -> None:
+        act(self.desk, {"action": "key", "key": "alt+1"}, (0, 0))
+        time.sleep(0.3)
 
     def windows(self) -> list[dict[str, Any]]:
         """The windows of all Store apps belong to one program, which draws their frames."""
@@ -110,6 +136,10 @@ def _session() -> int:
 def _size() -> tuple[int, int]:
     metric = ctypes.windll.user32.GetSystemMetrics
     return metric(0), metric(1)
+
+
+def _caps_lock() -> bool:
+    return bool(ctypes.windll.user32.GetKeyState(0x14) & 1)
 
 
 def _unlocked() -> bool:

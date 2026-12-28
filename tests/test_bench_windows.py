@@ -21,7 +21,7 @@ from bench import windows_account as account
 
 @pytest.fixture
 def pc(tmp_path, monkeypatch):
-    windows, ended, shell = [], set(), []
+    windows, ended, shell, keys = [], set(), [], []
 
     def end(self, pids):
         ended.update(pids)
@@ -37,6 +37,8 @@ def pc(tmp_path, monkeypatch):
     monkeypatch.setattr(mw, "_until", lambda true, seconds: true())
     monkeypatch.setattr(mw, "_session", mw.ctypes.windll.kernel32.WTSGetActiveConsoleSessionId)
     monkeypatch.setattr(mw, "_unlocked", lambda: True)
+    monkeypatch.setattr(mw, "_caps_lock", lambda: "caps_lock" not in keys)  # on until it is pressed
+    monkeypatch.setattr(mw, "act", lambda desk, action, size: keys.append(action["key"]))
     monkeypatch.setattr(mw, "_size", lambda: mw.SIZE)
     monkeypatch.setattr(m, "require_test_account", lambda: None)
     monkeypatch.setattr(m.Machine, "_end", end)
@@ -45,7 +47,8 @@ def pc(tmp_path, monkeypatch):
     home.mkdir()
     (home / m.MARKER).write_text(json.dumps({"keep": []}))
     machine = mw.WindowsMachine(MagicMock(), home)
-    return SimpleNamespace(machine=machine, windows=windows, ended=ended, shell=shell, home=home)
+    return SimpleNamespace(machine=machine, windows=windows, ended=ended, shell=shell, home=home,
+                           keys=keys)
 
 
 def _window(process, title, pid, **more):
@@ -124,9 +127,22 @@ def test_a_new_windows_account_is_accepted_and_keeps_its_hidden_links(pc, monkey
     assert (pc.home / ".cache").is_dir()
     (documents / "a.txt").touch()
     monkeypatch.setattr(pc.machine, "_open", lambda apps: None)
+    monkeypatch.setattr(pc.machine, "shown_by", lambda app: "0")
     pc.machine.desk.foreground.return_value = None
     pc.machine.reset()
     assert [p.name for p in documents.iterdir()] == ["My Music"]
+    assert pc.keys == ["caps_lock", "alt+1"]
+
+
+def test_the_calculator_goes_back_to_its_standard_mode(pc, monkeypatch):
+    done, answers = pc.keys, iter(["", "0"])  # "Graphing" shows no number
+    monkeypatch.setattr(m.Machine, "_put_back_app_data", lambda self: None)
+    monkeypatch.setattr(mw, "_until", m._until)
+    monkeypatch.setattr(pc.machine, "_open", done.extend)
+    monkeypatch.setattr(pc.machine, "shown_by", lambda app: next(answers))
+    monkeypatch.setattr(pc.machine, "_close_apps", lambda: done.append("close"))
+    pc.machine._put_back_app_data()
+    assert done == ["calculator", "alt+1", "alt+1", "close"]
 
 
 def test_the_loop_refuses_every_other_account():

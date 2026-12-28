@@ -145,8 +145,8 @@ class WindowsPerson(Person):
     """The same person at the desktop of Windows 11, who starts apps by their name."""
 
     NAMES = {"browser": "edge", "text editor": "notepad"}
-    # Where to click in the Settings window: the speaker, both ends of the slider, light, dark.
-    SPEAKER, SILENT, LOUD, LIGHT, DARK = (0, 0), (0, 0), (0, 0), (0, 0), (0, 0)
+    # Where to click in the Settings window: the speaker, both ends of the slider, the mode.
+    SPEAKER, SILENT, LOUD, MODE = (512, 437), (569, 437), (751, 437), (695, 323)
 
     def open(self, *apps: str) -> None:
         for app in apps:
@@ -157,6 +157,14 @@ class WindowsPerson(Person):
             self.press("enter")
             _until(lambda a=app: self.window(a), 20)
             time.sleep(1.5)
+
+    def close(self, app: str) -> None:
+        """Click the X. Notepad overlooks an Alt+F4 that is as short as B1 presses it."""
+        self.desk.activate(self.window(app))
+        time.sleep(0.5)
+        left, top, width, _ = self.desk.rect(self.window(app))
+        self.click(left + width - 24, top + 18)
+        _until(lambda: not self.window(app), 10)
 
     def setting(self, name: str, *places: tuple[int, int]) -> None:
         self.press("win+r")
@@ -177,7 +185,8 @@ class WindowsPerson(Person):
         self.setting("sound", (start + round((end - start) * percent / 100), y))
 
     def dark_mode(self, on: bool) -> None:
-        self.setting("colors", self.DARK if on else self.LIGHT)
+        self.setting("colors", self.MODE)  # opens the list: light, dark, custom
+        self.press("home", *["down"] * on, "enter")
 
     def trash(self, name: str) -> None:
         self.open("file explorer")

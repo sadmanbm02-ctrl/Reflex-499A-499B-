@@ -158,7 +158,15 @@ times, all agents with the same local model.
 * **With `qwen3:8b`, the model of this demo, the first run is not faster** than the step-by-step agent (5% slower). Repeats are.
 * Three of the five hypotheses were missed, and the report says so. Do not show the times of the demo beside this table: other model, other tasks.
 * **The table was measured before the repairs**, while the demo runs the repaired version. Say so. What the repairs changed: [REPAIRS.md](REPAIRS.md).
-* The comparison on Windows is still to come.
+
+On Windows 11, the system of this demo, the same evaluated version did worse, and the same two of five hypotheses hold:
+
+| With `qwen3.5:9b`, Windows | Tasks solved | Says "done" but it is wrong | Median time | Model calls |
+|---|---|---|---|---|
+| Reflex, first run | 71% | 23% | 1.12 s | 1.80 |
+| Reflex, repeated request | 74% | 17% | 0.17 s | 0.74 |
+| B2 | 71% | 9% | 1.37 s | 4.37 |
+| B1 | 50% | 23% | 43.0 s | 13.44 |
 
 ## If something goes wrong
 

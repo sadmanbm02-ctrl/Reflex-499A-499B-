@@ -18,7 +18,8 @@ About five minutes. Who speaks is a proposal; you two decide.
 **The results, said honestly.** Say first: the numbers were measured with the version before the repairs, and with
 `qwen3.5:9b`, while the video runs version 1.0 with `qwen3:8b`. On Ubuntu, with `qwen3.5:9b`, Reflex solved 80% of 35 tasks at the first try, 21 points more than
 the agent that looks at the screen and clicks, and was 91% faster on the tasks both solved. An agent with the same tools, working
-step by step, solved 83%. Repeats took 0.03 seconds. Three of five goals were missed. **Windows: to be filled in.**
+step by step, solved 83%. Repeats took 0.03 seconds. Three of five goals were missed. On Windows 11 Reflex solved
+71%, the agent that clicks 50% and the one that works step by step 71%, and the same three goals were missed.
 
 Recording:
 

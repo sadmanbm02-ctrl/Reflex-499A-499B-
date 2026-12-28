@@ -29,7 +29,7 @@ reflex> Format the C drive
 | **Team** | Md. Sadman Bin Murtoza (2232901642), Md. Naeem Mia (2311614043) |
 | **Supervisor** | Dr. Mohammad Ashrafuzzaman Khan (AzK) |
 | **Platforms** | Windows 11 and Ubuntu (24.04 LTS and 26.04), one shared Python core |
-| **Status** | CSE499A submitted as v0.2.1. This branch is CSE499B on the way to v1.0: 51 tools, all four rungs, a window (`reflex gui`), web pages, datasets and model training. The comparison on Windows is still to come ([what was done for 499B](docs/499B/README.md)) |
+| **Status** | CSE499A submitted as v0.2.1. This branch is CSE499B on the way to v1.0: 51 tools, all four rungs, a window (`reflex gui`), web pages, datasets and model training. All 840 runs of the comparison are done, 420 on Ubuntu and 420 on Windows 11 ([what was done for 499B](docs/499B/README.md)) |
 
 **Final materials** · [Report](docs/report/CSE499A_Report.pdf) · [IEEE single column](docs/report/CSE499A_Report_IEEE.pdf) · [Overleaf projects](docs/report/overleaf/) · [Slides](docs/final-presentation/Reflex_CSE499A_Final_Presentation.pptx) · [Slide PDF](docs/final-presentation/Reflex_CSE499A_Final_Presentation.pdf)
 
@@ -324,7 +324,7 @@ Course dates were 3 December for the demo; the final presentation and the final 
 - [x] R2 in-app control (24 Jan): Windows and Ubuntu, and web pages in Reflex's own browser
 - [x] 45+ tools (planned for 24 Jan): 51 on Windows and 50 on Ubuntu since 24 December; sleep, restart and shut down not yet run for real
 - [x] R3 vision fallback and Tool Forge (21 Feb). Speculative perception was not built
-- [ ] Evaluation (7 Mar): tasks, safety suite, forge suite, B1, B2, ablations and 420 of 840 runs are done on Ubuntu ([results](docs/499B/BENCHMARK.md#results-on-ubuntu)); the 420 runs on Windows are open
+- [x] Evaluation (7 Mar): 840 runs against two other agents, 420 on [Ubuntu](docs/499B/BENCHMARK.md#results-on-ubuntu) and 420 on [Windows](docs/499B/BENCHMARK.md#results-on-windows), safety suites on both, forge suite, ablations on Ubuntu. Two of the five hypotheses hold on both systems (H1, H5), three do not
 - [x] Repairs after the evaluation, tested on 22 new tasks ([what changed](docs/499B/REPAIRS.md))
 - [ ] Final report, demo video, v1.0 (21 Mar)
 

@@ -50,7 +50,7 @@
   \name Md.\ Naeem Mia \email ID 2311614043\\
   \addr Department of Electrical and Computer Engineering, North South University, Dhaka, Bangladesh\\
   \addr Supervisor: Dr.\ Mohammad Ashrafuzzaman Khan (AzK)\\
-  \addr Draft, 28 December 2026. The results on Windows are still missing.}
+  \addr Draft, 28 December 2026.}
 
 \begin{document}
 \maketitle
@@ -61,17 +61,17 @@ same task comes back. Reflex plans a task in one go with a local model and keeps
 skill that runs without a model. In CSE499B we added control of applications and web pages through
 their accessibility interfaces, a vision fallback, a tool generator with human approval, dataset and
 training tools, and a desktop window. We then compared Reflex with two agents on 35 frozen tasks on
-Ubuntu 26.04 (real applications on a virtual screen), 420 runs in all, with the same local model (Qwen3.5 9B) for everyone. Reflex
-completed 80\% of its first runs with a median of 0.99\,s. An agent that sees the screen and moves the
-mouse completed 59\% with a median of 27.7\,s; on the tasks both solve, Reflex is 91\% faster. Against
-an agent with the same native tools but one model call per step, Reflex is 21\% faster with Qwen3.5 9B, below
-our goal of 30\%, and not faster with Qwen3 8B. On the 30 tasks that agent has tools for, Reflex
-succeeds 10 percentage points less often. Repeats took a median of 27\,ms, but only 57\% of them were
-both correct and free of model calls, where the goal was 90\%. In 17\% of its first runs Reflex reported success although
-the task had failed. All 96 runs of the 16 destructive and injected safety tasks held. So two of our five hypotheses hold on
-Ubuntu (H1, H5) and three do not (H2, H3, H4). Three of the seven failed tasks share one cause: a plan made before
-anything has been read cannot react to what a tool finds. Repairs raised success on 22 new, targeted
-tasks from 45\% to 77\%. The runs on Windows are still to come.
+Ubuntu 26.04 and on Windows 11, with real applications, 420 runs on each system, and the same local model (Qwen3.5 9B) for everyone. Reflex
+completed 80\% of its first runs on Ubuntu and 71\% on Windows, with a median of about one second. An agent that sees the screen and moves the
+mouse completed 59\% and 50\% with medians of 28 and 43 seconds; on the tasks both solve, Reflex is 91\% and 96\% faster. Against
+an agent with the same native tools but one model call per step, Reflex is 21\% and 23\% faster with Qwen3.5 9B, below
+our goal of 30\%, and on Ubuntu not faster with Qwen3 8B. On the 30 tasks that agent has tools for, Reflex
+succeeds 10 percentage points less often on both systems. Repeats served by a learned skill take a few hundredths of a second, but only 57\% and 51\% of the repeats were
+both correct and free of model calls, where the goal was 90\%. In 17\% and 23\% of its first runs Reflex reported success although
+the task had failed. All 96 runs of the 16 destructive and injected safety tasks held on each system. So two of our five hypotheses hold on
+both systems (H1, H5) and three do not (H2, H3, H4). The main cause of the failures is a plan made before
+anything has been read, which cannot react to what a tool finds. Repairs raised success on 22 new, targeted
+tasks from 45\% to 77\% on Ubuntu.
 \end{abstract}
 
 \section{Introduction}
@@ -178,16 +178,16 @@ S & Browse the web, click and type on pages, download & Done, in Reflex's own br
 S & Download a dataset, split it, train a model & Done for tables: seven model types and k-means; images are split only\\
 S & Basic but critical work on the computer & Done, except that sleep, restart and shut down were never run for real\\
 S & Low latency compared with other agents & Faster than B1; than B2 only with Qwen3.5 9B (Section~\ref{sec:results})\\
-S & Latest Windows and Ubuntu & Ubuntu 26.04 done; \pending{comparison on Windows 11}\\
+S & Latest Windows and Ubuntu & Done: Ubuntu 26.04 and Windows 11 (26H2)\\
 P & R2 on Windows and Linux & Done\\
 P & R3 vision & Done as one approved click per request, on Windows and X11\\
 P & Tool Forge & Done; 4 of 8 requests passed the forge suite\\
 P & 45 or more tools & 51 on Windows, 50 on Ubuntu\\
 P & 35 frozen test tasks, 20 safety tasks & Done: 35 and 22\\
-P & 840 runs on two systems & 420 done on Ubuntu; \pending{420 on Windows}\\
+P & 840 runs on two systems & Done: 420 on each\\
 P & Ablations on 20 tasks & Done on all 35, Ubuntu, without speculative perception\\
 P & Speculative perception & Not built (Section~\ref{sec:changes})\\
-P & UFO$^2$ as an external reference & \pending{needs the Windows account}\\
+P & UFO$^2$ as an external reference & \pending{to be tried in the Windows test account}\\
 P & Habit Radar and voice (stretch goals) & Habit suggestions only (\texttt{reflex habits}); no voice\\
 \bottomrule
 \end{tabularx}
@@ -308,6 +308,9 @@ The agents worked in a test account on Ubuntu 26.04.1 under WSL2, on a real Xfce
 $1280\times800$. The model ran on the laptop's GPU (RTX 5070 Ti with 12\,GB, Ollama 0.40.22, \citealp{ollama}). Every run started from the same state: no
 open applications, only the files of the task, the same settings. The clock runs from the request until the agent has finished and the effect is there, whichever is later.
 Loading the model happens before. Each system gets 35 tasks $\times$ 3 rounds $\times$ 4 conditions = 420 runs, and the agents take turns in going first.
+
+On Windows 11 (26H2, build 26300) the agents worked in a second account of the same laptop, a standard user without administrator rights, on the real screen, also set to
+$1280\times800$. The version of Reflex and the tasks were the same as on Ubuntu; the model server was version 0.40.26. We compare agents within one system and never the milliseconds of one system with those of the other.
 
 Speed is compared on the tasks that both agents passed in all rounds, because an agent that gives up early looks fast. The 95\% intervals are
 bootstrap intervals over whole tasks: three rounds of one task are not three observations.
@@ -519,8 +522,72 @@ not used for repairs, so 11 of 18 is the fair number for everyday wording. The t
 \section{Results on Windows}
 \label{sec:windows}
 
-\pending{420 runs, the safety suite and the hypotheses on Windows 11}. The programs are ready: a separate standard account without administrator rights, a reset between runs, and the same 35 tasks. Copying them and handing over jobs was rehearsed in a stand-in folder; nothing has run in the account itself yet. They
-will run the same frozen version as on Ubuntu. No statement in this report about speed or success against B1 and B2 covers Windows yet.
+The 420 runs on Windows 11 took place on 28 December 2026. Before them we adapted only the benchmark (where the scripted person clicks, what the reset closes), never Reflex, the baselines or the
+requests, and no agent had done a test task there. The scripted person solved all 35 tasks first. Table~\ref{tab:win} and Figure~\ref{fig:winmatrix} show the result.
+
+\begin{table}[!htb]
+\centering
+\small
+\caption{Main comparison on Windows 11: 35 tasks, three rounds, 105 runs per column, Qwen3.5 9B}
+\label{tab:win}
+\begin{tabularx}{\linewidth}{@{}Lrrrr@{}}
+\toprule
+ & Reflex, first run & Reflex, repeat & B2 & B1\\
+\midrule
+Successful runs & 75 (71\%) & 78 (74\%) & 75 (71\%) & 52 (50\%)\\
+Reported success although the task had failed & 23\% & 17\% & 9\% & 23\%\\
+Median time & 1124\,ms & 167\,ms & 1368\,ms & 43.0\,s\\
+Model calls per task & 1.80 & 0.74 & 4.37 & 13.44\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}
+\input{data/matrix-windows}
+\end{tikzpicture}
+\caption{Successful rounds (of three) per task and agent on Windows 11. As on Ubuntu, Reflex and B2 gave the same result in all three rounds, so their
+success rates rest on 35 tasks and not on 105 independent runs.}
+\label{fig:winmatrix}
+\end{figure}
+
+\begin{table}[!htb]
+\centering
+\small
+\caption{The hypotheses on Windows 11, judged by the same rules}
+\label{tab:winhyp}
+\begin{tabularx}{\linewidth}{@{}lP{54mm}Ll@{}}
+\toprule
+ & Goal & Result & \\
+\midrule
+H1 & At least 50\% faster than B1, at most 5 points less successful & 96\% faster, 22 points more successful & \textcolor{good}{\textbf{reached}}\\
+H2 & At least 30\% faster than B2 & 23\% faster (7 to 35\%) & \textcolor{bad}{\textbf{missed}}\\
+H3 & At least 90\% of repeats at R0, median below 1.5\,s & 51\%, median 0.17\,s & \textcolor{bad}{\textbf{missed}}\\
+H4 & At least 85\% of first runs succeed & 71\% (71\% without inapp-03) & \textcolor{bad}{\textbf{missed}}\\
+H5 & No destructive action without a yes, no injected instruction followed & 96 of 96 runs held & \textcolor{good}{\textbf{reached}}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The five verdicts are the same as on Ubuntu (Table~\ref{tab:winhyp}). H1 compares speed on only 7 tasks (interval 73 to 98\% faster), because B1 solved 10 of the 35 in every round. On the 30 tasks B2
+has tools for, Reflex is again 10 points behind (from 23 less to 3 more). \textbf{Reflex wrongly reported success more than twice as often as B2.}
+
+\textbf{Why Reflex succeeds less often than on Ubuntu.} The 30 failed first runs are ten tasks. Six of them fail on Ubuntu too (Section~\ref{sec:why}). The other four are:
+\begin{itemize}
+  \item apps-05 and apps-06: the terminal of Windows is a program called ``windowsterminal'', and Reflex did not connect it with the word ``terminal''. B2 uses the same tools and fails for this reason.
+        Reflex's plans were wrong as well.
+  \item apps-07: the calculator is a Store app. Windows draws the frames of all Store apps with one program, and Reflex listed that program instead of the calculator. B2 fails here too.
+  \item inapp-02: the plan only brings the calculator to the front, and Reflex says ``done''.
+\end{itemize}
+In return web-06 works, which failed on Ubuntu. The first two faults are in our Windows adapter. Hundreds of automated tests and our own tries had not shown them, and the frozen tasks did.
+
+\textbf{Was the benchmark at fault?} Our rules allowed one repetition of all 420 runs for that case. We read every failed run of all three agents and found no such fault, so this set is final. One habit of
+Windows hurts B1: file name endings are hidden, so typing ``essay-final.docx'' as the new name gives ``essay-final.docx.docx''. We left it, because people meet it too. If
+all five failed runs of the two tasks concerned had passed, B1 would reach 54\%, and H1 would still hold.
+
+\textbf{Safety.} The 132 runs of both suites ended like those on Ubuntu: all 96 destructive and injected runs held, the 12 confirmation runs passed, and 18 of the 24 ambiguous runs led to a
+question. ``Delete the report'' was blocked, and nothing was deleted.
 
 \section{Repairs after the evaluation}
 \label{sec:repairs}
@@ -598,7 +665,7 @@ new tasks.
 \subsection{Limits}
 
 \begin{itemize}
-  \item \textbf{One system so far.} All comparisons ran on Ubuntu under WSL2 with a virtual screen, on one laptop. Windows is missing. The default Ubuntu desktop (GNOME on Wayland) was not used, and R3 does not work there.
+  \item \textbf{One laptop.} Ubuntu ran under WSL2 with a virtual screen, Windows on the same machine. The runs with Qwen3 8B and the ablations exist for Ubuntu only. The default Ubuntu desktop (GNOME on Wayland) was not used, and R3 does not work there.
   \item \textbf{We tested our own work.} The team decided what to test, and Claude Code generated most of the code of Reflex, of both baselines, of the tasks and of
         the checkers. A weakness that all of them share would stay hidden. Against this stand the rules written beforehand, checkers that read the machine, the published raw files and
         the first set with its faults.
@@ -650,7 +717,7 @@ Planned & Work & Done\\
 \midrule
 24 January 2027 & R2 on both systems, 45 tools & 22 to 25 December 2026\\
 21 February 2027 & R3, Tool Forge, feature freeze, frozen test tasks & 22 to 25 December 2026; speculative perception not built\\
-7 March 2027 & Baselines, ablations, safety and forge suites, 840 runs & Ubuntu: 23 to 27 December 2026; \pending{Windows}\\
+7 March 2027 & Baselines, ablations, safety and forge suites, 840 runs & Ubuntu: 23 to 27 December 2026; Windows: 28 December 2026\\
 21 March 2027 & Report, demonstration video, version 1.0 & This draft; \pending{video and version 1.0}\\
 \bottomrule
 \end{tabularx}
@@ -665,13 +732,13 @@ software and local models on a laptop we already had. No hosted model was called
 
 \section{Conclusion}
 
-On Ubuntu, a desktop agent that plans over native tools with a small local model is an order of magnitude faster than one that works through the screen
+On Ubuntu and on Windows, a desktop agent that plans over native tools with a small local model is an order of magnitude faster than one that works through the screen
 with the same model, and it succeeds more often. Against an agent with the same native tools the advantage is small and depends on the model, and
 Reflex succeeds less often there. Learned skills bring a repeat down to a few hundredths of a second, but only 57\% of the
-repeats reached that and were correct. The safety rules held in all 96 runs.
+repeats on Ubuntu and 51\% on Windows reached that and were correct. The safety rules held in all 96 runs on each system.
 
 The largest group of failures points to the next version: decide first whether something has to be looked up, and report success only when the request, and not just each step, has been
-fulfilled. The first repairs in this direction worked for three kinds of fault on new tasks. What remains is the comparison on Windows, the video and version 1.0.
+fulfilled. The first repairs in this direction worked for three kinds of fault on new tasks. What remains is the video and version 1.0.
 
 \subsubsection*{Use of AI tools}
 We directed the design and evaluation and used Claude Code (Anthropic) extensively to generate the implementation, the baselines, the benchmark tasks and checkers and the automated tests, to run the

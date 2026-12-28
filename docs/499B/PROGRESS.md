@@ -1441,3 +1441,15 @@ Microsoft account, no personal data, nothing from other browsers). `bench.soluti
   opened at once (Settings or the calculator was missing in 3 of 8 tries, now 0 of 40), the mode of the calculator that outlives a run, and
   Caps Lock, left on after the password was typed (26 of 35 solutions). The reset now takes about 1.5 s longer; no run includes it.
 * `bench.solutions`: **35 of 35, none at the second try** (18:24 to 18:31).
+
+### 28 Dec, 21:25: Windows is measured, the repaired version is being checked
+
+* **All 420 runs on Windows are complete and final** (18:34 to 21:11), both safety suites too (21:11 to 21:20). Every failed run of Reflex, B2 and B1 was read; no fault of
+  the benchmark, so no second set. Reflex 71% cold and 74% warm, B2 71%, B1 50%; H1 and H5 reached, H2, H3, H4 missed, as on Ubuntu. BENCHMARK.md, report, READMEs, changelog, demo and
+  video script follow. `499B-windows` is merged; work goes on in the main folder.
+* **Running in `bench`** until about 22:40 (rules in BENCHMARK.md, "The same check on Windows"): the repaired version (`15a2fbb`, folder `app-v1`) on the 35 tasks and both safety
+  suites with two models, then on the 22 repair tasks (a scripted person solved the 20 that can be solved; rt-19 and rt-20 have to be asked back).
+* **Three faults of Reflex on Windows, repaired but not in those runs:** "terminal" did not find `windowsterminal`; Store apps were listed as "applicationframehost"; closing
+  the terminal would have ended every `cmd.exe`, also programs without a window. The four tasks in `bench/tasks/windows-dev` run before (`app-v1`) and after (`app-v2`) that repair, and
+  both safety suites once more with it (`qwen3:8b`). They are practice tasks, written after the faults were known.
+* **Left:** write up those runs (BENCHMARK, REPAIRS, report), commit the repairs, whole test suite on both systems, UFO2 (download needs the user's yes), video, version 1.0.

@@ -32,6 +32,7 @@ opened instead of downloaded (web-05), and a new file was written instead of the
   model calls are saved (about 1 to 2 seconds). The Safety Shield and the question before closing an app stay.
 * **"The settings" is the app**, unless a setting is asked for. "I need the browser and the settings, please open both" was planned as reading a setting.
 * **A loop of searches is searched once.** `qwen3:8b` planned the same two searches six times and Reflex gave up. In a plan that only reads, exact repeats are dropped.
+* **The folder at the end is opened without the model.** For "zip them, …, and open the Desktop folder", `qwen3:8b` twice opened a folder of its own making.
 * **Small repairs of the same kind:** a new name after "call it" goes to the copy; only the asked value of a file is put on the clipboard;
   changes to the open document are made in its window and not in a new file; "Word files" are `.docx` files; a folder that the planner
   made up is replaced when the file is somewhere else; "delete the .old files" asks for nothing when `.old` is an ending.
@@ -50,3 +51,16 @@ which the check of that practice task had missed.
 
 The simulated computer has no document windows and no settings app, so `rd-09`, `rt-16` (settings), `rd-11` and `rt-18` (an open document) do not work there as on a real
 computer. The old code passed two of these runs by writing the file directly, past the open window.
+
+**The same known tasks on the real Ubuntu desktop, one round and its repeat, new code only** (commit `6c38c7e`; the last three repairs in the list came later):
+
+| Tasks | `qwen3.5:9b` passed | `qwen3:8b` passed |
+|---|---|---|
+| repair-dev (13) | 26 of 26 | 26 of 26 |
+| dev (14) | 26 of 28 | 26 of 28 |
+| repair-test (22) | 44 of 44 | 40 of 44 |
+| test (35) | 69 of 70 | 69 of 70 |
+
+`inapp-01` (dev) needs an open document, which this desktop does not have; it never worked there. The two single failures of the main tasks (`apps-04`: the settings;
+`multi-02`: the folder at the end) led to two of the later repairs. Open with `qwen3:8b`: `rt-07` (it searches for twelve endings of Word files) and `rt-15` (it reads the shop
+page instead of searching in it).

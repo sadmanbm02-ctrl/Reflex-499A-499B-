@@ -48,6 +48,14 @@ COPY = ("files.copy", {"sources": "~/Documents/essay.docx", "dest": "~/Documents
       ("files.open", {"path": "~/Desktop/a.zip"})], "Desktop folder"),
     ('Write "Bring a pen" in a file called pen.txt',
      [("files.write_text", {"path": "~/pen.txt", "text": "pen"})], "Bring a pen"),
+    ("Open the terminal and tell me what notes.txt says",
+     [("files.read_text", {"path": "~/notes.txt"})], "Open the terminal"),
+    ("Open notes.txt and close the terminal",
+     [("files.read_text", {"path": "~/notes.txt"}), ("apps.close", {"name": "terminal"})],
+     "Open notes.txt"),
+    ("Copy a.csv and b.csv to the Desktop",
+     [("files.find", {"root": "~", "pattern": "*.csv"}),
+      ("files.copy", {"sources": "$s1.paths", "dest": "~/Desktop"})], "a.csv"),
     ("Make a folder called Lab6 on the Desktop",
      [("files.make_dir", {"path": "~/Desktop/New"})], "Lab6"),
 ])
@@ -65,6 +73,15 @@ def test_what_a_plan_misses(request_, steps, missing):
     ("Open 127.0.0.1:8123/library.html",
      [("web.open_url", {"url": "http://127.0.0.1:8123/library.html"})]),
     ("Find report.pdf in my downloads", [("files.find", {"root": "~", "pattern": "*report*"})]),
+    ('Copy "notes.txt" to the same name in my folder called "Work"',
+     [("files.copy", {"sources": "~/notes.txt", "dest": "~/Work"})]),
+    ('I need "a.txt" copied into "Documents\\Work"',
+     [("files.copy", {"sources": "~/a.txt", "dest": "~/Documents/Work"})]),
+    ("My script writes to log.txt. Could you open the file and tell me the last three entries?",
+     [("files.read_text", {"path": "~/log.txt"}), ("ai.ask", {"text": "$s1.text"})]),
+    ("I want to delete the test files in /tmp. Could you list them before I confirm?",
+     [("files.find", {"root": "/tmp", "pattern": "*test*"})]),
+    ("Is the latest one a.csv or b.csv?", [("files.find", {"root": "~", "pattern": "*.csv"})]),
 ])
 def test_a_whole_plan_misses_nothing(request_, steps):
     assert left_out(request_, _steps(*steps)) is None

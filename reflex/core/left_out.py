@@ -15,9 +15,11 @@ the planner itself says which step covers which words.
 from __future__ import annotations
 
 import re
+from fnmatch import fnmatch
 
 from reflex.adapters.base import APP_ALIASES
 from reflex.core.schemas import Step
+from reflex.core.validate import READ_ONLY
 from reflex.safety.guard import QUOTED
 
 _FOLDERS = "desktop|documents|downloads|pictures|music|videos"
@@ -25,6 +27,10 @@ _FILE = re.compile(r"(?<![\w./:*\\-])[\w-][\w.-]*\.(?!\d+\b)[a-z\d]{1,5}\b(?![\w
 _ADDRESS = re.compile(r"\b(?:https?://|www\.|\d+(?:\.\d+){3}|localhost|(?:[\w-]+\.)+[a-z]{2,}/)\S*",
                       re.I)
 _OPENS = {"apps.open", "files.open", "web.open_url", "web.read", "web.search", "apps.window"}
+# "open the file and tell me the last line": it is read, no window is asked for
+_TO_READ = re.compile(r"^\W*(?:please )?(?:tell|show|give|read|list|check|fix|correct|summari[sz]e|"
+                      r"what|which|how)\b", re.IGNORECASE)
+_NOT_YET = re.compile(r"\bbefore (?:i|we|you) (?:confirm|decide|delete)\b", re.IGNORECASE)
 _ORDERS = {  # what a part of the request may start with -> the tools that do it
     r"open|launch": _OPENS,
     r"close|quit": {"apps.close", "info.end_process"},
@@ -64,21 +70,31 @@ def left_out(request: str, steps: list[Step]) -> str | None:
     text = " ".join(request.replace("\u2019", "'").split())
     said = _seen(" ".join(str(s.args) for s in steps))
     for quoted in re.findall(QUOTED, text):
-        if _seen(quoted[1:-1]) not in said:
+        if _seen(quoted[1:-1].replace("\\", "/")) not in said:
             return f"the text {quoted}"
-    bare = re.sub(QUOTED, " ", text)
-    for name in _FILE.findall(_ADDRESS.sub(" ", bare)):
-        if name.lower() not in said and name.lower().rpartition(".")[0] not in said:
+    bare = re.sub(QUOTED, ' "" ', text)  # the marks stay: 'called "a.txt" in' names no "in"
+    names = _FILE.findall(_ADDRESS.sub(" ", bare))
+    # "is it a.csv or b.csv?": one search for *.csv covers both, when nothing is done to them
+    searches = [str(s.args.get("pattern", "")).lower() for s in steps if s.tool == "files.find"
+                ] if len(names) > 1 and {s.tool for s in steps} <= READ_ONLY else []
+    for name in names:
+        stem = re.escape(name.lower().rpartition(".")[0])
+        if (name.lower() not in said and not re.search(rf"(?<!\w){stem}(?!\w)", said)
+                and not any(fnmatch(name.lower(), p) for p in searches)):
             return f"the name {name}"
     for name in re.findall(r"\b(?:called|named)\s+(?:the )?([\w-]+)", bare, re.IGNORECASE):
         if name.lower() not in said:
             return f"the name {name}"
     tools = {s.tool for s in steps}
     apps = _seen(" ".join(str(s.args) for s in steps if s.tool in _USES_APP))
-    for part in _PARTS.split(bare):
-        if _KEPT.search(part):
+    parts = _PARTS.split(bare)
+    for n, part in enumerate(parts):
+        if _KEPT.search(part) or _NOT_YET.search(bare):
             continue
         for verbs, does in _ORDERS.items():
+            if does is _OPENS and _TO_READ.search(" ".join(parts[n + 1:])) and not any(
+                    re.search(rf"\b{re.escape(name)}\b", part, re.IGNORECASE) for name in _APPS):
+                does = _OPENS | {"files.read_text", "data.info"}
             if (found := re.match(rf"{_START}({verbs})\b", part, re.IGNORECASE)) and not (
                     tools & does):
                 return f'the part "{part.strip()}"' if len(part.split()) > 1 else \

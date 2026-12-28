@@ -1395,7 +1395,7 @@ context into 12 GB or answers in its format. It is a download (own Python, packa
 Before pushing: both branches searched, no keys, passwords, .env files or private e-mail addresses. The Windows folder name of the owner stood in one line of this
 file and is removed (it stays in the history); the name of the laptop stands in four raw B1 result files, which stay as they are.
 
-**28 Dec, 14:50: the repairs are merged into `499B`, before the Windows runs.** Until now the merge waited for them, so that this folder stayed the measured
+**28 Dec, 14:18: the repairs are merged into `499B`, before the Windows runs.** Until now the merge waited for them, so that this folder stayed the measured
 version. The measured version now has its own folder and branch (`Reflex-499B-windows`, `499B-windows`): the same `reflex/`, test tasks and pages as tag
 `eval-499b`, and `bench.windows_account copy` refuses to run anywhere else. **Both Windows sessions, changes to the benchmark for them and their results happen
 there** and are merged from there. So the rule "same code on both systems" still holds.

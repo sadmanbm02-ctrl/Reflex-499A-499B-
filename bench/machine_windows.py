@@ -21,7 +21,7 @@ from reflex.baselines.vision_react import act, require_test_account
 
 APPS = {"calculator": "calculator", "chrome": "browser", "edge": "browser",
         "explorer": "file explorer", "notepad": "text editor", "settings": "settings",
-        "windowsterminal": "terminal"}
+        "terminal": "terminal"}
 # These go on without a window, and would show at the next start what they showed before.
 PROGRAMS = {"calculatorapp.exe", "chrome.exe", "msedge.exe", "notepad.exe", "systemsettings.exe",
             "windowsterminal.exe"}
@@ -91,9 +91,7 @@ class WindowsMachine(Machine):
         time.sleep(0.3)
 
     def windows(self) -> list[dict[str, Any]]:
-        """The windows of all Store apps belong to one program, which draws their frames."""
-        return [{**w, "process": w["title"].lower()} if w["process"] == "applicationframehost"
-                else w for w in win32_windows.listing()]
+        return win32_windows.listing()
 
     def _close_apps(self) -> None:
         """Ask first: a browser that was ended says so at its next start, and folder windows

@@ -55,9 +55,9 @@ def _window(process, title, pid, **more):
     return {"handle": pid, "pid": pid, "process": process, "title": title, **more}
 
 
-def test_store_apps_are_told_apart_by_their_title(pc):
-    pc.windows += [_window("applicationframehost", "Calculator", 1),
-                   _window("applicationframehost", "Settings", 1), _window("edge", "Books", 2),
+def test_the_open_apps_get_the_names_of_the_tasks(pc):
+    pc.windows += [_window("calculator", "Calculator", 1),
+                   _window("settings", "Settings", 1), _window("edge", "Books", 2),
                    _window("explorer", "Desktop - File Explorer", 3)]
     state = pc.machine.state()
     assert state["running_apps"] == ["browser", "calculator", "file explorer", "settings"]

@@ -31,7 +31,7 @@ KNOWN_APPS = ("word", "excel", "notepad", "explorer", "powerpoint", "edge", "chr
 EVERYDAY = {"word", "edge", "paint"}
 # What people call an app when its process has another name.
 APP_ALIASES = {"winword": "word", "excel": "excel", "powerpnt": "powerpoint",
-               "explorer": "explorer", "msedge": "edge"}
+               "explorer": "explorer", "msedge": "edge", "windowsterminal": "terminal"}
 
 
 SHOWN = 1000  # so many characters of a text the model gets to see

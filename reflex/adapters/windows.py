@@ -338,7 +338,8 @@ class WindowsAdapter(Adapter):
     def process_names(self, name: str) -> set[str]:
         if name.lower().strip() in _BROWSER:
             return {Path(default_browser()).stem.lower()}
-        return super().process_names(name) - {"explorer"}  # also the taskbar and the desktop
+        # explorer is also the taskbar and the desktop, cmd runs many programs without a window
+        return super().process_names(name) - {"explorer", "cmd"}
 
     def _windows_of(self, name: str) -> list[dict[str, Any]]:
         from reflex.adapters.win32_windows import listing, windows_of

@@ -46,6 +46,12 @@ def _text(call, hwnd) -> str:
     return buffer.value
 
 
+def app_of(process: str, title: str) -> str:
+    if process == "applicationframehost":  # it draws the frame of every Store app
+        return title.rsplit(" - ", 1)[-1].lower()
+    return PROCESS_NAMES.get(process, process)
+
+
 def listing() -> list[dict[str, Any]]:
     """The windows a person would see on the taskbar, front to back."""
     out: list[dict[str, Any]] = []
@@ -65,7 +71,7 @@ def listing() -> list[dict[str, Any]]:
         except psutil.Error:
             process = ""
         out.append({"handle": hwnd, "pid": pid.value, "title": title,
-                    "process": PROCESS_NAMES.get(process, process)})
+                    "process": app_of(process, title)})
         return True
 
     _user32.EnumWindows(_CALLBACK(visit), 0)

@@ -51,6 +51,10 @@ _APPS = {
     **{name: {name, *(other for other, found in APP_ALIASES.items() if set(found) & set(processes)),
               *processes} for name, processes in APP_ALIASES.items() if name != "files"},
 }
+_OTHERS_STAY = re.compile(r"^\W*(?:(?:leav\w+|keep)\b.*\b(?:open|running|alone|as (?:it|they) "
+                          r"(?:is|are))|.*\bstays?\b.*\b(?:open|running))\W*$", re.IGNORECASE)
+_MORE = re.compile(r"\b(?:the|my|also|too|both|please|now|for me|up|app|application|program|window)"
+                   r"s?\b", re.IGNORECASE)
 _USES_APP = {"apps.open", "apps.close", "apps.window", "files.open", "web.open_url", "web.search",
              "info.end_process", "apps.list"}
 
@@ -98,6 +102,26 @@ def apps_to_close(request: str) -> list[str]:
             if re.match(rf"{_START}(?:close|quit|exit|shut)\b", part, re.IGNORECASE)
             and not _KEPT.search(part)
             for name in _APPS if re.search(rf"\b{re.escape(name)}\b", part, re.IGNORECASE)]
+
+
+def only_apps(request: str) -> list[tuple[str, str]]:
+    """(tool, app) for each app when the request does nothing but open and close apps:
+    "start the terminal and the settings for me". Empty when any other word is left."""
+    found: list[tuple[str, str]] = []
+    tool = None
+    for part in _PARTS.split(request):
+        if not part.strip() or _OTHERS_STAY.search(part):
+            continue
+        if order := re.match(rf"{_START}(?:(open|launch|start)|close|quit)\b", part, re.IGNORECASE):
+            tool, part = "apps.open" if order[1] else "apps.close", part[order.end():]
+        named = {}
+        for name in sorted(_APPS, key=len, reverse=True):
+            part, times = re.subn(rf"\b{re.escape(name)}\b", " ", part, flags=re.IGNORECASE)
+            named |= {name: times} if times else {}
+        if not tool or not named or _MORE.sub("", part).strip(" .!"):
+            return []
+        found += [(tool, name) for name in named]
+    return found
 
 
 def other_order(request: str, app: str) -> str | None:

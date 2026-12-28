@@ -22,7 +22,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from reflex.core.left_out import apps_to_close
+from reflex.core.left_out import apps_to_close, only_apps
 from reflex.core.schemas import Plan, Step
 from reflex.core.unclear import size_as_said
 from reflex.core.validate import POWERS_OFF, READ_ONLY, PlanError, validate_plan
@@ -611,7 +611,11 @@ class Planner:
         reason = None
         try:
             plan = parse_plan(resp.text)
-            if not is_question(request) and _reads_no_setting(plan):  # "open the settings"
+            if apps := only_apps(request):  # "start the terminal and the settings" is all said
+                plan.needs = None
+                plan.steps = [Step(id=f"s{n}", tool=tool, args={"name": app})
+                              for n, (tool, app) in enumerate(apps, 1)]
+            elif not is_question(request) and _reads_no_setting(plan):  # "open the settings"
                 resp = self._again(resp, user + _NO_READ, schema)
                 plan = parse_plan(resp.text)
             elif _only_looks(request, plan):  # "delete the letter": it was found, and "done"

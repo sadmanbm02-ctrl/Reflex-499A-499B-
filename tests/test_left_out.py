@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from reflex.core.left_out import apps_to_close, left_out, other_order
+from reflex.core.left_out import apps_to_close, left_out, only_apps, other_order
 from reflex.core.planner import _ui_steps, close_what_is_named, name_the_copy, take_only
 from reflex.core.schemas import Plan, Step
 from reflex.core.unclear import point_at, question
@@ -111,6 +111,26 @@ def test_apps_to_close_come_from_the_request_and_never_from_a_list():
     assert [s.args.get("name") for s in close_what_is_named(
         "Quit the calculator and close the browser", several)] == [None, "calculator", "browser"]
     assert close_what_is_named("Close everything", steps) == steps
+
+
+@pytest.mark.parametrize(("request_", "steps"), [
+    ("Please start the terminal and the settings for me", "open terminal, open settings"),
+    ("Close the browser but leave everything else open", "close browser"),
+    ("Quit the terminal, the other programs stay open", "close terminal"),
+    ("Close the text editor and start the calculator", "close text editor, open calculator"),
+    ("Open the calculator, the terminal and the browser.", "open calculator, open terminal, "
+                                                           "open browser"),
+    ("Open the calculator and work out 5 times 3", ""),
+    ("Open the terminal as administrator", ""),
+    ("Open the calculator and keep it on top", ""),
+    ("Close everything except the browser", ""),
+    ("Don't close the browser", ""),
+    ("Is the calculator open?", ""),
+    ("Open settings.json", ""),
+    ("Start a timer", ""),
+])
+def test_a_request_that_only_opens_and_closes_apps_says_the_whole_plan(request_, steps):
+    assert ", ".join(f"{tool[5:]} {app}" for tool, app in only_apps(request_)) == steps
 
 
 def test_only_one_value_of_a_text_is_passed_on():

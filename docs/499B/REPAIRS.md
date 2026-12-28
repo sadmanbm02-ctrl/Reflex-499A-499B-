@@ -117,5 +117,7 @@ not run again: the numbers above belong to the tag.
 In 444 recorded replays (main comparison, ablations, second model, repairs) no text argument kept a number from an earlier request, so the
 first fault did not touch a published result. 18 pairs of requests with other values (`qwen3:8b`, sandbox) showed no further wrong replay.
 Fifteen wordings of a split, one run each with the same model, gave the shares that were asked for.
+After the search options were added, the planner sets gave 191 of 205 with `qwen3:8b` (before 191) and 193 with `qwen3.5:9b` (before 191), and the whole test
+suite passed on Windows and Ubuntu.
 **Left as it is:** "delete the oldest file in Downloads" was planned as permanent deletion, which is always blocked; the message offers the trash.
 **Not caught:** a word instead of a number that the model wrote in its own words into such an argument.

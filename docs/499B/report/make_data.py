@@ -10,6 +10,8 @@ import statistics
 import sys
 from pathlib import Path
 
+import yaml
+
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[2]))
 from bench.analyze import latency  # noqa: E402
@@ -116,6 +118,16 @@ def write_stages(rows):
     print("\n".join(lines))
 
 
+def write_tasks():
+    lines = ["\\begin{longtable}{@{}P{17mm}P{136mm}@{}}", "\\toprule", "Task & Request\\\\",
+             "\\midrule", "\\endhead"]
+    for path in sorted((HERE.parents[2] / "bench/tasks/test").glob("*.yaml")):
+        task = yaml.safe_load(path.read_text(encoding="utf-8"))
+        request = task["request"].replace("%", "\\%").replace("_", "\\_")
+        lines.append(f"{task['id']} & {request}\\\\")
+    write("tasks.tex", [*lines, "\\bottomrule", "\\end{longtable}"])
+
+
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     for name in ("ubuntu-main", "ubuntu-qwen3-8b", "ubuntu-ablation"):
@@ -125,3 +137,4 @@ if __name__ == "__main__":
     write_ecdf(main)
     write_matrix(main)
     write_stages(main)
+    write_tasks()

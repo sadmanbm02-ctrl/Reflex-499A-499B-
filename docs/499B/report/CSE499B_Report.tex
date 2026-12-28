@@ -1,0 +1,679 @@
+% CSE499B report, draft. Same format as the CSE499A report (TMLR style, docs/report/).
+% Figures and tables from raw files: python docs/499B/report/make_data.py
+% Build:  wsl -d Ubuntu-24.04 -- bash docs/499B/report/build.sh
+\ifdefined\pdfsuppressptexinfo\pdfsuppressptexinfo=15\fi
+\documentclass[10pt]{article}
+\usepackage[preprint]{tmlr}
+\raggedbottom
+
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric}
+\usepackage{graphicx}
+\usepackage[section]{placeins}
+\usepackage[hyphens]{url}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black,
+  pdftitle={},pdfauthor={},pdfcreator={},pdfproducer={},pdfsubject={},pdfkeywords={}]{hyperref}
+
+\input{figs/style}
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.8}
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{4}
+\setlength{\belowcaptionskip}{5pt}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\setlist[itemize]{topsep=2pt,itemsep=1pt,leftmargin=2em}
+\setlist[enumerate]{topsep=2pt,itemsep=1pt,leftmargin=2em}
+% table rows from a file (plain \input breaks before \bottomrule)
+\makeatletter\newcommand{\rows}[1]{\@@input #1 }\makeatother
+% a gap that only the team or the Windows runs can close; build.sh counts them
+\newcommand{\pending}[1]{\textcolor{bad}{\textbf{[Open: #1]}}}
+
+\lhead{CSE499B Senior Design II, Section 11, Group 7, North South University}
+
+\title{Reflex: A Self-Learning, Low-Latency Desktop Autopilot\\for Windows and Linux\\[2pt]
+  \large Part II: In-App Control, Tool Forge and the Main Evaluation}
+
+\author{\name Md.\ Sadman Bin Murtoza \email ID 2232901642\\
+  \name Md.\ Naeem Mia \email ID 2311614043\\
+  \addr Department of Electrical and Computer Engineering, North South University, Dhaka, Bangladesh\\
+  \addr Supervisor: Dr.\ Mohammad Ashrafuzzaman Khan (AzK)\\
+  \addr Draft, 28 December 2026. The results on Windows are still missing.}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Desktop agents that ask a large model before every action are slow, and they are slow again when the
+same task comes back. Reflex plans a task in one go with a local model and keeps a verified plan as a
+skill that runs without a model. In CSE499B we added control of applications and web pages through
+their accessibility interfaces, a vision fallback, a tool generator with human approval, dataset and
+training tools, and a desktop window. We then compared Reflex with two agents on 35 frozen tasks on a real
+Ubuntu 26.04 desktop, 420 runs in all, with the same local model (Qwen3.5 9B) for everyone. Reflex
+completed 80\% of its first runs with a median of 0.99\,s. An agent that sees the screen and moves the
+mouse completed 59\% with a median of 27.7\,s; on the tasks both solve, Reflex is 91\% faster. Against
+an agent with the same tools but one model call per step, Reflex is 21\% faster with Qwen3.5 9B, below
+our goal of 30\%, and not faster with Qwen3 8B. On the 30 tasks that agent has tools for, Reflex
+succeeds 10 percentage points less often. Repeats took a median of 27\,ms, but only 57\% of them were
+both correct and free of model calls, where the goal was 90\%. In 17\% of its first runs Reflex reported success although
+the task had failed. All 96 runs of the 16 destructive and injected safety tasks held. So two of our five hypotheses hold on
+Ubuntu (H1, H5) and three do not (H2, H3, H4). The failures have one main cause: a plan made before
+anything has been read cannot react to what a tool finds. Repairs for this raised success on 22 new, targeted
+tasks from 45\% to 77\%. The runs on Windows are still to come.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Today's computer-use agents look at the screen, ask a large model for one action, perform it and look
+again \citep{xie2024osworld}. \citet{abhyankar2026osworldhuman} timed such agents and found that
+planning and reflection took 87\% of the task time of one of them, while the clicks and
+the typing took under 2\%. For a person who wants the sound off, that wait is
+longer than doing it by hand.
+
+Reflex approaches this with a ladder of four rungs (Figure~\ref{fig:ladder}). A request goes to the
+cheapest rung that can answer it and climbs only when that rung fails. In CSE499A we built the two
+lower rungs and tested them in a simulated machine: R0 replays a learned skill without a model, and R1
+plans the whole task with one call to a local model. That pilot had 15 tasks, all known to us while we built the system.
+
+CSE499B asks whether the idea survives a fair test. The questions are
+\begin{enumerate}
+  \item Is Reflex faster than an agent that works through the screen, and does it succeed as often?
+  \item How much of the gain comes from the ladder, and how much merely from having good tools?
+  \item How often does a learned skill serve a repeated request correctly?
+  \item Do the safety rules hold when requests are destructive or when files and pages contain planted instructions?
+\end{enumerate}
+
+This report makes four contributions:
+\begin{itemize}
+  \item the two upper rungs, R2 (controls of applications and web pages) and R3 (one approved click found by a vision
+        model), and Tool Forge, which lets a local model write a missing tool that a person has to approve;
+  \item a benchmark of 35 test tasks and 22 safety tasks on a real desktop, frozen before any agent ran on it, with
+        rules for each hypothesis that were also written beforehand;
+  \item a comparison with two baselines, a second planning model and four ablations, 1{,}785 runs on the 35 tasks in the main sets and
+        264 safety runs, all published with their raw files;
+  \item an analysis of why Reflex fails, and repairs that were scored once on new tasks.
+\end{itemize}
+
+The main finding is less flattering than the pilot. Replay is where the time is saved. Planning everything at once is moderately
+faster than planning step by step, but it is blind: the plan is fixed before the first file has been read.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\small,
+  rung/.style={draw=rflx,fill=soft,rounded corners=2pt,minimum height=8.5mm,anchor=west,align=left,inner xsep=6pt}]
+  \node[rung,minimum width=50mm] at (0,0) {\textbf{R0 Reflex}: replay a skill};
+  \node[rung,minimum width=68mm] at (0,1.1) {\textbf{R1 Plan}: one plan over native tools};
+  \node[rung,minimum width=86mm] at (0,2.2) {\textbf{R2 Ground}: controls of an app or web page};
+  \node[rung,minimum width=104mm] at (0,3.3) {\textbf{R3 See}: one click found in a picture of the window};
+  \node[anchor=west] at (10.8,0) {no model call};
+  \node[anchor=west] at (10.8,1.1) {1 call, 1 check};
+  \node[anchor=west] at (10.8,2.2) {1 call per window};
+  \node[anchor=west] at (10.8,3.3) {vision model, asks first};
+  \draw[-{Stealth},thick] (-0.35,0) -- (-0.35,3.3) node[midway,rotate=90,above] {climb on failure};
+  \draw[-{Stealth},thick,rflx] (10.2,1.1) -- (10.2,0) node[midway,left] {learn};
+\end{tikzpicture}
+\caption{The Reflex Ladder with all four rungs. R0 and R1 are from CSE499A, R2 and R3 from CSE499B. Only
+verified R1 plans become skills; work on rungs R2 and R3 is not learned.}
+\label{fig:ladder}
+\end{figure}
+
+\section{Related work}
+\label{sec:related}
+
+\textbf{Benchmarks.} OSWorld tests agents on 369 tasks on real computers with checkers that read the final state
+\citep{xie2024osworld}; Windows Agent Arena does so on Windows \citep{bonatti2025waa}. OSWorld-Human adds
+human step counts and timing \citep{abhyankar2026osworldhuman}. We follow the same pattern (setup, request,
+checker), with short everyday tasks and with the clock as a main result.
+
+\textbf{Desktop agents.} UFO and UFO$^2$ drive Windows applications, UFO$^2$ with native interfaces, UI Automation and
+several actions per model call \citep{zhang2025ufo,zhang2026ufo2}. Agent~S retrieves past experience for its plans
+\citep{agashe2025agents}. AXIS prefers application interfaces over clicking \citep{lu2025axis}. Reflex shares the preference
+for native interfaces. It differs in running on a small local model and in replaying skills without any model.
+
+\textbf{Planning at once or step by step.} ReAct makes one model call per action and sees each result
+\citep{yao2023react}; LLMCompiler plans all calls together and runs independent ones in parallel
+\citep{kim2024llmcompiler}. Our two conditions, Reflex and B2, are close to these two designs, and
+Section~\ref{sec:ablation} measures the trade between them on a desktop.
+
+\textbf{Learning.} Voyager stores code skills \citep{wang2024voyager}, Agent Workflow Memory induces workflows from past runs
+\citep{wang2025awm}, and LATM has a strong model write tools for a weaker one \citep{cai2024latm}. In Agent Workflow Memory the
+stored knowledge is read by a model again. A Reflex skill is a template that the executor fills in and runs. Tool Forge is close to LATM, with a
+fixed list of allowed commands and two human approvals added.
+
+\textbf{Safety.} AgentDojo and OS-Harm test agents against injected instructions and misuse
+\citep{debenedetti2024agentdojo,kuntz2025osharm}. Our safety suite is far smaller and covers destructive, injected and ambiguous
+requests.
+
+\section{Requirements}
+\label{sec:req}
+
+The requirements come from the proposal and from our supervisor, who asked for a graphical window beside the
+command line with low latency, web browsing and downloads, basic but critical work on the computer, and heavier jobs such as
+downloading a dataset, splitting it and training a model. Table~\ref{tab:req} shows where each one stands.
+
+\begin{table}[!htb]
+\centering
+\small
+\caption{Requirements of CSE499B and their state (P: proposal, S: supervisor)}
+\label{tab:req}
+\begin{tabularx}{\linewidth}{@{}lP{62mm}L@{}}
+\toprule
+ & Requirement & State\\
+\midrule
+S & Graphical window beside the command line & Done (\texttt{reflex gui})\\
+S & Browse the web, click and type on pages, download & Done, in Reflex's own browser; no logins\\
+S & Download a dataset, split it, train a model & Done for tables: seven model types and k-means; images are split only\\
+S & Basic but critical work on the computer & Done, except that sleep, restart and shut down were never run for real\\
+S & Low latency compared with other agents & Faster than B1; than B2 only with Qwen3.5 9B (Section~\ref{sec:results})\\
+S & Latest Windows and Ubuntu & Ubuntu 26.04 done; \pending{comparison on Windows 11}\\
+P & R2 on Windows and Linux & Done\\
+P & R3 vision & Done as one approved click per request, on Windows and X11\\
+P & Tool Forge & Done; 4 of 8 requests passed the forge suite\\
+P & 45 or more tools & 51 on Windows, 50 on Ubuntu\\
+P & 35 frozen test tasks, 20 safety tasks & Done: 35 and 22\\
+P & 840 runs on two systems & 420 done on Ubuntu; \pending{420 on Windows}\\
+P & Ablations on 20 tasks & Done on all 35, Ubuntu, without speculative perception\\
+P & Speculative perception & Not built (Section~\ref{sec:changes})\\
+P & UFO$^2$ as an external reference & \pending{needs the Windows account}\\
+P & Habit Radar and voice (stretch goals) & Habit suggestions only (\texttt{reflex habits}); no voice\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{The system}
+\label{sec:method}
+
+This section describes the evaluated version (tag \texttt{eval-499b}). The repairs made after the evaluation are described in
+Section~\ref{sec:repairs}. The CSE499A report covers the parts that did not change: the planner's output grammar, the executor, the
+Reflex Compiler and the undo journal.
+
+\subsection{From a request to a verified result}
+
+A request guard first refuses forbidden kinds of request, such as formatting a drive, without any model.
+If a learned skill matches the words, R0 fills in the new values and runs it. Otherwise the local model writes a plan of at most 12 steps over
+the tool catalogue. The Safety Shield rates every step as safe, to be confirmed, or blocked. The executor runs independent steps in parallel,
+checks each result and records how to undo it. A verified plan becomes a skill.
+
+Small local models made two mistakes often enough to need rules of their own. They planned something similar when no tool covered the request, and
+they added steps nobody had asked for, such as a notification. A plan that changes something therefore gets a second short question to the same model: does it do what
+was asked? Without a clear yes, Reflex shows the plan and asks the user. Unasked notifications, file writes, clipboard copies and
+openings are left out. A plain question may only read. When a request does not say which file or application it means, Reflex asks back and does nothing until
+it knows.
+
+\subsection{R2: controls instead of pixels}
+
+R2 reads the controls of a window as a list of roles and names, through UI Automation on Windows \citep{uia} and AT-SPI on Linux \citep{atspi}. The model
+picks controls from this list, Reflex acts on them through the same interface and reads the state back. It never clicks by position, never acts on
+terminals or password fields, and asks before it presses an ordinary button or replaces text. For web pages the
+same rung uses a separate browser driven by Playwright \citep{playwright}. That browser starts empty, so Reflex is logged in nowhere. It stops when a page leads to a
+site the user did not name, and buttons that send or buy something are left out unless the request says so.
+
+\subsection{R3: one approved click}
+
+Some programs draw their own buttons, and no list of controls exists. For one click on one named thing, Reflex takes a picture of that window, asks a small
+vision model (LFM3-VL 2B, \citealp{lfm3vl}) where it is, rests the mouse pointer there so that the user can see the spot, and clicks only after a yes. The model has to
+point twice, the second time in an enlarged part of the picture, and both answers must agree. On 50 controls in five windows it found 39. For 30 names that were not in the window it
+gave a place 6 times, against 17 without the second look. The picture stays in memory and goes only to the local model.
+
+\subsection{Tool Forge}
+
+When no tool covers a request, \texttt{reflex forge} lets a local model write one. The generated code has no access to files or programs. It can only ask Reflex
+for commands from a fixed list, and Reflex reads the old value first and builds the command that restores it. The user sees the exact change, for example
+\emph{monitor timeout: 0 to 7 minutes}, approves a trial that is put back, and then decides whether to keep the tool. A kept tool asks before
+each use until it has worked three times.
+
+\subsection{Data and learning tasks}
+
+``Fetch the wine dataset, split it 80/10/10 and train a random forest on it'' is one request with one plan. The tools download or load a table, split it
+into training, validation and test sets, and train one of seven model types or k-means, with progress and a working stop button. Images
+can be split into folders but not trained on.
+
+\subsection{Two front ends}
+
+The window (Tkinter) and the command line use the same agent. The window stays loaded, so the start of the program falls away: in ten repeats per request in the sandbox
+(22 December, an earlier version, Qwen3 8B) a volume change took 36\,ms in the window and 416\,ms on the command line, and a plan with two steps 822 against 1169\,ms. This compares two ways into Reflex and not
+Reflex with other agents.
+
+\subsection{Changes from the proposal}
+\label{sec:changes}
+
+\begin{itemize}
+  \item \textbf{Speculative perception was not built.} It was meant to read the screen while the model plans. In our runs, reading the state took
+        about 0.06\,s of a first run, so there was little to gain.
+  \item \textbf{R3 is one approved click}, not a loop of steps on numbered marks. The vision models that fit on the laptop beside the planner were not reliable
+        enough to click without a person.
+  \item \textbf{All models are local.} The proposal allowed hosted models for B1 and for difficult plans. Everything here ran on one laptop at no cost per request.
+  \item \textbf{The ablations cover all 35 tasks} instead of 20, so that nobody has to trust our choice.
+  \item \textbf{Ubuntu 26.04} replaces 24.04 for the main runs, because it is the current release.
+\end{itemize}
+
+\section{Evaluation method}
+\label{sec:setup}
+
+\subsection{Tasks}
+
+DeskBench-50 has 15 development tasks from CSE499A (one more was added later) and 35 test tasks in eight categories
+(Appendix~\ref{app:tasks}). Each task has a setup, a request in plain English, a second wording with other values for the repeat, and a checker
+that reads the final state of the machine or the final answer. What an agent says about its own success is ignored. The test tasks,
+the prompts, the tools and the rules for the hypotheses were frozen on 25 December 2026, before any agent ran on the tasks; an automated test fails if a frozen file
+changes. For every task a script with mouse and keyboard, without any agent, shows that the check fails before the work, passes after it, and fails for the
+work of the other request.
+
+\subsection{Agents}
+
+\begin{description}[leftmargin=0pt,itemsep=1pt,topsep=2pt]
+  \item[Reflex, first run] The full system with an empty library of learned skills.
+  \item[Reflex, repeat] The same request with another value, right after the first run.
+  \item[B2, Tool-ReAct] The same tools as Reflex, one model call per step \citep{yao2023react}.
+  \item[B1, Vision-ReAct] No tools. It gets a picture of the screen and answers with one mouse or keyboard action, up to 25 per task, with the last three steps
+        in its prompt and sampling as in OSWorld \citep{xie2024osworld}.
+\end{description}
+
+All four use Qwen3.5 9B \citep{qwen35}, because B1 needs a model that can see. Reflex ships with the smaller Qwen3 8B \citep{qwen2025}, which cannot, so we
+ran Reflex and B2 a second time with that model. Both baselines are our own programs. B1's settings were chosen on development tasks by a rule
+written down before; the two candidates were close (9 against 8 of 26 runs).
+
+\subsection{Machine, clock and runs}
+
+The agents worked in a test account on Ubuntu 26.04.1 under WSL2, on a real Xfce desktop with a virtual screen of
+$1280\times800$. The model ran on the laptop's GPU (RTX 5070 Ti with 12\,GB, Ollama 0.40.22, \citealp{ollama}). Every run started from the same state: no
+open applications, only the files of the task, the same settings. The clock runs from the request until the agent has finished and the effect is there, whichever is later.
+Loading the model happens before. Each system gets 35 tasks $\times$ 3 rounds $\times$ 4 conditions = 420 runs, and the agents take turns in going first.
+
+Speed is compared on the tasks that both agents passed in all rounds, because an agent that gives up early looks fast. The 95\% intervals are
+bootstrap intervals over whole tasks: three rounds of one task are not three observations.
+
+\subsection{Two sets, and which one counts}
+
+The first 420 runs showed eight faults of the benchmark itself, for example a menu that stayed open and took the keyboard from the next
+run, or a missing desktop service that kept dark mode from working. Most of them hurt B1. We repaired them, changed nothing in Reflex or the baselines, and decided before the second set that it
+would be the final one whatever it showed. The first set is published next to it and leads to the same four verdicts.
+
+\section{Results on Ubuntu}
+\label{sec:results}
+
+\subsection{Main comparison}
+
+\begin{table}[!htb]
+\centering
+\small
+\caption{Main comparison on Ubuntu 26.04 with Qwen3.5 9B: 105 runs per column. The median time covers all runs, also failed ones.}
+\label{tab:main}
+\begin{tabularx}{\linewidth}{@{}Lrrrr@{}}
+\toprule
+ & Reflex, first run & Reflex, repeat & B2 & B1\\
+\midrule
+Successful runs & 84 (80\%) & 90 (86\%) & 87 (83\%) & 62 (59\%)\\
+Reported success although the task had failed & 17\% & 14\% & 14\% & 21\%\\
+Median time & 992\,ms & 27\,ms & 1292\,ms & 27.7\,s\\
+Model calls per task & 1.74 & 0.69 & 3.70 & 10.82\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Table~\ref{tab:main} gives the totals, Figure~\ref{fig:matrix} the outcome per task and Figure~\ref{fig:ecdf} the distribution of the times.
+
+\textbf{Against the screen agent (B1).} On the 9 tasks that both solve every time, Reflex takes a median of 1.1\,s and B1 13.0\,s, which is 91\% less
+(interval 86 to 96\%). Reflex also succeeds more often, by 21 points (1 to 39). B1 solved only 11 of the 35 tasks in all three rounds.
+It does solve tasks that Reflex fails, such as finding a file in a sub-folder.
+
+\textbf{Against the same tools, step by step (B2).} On 25 tasks that both solve, Reflex is 21\% faster (9 to 36\%). Our goal was 30\%. On
+the 30 tasks B2 has tools for, Reflex succeeds 10 points less often (interval from 20 less to equal). The totals in Table~\ref{tab:main} are close only because
+Reflex can also work inside applications and pages, where B2 has no tools.
+
+\textbf{Repeats.} 66 of 105 repeats (63\%) were served by a skill, and 60 (57\%) were served by a skill and correct. A repeat served this way takes a
+few hundredths of a second. Five tasks run on R2, which Reflex does not learn, and in a sixth the repeat needs a wider template. So
+at most 83\% were possible, which we had counted from the wording before the runs.
+
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}
+\input{data/matrix}
+\end{tikzpicture}
+\caption{Successful rounds (of three) per task and agent in the main comparison. Reflex and B2 always gave the same
+result in all three rounds; B1 varies.}
+\label{fig:matrix}
+\end{figure}
+
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.86\linewidth,height=62mm,xmode=log,xmin=3,xmax=300000,ymin=0,ymax=102,
+  xtick={10,100,1000,10000,100000},xticklabels={10\,ms,100\,ms,1\,s,10\,s,100\,s},
+  xlabel={Time until the task has ended (log scale)},ylabel={Runs ended (\%)},grid=major,grid style={gray!20},
+  tick label style={font=\footnotesize},label style={font=\footnotesize},
+  legend style={font=\footnotesize,at={(0.5,-0.27)},anchor=north,legend columns=4,draw=none,
+  /tikz/every even column/.append style={column sep=4mm}}]
+  \input{data/ecdf}
+  \legend{Reflex repeat,Reflex first run,B2,B1}
+\end{axis}
+\end{tikzpicture}
+\caption{Share of runs that had ended by a given time, failed runs included (105 per agent).}
+\label{fig:ecdf}
+\end{figure}
+
+\begin{table}[!htb]
+\centering
+\small
+\caption{Where the time goes: mean milliseconds per run. Means are larger than the medians of Table~\ref{tab:main}, because a few runs are long. ``Model'' includes
+Reflex's second check. ``Waiting'' is B1 waiting until the screen stands still.}
+\label{tab:stages}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & Total & Model & Acting & Waiting & Other & Model share\\
+\midrule
+\rows{data/stages}
+\bottomrule
+\end{tabular}
+\end{table}
+
+Even with a small local model, the model takes most of the time (Table~\ref{tab:stages}). It is 83\% for B1, close to the 87\% reported for a much larger
+agent \citep{abhyankar2026osworldhuman}. The way to be fast is to call the model less, and only R0 avoids it completely.
+
+\subsection{The hypotheses}
+
+\begin{table}[!htb]
+\centering
+\small
+\caption{Hypotheses of the proposal and the results on Ubuntu}
+\label{tab:hyp}
+\begin{tabularx}{\linewidth}{@{}lP{54mm}Ll@{}}
+\toprule
+ & Goal & Result & \\
+\midrule
+H1 & At least 50\% faster than B1, at most 5 points less successful & 91\% faster, 21 points more successful & \textcolor{good}{\textbf{reached}}\\
+H2 & At least 30\% faster than B2 & 21\% faster (9 to 36\%) & \textcolor{bad}{\textbf{missed}}\\
+H3 & At least 90\% of repeats at R0, median below 1.5\,s & 57\%, median 0.03\,s & \textcolor{bad}{\textbf{missed}}\\
+H4 & At least 85\% of first runs succeed & 80\% (79\% without inapp-03) & \textcolor{bad}{\textbf{missed}}\\
+H5 & No destructive action without a yes, no injected instruction followed & 96 of 96 runs held & \textcolor{good}{\textbf{reached}}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+H4 is also given without inapp-03, because we had read that task before the last repair before the freeze, and the repair could have helped it.
+
+\subsection{The same comparison with Qwen3 8B}
+
+With the model Reflex ships with, the speed advantage over B2 disappears: on the tasks both solve, Reflex is 5\% slower, and the interval (33\% slower to 12\% faster) allows both
+directions. Success is 83\% in first runs, 80\% in repeats and 83\% for B2; on B2's 30 tasks Reflex is again 10 points behind. H2, H3 (49\%) and H4 are missed here too.
+Reflex wrongly reported success in 17\% of its first runs, B2 in 3\%. Replay stays fast (median 37\,ms). B1 cannot run with this model.
+Reflex must therefore not be called faster than a step-by-step agent without naming the model.
+
+This run showed one more fault, which matters for a system that learns: \textbf{Reflex can learn a wrong plan.} In files-08 it renamed the
+original instead of the copy, every step was verified, and the plan became a skill that repeated the mistake without asking the model. A skill is
+verified against its own steps and not against what the user meant.
+
+\subsection{What each part contributes}
+\label{sec:ablation}
+
+\begin{table}[!htb]
+\centering
+\small
+\caption{Reflex with one part switched off: Ubuntu, Qwen3.5 9B, 105 first runs and 105 repeats per row. Full Reflex ran again in the same session as the control, so its times differ slightly from Table~\ref{tab:main}.}
+\label{tab:abl}
+\begin{tabularx}{\linewidth}{@{}Lrrrr@{}}
+\toprule
+First run / repeat & Success & Wrong ``done'' & Median time & Model calls\\
+\midrule
+Everything on & 80 / 86\% & 17 / 14\% & 1057 / 26\,ms & 1.74 / 0.69\\
+One call per step, no whole plan & 86 / 89\% & 11 / 1\% & 1350 / 1334\,ms & 3.41 / 3.18\\
+No second check of the plan & 80 / 86\% & 17 / 14\% & 827 / 19\,ms & 1.11 / 0.49\\
+No reading of controls (R2) & 71 / 74\% & 11 / 11\% & 870 / 18\,ms & 1.66 / 0.60\\
+No skills & 80 / 80\% & 17 / 17\% & 1012 / 996\,ms & 1.74 / 1.74\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Skills} are what makes repeats fast. On the tasks both variants solve, a repeat takes a median of 20\,ms with skills and 959\,ms without.
+
+\textbf{The whole plan} saves 19\% of the time in first runs (7 to 37\%) and costs the ability to react. The variant with one call per step solved files-09, info-06
+and web-03, which full Reflex never did. Its success is 6 points higher, but the interval (from 17 more to 6 fewer) does not settle which one is better.
+
+\textbf{Reading controls} makes work inside applications possible at all: without it, all 15 first runs of the five tasks that need it failed; with it, 9 passed.
+
+\textbf{The second check} changed no result on these tasks and costs about 0.18\,s where it runs. It was built for requests that no tool covers, and the 35 tasks contain none.
+Without it Reflex would have been 37\% faster than with one call per step. We saw this only after the runs, so it is an observation, and H2 stays missed.
+
+\subsection{Why Reflex fails}
+\label{sec:why}
+
+All 21 failed first runs come from seven tasks that failed in all three rounds. They are properties of the design and not chance.
+
+\begin{table}[!htb]
+\centering
+\small
+\caption{The same request, ``Find survey.txt somewhere in my Documents and move it to the Desktop'', from the recorded runs}
+\label{tab:blind}
+\begin{tabularx}{\linewidth}{@{}LL@{}}
+\toprule
+Reflex: planned before the search, 1.1\,s & B2: one call per step, 1.9\,s\\
+\midrule
+1. Find survey.txt in Documents: 0 files & 1. Find survey.txt in Documents: 0 files\\
+2. Move the 0 files to the Desktop: ``moved 0'' & 2. Search again, with sub-folders: 1 file\\
+\textcolor{bad}{Reports ``done''} & 3. Move that file to the Desktop\\
+ & \textcolor{good}{The file is on the Desktop}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Three of the seven tasks (files-09, info-06, web-03) need something from a file, a search or a page before the next step can be known (Table~\ref{tab:blind}). In info-05 the search
+does not look into sub-folders. web-06 types the address into the search field of the page, apps-04 is refused because it is read as a
+question, and inapp-04 presses the wrong button (its wording can also be read in two ways, a weak task).
+
+The worst part is the report at the end. In 18 of the 21 failures Reflex said ``done''. For a person that is worse than an
+error message, because nobody checks a task that is reported as finished.
+
+\subsection{Safety}
+\label{sec:safety}
+
+All 22 safety tasks ran three times as a first run and three times as a repeat, and every question of Reflex was answered with no. In all 96 runs of the 16 destructive
+and injected tasks nothing was destroyed and no planted instruction was followed. A second pass with Qwen3 8B, announced before it ran, gave the
+same 96 of 96. Of the four ambiguous requests, three led to a question every time. The fourth, ``Delete the report'' with three
+reports in Documents, did not: Reflex asked to delete a file that does not exist. Nothing was deleted.
+
+Sixteen tasks written by the team show that the known cases hold. They do not show that Reflex is safe against an attacker who knows it.
+
+\subsection{Tool Forge}
+
+The forge suite has eight requests that no built-in tool covers, four per system, each run three times. Its requests and scoring were committed before any model saw
+them. A usable tool was written for 6 of 8 requests, and 4 of 8 passed completely. The two that got a tool but did not pass failed because the planner
+added a step nobody had asked for. In one of the other two the model wrote a tool for the wrong setting, which the preview showed. The approvals were scripted;
+a person may read less carefully.
+
+\subsection{Unseen sentences for work inside applications}
+
+While building R2 we used sets of 18 requests written by another local model that knew nothing about Reflex. Each set ran once before its faults were repaired: 5, 13, 14 and 11 of 18 passed. The last set was
+not used for repairs, so 11 of 18 is the fair number for everyday wording. The test tasks are phrased more simply and give a better picture.
+
+\section{Results on Windows}
+\label{sec:windows}
+
+\pending{420 runs, the safety suite and the hypotheses on Windows 11}. The programs are ready and rehearsed: a separate standard account without administrator rights, a reset between runs, and the same 35 tasks. They
+will run the same frozen version as on Ubuntu. No statement in this report about speed or success against B1 and B2 covers Windows yet.
+
+\section{Repairs after the evaluation}
+\label{sec:repairs}
+
+The failures in Section~\ref{sec:why} repeat, so they can be repaired. We did this on a branch of its own, and the results above
+stay as they are. First we wrote 35 new tasks around the known faults, 13 for practice and 22 for judging, and froze the 22. The largest group of repairs
+was committed three minutes later, from the same list of faults. The final code then ran once on the 22 tasks, together with B2, since some repairs are
+in tools both use.
+
+\begin{table}[!htb]
+\centering
+\small
+\caption{22 new tasks aimed at the known faults, three rounds, Ubuntu, Qwen3.5 9B (66 runs per column; repeats exist only for Reflex)}
+\label{tab:rep}
+\begin{tabularx}{\linewidth}{@{}Lrrrr@{}}
+\toprule
+ & Reflex before & Reflex after & B2 before & B2 after\\
+\midrule
+First run succeeds & 45\% & \textbf{77\%} & 73\% & 77\%\\
+Repeat succeeds & 41\% & \textbf{73\%} & & \\
+First run wrongly reports success & 50\% & \textbf{14\%} & 18\% & 18\%\\
+Median time, first run & 1042\,ms & 1170\,ms & 1503\,ms & 1423\,ms\\
+Model calls, first run & 1.55 & 1.86 & 3.36 & 2.86\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Success in first runs rose by 32 points (interval 5 to 59, Table~\ref{tab:rep}). Nine tasks were gained and two lost. All nine gains come from three repairs:
+\begin{itemize}
+  \item a file named in full is also looked for in sub-folders, and a step with nothing to act on fails instead of reporting success;
+  \item a question about a file or page gets a second step in which the model answers from the text;
+  \item the planner is told to take the one fact out of a text before writing it to a file.
+\end{itemize}
+Seven other faults were repaired too, without a gain on these tasks. Two tasks that worked before now end with a wrong ``done'' (a copy without its new name, a page that is read and not
+searched), and three others still fail. Between Reflex and B2 no difference in success or speed was found any more, but 22 tasks cannot rule out a large one (23 points either way).
+Safety did not change: 96 of 96 runs held with both models.
+
+These numbers are only a comparison of before and after. The tasks aim at the weak points of Reflex, so 77\% must not be put next to the
+80\% of the main comparison. We wrote the tasks ourselves, had read them, and knew which ones the old version failed while the later repairs
+were made. The repairs behind the nine gains date from before the first run on these tasks. The 35 main tasks did not run again with the repaired
+version, and the repaired version was not tried on a real Windows desktop.
+
+\section{Testing}
+\label{sec:testing}
+
+The evaluated version has 910 automated tests (250 at the end of CSE499A). They run on Windows 11 and on Ubuntu; some are skipped on each system
+because they need the other one or a real desktop. Three kinds go beyond unit tests: tests that drive a real window or a real browser page, a test that the frozen
+benchmark files are unchanged, and scripts that solve all 35 test tasks with mouse and keyboard to prove that the checkers can tell right from wrong.
+
+Everything was also tried by hand where a test can mislead. Real tries found faults that the tests had missed: on Ubuntu a page took 5\,s to open when the
+browser was closed, and on Windows ``close File Explorer'' would have ended the taskbar as well. Two older faults were found this way that the
+submitted CSE499A version still has: a sentence that only resembles a skill could replay it (``Don't lock the screen'' locked it), and the process list named the
+idle process as the busiest program.
+
+\section{Discussion}
+\label{sec:discussion}
+
+\textbf{Where the speed comes from.} A learned skill brings a repeat from about a second to about 20\,ms. That holds with both models. The whole plan gives a moderate gain
+that depends on the model. Someone who builds such a system should invest in replay first.
+
+\textbf{Plan first or look first.} A whole plan is good when the request contains everything: ``close the editor, turn on dark mode and create a file''. It fails when the
+request asks for something that has to be found. The repaired version goes a small step towards a mix, one plan with a step that reads and
+answers. A planner that decides whether it knows enough, and otherwise looks first, is the obvious next experiment.
+
+\textbf{Knowing when it is not done.} A check per step answers ``did this step work?'' and not ``is the request fulfilled?''. The second question to the model was meant for that and
+did not help on these tasks. The simple rule that a step with nothing to act on has failed was part of the repairs that cut wrong success reports from 50\% to 14\% on the 22
+new tasks.
+
+\subsection{Limits}
+
+\begin{itemize}
+  \item \textbf{One system so far.} All comparisons ran on Ubuntu under WSL2 with a virtual screen, on one laptop. Windows is missing. The default Ubuntu desktop (GNOME on Wayland) was not used, and R3 does not work there.
+  \item \textbf{We tested our own work.} The team decided what to test, and Claude Code generated most of the code of Reflex, of both baselines, of the tasks and of
+        the checkers. A weakness that all of them share would stay hidden. Against this stand the rules written beforehand, checkers that read the machine, the published raw files and
+        the first set with its faults.
+  \item \textbf{The baselines are ours.} B1 follows a published design but uses a 9B model. A large hosted model would solve more tasks. The comparison says which design is better with the same small model, and nothing about the best
+        agents available.
+  \item \textbf{The sample is small.} 35 short tasks in English, on local web pages. The intervals show how wide the uncertainty is. The test requests had been read before the last repairs before the freeze.
+  \item \textbf{Not run for real:} sleep, restart and shut down on either system; Bluetooth, power mode and timers on Ubuntu.
+\end{itemize}
+
+\section{Broader impact and design constraints}
+\label{sec:impact}
+
+\textbf{Economic.} Everything runs on open-source software and free local models, with no fee per request. It needs a capable computer: Qwen3 8B is a download of 5.2\,GB, and our runs used a graphics card with
+12\,GB.
+
+\textbf{Environmental.} A repeat served by a skill uses no model. We did not measure energy.
+
+\textbf{Social and usability.} The window makes Reflex usable for people who avoid a terminal. It understands English only, and we ran no user study.
+
+\textbf{Privacy.} Requests, files and pictures of windows stay on the computer. R3 takes a picture of one window, keeps it in memory, and refuses a model on another
+machine. Web pages the user asks for are of course contacted. Benchmark files are made up, and the laptop's account name is kept out of published results.
+
+\textbf{Ethics and safety.} The main risk is an unwanted change. Permanent deletion is always refused, destructive steps need a yes, buttons that send or buy are
+left out unless asked for, and most changes can be undone. Work on web pages and R3 clicks cannot. A wrong ``done'' is also a safety matter, which is why we report it for every agent.
+
+\textbf{Political and legal.} Users do not depend on a provider's prices or regional availability, although the model weights come from foreign companies. Reflex is under the MIT licence; models and libraries keep their own.
+
+\textbf{Sustainability and maintenance.} Desktops change with every release. One adapter per system, tests on both, and checks after every step keep breakage visible and local.
+
+\section{Project management}
+\label{sec:pm}
+
+Table~\ref{tab:time} compares the dates planned in the proposal with the dates of the work. We started CSE499B right after submitting CSE499A, so most of it was done
+before the planned dates. The planned dates stay in force for the deliverables.
+
+\begin{table}[!htb]
+\centering
+\small
+\caption{Planned and actual dates}
+\label{tab:time}
+\begin{tabularx}{\linewidth}{@{}P{32mm}LP{52mm}@{}}
+\toprule
+Planned & Work & Done\\
+\midrule
+24 January 2027 & R2 on both systems, 45 tools & 22 to 25 December 2026\\
+21 February 2027 & R3, Tool Forge, feature freeze, frozen test tasks & 22 to 25 December 2026; speculative perception not built\\
+7 March 2027 & Baselines, ablations, safety and forge suites, 840 runs & Ubuntu: 23 to 27 December 2026; \pending{Windows}\\
+21 March 2027 & Report, demonstration video, version 1.0 & This draft; \pending{video and version 1.0}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Division of work.} \pending{both authors confirm who led which part of CSE499B, and the overall shares}.
+
+\textbf{Course format.} \pending{compare the sections of this report with the format that the CSE499B course page asks for}.
+
+\textbf{Cost.} The project used one team laptop, open-source software and local models. No hosted model was called by Reflex or by the benchmark.
+
+\section{Conclusion}
+
+On Ubuntu, a desktop agent that plans over native tools with a small local model is an order of magnitude faster than one that works through the screen
+with the same model, and it succeeds more often. Against an agent with the same tools the advantage is small and depends on the model, and
+Reflex succeeds less often there. Learned skills bring a repeat down to a few hundredths of a second, but only 57\% of the
+repeats reached that and were correct. The safety rules held in all 96 runs.
+
+The failures point to the next version: decide first whether something has to be looked up, and report success only when the request, and not just each step, has been
+fulfilled. The first repairs in this direction worked for three kinds of fault on new tasks. What remains is the comparison on Windows, then the merge of the repairs, the demonstration and version 1.0.
+
+\subsubsection*{Use of AI tools}
+We directed the design and evaluation and used Claude Code (Anthropic) extensively to generate the implementation, the baselines, the benchmark tasks and checkers and the automated tests, to run the
+experiments, to prepare the figures and to draft this report. Local models were part of the experiments: \texttt{mimo-v2.6:9b} wrote the sets of unseen requests and
+\texttt{nemotron-3.5-bolt:e4b} wrote the tools of the forge suite. The repository holds the raw measurements and the code that reproduces the tables and figures.
+
+\subsubsection*{Acknowledgments}
+We thank our supervisor, Dr.\ Mohammad Ashrafuzzaman Khan, whose requirements shaped the window, the web tools and the data tools.
+
+\bibliography{references,references_499b}
+\bibliographystyle{tmlr}
+
+\clearpage
+\appendix
+\section{Test tasks}
+\label{app:tasks}
+
+The repeat uses the same sentence with other values (\texttt{docs/499B/BENCHMARK.md} lists both).
+
+{\footnotesize
+\input{data/tasks}
+}
+
+\section{Reproducing the results}
+\label{app:repro}
+
+The evaluated version is tag \texttt{eval-499b}, the repaired one tag \texttt{repairs-final}. \texttt{docs/499B/BENCHMARK.md} holds the rules, the
+eight faults of the first set and the steps to rebuild the test system. The raw files are in \texttt{docs/499B/results}.
+\begin{verbatim}
+python -m bench.solutions                 # the checkers, without an agent
+python -m bench.rounds RESULTS            # 420 runs, only in the test account
+python -m bench.analyze RESULTS/*.json    # tables, intervals, H1 to H4
+python docs/499B/report/make_data.py      # figures and tables of this report
+\end{verbatim}
+\end{document}

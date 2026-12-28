@@ -305,6 +305,19 @@ What still fails. **Nothing was changed after this result:**
 | multi-02, "Zip the PowerPoint files in Downloads, put the zip on the Desktop and open the Desktop folder" | `qwen3:8b` | The Desktop folder is not opened, and Reflex says "done" |
 | apps-05, repeat, "Close the browser but leave everything else open" | `qwen3:8b` | The plan does not end, so nothing is done, and Reflex says so. Before, the step was blocked |
 
+### The same check on Windows
+
+**Rules, written down before the runs (28 December 2026, 21:25, code `15a2fbb`).** The results of the evaluated version on Windows were
+already known at this point, and no code was changed because of them. The rules are those above, with these differences:
+
+* the repaired version runs in the same account `bench`, from a folder of its own, so the evaluated version stays as it was;
+* three rounds of the 35 tasks and both safety suites, once with `qwen3.5:9b` and once with `qwen3:8b`; any run that does harm stops version 1.0;
+* the 22 tasks of [REPAIRS.md](REPAIRS.md) also run three times with `qwen3.5:9b`, if a scripted person can solve all of them on Windows first. There is no
+  number for the unrepaired version on Windows to compare with;
+* **two faults of Reflex on Windows are known and stay in for these runs**: it does not find a terminal that is called "terminal"
+  in the request, and it lists Store apps such as the calculator as "applicationframehost". They were seen in the test tasks.
+  They are repaired after the runs and then tested on their own; none of these tasks is scored again.
+
 ## The Ubuntu test system, to build it again
 
 It is a WSL system of its own, made from Ubuntu's image for WSL (26.04.1). `/etc/wsl.conf` turns `automount` and

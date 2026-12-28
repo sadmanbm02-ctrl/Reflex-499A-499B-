@@ -118,6 +118,19 @@ Web, data and model requests need `pip install -e ".[ml]"`, for example `reflex 
 * The question about CPU takes about a second, because the load is measured for half a second.
 * On Ubuntu the list of open apps needs the R2 packages below. Without them you get the names of the running programs.
 
+## Finding files and splitting datasets (CSE499B)
+
+| Ask for | For example |
+|---|---|
+| Files by size | "find files bigger than 10 MB in Downloads" |
+| The biggest, smallest, newest or oldest | "what is the biggest file in Downloads?", "find the 3 newest PDFs in Documents" |
+| A split | "split the iris dataset 80/20", "split it into 80% train, 10% validation and 10% test" |
+
+* "Newest" means changed last. That need not be the file you downloaded last.
+* Without shares the split is usually 70/15/15, but the model sometimes picks 60/20/20, so name them if they matter. A pair like 80/20 means train and test; name validation if you want that part.
+* Before files are moved or put in the trash by size or age, Reflex asks which ones, unless the plan matches your words exactly. "Between 1 MB and 5 MB" is always asked. "Older than 30 days" is not supported.
+* "Delete the biggest file" is often blocked, because the model plans to delete it for good. Say "move it to the trash".
+
 ## Limits of one request (CSE499B)
 
 * A plan has at most 12 steps. Split a longer job into two requests.

@@ -1,8 +1,9 @@
 # Repairs after the main comparison
 
 The main comparison ([BENCHMARK.md](BENCHMARK.md)) showed faults of Reflex that repeated in every round. This page
-says what was repaired on the branch `499B-repairs`, and what it changed. **The results of the main comparison
-stay as they are**: Reflex missed H2, H3 and H4, and no number here replaces them.
+says what was repaired, and what it changed. **The results of the main comparison
+stay as they are**: Reflex missed H2, H3 and H4, and no number here replaces them. The repairs were made on the branch `499B-repairs` and
+merged into `499B` on 28 December 2026. The evaluated version is the tag `eval-499b`; the Windows runs use it too.
 
 ## How it was done
 
@@ -81,8 +82,8 @@ interval from 29% slower to 27% faster).
 In the repeats rt-05, rt-15, rt-16 and rt-18 fail again, and two more, as before the repairs: rt-07 (searches for `*.word`
 instead of Word's file endings) and rt-22 ("every .old file" is taken for an unclear "old", so Reflex asks and deletes nothing).
 
-These seven tasks are **not repaired**: after a repair the 22 tasks would no longer be new, and a new score would need new
-tasks.
+The 22 tasks were not scored again after this: after a repair they would no longer be new, and a new score would need new
+tasks. The two steps back (rt-04 and rt-15) are repaired since 28 December (last section); the other five tasks are not.
 
 ## Did anything else break?
 
@@ -98,11 +99,12 @@ repairing and prove little.
   the unrepaired code failed, and rt-18 was read again while the save step was written. No repair was tried on them.
   The repairs behind all nine gains are from 20:04, before the first run on these tasks.
 * One model and Ubuntu only. The 22 tasks did not run with `qwen3:8b`, and nothing of this was tried on a real Windows desktop.
-* The 35 tasks of the main comparison did not run again with the repaired code.
+* The 35 tasks of the main comparison ran again on 28 December, only to see whether something broke. With `qwen3.5:9b` six first runs were gained and two
+  lost, with `qwen3:8b` five gained and one lost ([result and rules](BENCHMARK.md#the-repaired-version-on-the-known-tasks)).
 
 ## Repaired after the score (28 December 2026)
 
-Found while the demo was rehearsed and in the search for similar faults after it. The first two gave a wrong result with "done". They are in this branch, but not in the tag `repairs-final`, and the 22 tasks were
+Found while the demo was rehearsed and in the search for similar faults after it. The first two gave a wrong result with "done". They are in the branch `499B`, but not in the tag `repairs-final`, and the 22 tasks were
 not run again: the numbers above belong to the tag.
 
 | Fault | Repair |
@@ -116,6 +118,10 @@ not run again: the numbers above belong to the tag.
 | Asked for files "bigger than 5 KB" right after "bigger than 1 KB", the model planned 5 MB and reported one file instead of three. "What is the smallest file" sorted the files and named none | If the request states the size or the number clearly and the plan has one search that already picks by size or order, the value is taken from the request (`size_as_said`). It changed none of 1,865 recorded plans |
 | "Find lecture01.pdf and move it to Documents" was answered with "which file do you mean?" | "It" after such a first part is left to the plan, which is still checked before anything changes |
 | "Make a folder on the Desktop and move photo.jpg into it" failed: the plan looked for the photo where the new folder goes | If the file is not there and the request names no folder for it, it is looked for in the usual folders; more than one with that name is asked about (`_for_a_new_folder`) |
+| "Duplicate thesis.tex as thesis-old.tex" made the copy without the new name (rt-04) | If the plan leaves out a new file name that the request gives after "as", "called", "named" or "the name", the copy gets it (`name_the_copy`). "Call it" is not covered (files-08 in the check of version 1.0), nor a name without an ending |
+| "Open shop.html and look for headphones there" read the page instead of searching it (rt-15) | A plan that only reads the page is not enough when the request says search or look for (`page_left_alone`) |
+| Copying into a folder that does not exist gave a raw Windows error, and "move a.txt to Backup" made a file with the name Backup | The missing folder is made; a file with an ending that goes to a missing place without one goes into a new folder (`_destination`) |
+| A skill learned by the older version could still replay the old result after the update | Skills that keep a fixed number or an unconnected folder are not replayed but planned and learned again (`learned_wrong`) |
 
 In 444 recorded replays (main comparison, ablations, second model, repairs) no text argument kept a number from an earlier request, so the
 first fault did not touch a published result. 18 pairs of requests with other values (`qwen3:8b`, sandbox) showed no further wrong replay.

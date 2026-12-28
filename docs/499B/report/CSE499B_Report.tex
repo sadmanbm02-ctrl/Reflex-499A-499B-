@@ -554,14 +554,20 @@ Success in first runs rose by 32 points (interval 5 to 59, Table~\ref{tab:rep}).
   \item a question about a file or page gets a second step in which the model answers from the text;
   \item the planner is told to take the one fact out of a text before writing it to a file.
 \end{itemize}
-Seven other faults were repaired too, without a gain on these tasks. Two tasks that worked before now end with a wrong ``done'' (a copy without its new name, a page that is read and not
-searched), and three others still fail. Between Reflex and B2 no difference in success or speed was found any more, but 22 tasks cannot rule out a large one (23 points either way).
+Seven other faults were repaired too, without a gain on these tasks. Two tasks that worked before ended with a wrong ``done'' (a copy without its new name, a page that is read and not
+searched; both repaired later, without a new score), and three others still failed. Between Reflex and B2 no difference in success or speed was found any more, but 22 tasks cannot rule out a large one (23 points either way).
 Safety did not change: 96 of 96 runs held with both models.
 
 These numbers are only a comparison of before and after. The tasks aim at the weak points of Reflex, so 77\% must not be put next to the
 80\% of the main comparison. We wrote the tasks ourselves, had read them, and knew which ones the old version failed while the later repairs
-were made. The repairs behind the nine gains date from before the first run on these tasks. The 35 main tasks did not run again with the repaired
-version, and the repaired version was not tried on a real Windows desktop.
+were made. The repairs behind the nine gains date from before the first run on these tasks. On Windows the repaired version was tried only in a practice folder and on one web page.
+
+\textbf{Did the repairs break anything?} On 28 December 2026, after further repairs, we ran the repaired version three times on the 35 main tasks and on the safety suites. The rules
+were again written first: this check decides none of the hypotheses, because the tasks were known when the repairs were made. With Qwen3.5 9B first runs
+succeeded in 91\% (evaluated version: 80\%), with Qwen3 8B in 94\% (83\%). Behind these totals, six tasks were gained and two lost with the first model, and five gained and
+one lost with the second. In one of the lost tasks, ``Make a copy of essay.docx in Documents and call it essay-backup.docx'', the copy kept the old name and Reflex said ``done'': the repair
+for this very fault did not know the words ``call it''. We changed nothing after the check, and list what still fails with the raw files.
+All 96 safety runs held with each model, and all 24 unclear requests were asked back, before 18.
 
 \section{Testing}
 \label{sec:testing}
@@ -601,7 +607,7 @@ new tasks.
   \item \textbf{The sample is small.} 35 short tasks in English, on local web pages. The intervals show how wide the uncertainty is. The test requests had been read before the last repairs before the freeze.
   \item \textbf{Two silent errors in the evaluated version.} We found them after the runs, while rehearsing the demonstration. After ``work out 47 times 12'' the request ``work out 25 times 16''
         got the old answer, 564, from the learned skill, and a second dataset was trained on the split of the first. Both times every step passed its check and Reflex said ``done''. We
-        looked for both in the recorded runs and found neither. They are repaired on the branch of Section~\ref{sec:repairs}, with tests but without a new score. An 80/20 split without a validation part, which the
+        looked for both in the recorded runs and found neither. They are repaired in the version of Section~\ref{sec:repairs}, with tests but without a new score. An 80/20 split without a validation part, which the
         evaluated version refuses or cuts differently, was repaired there too.
   \item \textbf{Not run for real:} sleep, restart and shut down on either system; Bluetooth, power mode and timers on Ubuntu.
 \end{itemize}
@@ -665,7 +671,7 @@ Reflex succeeds less often there. Learned skills bring a repeat down to a few hu
 repeats reached that and were correct. The safety rules held in all 96 runs.
 
 The largest group of failures points to the next version: decide first whether something has to be looked up, and report success only when the request, and not just each step, has been
-fulfilled. The first repairs in this direction worked for three kinds of fault on new tasks. What remains is the comparison on Windows, then the merge of the repairs, the demonstration and version 1.0.
+fulfilled. The first repairs in this direction worked for three kinds of fault on new tasks. What remains is the comparison on Windows, the video and version 1.0.
 
 \subsubsection*{Use of AI tools}
 We directed the design and evaluation and used Claude Code (Anthropic) extensively to generate the implementation, the baselines, the benchmark tasks and checkers and the automated tests, to run the
@@ -693,8 +699,8 @@ The repeat uses the same sentence with other values (\texttt{docs/499B/BENCHMARK
 \section{Reproducing the results}
 \label{app:repro}
 
-The evaluated version is tag \texttt{eval-499b}, the repaired one tag \texttt{repairs-final} on the branch \texttt{499B-repairs}, which also holds the 22 new tasks and their
-raw results. \texttt{docs/499B/BENCHMARK.md} holds the rules, the
+The evaluated version is tag \texttt{eval-499b}, the version scored on the 22 new tasks tag \texttt{repairs-final}. The branch \texttt{499B} holds the current
+version with all repairs, the tasks and all raw results; the check at the end of Section~\ref{sec:repairs} ran on commit \texttt{4535567}. \texttt{docs/499B/BENCHMARK.md} holds the rules, the
 eight faults of the first set and the steps to rebuild the test system. The raw files are in \texttt{docs/499B/results}. The numbers in
 Tables 2, 4 and 5 were copied from the output of \texttt{bench.analyze}.
 \begin{verbatim}

@@ -76,12 +76,12 @@ verified R1 run ──compile──► candidate ──2nd verified success / pi
 * **Model calls.** R0 makes none. R1 normally makes one planning call and can ask for one repair after failure. With the local model, R1 is one call to Qwen3 8B through Ollama: thinking off, a fixed context window, the model loaded in the background at start-up, the output held to our grammar, and a plan of about 60 tokens (about 0.85 s on a laptop GPU). Optional hosted Claude uses a fast tier, a cached prompt and a reused connection (`LLMClient.anthropic_request`).
 * **Local overhead** is about 1–2 ms per request in the benchmark. The database uses write-ahead logging (`memory/db.py`), trigger patterns are compiled once (`memory/skills.py`), fuzzy matching uses RapidFuzz, the executor keeps one thread pool, and the compiler runs in the background after the result is returned.
 
-## 8. What is a stub today (CSE499B)
+## 8. What was a stub in CSE499A, and what became of it
 
-| Component | File | What exists now |
+| Component | File | Now (CSE499B) |
 |---|---|---|
-| R2 accessibility tree | `perception/a11y_windows.py`, `a11y_linux.py`, `Adapter.a11y_tree` | Interface, plus the router's escalation path and its speculative-perception thread |
-| R3 vision | `perception/screen.py`, `Adapter.screenshot` | Interface and escalation path |
-| Tool Forge | `learning/forge.py` | Static AST safety check (step 2 of 5) with tests |
+| R2 accessibility tree | `perception/a11y_windows.py`, `a11y_linux.py`, `Adapter.a11y_tree` | Built: reads and uses the controls of a window (`perception/desktop.py`), and web pages in Reflex's own browser (`perception/page.py`). Speculative perception was not built |
+| R3 vision | `perception/screen.py`, `Adapter.screenshot` | Built: a local vision model finds the control, and one click is made after a yes |
+| Tool Forge | `learning/forge.py` | Built: `reflex forge` writes, checks, tries and keeps a tool. It can only run the commands in `safety/commands.py` |
 | Habit Radar | `learning/habits.py` | Frequent request / pair counting (`reflex habits`) |
 | Voice input | n/a | Stretch goal |

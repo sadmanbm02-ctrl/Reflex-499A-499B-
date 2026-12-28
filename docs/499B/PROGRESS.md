@@ -1403,3 +1403,11 @@ After the merge four more faults were repaired: a wrong skill learned by an olde
 lose its new name and still say "done" (rt-04); a page was read instead of searched (rt-15); "move a.txt to Backup" without such a folder made a file
 called "Backup". Compared with 2,340 recorded plans, the rules for rt-04 and rt-15 change only runs that had failed. The 22 repair tasks are not scored again.
 Correction: `499B` has been on GitHub since 28 Dec, 07:43 (up to `a705c82`); newer commits are only on the laptop.
+
+**28 Dec, 15:25: the check of version 1.0 is written up, the demo rehearsed with the repaired code.** Result and rules: BENCHMARK.md, "The repaired version on
+the known tasks"; raw files in `results/v1-check/`. First runs 91% (`qwen3.5:9b`) and 94% (`qwen3:8b`), safety 96 of 96 with each model. Two tasks that worked before
+fail now with `qwen3.5:9b` (files-08: "call it" is not known to `name_the_copy`; inapp-03), one with `qwen3:8b` (multi-02). **By the rules nothing is
+changed because of these tasks.** Whoever repairs them later lists it in BENCHMARK.md and does not score these tasks again.
+All steps of DEMO.md passed twice (`qwen3:8b`); the "Leave out" list is down to the Windows calculator and "call it". Report, README, CHANGELOG, CLI guide,
+ARCHITECTURE and REPAIRS follow the merge now.
+**Left, all of it after the account `bench` exists:** Windows sessions 1 and 2 (checklists above), UFO2, video, v1.0, final report.

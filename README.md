@@ -156,23 +156,27 @@ reflex/
 ├── reflex/
 │   ├── core/         router.py (the ladder), planner.py, executor.py, verifier.py,
 │   │                 validate.py, schemas.py, context.py
-│   ├── tools/        apps, files, settings, power, info, web, clipboard, notify (33 tools)
+│   ├── tools/        apps, files, settings, power, info, web, clipboard, notify,
+│   │                 data, screen, in-app and page steps (51 tools on Windows, 50 on Ubuntu)
 │   ├── adapters/     base.py, windows.py, linux.py, shared.py, sandbox.py
-│   ├── perception/   state.py (R1); a11y_windows.py, a11y_linux.py (R2), screen.py (R3 stub)
+│   ├── perception/   state.py (R1); a11y_windows.py, a11y_linux.py, desktop.py, page.py (R2),
+│   │                 screen.py (R3)
 │   ├── memory/       db.py (SQLite), skills.py, builtin_skills.py, episodes.py, undo.py
 │   ├── learning/     compiler.py, forge.py, habits.py
 │   ├── safety/       policy.py (tiers), guard.py (request guard), scope.py (injection
 │   │                 boundary), killswitch.py
 │   ├── llm/          client.py (local Qwen via Ollama), grammar.py, offline.py, prompts/
-│   ├── baselines/    tool_react.py (B2 Tool-ReAct, for the evaluation)
+│   ├── ml/           worker.py (training in a process of its own, so it can be stopped)
+│   ├── baselines/    tool_react.py (B2), vision_react.py (B1), for the evaluation
 │   ├── cli/          main.py, shell.py, display.py, demo.py
+│   ├── gui.py        the window (reflex gui)
 │   ├── app.py        build_reflex(): wires everything together
 │   └── config.py     reflex.toml loading
-├── bench/            tasks/dev (15), tasks/safety (13), setup/, checkers/, run.py,
-│                     analyze.py, plot.py
-├── tests/            250 tests incl. the six acceptance tests from Appendix A.5
+├── bench/            tasks/ (16 development, 35 test, 13 + 9 safety, 13 + 22 repair), setup/,
+│                     checkers/, site/ (local web pages), run.py, rounds.py, analyze.py
+├── tests/            1,093 tests incl. the six acceptance tests from Appendix A.5
 ├── docs/             proposal, setup guide, architecture, CLI reference, demo guide,
-│                     pilot results, final report, presentation slides
+│                     pilot results, final report, presentation slides; 499B/ for CSE499B
 ├── reflex.toml       models, thresholds, hotkeys, budget cap
 ├── HANDOFF.md        full project context: decisions, fixes, status, next steps
 └── pyproject.toml

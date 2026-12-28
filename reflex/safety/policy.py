@@ -29,7 +29,7 @@ from typing import Any
 
 from reflex.core.schemas import Plan, Risk, Step
 from reflex.core.validate import INNER_RE
-from reflex.safety.scope import out_of_scope_reason
+from reflex.safety.scope import _words, out_of_scope_reason
 from reflex.tools.registry import REGISTRY
 
 # Tools that change files, and which of their arguments hold paths.
@@ -162,6 +162,13 @@ class SafetyShield:
             if path.exists():
                 tier = Risk.max(tier, Risk.CONFIRM)
                 reasons.append("overwrites an existing file")
+
+        # Rule: a line is added without a question only to the file that the user named.
+        if tool_name == "files.write_text" and args.get("keep"):
+            path = self.ctx.resolve(args.get("path", ""))
+            if path.exists() and not _words(path.stem) <= _words(request):
+                tier = Risk.max(tier, Risk.CONFIRM)
+                reasons.append("adds to a file you did not name")
 
         # Rule: injection boundary - destructive steps must stay within what the user named.
         scope_reason = out_of_scope_reason(tool_name, args, request, self.ctx, ref_roots)

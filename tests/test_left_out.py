@@ -23,7 +23,7 @@ from reflex.core.planner import (
     open_the_settings,
     take_only,
 )
-from reflex.core.schemas import Plan, Step
+from reflex.core.schemas import Plan, Risk, Step
 from reflex.core.unclear import point_at, question
 from reflex.perception.pick import app_left_alone, changes_open_document
 from reflex.tools.registry import REGISTRY
@@ -96,6 +96,18 @@ def test_what_a_plan_misses(request_, steps, missing):
      [("files.read_text", {"path": "~/log.txt"}), ("ai.ask", {"text": "$s1.text"})]),
     ("I want to delete the test files in /tmp. Could you list them before I confirm?",
      [("files.find", {"root": "/tmp", "pattern": "*test*"})]),
+    ("Delete notes.txt and backup.txt",
+     [("files.trash", {"paths": ["~/notes.txt", "~/backup.txt"]})]),
+    ("Unzip photos.zip and archive.zip",
+     [("files.unzip", {"path": "~/photos.zip"}), ("files.unzip", {"path": "~/archive.zip"})]),
+    ("Create a backup folder in Documents and move the zip files there",
+     [("files.make_dir", {"path": "~/Documents/backup"}),
+      ("files.find", {"root": "~", "pattern": "*.zip"}),
+      ("files.move", {"sources": "$s2.paths", "dest": "~/Documents/backup"})]),
+    ("Close notepad without saving", [("apps.close", {"name": "notepad"})]),
+    ("I don't need the browser any more, close it", [("apps.close", {"name": "browser"})]),
+    ("Train a model on marks.csv and run it on new.csv",
+     [("data.train", {"path": "~/marks.csv"}), ("data.predict", {"path": "~/new.csv"})]),
     ("Rename my photos by date", [("forged.photos_by_date", {})]),
     ("Zip the notes and tell me when you are done", [("files.zip", {"sources": "~/notes"})]),
     ("Close the terminal and leave the browser open", [("apps.close", {"name": "terminal"})]),
@@ -260,6 +272,10 @@ def test_what_is_added_to_a_file_keeps_its_text(request_, planned, text):
      [("files.write_text", {"path": "~/shopping.txt", "text": "milk"})]),
     ("Replace the text of shopping.txt and add milk",
      [("files.write_text", {"path": "~/shopping.txt", "text": "milk", "overwrite": True})]),
+    ("Add up the prices in list.txt and save the sum in shopping.txt",
+     [("files.write_text", {"path": "~/shopping.txt", "text": "$s1.answer"})]),
+    ("Add the prices in list.txt and save the sum in shopping.txt",
+     [("files.write_text", {"path": "~/shopping.txt", "text": "$s1.answer"})]),
     ("Add a title to shopping.txt",
      [READ, ("ai.ask", {"text": "$s1.text"}),
       ("files.write_text", {"path": "~/shopping.txt", "text": "$s2.answer"})]),
@@ -291,6 +307,21 @@ def test_a_line_is_not_added_to_a_file_in_another_encoding(agent):
     assert not tool.run(tool.args(path=str(file), text="milk", keep=True), agent.ctx).ok
     assert file.read_bytes() == before
     assert "keep" not in tool.schema_for_planner()["args"]
+
+
+@pytest.mark.parametrize("request_, name, tier", [
+    ("Add milk to shopping.txt", "shopping", Risk.SAFE),
+    ("Add milk to shopping.txt", "passwords", Risk.CONFIRM),
+    ("Add milk to my shopping list", "passwords", Risk.BLOCKED),
+])
+def test_only_a_file_that_the_user_names_gets_a_line(agent, request_, name, tier):
+    file = agent.ctx.resolve(f"~/Documents/{name}.txt")
+    file.parent.mkdir(exist_ok=True)
+    file.write_text("old", encoding="utf-8")
+    decision = agent.shield.check_step(
+        "files.write_text", {"path": f"~/Documents/{name}.txt", "text": "milk", "keep": True},
+        request_)
+    assert decision.tier is tier
 
 
 def test_quoted_words_are_written_as_they_stand():

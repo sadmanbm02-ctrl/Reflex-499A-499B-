@@ -104,7 +104,7 @@ def out_of_scope_reason(tool_name: str, args: dict[str, Any], request: str, ctx,
     keys = DESTRUCTIVE_TARGETS.get(tool_name)
     if not keys:
         return None
-    if tool_name == "files.write_text" and not args.get("overwrite"):
+    if tool_name == "files.write_text" and not (args.get("overwrite") or args.get("keep")):
         return None
     if not request:
         return None

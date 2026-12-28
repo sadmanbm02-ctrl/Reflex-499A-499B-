@@ -40,7 +40,8 @@ _ORDERS = {  # what a part of the request may start with -> the tools that do it
     r"unzip|unpack": {"files.unzip"},
     r"move": {"files.move", "files.organize_by_type", "files.trash", "files.rename", "apps.window"},
     r"copy|duplicate": {"files.copy", "clipboard.copy"},
-    r"back ?up|(?:make|create|take) an? (?:copy|backup)": {"files.copy", "files.zip"},
+    r"(?:back ?up|(?:make|create|take) an? (?:copy|backup))(?! (?:folder|file))":
+        {"files.copy", "files.zip"},
     r"rename": {"files.rename", "files.move", "files.copy"},
     r"delete|trash|erase": {"files.trash", "files.delete"},
     r"mute|unmute": {"settings.mute"},
@@ -48,7 +49,8 @@ _ORDERS = {  # what a part of the request may start with -> the tools that do it
     r"train": {"data.train"},
     r"fix|correct|append|add(?=(?: (?:an?|the|another|new|this))* (?:lines?|rows?|columns?|\"\"))":
         {"files.write_text"},
-    r"run (?:it|them)|install": set(),  # no tool does this, also not after a download
+    r"run (?:it|them)": {"data.predict"},  # a model on new rows; never a download
+    r"install": set(),  # no tool does this
 }
 _START = (r"^\W*(?:(?:please|now|also|just|then|you|kindly|(?:can|could|would|will) you|"
           r"help me(?: to)?|i (?:want|need|would like|'d like)(?: you)? to|let's|"
@@ -105,14 +107,17 @@ def left_out(request: str, steps: list[Step]) -> str | None:
             if does is _OPENS and _TO_READ.search(" ".join(parts[n + 1:])) and not any(
                     re.search(rf"\b{re.escape(name)}\b", part, re.IGNORECASE) for name in _APPS):
                 does = _OPENS | {"files.read_text", "data.info"}
-            if (found := re.match(rf"{_START}({verbs})\b", part, re.IGNORECASE)) and not (
+            # "zip a.txt and archive.zip": a file name is no order
+            if (found := re.match(rf"{_START}({verbs})\b(?![.-]\w)", part, re.IGNORECASE)) and not (
                     tools & does):
                 return f'the part "{part.strip()}"' if len(part.split()) > 1 else \
                     f'the order "{found[1]}"'
     for step in steps:
         app = str(step.args.get("name", "")).lower()
         if step.tool == "apps.close" and app and any(
-                app in names and _kept_open(bare, name) for name, names in _APPS.items()):
+                app in names and _OTHERS_STAY.search(part) and re.search(
+                    rf"\b{re.escape(name)}\b", part, re.IGNORECASE)
+                for name, names in _APPS.items() for part in parts):
             return f"to leave the {app} open"
     if tools & {"apps.open", "apps.close"}:
         for name, names in _APPS.items():
@@ -131,8 +136,10 @@ def folder_to_open(request: str) -> str | None:
     return found[1] if found and not _KEPT.search(_PARTS.split(request)[-1]) else None
 
 
-_ADDS = re.compile(r"\b(?:add|append)\b(?! (?:an? )?(?:new )?(?:text |empty )?(?:file|document)\b)|"
+_ADDS = re.compile(r"\b(?:add|append)\b(?! up\b| (?:an? )?(?:new )?(?:text |empty )?"
+                   r"(?:file|document)\b)|"
                    r"\b(?:new|another|extra) line\b|\bat the (?:end|bottom) of\b", re.IGNORECASE)
+_AT_END = re.compile(r"\b(?:new|another|extra) line\b|\bat the (?:end|bottom) of\b", re.I)
 _REPLACES = re.compile(r"\b(?:replace|overwrite|instead)\b", re.IGNORECASE)
 
 
@@ -144,6 +151,10 @@ def keep_the_text(request: str, steps: list[Step]) -> list[Step]:
         return steps
     for step in [s for s in steps if s.tool == "files.write_text"]:
         text = str(step.args.get("text", ""))
+        name = re.escape(re.split(r"[\\/]", str(step.args.get("path", "")))[-1])
+        if re.search(rf"\b(?:save|write|store)\b(?:(?!\badd|\bappend).)*\b(?:in|to|as|into)\b[^,;]*"
+                     rf"{name}", said, re.IGNORECASE) and not re.search(_AT_END, said):
+            continue  # "add the prices and save the sum in total.txt"
         read = next((s for s in steps if s.tool == "files.read_text"
                      and s.args.get("path") == step.args.get("path")), None)
         if read:

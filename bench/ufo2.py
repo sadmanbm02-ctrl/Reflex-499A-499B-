@@ -90,7 +90,8 @@ def outcome(log: Path) -> tuple[str, list[str]]:
         except ValueError:
             continue
         taken.append(json.dumps({k: step.get(k) for k in (
-            "agent_type", "status", "subtask", "action", "result") if step.get(k)}, ensure_ascii=False)[:600])
+            "agent_type", "status", "subtask", "action", "result") if step.get(k)},
+            ensure_ascii=False)[:600])
         if step.get("agent_type") == "HostAgent":
             status = "done" if str(step.get("status")).upper() == "FINISH" else "failed"
     return status, taken

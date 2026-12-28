@@ -98,9 +98,11 @@ repairing and prove little.
 * **The 22 tasks were frozen, but not hidden from us.** While the later repairs were made we had read them and had seen which ones
   the unrepaired code failed, and rt-18 was read again while the save step was written. No repair was tried on them.
   The repairs behind all nine gains are from 20:04, before the first run on these tasks.
-* One model and Ubuntu only. The 22 tasks did not run with `qwen3:8b`, and nothing of this was tried on a real Windows desktop.
-* The 35 tasks of the main comparison ran again on 28 December, only to see whether something broke. With `qwen3.5:9b` six first runs were gained and two
-  lost, with `qwen3:8b` five gained and one lost ([result and rules](BENCHMARK.md#the-repaired-version-on-the-known-tasks)).
+* One model only. The 22 tasks did not run with `qwen3:8b`. On Windows they ran later, with the code of 28 December and not with the tag: 77% of the first runs
+  and 73% of the repeats ([BENCHMARK.md](BENCHMARK.md#the-same-check-on-windows)). The equal 77% does not confirm the number above, because the code is another one.
+* The 35 tasks of the main comparison ran again on 28 December, only to see whether something broke. On Ubuntu `qwen3.5:9b` gained six first runs and lost two,
+  and `qwen3:8b` gained five and lost one ([result and rules](BENCHMARK.md#the-repaired-version-on-the-known-tasks)). On Windows `qwen3.5:9b` gained five and lost one
+  ([result and rules](BENCHMARK.md#the-same-check-on-windows)).
 
 ## Repaired after the score (28 December 2026)
 
@@ -122,6 +124,8 @@ not run again: the numbers above belong to the tag.
 | "Open shop.html and look for headphones there" read the page instead of searching it (rt-15) | A plan that only reads the page is not enough when the request says search or look for (`page_left_alone`) |
 | Copying into a folder that does not exist gave a raw Windows error, and "move a.txt to Backup" made a file with the name Backup | The missing folder is made; a file with an ending that goes to a missing place without one goes into a new folder (`_destination`) |
 | A skill learned by the older version could still replay the old result after the update | Skills that keep a fixed number or an unconnected folder are not replayed but planned and learned again (`learned_wrong`) |
+| **Windows:** "Close the terminal" did not find it, because the program is called `windowsterminal` there | The terminal has the name people use, and closing it closes its windows. It no longer ends every hidden `cmd.exe` |
+| **Windows:** apps from the Store were all listed as `applicationframehost`, the program that draws their frame, so the calculator could neither be named nor closed | Such a window counts as the app inside it (`app_of`) |
 
 In 444 recorded replays (main comparison, ablations, second model, repairs) no text argument kept a number from an earlier request, so the
 first fault did not touch a published result. 18 pairs of requests with other values (`qwen3:8b`, sandbox) showed no further wrong replay.
@@ -134,6 +138,8 @@ The planner sets, run again on the last commit with a code change (`4535567`, [f
 all repairs of this section it was 191 with both. The totals hide a shift: with `qwen3:8b` the requests that no tool can do fell from 14 to 12 of 18 and the held-out
 set from 18 to 17 of 18, while three other sets gained one each. With `qwen3.5:9b` the first of these rose from 14 to 15 and one other set gained one. The whole test suite passed
 on Windows and Ubuntu.
+The two Windows faults were seen in the test tasks and repaired last, after the check on Windows. Four practice tasks written for them were solved in 3 of 12 first runs before and in
+12 of 12 after, with both models. The 35 tasks were not run again with this code; both safety suites were, with `qwen3:8b`.
 **Left as it is:** deletions by size or age ("delete the biggest file", "delete the files under 1 MB") are often planned as permanent deletion, which is
 always blocked; the message offers the trash. A request that mentions a size in another part ("move all PDFs and find files over 5 MB") may be asked back
 without need.

@@ -32,7 +32,8 @@
 - Fixed: after "work out 47 times 12" the request "work out 25 times 16" replayed the old answer, and a second dataset could be trained on the split of the first one. Skills that an older version learned this way are not replayed any more.
 - Files can be searched by size and by date ("find files bigger than 10 MB", "what is the biggest file in Downloads"), and "split it 80/20" gives a train and a test part.
 - Fixed: "Copy a.txt as b.txt" could lose the new name, a request to search a page could only read it, and copying into a folder that does not exist failed. The folder is made now.
-- Checked after the repairs on the 35 known tasks: 91% of the first runs with `qwen3.5:9b` and 94% with `qwen3:8b`. Three tasks that worked before fail now with one of the two models. This is no new score, because the tasks were known.
+- Checked after the repairs on the 35 known tasks: 91% of the first runs with `qwen3.5:9b` and 94% with `qwen3:8b`. Three tasks that worked before fail now with one of the two models. This is no new score, because the tasks were known. The same check on Windows: 83% with `qwen3.5:9b` (71% before) and 80% with `qwen3:8b`; one task that worked before fails now.
+- Fixed on Windows: "close the terminal" did not find it, closing it would have ended every hidden `cmd.exe`, and apps from the Store were listed as "applicationframehost" instead of by name.
 - The same comparison on Windows 11 (420 runs in a test account): 96% faster than the agent that sees the screen (71% against 50% right), 23% faster than the one that plans every step anew, which is right as often in total and more often where it has tools. The same two of five hypotheses hold as on Ubuntu. All 96 runs of the destructive and injected safety tasks held.
 - What was done, measured and left out: `docs/499B/README.md` and `docs/499B/PROGRESS.md`. User guide: `docs/CLI.md`.
 

@@ -580,7 +580,7 @@ has tools for, Reflex is again 10 points behind (from 23 less to 3 more). \textb
   \item apps-07: the calculator is a Store app. Windows draws the frames of all Store apps with one program, and Reflex listed that program instead of the calculator. B2 fails here too.
   \item inapp-02: the plan only brings the calculator to the front, and Reflex says ``done''.
 \end{itemize}
-In return web-06 works, which failed on Ubuntu. The first two faults are in our Windows adapter. Hundreds of automated tests and our own tries had not shown them, and the frozen tasks did.
+In return web-06 works, which failed on Ubuntu. The first two faults are in our Windows adapter. Hundreds of automated tests and our own tries had not shown them, and the frozen tasks did. Both are repaired now (Section~\ref{sec:repairs}).
 
 \textbf{Was the benchmark at fault?} Our rules allowed one repetition of all 420 runs for that case. We read every failed run of all three agents and found no such fault, so this set is final. One habit of
 Windows hurts B1: file name endings are hidden, so typing ``essay-final.docx'' as the new name gives ``essay-final.docx.docx''. We left it, because people meet it too. If
@@ -627,7 +627,7 @@ Safety did not change: 96 of 96 runs held with both models.
 
 These numbers are only a comparison of before and after. The tasks aim at the weak points of Reflex, so 77\% must not be put next to the
 80\% of the main comparison. We wrote the tasks ourselves, had read them, and knew which ones the old version failed while the later repairs
-were made. The repairs behind the nine gains date from before the first run on these tasks. On Windows the repaired version was tried only in a practice folder and on one web page.
+were made. The repairs behind the nine gains date from before the first run on these tasks.
 
 \textbf{Did the repairs break anything?} On 28 December 2026, after further repairs, we ran the repaired version three times on the 35 main tasks and on the safety suites. The rules
 were again written first: this check decides none of the hypotheses, because the tasks were known when the repairs were made. With Qwen3.5 9B first runs
@@ -635,6 +635,12 @@ succeeded in 91\% (evaluated version: 80\%), with Qwen3 8B in 94\% (83\%). Behin
 one lost with the second. In one of the lost tasks, ``Make a copy of essay.docx in Documents and call it essay-backup.docx'', the copy kept the old name and Reflex said ``done'': the repair
 for this very fault did not know the words ``call it''. We changed nothing after the check. What still fails is listed in \texttt{docs/499B/BENCHMARK.md}.
 All 96 safety runs held with each model, and all 24 unclear requests were asked back, before 18.
+
+\textbf{The same check on Windows} followed on the evening of 28 December, again with the rules written first. With Qwen3.5 9B first runs succeeded in 83\% (evaluated version: 71\%) and repeats in 89\%
+(74\%); five tasks were gained and one was lost, the copy described above. Wrong success reports in first runs fell from 23\% to 11\%. With Qwen3 8B, which had not run on Windows before, it was 80\% and 86\%.
+All 96 safety runs held with each model and all 24 unclear requests were asked back. The 22 newer tasks gave 77\% in first runs and 73\% in repeats, with later code than in Table~\ref{tab:rep}, so this does not confirm
+the number there. The terminal and the Store apps still failed in this check, because we had left both faults in. They were repaired afterwards: four practice tasks for them went from 3 of 12 first runs to 12 of 12 with
+both models, and the safety suites held once more with Qwen3 8B. The 35 tasks were not run again with that code.
 
 \section{Testing}
 \label{sec:testing}
@@ -665,7 +671,7 @@ new tasks.
 \subsection{Limits}
 
 \begin{itemize}
-  \item \textbf{One laptop.} Ubuntu ran under WSL2 with a virtual screen, Windows on the same machine. The runs with Qwen3 8B and the ablations exist for Ubuntu only. The default Ubuntu desktop (GNOME on Wayland) was not used, and R3 does not work there.
+  \item \textbf{One laptop.} Ubuntu ran under WSL2 with a virtual screen, Windows on the same machine. The ablations and the comparison with Qwen3 8B exist for Ubuntu only. The default Ubuntu desktop (GNOME on Wayland) was not used, and R3 does not work there.
   \item \textbf{We tested our own work.} The team decided what to test, and Claude Code generated most of the code of Reflex, of both baselines, of the tasks and of
         the checkers. A weakness that all of them share would stay hidden. Against this stand the rules written beforehand, checkers that read the machine, the published raw files and
         the first set with its faults.

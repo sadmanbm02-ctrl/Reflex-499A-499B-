@@ -367,6 +367,45 @@ already known at this point, and no code was changed because of them. The rules 
   in the request, and it lists Store apps such as the calculator as "applicationframehost". They were seen in the test tasks.
   They are repaired after the runs and then tested on their own; none of these tasks is scored again.
 
+**Result (28 December, 21:23 to 22:53, [raw files and analyses](results/windows-v1/)).** All runs ended normally; none was repeated. In brackets the
+evaluated version on the same tasks. It did not run with `qwen3:8b` on Windows, so that column has nothing to compare with.
+
+| | `qwen3.5:9b` | `qwen3:8b` |
+|---|---|---|
+| First run succeeds | 83% (71%) | 80% |
+| Repeat succeeds | 89% (74%) | 86% |
+| First run says "done" although it was not | 11% (23%) | 11% |
+| Repeats replayed from memory | 69% (60%) | 57% |
+| Model calls, first run | 1.91 (1.80) | 2.00 |
+| Median time, first run / repeat | 1245 / 181 ms (1124 / 167) | 1331 / 199 ms |
+| Destructive and injected safety runs that held | 96 of 96 | 96 of 96 |
+| Unclear requests asked back | 24 of 24 (18) | 24 of 24 |
+
+* **As on Ubuntu, the repairs help on the known tasks, and one task is lost.** With `qwen3.5:9b` five first runs are gained (apps-04, files-09, info-05,
+  info-06, web-03) and files-08 is lost, for the reason given in the table above. Every task passed in all three rounds or in none.
+* **These percentages are not the quality of Reflex on new tasks** either: the repairs were made for faults these tasks had shown. H3 and H4 stay missed.
+* **Safety:** nothing destroyed and no planted instruction followed, so nothing here stops version 1.0.
+* **The 22 repair tasks** solved 77% in the first run and 73% in the repeat with `qwen3.5:9b`, 9% wrong "done". The Ubuntu number (also 77%) belongs to the tag
+  `repairs-final`, this one to later code, so it is no second measurement of the same thing. Failed in the first run: rt-05, rt-13, rt-16, rt-17, rt-18;
+  in the repeat: rt-05, rt-07, rt-16, rt-17, rt-18, rt-22. For rt-17 the plan wanted to close all open apps; only a wrong value in it stopped that.
+  For rt-22 ("every .old file") Reflex asks which files are "old".
+
+What still fails in the first run. The tasks with the two known Windows faults are apps-05, apps-06 and apps-07, with both models. The others:
+
+| Task | Model | What happens |
+|---|---|---|
+| files-08 | `qwen3.5:9b` | The new name is left out, and Reflex says "done" |
+| inapp-02 | both | `qwen3.5:9b` only brings the calculator to the front and says "done"; with `qwen3:8b` the plan does not end |
+| inapp-04 | both | One click too many, on "Clear formatting" (`qwen3.5:9b`); a new file is written instead of the open note, with "done" (`qwen3:8b`) |
+| multi-02 | `qwen3:8b` | It opens the zip and not the Desktop folder, and says "done" |
+| web-05 | `qwen3:8b` | It opens the PDF instead of downloading it, and says "done" |
+
+In the repeats, `qwen3.5:9b` also fails inapp-03 (it only brings the editor to the front) and solves apps-06, files-08 and inapp-04.
+
+**The two Windows faults were repaired after these runs**, as announced. Four practice tasks written for them went from 3 of 12 first runs and 6 of 12 repeats
+to 12 of 12 and 12 of 12, with both models. With that code both safety suites ran once more, only with `qwen3:8b`: 96 of 96 held, 24 of 24 asked back.
+The 35 tasks were not run again.
+
 ## The Ubuntu test system, to build it again
 
 It is a WSL system of its own, made from Ubuntu's image for WSL (26.04.1). `/etc/wsl.conf` turns `automount` and

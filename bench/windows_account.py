@@ -36,6 +36,7 @@ from reflex.baselines.vision_react import (  # noqa: E402
 )
 
 BASE = Path(os.environ.get("PUBLIC", ROOT), "reflex-bench")
+EVALUATED = "eval-499b"
 START = r"""@echo off
 set PLAYWRIGHT_BROWSERS_PATH=%~dp0browsers
 set PYTHONPATH=%~dp0app
@@ -55,6 +56,11 @@ timeout /t 10 > nul
 
 def copy() -> None:
     """The account cannot look into the folders of the owner: Python, the browser and Reflex."""
+    # both systems are measured with the same version, not with a repaired one
+    if subprocess.run(["git", "-C", ROOT, "diff", "--quiet", EVALUATED, "--", "reflex",
+                       "bench/tasks", "bench/site/pages"]).returncode:
+        raise SystemExit(f"This folder does not hold the evaluated version ({EVALUATED}). "
+                         "Start the copy in the folder of the branch 499B-windows.")
     BASE.mkdir(exist_ok=True)
     owner = f"{os.environ['USERDOMAIN']}\\{os.environ['USERNAME']}"
     _call("icacls", BASE, "/inheritance:r", "/grant:r", f"{owner}:(OI)(CI)F",

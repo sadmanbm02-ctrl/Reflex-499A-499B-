@@ -167,3 +167,11 @@ def test_a_run_that_ended_behind_a_locked_screen_is_not_kept(tmp_path, monkeypat
     task = {"id": "x-01", "category": "x", "request": "do it", "check": []}
     with pytest.raises(RuntimeError, match="locked"):
         run.run_task(task, "reflex", 0, SimpleNamespace(trash_dir=tmp_path), True, machine)
+
+
+def test_only_the_evaluated_version_is_copied_for_the_account(tmp_path, monkeypatch):
+    monkeypatch.setattr(account, "BASE", tmp_path / "bench")
+    monkeypatch.setattr(account.subprocess, "run", lambda *a, **k: SimpleNamespace(returncode=1))
+    with pytest.raises(SystemExit, match="evaluated version"):
+        account.copy()
+    assert not (tmp_path / "bench").exists()

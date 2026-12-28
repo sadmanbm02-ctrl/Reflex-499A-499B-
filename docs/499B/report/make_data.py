@@ -54,7 +54,7 @@ def write(name, lines):
     (OUT / name).write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def write_ecdf(rows):
+def write_ecdf(rows, suffix):
     styles = {"reflex_warm": "rflx!55,very thick,dotted", "reflex_cold": "rflx,very thick",
               "b2_cold": "base,very thick,densely dashed", "b1_cold": "ink,thick,dash dot"}
     lines = []
@@ -63,10 +63,10 @@ def write_ecdf(rows):
         points = [(times[0], 0.0)] + [(t, 100 * (i + 1) / len(times)) for i, t in enumerate(times)]
         coords = " ".join(f"({x:.1f},{y:.1f})" for x, y in points)
         lines.append(f"\\addplot[const plot,mark=none,{style}] coordinates {{{coords}}};")
-    write("ecdf.tex", lines)
+    write(f"ecdf{suffix}.tex", lines)
 
 
-def write_matrix(rows):
+def write_matrix(rows, suffix):
     """One column per task, one row per condition, the number of successful rounds in the cell."""
     tasks = sorted({(r["category"], r["task"]) for r in rows})
     lines, x, start, last = [], 0.0, 0.0, tasks[0][0]
@@ -97,10 +97,10 @@ def write_matrix(rows):
     for row, condition in enumerate(MAIN):
         lines.append(f"\\node[tag,anchor=east] at (-0.05,{-row * 0.46 - 0.2:.2f}) "
                      f"{{{NAMES[condition]}}};")
-    write("matrix.tex", lines)
+    write(f"matrix{suffix}.tex", lines)
 
 
-def write_stages(rows):
+def write_stages(rows, suffix):
     """Mean time per run: the model (the second check included), acting, waiting for the screen."""
     lines = []
     for condition in MAIN:
@@ -114,7 +114,7 @@ def write_stages(rows):
         cells = " & ".join(f"{v:,.0f}".replace(",", "\\,") for v in
                            (total, model, act, wait, total - model - act - wait))
         lines.append(f"{NAMES[condition]} & {cells} & {100 * model / total:.0f}\\%\\\\")
-    write("stages.tex", lines)
+    write(f"stages{suffix}.tex", lines)
     print("\n".join(lines))
 
 
@@ -132,9 +132,11 @@ if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     for name in ("ubuntu-main", "ubuntu-qwen3-8b", "ubuntu-ablation"):
         check(name, rows_of(name))
-    main = rows_of("ubuntu-main2")
-    check("ubuntu-main2", main)
-    write_ecdf(main)
-    write_matrix(main)
-    write_stages(main)
+    for name, suffix in (("ubuntu-main2", ""), ("windows-main", "-windows")):
+        if (RESULTS / name).exists():
+            main = rows_of(name)
+            check(name, main)
+            write_ecdf(main, suffix)
+            write_matrix(main, suffix)
+            write_stages(main, suffix)
     write_tasks()

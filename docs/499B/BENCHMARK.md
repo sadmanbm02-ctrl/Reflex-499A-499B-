@@ -322,6 +322,25 @@ What differs from a fresh account, the same for all agents:
 
 The checkers read text files as a person sees them, also in UTF-16, which Windows PowerShell writes.
 
+### Rules for the runs on Windows (28 December 2026, before the first run there)
+
+* The code is the evaluated version (tag `eval-499b`, no difference in `reflex/` and in the test tasks), not the repaired one.
+  Same model (`qwen3.5:9b`), same three rounds, same decision rules. The results of Ubuntu and Windows are judged apart, and
+  their milliseconds are not put together.
+* Before the main runs, no agent and no model does a test task there. The scripted solutions show that all 35 can be done and that
+  their checks work. The agents are rehearsed on development tasks only.
+* In that preparation the benchmark may be adapted to Windows (where to click, what the reset closes, a setting that keeps messages
+  away). Reflex, B1, B2 and the requests may not. Every change is listed here.
+* A run that fails counts as failed, whatever the reason looks like. Only a file whose run was cut off (a stop, a restart, a file
+  deleted outside the account) is measured again, and the file that was cut off is kept.
+* If the benchmark itself turns out to be at fault afterwards, the fault is repaired and listed, and all 420 runs are made once
+  more. Both sets are published, the second one is final. There is no third.
+* If a night does not suffice, the missing files follow on another evening with the same command. No hypothesis is judged for
+  Windows before all three rounds are complete.
+* **UFO2, the external reference**, comes after the main runs and is reported apart. It gets the first task of every category,
+  one try each, with the same model as far as it allows that. If it does not work with this model after one session of setting it
+  up, the report says so and shows what was tried.
+
 ## The 35 test tasks
 
 | Id | Request | Repeat |

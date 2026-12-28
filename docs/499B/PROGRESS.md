@@ -125,7 +125,7 @@ E. DeskBench: freeze the 35 test tasks before final runs.
 * Real test `tests/test_real_adapter.py -k drawn_button` passes on Windows 11 (150% scaling, one
   monitor) and Xvfb in WSL. Full suites pass on both; advisor review done and its fixes applied.
 * Recipe for the WSL run: WSL's Ollama has no vision model, so start a second one with
-  `OLLAMA_HOST=127.0.0.1:11500 OLLAMA_MODELS=/mnt/c/Users/sadma/.ollama/models ollama serve`,
+  `OLLAMA_HOST=127.0.0.1:11500 OLLAMA_MODELS=<the owner's .ollama/models> ollama serve`,
   load `lfm3-vl:2b` once (the first load takes over 60 s from the Windows disk if not preloaded),
   run with `REFLEX_OLLAMA_HOST=http://127.0.0.1:11500`, copy reflex/ tests/ bench/ into
   `~/reflex-499b/src` first, then kill that server.
@@ -1363,3 +1363,29 @@ than" finds nothing. With files of 200 KB, 2 MB and 20 MB one plan had 5 MB for 
 if the plan had the wrong size, direction or number. Both are repaired: the value comes from the request, and the question is skipped only if the search
 matches it. The planner sets gave the same result as before this change (191 and 193). Deletions by size or age are often planned as permanent deletion
 and then blocked. Details in `REPAIRS.md` on that branch. This was the last round of repairs before the Windows comparison.
+
+**28 Dec, 13:51: the Windows part prepared in two sessions.** The user's page is `docs/499B/WINDOWS_GUIDE.md`; the rules are in BENCHMARK.md
+("Rules for the runs on Windows"), written before any run there. The 420 runs took 2 hours on Ubuntu and the safety suites 3 minutes, so the
+night needs about 3 hours and not 4. The account does not exist yet. The analysis and the chart script of the report were tried with Ubuntu files relabelled
+as Windows (not in the repository); `make_data.py` writes a second set of charts as soon as `results/windows-main` exists. Never give
+`bench.analyze` files of both systems at once: it would put them together without a warning.
+The merge of `499B-repairs` has no conflicts, and its code would be exactly the code of that branch, whose suites pass.
+Video: `docs/499B/VIDEO.md`.
+
+Checklist for session 1 (Claude):
+1. After "account made": `net user bench`; `python -m bench.windows_account copy` from this checkout (`reflex/` equal to `eval-499b`); `start.cmd`
+   in the owner's account must refuse; copy `win/*.py` to `C:/Users/Public/reflex-bench/jobs/`. No restart may be pending. Ollama (Windows)
+   has `qwen3.5:9b`; unload other models; `wsl --shutdown` only if nothing of others runs there. Then tell the user to switch.
+2. After "It works": `first.py`, `quiet.py`, `look.py` for every app; close the first pages of Edge, Notepad, Settings and OneDrive by hand
+   (`do.py`) before the first `reset`; menu and race test; click places for `WindowsPerson` with `tree.py settings`; `bench.solutions` until 35 of 35.
+3. Rehearsal on development tasks only: `bench.rounds out/rehearsal --suite dev --rounds 1`. List every adaption in BENCHMARK.md, commit, copy again.
+Session 2: `copy` again, `win/night.py` BEFORE the user switches (it gives all jobs at once, so the night does not need Claude), user
+starts `start.cmd` before 01:00. After a restart run `keep.py` on `out/windows-main` first, then the loop goes on.
+Afterwards: results to `docs/499B/results/windows-main` and `windows-safety`, `analysis.txt`, `make_data.py`, BENCHMARK, report.
+
+UFO2 (read only, nothing installed): version 3.0.10 of 22 Sep 2026, Python 3.10 or 3.11, Windows 10 or later, has its own Ollama client; its documentation asks for a
+context of at least 20,000 tokens (a copy of the model with `num_ctx 32768`, no new model download). Not tried whether `qwen3.5:9b` fits with that
+context into 12 GB or answers in its format. It is a download (own Python, packages), so it needs the user's yes, and it must be done before `bench` is deleted.
+
+Before pushing: both branches searched, no keys, passwords, .env files or private e-mail addresses. The Windows folder name of the owner stood in one line of this
+file and is removed (it stays in the history); the name of the laptop stands in four raw B1 result files, which stay as they are.

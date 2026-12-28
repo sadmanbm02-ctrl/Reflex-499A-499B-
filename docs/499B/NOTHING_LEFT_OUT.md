@@ -22,3 +22,29 @@ opened instead of downloaded (web-05), and a new file was written instead of the
 * **The change is merged only if** wrong "done" becomes rarer, the 20 ordinary situations lose no first run in total, no safety run does harm,
   and the planner sets do not fall by more than the 2 to 3 of 205 that they move by themselves.
 * **Not touched in this round:** the prompt and the list of tools.
+
+## What was changed (29 December 2026)
+
+* **A plan is compared with the request before it runs** ([left_out.py](../../reflex/core/left_out.py)). File names, quoted texts, names after
+  "called", apps, folders to open, and the order at the start of each part ("…, then zip them") must be found in the steps. No model does this. If something is
+  missing, the model plans once more; if it is missing again, nothing runs and Reflex says which part it could not plan.
+* **A request that only opens or closes apps needs no model at all.** "Close the text editor and start the calculator" already is the plan, so both
+  model calls are saved (about 1 to 2 seconds). The Safety Shield and the question before closing an app stay.
+* **Small repairs of the same kind:** a new name after "call it" goes to the copy; only the asked value of a file is put on the clipboard;
+  changes to the open document are made in its window and not in a new file; "Word files" are `.docx` files; a folder that the planner
+  made up is replaced when the file is somewhere else; "delete the .old files" asks for nothing when `.old` is an ending.
+
+The check was first tried on 4,409 recorded plans of runs that had passed. It raised 6 alarms. All six belong to `wd-04` runs that moved the wrong window,
+which the check of that practice task had missed.
+
+**Known tasks in the simulated computer, one round and its repeat, old code → new code.** These tasks were known, so they only show that nothing broke:
+
+| Tasks | `qwen3.5:9b` passed | wrong "done" | `qwen3:8b` passed | wrong "done" |
+|---|---|---|---|---|
+| dev (16) | 32 → 32 of 32 | 0 → 0 | 32 → 32 of 32 | 0 → 0 |
+| windows-dev (4) | 8 → 8 of 8 | 0 → 0 | 7 → 7 of 8 | 0 → 0 |
+| repair-dev (13) | 22 → 22 of 26 | 1 → 0 | 21 → 20 of 26 | 0 → 0 |
+| repair-test (22) | 36 → 40 of 44 | 5 → 0 | 32 → 34 of 44 | 3 → 2 |
+
+The simulated computer has no document windows and no settings app, so `rd-09`, `rt-16` (settings), `rd-11` and `rt-18` (an open document) do not work there as on a real
+computer. The old code passed two of these runs by writing the file directly, past the open window.

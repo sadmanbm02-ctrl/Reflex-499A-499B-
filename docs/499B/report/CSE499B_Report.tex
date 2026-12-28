@@ -96,20 +96,6 @@ CSE499B asks whether the idea survives a fair test. The questions are
   \item Do the safety rules hold when requests are destructive or when files and pages contain planted instructions?
 \end{enumerate}
 
-This report makes four contributions:
-\begin{itemize}
-  \item the two upper rungs, R2 (controls of applications and web pages) and R3 (one approved click found by a vision
-        model), and Tool Forge, which lets a local model write a missing tool that a person has to approve;
-  \item a benchmark of 35 test tasks and 22 safety tasks on a real desktop, frozen before any agent ran on it, with
-        rules for each hypothesis that were also written beforehand;
-  \item a comparison with two baselines, a second planning model and four ablations, 1{,}785 runs on the 35 tasks in the main sets and
-        264 safety runs, all published with their raw files;
-  \item an analysis of why Reflex fails, and repairs that were scored once on new tasks.
-\end{itemize}
-
-The main finding is less flattering than the pilot. Replay is where the time is saved. Planning everything at once is moderately
-faster than planning step by step, but it is blind: the plan is fixed before the first file has been read.
-
 \begin{figure}[t]
 \centering
 \begin{tikzpicture}[font=\small,
@@ -129,6 +115,20 @@ faster than planning step by step, but it is blind: the plan is fixed before the
 verified R1 plans become skills; work on rungs R2 and R3 is not learned.}
 \label{fig:ladder}
 \end{figure}
+
+This report makes four contributions:
+\begin{itemize}
+  \item the two upper rungs, R2 (controls of applications and web pages) and R3 (one approved click found by a vision
+        model), and Tool Forge, which lets a local model write a missing tool that a person has to approve;
+  \item a benchmark of 35 test tasks and 22 safety tasks on a real desktop, frozen before any agent ran on it, with
+        rules for each hypothesis that were also written beforehand;
+  \item a comparison with two baselines, a second planning model and four ablations, 1{,}785 runs on the 35 tasks in the main sets and
+        264 safety runs, all published with their raw files;
+  \item an analysis of why Reflex fails, and repairs that were scored once on new tasks.
+\end{itemize}
+
+The main finding is less flattering than the pilot. Replay is where the time is saved. Planning everything at once is moderately
+faster than planning step by step, but it is blind: the plan is fixed before the first file has been read.
 
 \section{Related work}
 \label{sec:related}
@@ -216,10 +216,17 @@ it knows.
 \subsection{R2: controls instead of pixels}
 
 R2 reads the controls of a window as a list of roles and names, through UI Automation on Windows \citep{uia} and AT-SPI on Linux \citep{atspi}. The model
-picks controls from this list, Reflex acts on them through the same interface and reads the state back. It never clicks by position, never acts on
+picks controls from this list, Reflex acts on them through the same interface and reads the state back (Figure~\ref{fig:calculator}). It never clicks by position, never acts on
 terminals or password fields, and asks before it presses an ordinary button or replaces text. For web pages the
 same rung uses a separate browser driven by Playwright \citep{playwright}. That browser starts empty, so Reflex is logged in nowhere. It stops when a page leads to a
 site the user did not name, and buttons that send or buy something are left out unless the request says so.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.78\linewidth]{screenshots/calculator}
+\caption{R2 on the Ubuntu test desktop: Reflex opens the calculator, types the sum and presses ``=''. The option \texttt{-y} answers the three questions in advance.}
+\label{fig:calculator}
+\end{figure}
 
 \subsection{R3: one approved click}
 
@@ -243,9 +250,16 @@ can be split into folders but not trained on.
 
 \subsection{Two front ends}
 
-The window (Tkinter) and the command line use the same agent. The window stays loaded, so the start of the program falls away: in ten repeats per request in the sandbox
+The window (Tkinter, Figure~\ref{fig:window}) and the command line use the same agent. The window stays loaded, so the start of the program falls away: in ten repeats per request in the sandbox
 (22 December, an earlier version, Qwen3 8B) a volume change took 36\,ms in the window and 416\,ms on the command line, and a plan with two steps 822 against 1169\,ms. This compares two ways into Reflex and not
 Reflex with other agents.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.72\linewidth]{screenshots/window}
+\caption{The window on Windows 11 in the sandbox, with Qwen3 8B. The first request is planned and learned, the second one replays the skill with other values, and the third waits for a yes.}
+\label{fig:window}
+\end{figure}
 
 \subsection{Changes from the proposal}
 \label{sec:changes}

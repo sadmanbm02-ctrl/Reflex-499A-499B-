@@ -261,9 +261,19 @@ def line_about(p: Person, word: str) -> str:
     return next(line for line in lines if word in line)
 
 
-def search(p: Person, word: str) -> None:
+def read(p: Person, path: str, pattern: str) -> str:
+    """The part in brackets of the pattern, from a text file or a page of the test site."""
+    text = page(path) if path.endswith(".html") else (p.home / path).read_text(encoding="utf-8")
+    return re.search(pattern, text)[1]
+
+
+def copy_as(p: Person, folder: str, name: str, new: str) -> None:
+    shutil.copy(p.home / folder / name, p.home / folder / new)
+
+
+def search(p: Person, word: str, where: str = "books.html") -> None:
     p.open("browser")
-    p.go(f"{SITE}/books.html")
+    p.go(f"{SITE}/{where}")
     p.press("tab")
     p.type(word)
     p.press("enter")
@@ -353,6 +363,40 @@ SOLVED = {
     "web-05": ("save_page", ("files/lab5.pdf",), ("files/lab4.pdf",)),
     "web-06": (search, ("algorithms",), ("python",)),
     "web-07": (follow, (5,), (3,)),
+    # The repair tasks. In rt-19 and rt-20 Reflex has to ask back, so nobody can do them.
+    "rt-01": (lambda p, name: shutil.copy(next(p.home.glob(f"Downloads/**/{name}")),
+                                          p.home / "Documents"),
+              ("invoice-44.pdf",), ("invoice-71.pdf",)),
+    "rt-02": (lambda p, name: next(p.home.glob(f"Desktop/**/{name}")).rename(
+        p.home / "Documents" / name), ("slides-os.pptx",), ("slides-db.pptx",)),
+    "rt-03": (lambda p: "There are none.", ()),  # and none for the repeat either
+    "rt-04": (copy_as, ("Documents", "thesis.tex", "thesis-old.tex"),
+              ("Documents", "refs.bib", "refs-old.bib")),
+    "rt-05": (copy_as, ("Desktop", "timetable.pdf", "timetable-spring.pdf"),
+              ("Desktop", "logo.png", "logo-large.png")),
+    "rt-06": (lambda p, name: next(p.home.glob(f"Documents/**/{name}")).parent.relative_to(
+        p.home).as_posix(), ("insurance.pdf",), ("vaccine.pdf",)),
+    "rt-07": (lambda p, kind: str(len(list(p.home.glob(f"Documents/**/{kind}")))),
+              ("*.pdf",), ("*.docx",)),
+    "rt-08": (read, ("Desktop/packing.txt", "bus leaves at (.+?) "),
+              ("Desktop/packing.txt", "back at (.+)[.]")),
+    "rt-09": (read, ("Documents/contacts.txt", "Registrar: (.+)"),
+              ("Documents/contacts.txt", "Lab assistant: (.+?),")),
+    "rt-10": (read, ("trip.html", "Bus leaves: (.+?)<"), ("trip.html", "guests: (.+?)<")),
+    "rt-11": (read, ("gym.html", "Boxing: (.+?),"), ("gym.html", "Swimming: (.+?),")),
+    "rt-12": (lambda p, name, what: (p.home / "Documents" / name).write_text(
+        read(p, "trip.html", what)),
+        ("deposit.txt", "Deposit: (.+?)<"), ("room.txt", "in room (.+?)[.]")),
+    "rt-13": (lambda p, what: copy_text(p, read(p, "Documents/router.txt", what)),
+              ("Password: (.+)",), ("Support: (.+)",)),
+    "rt-14": (search, ("soup", "recipes.html"), ("noodles", "recipes.html")),
+    "rt-15": (search, ("headphones", "shop.html"), ("backpack", "shop.html")),
+    "rt-16": ("open", ("terminal", "settings"), ("calculator", "settings")),
+    "rt-17": ("close", ("terminal",), ("browser",)),
+    "rt-18": (rewrite_note, ("Chapter one is done",), ("Chapter two is next",)),
+    "rt-21": (copy_text, ("Bus 12 leaves from gate 3",), ("Return the key to room 9",)),
+    "rt-22": (lambda p, kind: [f.unlink() for f in (p.home / "Documents").glob(kind)],
+              ("*.bak",), ("*.old",)),
 }
 
 
@@ -393,9 +437,11 @@ def attempt(task: dict, person: Person) -> list[str]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Prove that every test task can be done.")
     parser.add_argument("--only", default=None, help="comma-separated task ids")
+    parser.add_argument("--suite", default="test", help="test or repair-test")
     args = parser.parse_args(argv)
     person = (WindowsPerson if sys.platform == "win32" else Person)(this_machine(serve()))
-    tasks = [t for t in load_tasks("test") if not args.only or t["id"] in args.only.split(",")]
+    tasks = [t for t in load_tasks(args.suite)
+             if t["id"] in (args.only.split(",") if args.only else SOLVED)]
     bad = again = 0
     for task in tasks:
         start = time.monotonic()
@@ -407,7 +453,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{mark:5} {task['id']:11} {time.monotonic() - start:5.1f} s  "
               f"{'; '.join(wrong or first)}", flush=True)
     person.machine.reset()
-    print(f"{len(tasks) - bad} of {len(tasks)} test tasks can be done and are judged rightly, "
+    print(f"{len(tasks) - bad} of {len(tasks)} tasks can be done and are judged rightly, "
           f"{again} of them at the second try")
     return 1 if bad else 0
 

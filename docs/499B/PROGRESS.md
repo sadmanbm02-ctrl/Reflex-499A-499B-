@@ -1348,7 +1348,7 @@ names the folder instead of pointing at the step. Both are repaired and tested o
 published result is touched by (1): none of 444 recorded replays has such a left-over number. Still open: "split iris into 80% train and 20% test" fails,
 because the validation share keeps its default of 15%; "find files bigger than 10 MB" fails, no tool filters by size.
 
-**28 Dec, 08:20: 80/20 splits repaired on `499B-repairs`, the second silent error checked against the raw files.** Shares left out of a split now
+**28 Dec, 08:18: 80/20 splits repaired on `499B-repairs`, the second silent error checked against the raw files.** Shares left out of a split now
 divide what remains, and "80/20" means train and test. Fifteen wordings gave the right shares with `qwen3:8b`, one run each; suites pass on both systems.
 Like the two silent errors, it must be in v1.0. Error (2) touched no published result either: of the test tasks only multi-03 splits data. All its
 Reflex runs succeeded; the plans name the file just downloaded, and for the 6 runs of the first set, which stored no steps, the checker found every row of

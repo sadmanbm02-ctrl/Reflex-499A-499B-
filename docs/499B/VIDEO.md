@@ -1,6 +1,6 @@
 # Demo video: shot list
 
-**Record after the Windows runs and the merge of `499B-repairs`,** so the video shows version 1.0. The
+**Record after the Windows runs,** so the video shows version 1.0 (the repairs are merged since 28 December). The
 commands are those of [DEMO.md](DEMO.md), which was rehearsed twice; its section "Before the audience comes" comes first.
 About five minutes. Who speaks is a proposal; you two decide.
 

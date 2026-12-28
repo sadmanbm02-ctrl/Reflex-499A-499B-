@@ -1377,7 +1377,7 @@ The guard (advisor): the loop goes on when the user switches away, and then ever
 screen is not 1280 x 800. Tested with fakes; the real lock is tried in session 1. `bench` is left by signing out, which ends the loop.
 
 Checklist for session 1 (Claude):
-1. After "account made": `net user bench`; `python -m bench.windows_account copy` from this checkout (`reflex/` equal to `eval-499b`); `start.cmd`
+1. After "account made": `net user bench`; `python -m bench.windows_account copy` **in the folder `Reflex-499B-windows`** (branch `499B-windows`; elsewhere it refuses); `start.cmd`
    in the owner's account must refuse; copy `win/*.py` to `C:/Users/Public/reflex-bench/jobs/`. No restart may be pending. Ollama (Windows)
    has `qwen3.5:9b`; unload other models; `wsl --shutdown` only if nothing of others runs there. Then tell the user to switch.
 2. After "It works": `first.py`, `quiet.py`, `look.py` for every app; close the first pages of Edge, Notepad, Settings and OneDrive by hand
@@ -1394,3 +1394,12 @@ context into 12 GB or answers in its format. It is a download (own Python, packa
 
 Before pushing: both branches searched, no keys, passwords, .env files or private e-mail addresses. The Windows folder name of the owner stood in one line of this
 file and is removed (it stays in the history); the name of the laptop stands in four raw B1 result files, which stay as they are.
+
+**28 Dec, 14:50: the repairs are merged into `499B`, before the Windows runs.** Until now the merge waited for them, so that this folder stayed the measured
+version. The measured version now has its own folder and branch (`Reflex-499B-windows`, `499B-windows`): the same `reflex/`, test tasks and pages as tag
+`eval-499b`, and `bench.windows_account copy` refuses to run anywhere else. **Both Windows sessions, changes to the benchmark for them and their results happen
+there** and are merged from there. So the rule "same code on both systems" still holds.
+After the merge four more faults were repaired: a wrong skill learned by an older version was still replayed (it is learned again now); a copy could
+lose its new name and still say "done" (rt-04); a page was read instead of searched (rt-15); "move a.txt to Backup" without such a folder made a file
+called "Backup". Compared with 2,340 recorded plans, the rules for rt-04 and rt-15 change only runs that had failed. The 22 repair tasks are not scored again.
+Correction: `499B` has been on GitHub since 28 Dec, 07:43 (up to `a705c82`); newer commits are only on the laptop.

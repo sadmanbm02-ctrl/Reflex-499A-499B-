@@ -1,6 +1,6 @@
 # Reflex
 
-**A self-learning, low-latency desktop autopilot for Windows and Linux. Command-line edition.**
+**A self-learning, low-latency desktop autopilot for Windows and Linux, with a command line and a window.**
 
 Type a request in plain English. Reflex does the PC work, checks that it worked, and learns the task, so a matching repeat can skip the model call.
 
@@ -28,8 +28,8 @@ reflex> Format the C drive
 | **Course** | CSE499A / CSE499B Senior Design, North South University, Section 11, Group 7 |
 | **Team** | Md. Sadman Bin Murtoza (2232901642), Md. Naeem Mia (2311614043) |
 | **Supervisor** | Dr. Mohammad Ashrafuzzaman Khan (AzK) |
-| **Platforms** | Windows 11 and Ubuntu 24.04 LTS (GNOME), one shared Python core |
-| **Status** | v0.2.1 (CSE499A): working core, 33 tools, rungs R0 + R1, safety, undo, learning, CLI, benchmark with a baseline |
+| **Platforms** | Windows 11 and Ubuntu (24.04 LTS and 26.04), one shared Python core |
+| **Status** | CSE499A submitted as v0.2.1. This branch is CSE499B on the way to v1.0: 51 tools, all four rungs, a window (`reflex gui`), web pages, datasets and model training. The comparison on Windows is still to come ([what was done for 499B](docs/499B/README.md)) |
 
 **Final materials** · [Report](docs/report/CSE499A_Report.pdf) · [IEEE single column](docs/report/CSE499A_Report_IEEE.pdf) · [Overleaf projects](docs/report/overleaf/) · [Slides](docs/final-presentation/Reflex_CSE499A_Final_Presentation.pptx) · [Slide PDF](docs/final-presentation/Reflex_CSE499A_Final_Presentation.pdf)
 
@@ -105,8 +105,8 @@ Every request climbs a four-rung ladder and stops at the cheapest rung that can 
 |---|---|---|---|---|
 | **R0 Reflex** | Replays a learned or built-in skill | 0 | < 1 s | ✅ done |
 | **R1 Plan** | One planning call over native OS tools, returning the whole plan as a dependency graph | 1 | 2–5 s | ✅ done |
-| **R2 Ground** | Picks controls from the app's accessibility tree (UIA / AT-SPI) | 1 per in-app step | 3–8 s | CSE499B (built on Windows; early on Ubuntu) |
-| **R3 See** | Screenshot with numbered marks, used as a last resort | 1 multimodal per step | 6–15 s | CSE499B (interface in place) |
+| **R2 Ground** | Picks controls from the app's accessibility tree (UIA / AT-SPI) | 1 per in-app step | 3–8 s | ✅ built in CSE499B (limits in [`docs/CLI.md`](docs/CLI.md)) |
+| **R3 See** | Screenshot with numbered marks, used as a last resort | 1 multimodal per step | 6–15 s | ✅ built in CSE499B: one approved click per request |
 
 A request moves up only on a specific signal: no skill matches, a slot is missing, a pre-condition fails, verification fails, or the planner says it needs in-app control. Learning moves tasks *down*: after a verified R1 success, the **Reflex Compiler** turns the run into a parameterized skill, so the next run of that task starts and ends at R0.
 
@@ -129,7 +129,7 @@ A request moves up only on a specific signal: no skill matches, a slot is missin
 
 ```text
 ┌────────────────────────────── INTERFACE ───────────────────────────────┐
-│  reflex run · reflex shell · confirm prompts · undo · history (CLI)    │
+│  reflex run · reflex shell · reflex gui · confirm prompts · undo       │
 └────────────────────────────────────┬───────────────────────────────────┘
 ┌────────────────────── REFLEX CORE (OS-neutral Python) ─────────────────┐
 │  Router (Reflex Ladder) ─► Planner ─► Safety Shield ─► Executor+Verify │
@@ -188,6 +188,7 @@ New to the project? Start with [`HANDOFF.md`](HANDOFF.md).
 |---|---|
 | `reflex run "<request>"` | Carry out one request. `-y` approves Confirm-tier steps; `--json` prints machine-readable output |
 | `reflex shell` | Interactive prompt. Type requests; `:undo`, `:history`, `:skills`, `:tools`, `:quit` |
+| `reflex gui` | The same agent in a window, with buttons for approve, decline, stop and undo (CSE499B) |
 | `reflex undo` | Reverse the last task as one unit (same as typing "undo that") |
 | `reflex history [-n N]` | Recent requests with rung, latency and model calls |
 | `reflex skills [list\|show\|name\|pin\|forget]` | Manage learned skills, e.g. `reflex skills name make_dir_find_move "lab mode"` |
@@ -316,10 +317,11 @@ The six acceptance tests from Appendix A.5 are in [`tests/test_acceptance.py`](t
 Course dates were 3 December for the demo; the final presentation and the final report were both due on 21 December 2026. See the [assignment index](docs/assignments/) for the original deadlines.
 
 **CSE499B (Spring 2027)**
-- [ ] R2 in-app control: UI Automation works on Windows; AT-SPI so far tried only on a small GTK test window with the offline planner
+- [x] R2 in-app control (24 Jan): Windows and Ubuntu, and web pages in Reflex's own browser
 - [x] 45+ tools (planned for 24 Jan): 51 on Windows and 50 on Ubuntu since 24 December; sleep, restart and shut down not yet run for real
-- [ ] R3 vision fallback, speculative perception, Tool Forge drafting / dry run / approval (21 Feb)
-- [ ] DeskBench-50 (35-task test split), safety suite to 20 tasks, forge suite (8), B1 and B2 with local models, 840 runs (7 Mar)
+- [x] R3 vision fallback and Tool Forge (21 Feb). Speculative perception was not built
+- [ ] Evaluation (7 Mar): tasks, safety suite, forge suite, B1, B2, ablations and 420 of 840 runs are done on Ubuntu ([results](docs/499B/BENCHMARK.md#results-on-ubuntu)); the 420 runs on Windows are open
+- [x] Repairs after the evaluation, tested on 22 new tasks ([what changed](docs/499B/REPAIRS.md))
 - [ ] Final report, demo video, v1.0 (21 Mar)
 
 ---

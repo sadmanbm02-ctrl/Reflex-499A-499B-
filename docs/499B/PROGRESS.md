@@ -1394,3 +1394,26 @@ context into 12 GB or answers in its format. It is a download (own Python, packa
 
 Before pushing: both branches searched, no keys, passwords, .env files or private e-mail addresses. The Windows folder name of the owner stood in one line of this
 file and is removed (it stays in the history); the name of the laptop stands in four raw B1 result files, which stay as they are.
+
+### 28 Dec, 16:50: Windows session 1, first part (this branch, `499B-windows`)
+
+The account `bench` works: 1280 x 800, new windows come to the front, no window at the start. The first pages of Edge are closed (no
+Microsoft account, no personal data, nothing from other browsers). `bench.solutions`: 34 of 35 at the first try, 0 needed a second one.
+
+* **Notepad overlooks B1's Alt+F4.** B1 presses and releases without a pause; Notepad wants F4 held for 50 ms (tested four ways). B1 may not
+  be changed, so it stays like this and BENCHMARK.md has to say it. The X works, and the scripted person now clicks it.
+* **The calculator hung (inapp-02).** The reset put back the app's `Settings` folder; after that the app shows only its start picture, and
+  ended processes stay with one thread. Shown with the Clock app, which no task uses: ended three times it is fine, with the folder replaced it
+  hangs. The folder is no longer in `APP_DATA`. Neither "Reset app" nor ending my own programs frees it; it needs a new sign-in, maybe a restart.
+* So the development tasks were rehearsed without `apps-01` and `apps-02` (`jobs/dev.py`), and still open are: calculator after the sign-in,
+  `bench.solutions` 35 of 35, those two tasks, the guard (Windows key + L).
+
+### 28 Dec, 17:15: the rest of session 1
+
+* Development tasks (12, without `apps-01`, `apps-02`; `settings-02`, `web-01` are only for the sandbox): Reflex 11 of 12 cold and
+  warm, B2 11, B1 4. `inapp-01` fails for all, as on Ubuntu (no document is open). B1's other failures are its own: it loses the
+  selection of several files, and it took a Lenovo icon for Settings (both Lenovo icons are off the taskbar now).
+* Guard: `LockWorkStation` 12 s into a run: it ended in 2 s (the clipboard cannot be opened), no file. So `bench.rounds` stops.
+* **Before session 2:** the user restarts the laptop, then signs in to `bench` and starts `start.cmd`. Then `quiet.py`, `first.py`,
+  `bench.solutions` (must be 35 of 35; first `--only inapp-02,apps-06`), the development tasks `apps-01`, `apps-02` with all agents,
+  and only then `win/night.py`. If the calculator still hangs: no main run that evening.

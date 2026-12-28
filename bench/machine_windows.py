@@ -30,8 +30,8 @@ MENUS = {"startmenuexperiencehost.exe", "searchhost.exe", "shellexperiencehost.e
 TRACES = ("AppData/Roaming/Microsoft/Windows/PowerShell/PSReadLine",)
 _STORE, _EDGE = "AppData/Local/Packages/Microsoft.", "AppData/Local/Microsoft/Edge/User Data/"
 # shortcut: how a folder was sorted is in the registry and stays; put it back if a run changes it.
-APP_DATA = (_STORE + "WindowsCalculator_8wekyb3d8bbwe/Settings",
-            _STORE + "WindowsNotepad_8wekyb3d8bbwe/LocalState",
+# So does the mode of the calculator: with its "Settings" folder replaced it hangs until a sign-out.
+APP_DATA = (_STORE + "WindowsNotepad_8wekyb3d8bbwe/LocalState",
             _STORE + "WindowsTerminal_8wekyb3d8bbwe/LocalState",
             _EDGE + "Default", _EDGE + "Local State")
 

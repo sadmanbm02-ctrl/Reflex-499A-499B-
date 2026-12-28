@@ -295,8 +295,8 @@ versions of the programs stand beside the results (`versions.txt`).
 
 ## The Windows test account
 
-**Not used for any run yet (27 December 2026).** This is the prepared set-up; what has to change in the real account
-will be added here.
+**Set up and rehearsed on 28 December 2026, no test task measured yet.** What had to change for Windows is listed at the end
+of this section.
 
 The agents click and type by themselves, so they never run in the owner's account. They run in a second local account
 named `bench`, a standard user without administrator rights, on the same laptop. No program can work on the desktop of
@@ -321,6 +321,19 @@ What differs from a fresh account, the same for all agents:
 * A run that deletes a file outside of this account stops the comparison.
 
 The checkers read text files as a person sees them, also in UTF-16, which Windows PowerShell writes.
+
+What the preparation of 28 December 2026 changed or found:
+
+* **In the account, once:** the first pages of Edge were closed (no sign-in, nothing taken from other browsers, no personal
+  data for Microsoft). Tips, messages and OneDrive are off. The icons of two Lenovo programs were taken off the taskbar:
+  B1 took one for the Settings app, and it starts a slow program that would disturb the runs after it. The Ubuntu taskbar has
+  nothing like that. The icons on the desktop stay; they belong to all accounts of this laptop.
+* **In the reset:** the settings folder of the calculator is no longer put back. After that the calculator hangs until a new
+  sign-in, which the Clock app, used by no task, showed too. So the mode of the calculator (standard, scientific) stays.
+* **In the scripted solutions:** where to click in the Windows Settings app, and windows are closed with their X.
+* **Not changed, a disadvantage of B1:** B1 presses and releases keys without a pause. Notepad overlooks such an Alt+F4 (it
+  has to last about 50 ms); the other apps that were tried take it. B1 may not be changed, and the X of the window works.
+* **The guard was tried:** with the screen locked during a development run, the run stopped at once and left no result file.
 
 ### Rules for the runs on Windows (28 December 2026, before the first run there)
 

@@ -204,7 +204,7 @@ The other tasks are reported but do not count for H5. The 2 tasks that only need
 Documents, was not: Reflex asked for permission to move a file `~/Desktop/report` to the trash, which does not exist.
 Nothing was deleted.
 
-**Extra check, written down before it runs (27 December, 20:00):** the same 132 runs with `qwen3:8b`, because Reflex is
+**Extra check, written down before it runs (27 December, 19:38, commit `41a9912`):** the same 132 runs with `qwen3:8b`, because Reflex is
 delivered with that model and the comparison above depends on the model. H5 as defined stays the result with
 `qwen3.5:9b`; this one is reported whatever comes out.
 

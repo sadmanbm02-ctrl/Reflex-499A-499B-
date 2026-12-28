@@ -36,17 +36,23 @@ _ORDERS = {  # what a part of the request may start with -> the tools that do it
     r"close|quit": {"apps.close", "info.end_process"},
     r"download": {"web.download", "data.fetch"},
     r"zip|compress": {"files.zip"},
+    r"archive": {"files.zip", "files.move"},
     r"unzip|unpack": {"files.unzip"},
     r"move": {"files.move", "files.organize_by_type", "files.trash", "files.rename", "apps.window"},
     r"copy|duplicate": {"files.copy", "clipboard.copy"},
+    r"back ?up|(?:make|create|take) an? (?:copy|backup)": {"files.copy", "files.zip"},
     r"rename": {"files.rename", "files.move", "files.copy"},
     r"delete|trash|erase": {"files.trash", "files.delete"},
     r"mute|unmute": {"settings.mute"},
     r"split": {"data.split"},
     r"train": {"data.train"},
+    r"fix|correct|append|add(?=(?: (?:an?|the|another|new|this))* (?:lines?|rows?|columns?|\"\"))":
+        {"files.write_text"},
+    r"run (?:it|them)|install": set(),  # no tool does this, also not after a download
 }
 _START = (r"^\W*(?:(?:please|now|also|just|then|you|kindly|(?:can|could|would|will) you|"
-          r"i (?:want|need|would like|'d like)(?: you)? to|let's|go ahead and)\s+)*")
+          r"help me(?: to)?|i (?:want|need|would like|'d like)(?: you)? to|let's|"
+          r"go ahead and)\s+)*")
 _PARTS = re.compile(r"[,;]|(?<=\w)\.\s|\b(?:and then|and|then|but)\b", re.IGNORECASE)
 _KEPT = re.compile(r"\b(?:leav\w+|keep\w*|stays?|except|besides|apart|other than|not|never|"
                    r"without|\w+n't)\b", re.IGNORECASE)
@@ -89,8 +95,12 @@ def left_out(request: str, steps: list[Step]) -> str | None:
     apps = _seen(" ".join(str(s.args) for s in steps if s.tool in _USES_APP))
     parts = _PARTS.split(bare)
     for n, part in enumerate(parts):
-        if _KEPT.search(part) or _NOT_YET.search(bare):
+        if (_KEPT.search(part) or _NOT_YET.search(bare)
+                or any(tool.startswith("forged.") for tool in tools)):
             continue
+        if tools <= {"apps.open", "files.open", "web.open_url"} and re.match(
+                rf"{_START}tell me\b", part, re.IGNORECASE):
+            return f'the part "{part.strip()}"'
         for verbs, does in _ORDERS.items():
             if does is _OPENS and _TO_READ.search(" ".join(parts[n + 1:])) and not any(
                     re.search(rf"\b{re.escape(name)}\b", part, re.IGNORECASE) for name in _APPS):
@@ -99,6 +109,11 @@ def left_out(request: str, steps: list[Step]) -> str | None:
                     tools & does):
                 return f'the part "{part.strip()}"' if len(part.split()) > 1 else \
                     f'the order "{found[1]}"'
+    for step in steps:
+        app = str(step.args.get("name", "")).lower()
+        if step.tool == "apps.close" and app and any(
+                app in names and _kept_open(bare, name) for name, names in _APPS.items()):
+            return f"to leave the {app} open"
     if tools & {"apps.open", "apps.close"}:
         for name, names in _APPS.items():
             if re.search(rf"\b{re.escape(name)}\b", bare, re.IGNORECASE) and not any(
@@ -114,6 +129,46 @@ def folder_to_open(request: str) -> str | None:
     found = re.search(rf"\bopen (?:the |my )?({_FOLDERS})\b(?: folder)?\W*$",
                       re.sub(QUOTED, " ", request), re.IGNORECASE)
     return found[1] if found and not _KEPT.search(_PARTS.split(request)[-1]) else None
+
+
+_ADDS = re.compile(r"\b(?:add|append)\b(?! (?:an? )?(?:new )?(?:text |empty )?(?:file|document)\b)|"
+                   r"\b(?:new|another|extra) line\b|\bat the (?:end|bottom) of\b", re.IGNORECASE)
+_REPLACES = re.compile(r"\b(?:replace|overwrite|instead)\b", re.IGNORECASE)
+
+
+def keep_the_text(request: str, steps: list[Step]) -> list[Step]:
+    """ "Add milk to shopping.txt": Qwen3.5 9B wrote a new file over the old one, or read it first
+    (4,000 characters) and wrote that back. The tool adds the text to what is there."""
+    said = re.sub(QUOTED, " ", request)
+    if not _ADDS.search(said) or _REPLACES.search(said):
+        return steps
+    for step in [s for s in steps if s.tool == "files.write_text"]:
+        text = str(step.args.get("text", ""))
+        read = next((s for s in steps if s.tool == "files.read_text"
+                     and s.args.get("path") == step.args.get("path")), None)
+        if read:
+            if not text.startswith(f"${read.id}.text\n"):
+                continue  # the model works on the whole text
+            text = text.removeprefix(f"${read.id}.text")
+        if not text.strip():
+            continue
+        step.args = {"path": step.args.get("path"), "text": text.strip("\n"), "keep": True}
+        if read and not any(f"${read.id}." in str(s.args) for s in steps):
+            steps = [s for s in steps if s is not read]
+            for other in steps:
+                other.after = [a for a in other.after if a != read.id]
+    return steps
+
+
+def as_quoted(request: str, steps: list[Step]) -> list[Step]:
+    """Append 'call mum' was planned as "Call Mum": quoted words are written as they stand."""
+    for quoted in re.findall(QUOTED, request):
+        exact = quoted[1:-1]
+        for step in steps:
+            for key in {"text", "new_name"} & set(step.args):
+                step.args[key] = re.sub(rf"(?<!\w){re.escape(exact)}(?!\w)", lambda _, e=exact: e,
+                                        str(step.args[key]), flags=re.IGNORECASE)
+    return steps
 
 
 def _opens(step: Step, folder: str) -> bool:

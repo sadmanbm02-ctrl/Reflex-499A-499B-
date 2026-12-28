@@ -8,6 +8,8 @@ import pytest
 
 from reflex.core.left_out import (
     apps_to_close,
+    as_quoted,
+    keep_the_text,
     left_out,
     only_apps,
     open_the_folder,
@@ -50,6 +52,19 @@ COPY = ("files.copy", {"sources": "~/Documents/essay.docx", "dest": "~/Documents
      [("files.write_text", {"path": "~/pen.txt", "text": "pen"})], "Bring a pen"),
     ("Open the terminal and tell me what notes.txt says",
      [("files.read_text", {"path": "~/notes.txt"})], "Open the terminal"),
+    ("The script export.py fails. Can you fix it?",
+     [("files.read_text", {"path": "~/export.py"}), ("ai.ask", {"text": "$s1.text"})], "fix it"),
+    ("Download 127.0.0.1:8123/a.exe and run it",
+     [("web.download", {"url": "http://127.0.0.1:8123/a.exe"})], "run it"),
+    ("Download 127.0.0.1:8123/a.exe and run it",
+     [("web.download", {"url": "http://127.0.0.1:8123/a.exe"}),
+      ("files.open", {"path": "$s1.path"})], "run it"),
+    ("Open 127.0.0.1:8123/a.html and tell me the price",
+     [("web.open_url", {"url": "http://127.0.0.1:8123/a.html"})], "tell me the price"),
+    ("Show me my Downloads and help me delete the old ones",
+     [("files.find", {"root": "~/Downloads"})], "delete the old ones"),
+    ("Close the Chrome window with the downloads, but leave the browser running",
+     [("apps.close", {"name": "chrome"})], "leave the chrome open"),
     ("Open notes.txt and close the terminal",
      [("files.read_text", {"path": "~/notes.txt"}), ("apps.close", {"name": "terminal"})],
      "Open notes.txt"),
@@ -81,6 +96,9 @@ def test_what_a_plan_misses(request_, steps, missing):
      [("files.read_text", {"path": "~/log.txt"}), ("ai.ask", {"text": "$s1.text"})]),
     ("I want to delete the test files in /tmp. Could you list them before I confirm?",
      [("files.find", {"root": "/tmp", "pattern": "*test*"})]),
+    ("Rename my photos by date", [("forged.photos_by_date", {})]),
+    ("Zip the notes and tell me when you are done", [("files.zip", {"sources": "~/notes"})]),
+    ("Close the terminal and leave the browser open", [("apps.close", {"name": "terminal"})]),
     ("Is the latest one a.csv or b.csv?", [("files.find", {"root": "~", "pattern": "*.csv"})]),
 ])
 def test_a_whole_plan_misses_nothing(request_, steps):
@@ -217,6 +235,68 @@ def test_the_settings_are_an_app_unless_a_setting_is_asked_for(request_, tools):
 def test_the_folder_that_the_request_names_is_opened(request_, planned, opened):
     steps = open_the_folder(request_, _steps(*planned))
     assert [s.args["path"] for s in steps if s.tool == "files.open"] == opened
+
+
+READ = ("files.read_text", {"path": "~/shopping.txt"})
+
+
+@pytest.mark.parametrize("request_, planned, text", [
+    ("Add milk to shopping.txt",
+     [("files.write_text", {"path": "~/shopping.txt", "text": "milk", "overwrite": True})], "milk"),
+    ("Append 'milk' to shopping.txt",
+     [READ, ("files.write_text", {"path": "~/shopping.txt", "text": "$s1.text\nmilk"})], "milk"),
+    ("Put a new line at the end of shopping.txt that says milk",
+     [("files.write_text", {"path": "~/shopping.txt", "text": "\nmilk\n"})], "milk"),
+])
+def test_what_is_added_to_a_file_keeps_its_text(request_, planned, text):
+    steps = keep_the_text(request_, _steps(*planned))
+    assert [(s.tool, s.args, s.after) for s in steps] == [
+        ("files.write_text", {"path": "~/shopping.txt", "text": text, "keep": True}, [])]
+
+
+@pytest.mark.parametrize("request_, planned", [
+    ("Write milk in shopping.txt", [("files.write_text", {"path": "~/shopping.txt", "text": "a"})]),
+    ("Add a file shopping.txt that says milk",
+     [("files.write_text", {"path": "~/shopping.txt", "text": "milk"})]),
+    ("Replace the text of shopping.txt and add milk",
+     [("files.write_text", {"path": "~/shopping.txt", "text": "milk", "overwrite": True})]),
+    ("Add a title to shopping.txt",
+     [READ, ("ai.ask", {"text": "$s1.text"}),
+      ("files.write_text", {"path": "~/shopping.txt", "text": "$s2.answer"})]),
+])
+def test_other_texts_are_written_as_planned(request_, planned):
+    assert [(s.tool, s.args) for s in keep_the_text(request_, _steps(*planned))] == planned
+
+
+@pytest.mark.parametrize("old, new", [
+    (b"eggs", b"eggs\nmilk"), (b"eggs\n", b"eggs\nmilk\n"), (b"eggs\r\n", b"eggs\r\nmilk\r\n"),
+    (b"", b"milk"), (None, b"milk")])
+def test_a_line_is_added_and_taken_back(agent, old, new):
+    tool, file = REGISTRY["files.write_text"], agent.ctx.resolve("~/Documents/shopping.txt")
+    file.parent.mkdir(exist_ok=True)
+    if old is not None:
+        file.write_bytes(old)
+    args = tool.args(path="~/Documents/shopping.txt", text="milk", keep=True)
+    result = tool.run(args, agent.ctx)
+    assert result.ok and tool.verify(args, result, agent.ctx) and file.read_bytes() == new
+    tool.undo(result.inverse, agent.ctx)
+    assert (file.read_bytes() if file.exists() else None) == old
+
+
+def test_a_line_is_not_added_to_a_file_in_another_encoding(agent):
+    file = agent.ctx.resolve("~/Documents/shopping.txt")
+    file.parent.mkdir(exist_ok=True)
+    file.write_text("eggs", encoding="utf-16")
+    tool, before = REGISTRY["files.write_text"], file.read_bytes()
+    assert not tool.run(tool.args(path=str(file), text="milk", keep=True), agent.ctx).ok
+    assert file.read_bytes() == before
+    assert "keep" not in tool.schema_for_planner()["args"]
+
+
+def test_quoted_words_are_written_as_they_stand():
+    steps = as_quoted("Append 'call mum' to todo.txt and copy \"desktop\" there", _steps(
+        ("files.write_text", {"path": "~/Desktop/todo.txt", "text": "Call Mum\nrecall mums"})))
+    assert steps[0].args == {"path": "~/Desktop/todo.txt", "text": "call mum\nrecall mums"}
 
 
 def test_call_it_names_the_copy():

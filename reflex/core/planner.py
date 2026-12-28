@@ -22,7 +22,13 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from reflex.core.left_out import apps_to_close, only_apps, open_the_folder
+from reflex.core.left_out import (
+    apps_to_close,
+    as_quoted,
+    keep_the_text,
+    only_apps,
+    open_the_folder,
+)
 from reflex.core.schemas import Plan, Step
 from reflex.core.unclear import size_as_said
 from reflex.core.validate import POWERS_OFF, READ_ONLY, PlanError, validate_plan
@@ -203,6 +209,12 @@ def is_question(request: str) -> bool:
     text = request.lower().replace("\u2019", "'").strip()
     return not re.search(r"^\W*(?:please|(?:can|could|would|will) you)\b", text) and (
         text.endswith("?") or bool(re.search(_QUESTION, text)))
+
+
+def _does(step: Step) -> str:
+    """What the second check reads. "Write text to a file (new file ...)" is not adding a line."""
+    return "Add a line at the end of a file." if step.args.get("keep") else (
+        REGISTRY[step.tool].description)
 
 
 def once_each(steps: list[Step]) -> list[Step]:
@@ -607,7 +619,7 @@ class Planner:
     def check(self, request: str, plan: Plan) -> tuple[bool, LLMResponse | None]:
         """Do the steps do what was asked, or something else? An unreadable answer is "no"."""
         system = resources.files("reflex.llm").joinpath("prompts/check.md").read_text("utf-8")
-        steps = "\n".join(f"- {REGISTRY[s.tool].description} {json.dumps(s.args, default=str)}"
+        steps = "\n".join(f"- {_does(s)} {json.dumps(s.args, default=str)}"
                           for s in plan.steps)
         try:
             resp = self.client.complete(system, f"Request: {json.dumps(request)}\nSteps:\n{steps}",
@@ -663,8 +675,8 @@ class Planner:
                 if self._schema and len(plan.steps) >= MAX_STEPS:
                     raise PlanError(f"{MAX_STEPS} steps and no end, so it may be wrong or cut "
                                     "off. Ask for fewer things at once")
-                plan.steps = open_the_folder(request, close_what_is_named(
-                    request, plan.steps))
+                for repair in (close_what_is_named, open_the_folder, keep_the_text, as_quoted):
+                    plan.steps = repair(request, plan.steps)
                 split_in_two(request, plan.steps)
                 size_as_said(request, plan.steps)
                 validate_plan(plan, self.os_name)

@@ -251,5 +251,6 @@ def describe_effect(tool_name: str, args: dict[str, Any], ctx) -> str:
     if tool_name == "files.write_text":
         path = args.get("path")
         there = not _is_reference(path) and os.path.exists(ctx.resolve(str(path)))
-        return f"{'overwrite' if there else 'write'} {where(path)}"
+        does = "add to" if args.get("keep") else "overwrite"
+        return f"{does if there else 'write'} {where(path)}"
     return f"{tool_name}({', '.join(f'{k}={v!r}' for k, v in args.items())})"

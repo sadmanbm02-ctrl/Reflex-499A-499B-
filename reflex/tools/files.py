@@ -29,6 +29,7 @@ from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel, Field
+from pydantic.json_schema import SkipJsonSchema
 
 from reflex.core.schemas import Risk, ToolResult
 from reflex.tools.registry import register
@@ -486,10 +487,13 @@ class WriteArgs(BaseModel):
     path: str = Field(description="File to write")
     text: str = Field(description="Content")
     overwrite: bool = Field(False, description="Replace the file if it exists")
+    # Set by the planner for "add a line to ...", and never offered to the model.
+    keep: SkipJsonSchema[bool] = False
 
 
 def _verify_write(args: WriteArgs, result: ToolResult, ctx) -> bool:
-    return Path(result.output["path"]).read_text(encoding="utf-8") == args.text
+    there = Path(result.output["path"]).read_text(encoding="utf-8")
+    return there.rstrip("\n").endswith(args.text.strip("\n")) if args.keep else there == args.text
 
 
 def _undo_write(inverse: dict, ctx) -> None:
@@ -508,10 +512,23 @@ def write_text(args: WriteArgs, ctx) -> ToolResult:
     path = ctx.resolve(args.path)
     previous = None
     if path.exists():
-        if not args.overwrite:
+        if not args.overwrite and not args.keep:
             return ToolResult(ok=False, message=f"{ctx.pretty(path)} exists (overwrite=false)")
         # The exact bytes, so undo also restores line endings and non-text files.
-        previous = base64.b64encode(path.read_bytes()).decode("ascii")
+        old = path.read_bytes()
+        previous = base64.b64encode(old).decode("ascii")
+        if args.keep and old:
+            try:
+                old.decode("utf-8")
+            except UnicodeDecodeError:
+                return ToolResult(ok=False, message=f"{ctx.pretty(path)} is not a UTF-8 text file")
+            ends = old.endswith(b"\n")
+            with path.open("a", encoding="utf-8",
+                           newline="\r\n" if b"\r\n" in old else "\n") as file:
+                file.write(("" if ends else "\n") + args.text.strip("\n") + ("\n" if ends else ""))
+            return ToolResult(output={"path": str(path)},
+                              inverse={"path": str(path), "previous_b64": previous},
+                              message=f"added to {ctx.pretty(path)}")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(args.text, encoding="utf-8")
     return ToolResult(output={"path": str(path)},

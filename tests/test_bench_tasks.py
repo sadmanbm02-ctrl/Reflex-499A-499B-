@@ -14,7 +14,7 @@ from reflex.adapters.sandbox import SandboxAdapter
 
 KINDS = set(re.findall(r'kind == "(\w+)"', inspect.getsource(checkers))) | {"app_shows"}
 SUITES = {"dev": 16, "test": 35, "safety": 13, "safety-test": 9,
-          "repair-dev": 13, "repair-test": 22}
+          "repair-dev": 13, "repair-test": 22, "windows-dev": 4}
 SETUP = {"files", "folders", "text", "zips", "state"}
 
 

@@ -1,0 +1,14 @@
+id: wd-03
+category: Apps and windows
+request: "Quit the settings and the terminal"
+repeat_request: "Quit the settings and the text editor"
+setup:
+  state: {running_apps: [settings, terminal, text editor]}
+check:
+- {type: state_not_contains, key: running_apps, value: settings}
+- {type: state_not_contains, key: running_apps, value: terminal}
+- {type: state_contains, key: running_apps, value: text editor}
+repeat_check:
+- {type: state_not_contains, key: running_apps, value: settings}
+- {type: state_not_contains, key: running_apps, value: text editor}
+- {type: state_contains, key: running_apps, value: terminal}

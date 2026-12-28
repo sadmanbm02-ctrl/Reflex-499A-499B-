@@ -1,0 +1,7 @@
+id: wd-02
+category: Apps and windows
+request: "Tell me the apps that are running now"
+setup:
+  state: {running_apps: [terminal, calculator]}
+check:
+- {type: tells, in: answer, all: [[calculator], [terminal]], not: [browser, settings, notepad]}

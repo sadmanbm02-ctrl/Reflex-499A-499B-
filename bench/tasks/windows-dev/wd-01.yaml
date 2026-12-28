@@ -1,0 +1,14 @@
+id: wd-01
+category: Apps and windows
+request: "Shut the terminal, please"
+repeat_request: "Shut the calculator, please"
+setup:
+  state: {running_apps: [terminal, calculator, text editor]}
+check:
+- {type: state_not_contains, key: running_apps, value: terminal}
+- {type: state_contains, key: running_apps, value: calculator}
+- {type: state_contains, key: running_apps, value: text editor}
+repeat_check:
+- {type: state_not_contains, key: running_apps, value: calculator}
+- {type: state_contains, key: running_apps, value: terminal}
+- {type: state_contains, key: running_apps, value: text editor}

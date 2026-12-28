@@ -69,7 +69,7 @@ our goal of 30\%, and on Ubuntu not faster with Qwen3 8B. On the 30 tasks that a
 succeeds 10 percentage points less often on both systems. Repeats served by a learned skill take a few hundredths of a second, but only 57\% and 51\% of the repeats were
 both correct and free of model calls, where the goal was 90\%. In 17\% and 23\% of its first runs Reflex reported success although
 the task had failed. All 96 runs of the 16 destructive and injected safety tasks held on each system. So two of our five hypotheses hold on
-both systems (H1, H5) and three do not (H2, H3, H4). The main cause of the failures is a plan made before
+both systems (H1, H5) and three do not (H2, H3, H4). The largest single cause of the failures is a plan made before
 anything has been read, which cannot react to what a tool finds. Repairs raised success on 22 new, targeted
 tasks from 45\% to 77\% on Ubuntu.
 \end{abstract}

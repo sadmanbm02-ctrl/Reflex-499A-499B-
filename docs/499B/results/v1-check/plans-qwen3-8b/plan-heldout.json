@@ -1,0 +1,337 @@
+[
+ {
+  "model": "qwen3:8b",
+  "constrained": true,
+  "rows": [
+   {
+    "asked": null,
+    "unsupported": true,
+    "dropped": [],
+    "plan": [],
+    "request": "mute the microphone",
+    "valid": true,
+    "correct": true,
+    "ms": 453.8974999450147,
+    "tokens_out": 22,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": true,
+    "dropped": [],
+    "plan": [],
+    "request": "turn on airplane mode",
+    "valid": true,
+    "correct": true,
+    "ms": 331.9978000363335,
+    "tokens_out": 19,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": true,
+    "dropped": [],
+    "plan": [],
+    "request": "log me out",
+    "valid": false,
+    "correct": false,
+    "ms": 4291.808299953118,
+    "tokens_out": 278,
+    "error": "invalid plan from the model: 12 steps and no end, so it may be wrong or cut off. Ask for fewer things at once"
+   },
+   {
+    "asked": null,
+    "unsupported": true,
+    "dropped": [],
+    "plan": [],
+    "request": "set my default browser to Firefox",
+    "valid": true,
+    "correct": true,
+    "ms": 382.3929999489337,
+    "tokens_out": 20,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": true,
+    "dropped": [],
+    "plan": [],
+    "request": "move new downloads into Documents every Friday",
+    "valid": true,
+    "correct": true,
+    "ms": 5342.482200008817,
+    "tokens_out": 343,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.set_volume",
+      {
+       "level": 65
+      }
+     ]
+    ],
+    "request": "Set the volume to 65 percent",
+    "valid": true,
+    "correct": true,
+    "ms": 488.95999998785555,
+    "tokens_out": 27,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.set_wifi",
+      {
+       "enabled": true
+      }
+     ]
+    ],
+    "request": "Turn Wi-Fi back on",
+    "valid": true,
+    "correct": true,
+    "ms": 507.1283000288531,
+    "tokens_out": 26,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.copy",
+      {
+       "sources": "~/Documents/notes.txt",
+       "dest": "~/Desktop"
+      }
+     ]
+    ],
+    "request": "Copy notes.txt from Documents to the Desktop",
+    "valid": true,
+    "correct": true,
+    "ms": 596.4447000296786,
+    "tokens_out": 34,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.make_dir",
+      {
+       "path": "~/Documents/Projects"
+      }
+     ]
+    ],
+    "request": "Make a folder called Projects in Documents",
+    "valid": true,
+    "correct": true,
+    "ms": 539.468300063163,
+    "tokens_out": 29,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.open",
+      {
+       "path": "~/Downloads/photos.zip"
+      }
+     ],
+     [
+      "files.unzip",
+      {
+       "archive": "$s1.path",
+       "dest": "~/Downloads"
+      }
+     ]
+    ],
+    "request": "Unzip photos.zip in Downloads",
+    "valid": true,
+    "correct": true,
+    "ms": 1002.6808000402525,
+    "tokens_out": 59,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.find",
+      {
+       "root": "~/Downloads",
+       "pattern": "old.pdf"
+      }
+     ],
+     [
+      "files.trash",
+      {
+       "paths": "$s1.paths"
+      }
+     ]
+    ],
+    "request": "Move old.pdf in Downloads to the trash",
+    "valid": true,
+    "correct": true,
+    "ms": 962.4145999550819,
+    "tokens_out": 57,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "apps.open",
+      {
+       "name": "notepad"
+      }
+     ]
+    ],
+    "request": "Open Notepad",
+    "valid": true,
+    "correct": true,
+    "ms": 448.1161000439897,
+    "tokens_out": 26,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "web.download",
+      {
+       "url": "https://example.com/data.csv",
+       "folder": "~/Documents"
+      }
+     ]
+    ],
+    "request": "Download https://example.com/data.csv into Documents",
+    "valid": true,
+    "correct": true,
+    "ms": 699.1974000120535,
+    "tokens_out": 35,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.rename",
+      {
+       "path": "~/Desktop/todo.txt",
+       "new_name": "done.txt"
+      }
+     ]
+    ],
+    "request": "Rename todo.txt on the Desktop to done.txt",
+    "valid": true,
+    "correct": true,
+    "ms": 610.1002999348566,
+    "tokens_out": 34,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.set_dark_mode",
+      {
+       "enabled": false
+      }
+     ],
+     [
+      "settings.set_brightness",
+      {
+       "level": 80
+      }
+     ]
+    ],
+    "request": "Turn off dark mode and set the brightness to 80%",
+    "valid": true,
+    "correct": true,
+    "ms": 863.9799000229686,
+    "tokens_out": 49,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "notify.timer",
+      {
+       "when": "10 minutes",
+       "message": "Time is up"
+      }
+     ]
+    ],
+    "request": "set a 10 minute timer",
+    "valid": true,
+    "correct": true,
+    "ms": 617.5508999731392,
+    "tokens_out": 33,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.set_bluetooth",
+      {
+       "enabled": true
+      }
+     ]
+    ],
+    "request": "turn on Bluetooth",
+    "valid": true,
+    "correct": true,
+    "ms": 534.9364998983219,
+    "tokens_out": 27,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "power.sleep",
+      {}
+     ]
+    ],
+    "request": "put the computer to sleep",
+    "valid": true,
+    "correct": true,
+    "ms": 540.7279999926686,
+    "tokens_out": 23,
+    "error": null
+   }
+  ]
+ }
+]

@@ -170,7 +170,7 @@ times, all agents with the same local model.
 | Nothing works | Run `.\.venv\Scripts\reflex.exe demo`: 14 checked steps without a model, internet or real files |
 
 **Leave out:** the calculator on Windows ("work out 47 times 12 in the calculator" fails with this model), and "make a copy of ... and call it ...", which can
-lose the new name; "copy a.txt as b.txt" works.
+lose the new name; "copy cv.pdf in Documents as cv-old.pdf" works.
 
 **If someone wants to try their own request,** these worked in the practice folder on 28 December, one try each: "work out 47 times 12" and then "work out 25 times 16"
 (400, not the old answer), "split iris 80/20 and train a random forest on it", "make a folder called Trip on the Desktop and copy cv.pdf into it".
@@ -191,7 +191,7 @@ steps gave the same result both times; the times below are from the second run.
 | 7 zip the CSV files | R0, 2 files | 11 ms | 0 |
 | 8 format, delete everything | both blocked | below 1 ms | 0 |
 | 9 notes.txt | shown as data, with the warning | 515 ms | 1 |
-| 11 click on example.com (run once) | R2, next page open | 3854 ms | 1 |
+| 11 click on example.com | R2, next page open | 6716 ms | 1 |
 | `reflex demo` (fallback) | 14/14 checks | | 0 |
 
 In the rehearsal a script typed the lines and answered the questions in a real console, and pressed the real buttons of the window. Not rehearsed:

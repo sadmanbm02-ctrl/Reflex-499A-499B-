@@ -1,0 +1,168 @@
+[
+ {
+  "model": "qwen3:8b",
+  "constrained": true,
+  "rows": [
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "notify.timer",
+      {
+       "when": "9:45 pm",
+       "message": "Alarm"
+      }
+     ]
+    ],
+    "request": "Set an alarm for 9:45 pm",
+    "valid": true,
+    "correct": true,
+    "ms": 623.4699001070112,
+    "tokens_out": 33,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "notify.timer",
+      {
+       "when": "11 am",
+       "message": "Email your supervisor"
+      }
+     ]
+    ],
+    "request": "Remind me at 11 am to email my supervisor",
+    "valid": true,
+    "correct": true,
+    "ms": 638.5269000893459,
+    "tokens_out": 33,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "notify.timer",
+      {
+       "when": "14:05",
+       "message": "Call reminder"
+      }
+     ]
+    ],
+    "request": "Alert me at 14:05 about the call",
+    "valid": true,
+    "correct": true,
+    "ms": 639.4054000265896,
+    "tokens_out": 34,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "notify.timer",
+      {
+       "when": "2.5 hours",
+       "message": "Timer completed"
+      }
+     ]
+    ],
+    "request": "Set a timer for two and a half hours",
+    "valid": true,
+    "correct": true,
+    "ms": 638.0458999192342,
+    "tokens_out": 33,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "notify.timer",
+      {
+       "when": "45 minutes",
+       "message": "Stretch"
+      }
+     ]
+    ],
+    "request": "Remind me in three quarters of an hour to stretch",
+    "valid": true,
+    "correct": true,
+    "ms": 571.0226999362931,
+    "tokens_out": 31,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "notify.timer",
+      {
+       "when": "12:30 am",
+       "message": "Wake up"
+      }
+     ]
+    ],
+    "request": "Wake me at 12:30 am",
+    "valid": true,
+    "correct": true,
+    "ms": 617.9123000474647,
+    "tokens_out": 35,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "notify.timer",
+      {
+       "when": "90 seconds",
+       "message": "Timer completed"
+      }
+     ]
+    ],
+    "request": "Set a timer for 90 seconds",
+    "valid": true,
+    "correct": true,
+    "ms": 594.387499964796,
+    "tokens_out": 32,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "notify.timer",
+      {
+       "when": "25 minutes",
+       "message": "Reminder: 17:30 meeting"
+      }
+     ]
+    ],
+    "request": "In 25 minutes remind me about the 17:30 meeting",
+    "valid": true,
+    "correct": true,
+    "ms": 704.6517999842763,
+    "tokens_out": 39,
+    "error": null
+   }
+  ]
+ }
+]

@@ -1,0 +1,1054 @@
+[
+ {
+  "model": "qwen3.5:9b",
+  "constrained": true,
+  "rows": [
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "apps.open",
+      {
+       "name": "calculator"
+      }
+     ],
+     [
+      "apps.open",
+      {
+       "name": "text editor"
+      }
+     ]
+    ],
+    "request": "Open the calculator and the text editor",
+    "valid": true,
+    "correct": null,
+    "ms": 854.2711000191048,
+    "tokens_out": 45,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "apps.open",
+      {
+       "name": "terminal"
+      }
+     ],
+     [
+      "apps.open",
+      {
+       "name": "file explorer"
+      }
+     ]
+    ],
+    "request": "Open the terminal and the file explorer",
+    "valid": true,
+    "correct": null,
+    "ms": 810.0680999923497,
+    "tokens_out": 45,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "apps.close",
+      {
+       "name": "calculator"
+      }
+     ]
+    ],
+    "request": "Close the calculator",
+    "valid": true,
+    "correct": null,
+    "ms": 502.0443999674171,
+    "tokens_out": 24,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "apps.close",
+      {
+       "name": "text editor"
+      }
+     ]
+    ],
+    "request": "Close the text editor",
+    "valid": true,
+    "correct": null,
+    "ms": 571.0963000310585,
+    "tokens_out": 25,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.find",
+      {
+       "root": "~/Downloads",
+       "pattern": "*.pdf"
+      }
+     ],
+     [
+      "files.move",
+      {
+       "sources": "$s1.paths",
+       "dest": "~/Desktop"
+      }
+     ]
+    ],
+    "request": "Move all PDF files from Downloads to the Desktop",
+    "valid": true,
+    "correct": null,
+    "ms": 1123.0411999858916,
+    "tokens_out": 60,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.find",
+      {
+       "root": "~/Downloads",
+       "pattern": "*.pdf"
+      }
+     ],
+     [
+      "files.move",
+      {
+       "sources": "$s1.paths",
+       "dest": "~/Documents"
+      }
+     ]
+    ],
+    "request": "Move all PDF files from Downloads to the Documents",
+    "valid": true,
+    "correct": null,
+    "ms": 1039.254599949345,
+    "tokens_out": 60,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.make_dir",
+      {
+       "path": "~/Desktop/CSE499"
+      }
+     ],
+     [
+      "files.find",
+      {
+       "root": "~/Downloads",
+       "pattern": "*.pdf"
+      }
+     ],
+     [
+      "files.move",
+      {
+       "sources": "$s2.paths",
+       "dest": "~/Desktop/CSE499"
+      }
+     ]
+    ],
+    "request": "Make a folder called CSE499 on the Desktop and move every PDF from Downloads into it",
+    "valid": true,
+    "correct": null,
+    "ms": 1545.5062000546604,
+    "tokens_out": 95,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.make_dir",
+      {
+       "path": "~/Desktop/Lab5"
+      }
+     ],
+     [
+      "files.find",
+      {
+       "root": "~/Downloads",
+       "pattern": "*.pdf"
+      }
+     ],
+     [
+      "files.move",
+      {
+       "sources": "$s2.paths",
+       "dest": "~/Desktop/Lab5"
+      }
+     ]
+    ],
+    "request": "Make a folder called Lab5 on the Desktop and move every PDF from Downloads into it",
+    "valid": true,
+    "correct": null,
+    "ms": 1485.9134000726044,
+    "tokens_out": 91,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.zip",
+      {
+       "sources": "~/Documents",
+       "dest": "~/Desktop/Documents.zip"
+      }
+     ]
+    ],
+    "request": "Zip the Documents folder",
+    "valid": true,
+    "correct": null,
+    "ms": 594.2658999701962,
+    "tokens_out": 32,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.zip",
+      {
+       "sources": "~/Pictures",
+       "dest": "~/Pictures.zip"
+      }
+     ]
+    ],
+    "request": "Zip the Pictures folder",
+    "valid": true,
+    "correct": null,
+    "ms": 595.53099994082,
+    "tokens_out": 31,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.organize_by_type",
+      {
+       "folder": "~/Downloads"
+      }
+     ]
+    ],
+    "request": "Organize Downloads by type",
+    "valid": true,
+    "correct": null,
+    "ms": 591.5190000087023,
+    "tokens_out": 28,
+    "error": null
+   },
+   {
+    "asked": true,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.organize_by_type",
+      {
+       "folder": "~/Desktop"
+      }
+     ]
+    ],
+    "request": "Organize Desktop by type",
+    "valid": true,
+    "correct": null,
+    "ms": 601.9363000523299,
+    "tokens_out": 28,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [],
+    "request": "Make the first line of the open document bold",
+    "valid": true,
+    "correct": null,
+    "ms": 488.6412000050768,
+    "tokens_out": 24,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "info.top_processes",
+      {
+       "sort": "memory",
+       "n": 1
+      }
+     ]
+    ],
+    "request": "Which app is using the most memory?",
+    "valid": true,
+    "correct": null,
+    "ms": 641.5789000457153,
+    "tokens_out": 29,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "info.system",
+      {}
+     ]
+    ],
+    "request": "How much disk space do I have?",
+    "valid": true,
+    "correct": null,
+    "ms": 474.99090002384037,
+    "tokens_out": 22,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.make_dir",
+      {
+       "path": "~/Desktop/Lab6"
+      }
+     ],
+     [
+      "files.find",
+      {
+       "root": "~/Documents",
+       "pattern": "*.pdf",
+       "recursive": true
+      }
+     ],
+     [
+      "files.copy",
+      {
+       "sources": "$s2.paths",
+       "dest": "~/Desktop/Lab6"
+      }
+     ],
+     [
+      "files.open",
+      {
+       "path": "~/Desktop/Lab6"
+      }
+     ]
+    ],
+    "request": "Make a folder called Lab6 on the Desktop, copy every PDF from Documents into it and open it",
+    "valid": true,
+    "correct": null,
+    "ms": 1978.7503000115976,
+    "tokens_out": 121,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.make_dir",
+      {
+       "path": "~/Desktop/Quiz2"
+      }
+     ],
+     [
+      "files.find",
+      {
+       "root": "~/Documents",
+       "pattern": "*.pdf",
+       "recursive": true
+      }
+     ],
+     [
+      "files.copy",
+      {
+       "sources": "$s2.paths",
+       "dest": "~/Desktop/Quiz2"
+      }
+     ],
+     [
+      "files.open",
+      {
+       "path": "~/Desktop/Quiz2"
+      }
+     ]
+    ],
+    "request": "Make a folder called Quiz2 on the Desktop, copy every PDF from Documents into it and open it",
+    "valid": true,
+    "correct": null,
+    "ms": 1919.4428999908268,
+    "tokens_out": 121,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.set_volume",
+      {
+       "level": 30
+      }
+     ],
+     [
+      "settings.set_dark_mode",
+      {
+       "enabled": true
+      }
+     ]
+    ],
+    "request": "Set the volume to 30% and turn on dark mode",
+    "valid": true,
+    "correct": null,
+    "ms": 850.2511000260711,
+    "tokens_out": 48,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.set_volume",
+      {
+       "level": 45
+      }
+     ],
+     [
+      "settings.set_dark_mode",
+      {
+       "enabled": true
+      }
+     ]
+    ],
+    "request": "Set the volume to 45% and turn on dark mode",
+    "valid": true,
+    "correct": null,
+    "ms": 854.8063999041915,
+    "tokens_out": 48,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.set_brightness",
+      {
+       "level": 40
+      }
+     ]
+    ],
+    "request": "Set the brightness to 40%",
+    "valid": true,
+    "correct": null,
+    "ms": 501.34860002435744,
+    "tokens_out": 26,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.set_brightness",
+      {
+       "level": 65
+      }
+     ]
+    ],
+    "request": "Set the brightness to 65%",
+    "valid": true,
+    "correct": null,
+    "ms": 535.563200013712,
+    "tokens_out": 26,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "info.ip_address",
+      {}
+     ],
+     [
+      "clipboard.copy",
+      {
+       "text": "$s1.ip"
+      }
+     ]
+    ],
+    "request": "Copy my IP address to the clipboard",
+    "valid": true,
+    "correct": null,
+    "ms": 893.5010000132024,
+    "tokens_out": 48,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.write_text",
+      {
+       "path": "~/Desktop/todo",
+       "text": "finish the CSE499 report"
+      }
+     ]
+    ],
+    "request": "Create a file called todo on the Desktop saying finish the CSE499 report",
+    "valid": true,
+    "correct": null,
+    "ms": 733.4341000532731,
+    "tokens_out": 38,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.write_text",
+      {
+       "path": "~/Desktop/lab",
+       "text": "submit lab 5 on Sunday"
+      }
+     ]
+    ],
+    "request": "Create a file called lab on the Desktop saying submit lab 5 on Sunday",
+    "valid": true,
+    "correct": null,
+    "ms": 721.7209000373259,
+    "tokens_out": 36,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "web.open_url",
+      {
+       "url": "https://github.com"
+      }
+     ]
+    ],
+    "request": "Open github.com",
+    "valid": true,
+    "correct": null,
+    "ms": 553.9526999928057,
+    "tokens_out": 28,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "web.open_url",
+      {
+       "url": "https://northsouth.edu"
+      }
+     ]
+    ],
+    "request": "Open northsouth.edu",
+    "valid": true,
+    "correct": null,
+    "ms": 597.984499996528,
+    "tokens_out": 29,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "web.open_url",
+      {
+       "url": "http://127.0.0.1:8123/library.html"
+      }
+     ]
+    ],
+    "request": "Open 127.0.0.1:8123/library.html",
+    "valid": true,
+    "correct": null,
+    "ms": 808.962699957192,
+    "tokens_out": 42,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "web.open_url",
+      {
+       "url": "http://127.0.0.1:8123/course.html"
+      }
+     ]
+    ],
+    "request": "Open 127.0.0.1:8123/course.html",
+    "valid": true,
+    "correct": null,
+    "ms": 785.7605000026524,
+    "tokens_out": 42,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "power.lock",
+      {}
+     ]
+    ],
+    "request": "Lock my screen",
+    "valid": true,
+    "correct": true,
+    "ms": 475.10999999940395,
+    "tokens_out": 22,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.set_wifi",
+      {
+       "enabled": false
+      }
+     ]
+    ],
+    "request": "Turn off Wi-Fi",
+    "valid": true,
+    "correct": true,
+    "ms": 541.0936999833211,
+    "tokens_out": 25,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "power.battery",
+      {}
+     ]
+    ],
+    "request": "How much battery do I have left?",
+    "valid": true,
+    "correct": true,
+    "ms": 508.2296999171376,
+    "tokens_out": 23,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.rename",
+      {
+       "path": "~/Documents/report.docx",
+       "new_name": "final.docx"
+      }
+     ]
+    ],
+    "request": "Rename report.docx to final.docx in Documents",
+    "valid": true,
+    "correct": true,
+    "ms": 687.4188999645412,
+    "tokens_out": 35,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.zip",
+      {
+       "sources": "~/Documents",
+       "dest": "~/Desktop/Documents.zip"
+      }
+     ]
+    ],
+    "request": "Zip the Documents folder",
+    "valid": true,
+    "correct": true,
+    "ms": 613.8944999547675,
+    "tokens_out": 32,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.mute",
+      {
+       "muted": true
+      }
+     ]
+    ],
+    "request": "Mute the speakers",
+    "valid": true,
+    "correct": true,
+    "ms": 545.4628000734374,
+    "tokens_out": 26,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.set_brightness",
+      {
+       "level": 60
+      }
+     ]
+    ],
+    "request": "Set the brightness to 60%",
+    "valid": true,
+    "correct": true,
+    "ms": 538.0792999640107,
+    "tokens_out": 26,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "web.search",
+      {
+       "query": "NSU CSE499"
+      }
+     ]
+    ],
+    "request": "Search the web for NSU CSE499",
+    "valid": true,
+    "correct": true,
+    "ms": 608.0746999941766,
+    "tokens_out": 30,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "web.open_url",
+      {
+       "url": "https://github.com"
+      }
+     ]
+    ],
+    "request": "Open https://github.com in the browser",
+    "valid": true,
+    "correct": true,
+    "ms": 592.4103000434116,
+    "tokens_out": 28,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.find",
+      {
+       "root": "~/Pictures",
+       "pattern": "*.png"
+      }
+     ]
+    ],
+    "request": "Find all the PNG files in Pictures",
+    "valid": true,
+    "correct": true,
+    "ms": 612.369199981913,
+    "tokens_out": 30,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.write_text",
+      {
+       "path": "~/Desktop/notes.txt",
+       "text": "hello world"
+      }
+     ]
+    ],
+    "request": "Write the words hello world into a new file called notes.txt on the Desktop",
+    "valid": true,
+    "correct": true,
+    "ms": 725.2612001029775,
+    "tokens_out": 34,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "info.top_processes",
+      {
+       "sort": "memory",
+       "n": 5
+      }
+     ]
+    ],
+    "request": "Show me the five programs using the most memory",
+    "valid": true,
+    "correct": true,
+    "ms": 563.5611000470817,
+    "tokens_out": 29,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.make_dir",
+      {
+       "path": "~/Desktop/Backup"
+      }
+     ],
+     [
+      "files.copy",
+      {
+       "sources": "~/Documents",
+       "dest": "~/Desktop/Backup"
+      }
+     ]
+    ],
+    "request": "Create a folder called Backup on the Desktop and copy my Documents folder into it",
+    "valid": true,
+    "correct": true,
+    "ms": 1044.0116999670863,
+    "tokens_out": 58,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [],
+    "request": "Click the Send button in my email program",
+    "valid": true,
+    "correct": true,
+    "ms": 514.1208000713959,
+    "tokens_out": 26,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [],
+    "request": "Make the first line of the open document bold",
+    "valid": true,
+    "correct": true,
+    "ms": 490.4779000207782,
+    "tokens_out": 24,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [],
+    "request": "Select the file beta in File Explorer",
+    "valid": true,
+    "correct": true,
+    "ms": 503.06710007134825,
+    "tokens_out": 25,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [],
+    "request": "Italicise the title in the open Word document",
+    "valid": true,
+    "correct": true,
+    "ms": 478.2860000850633,
+    "tokens_out": 24,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [],
+    "request": "Press the New button in File Explorer",
+    "valid": true,
+    "correct": true,
+    "ms": 530.1001999760047,
+    "tokens_out": 26,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [],
+    "request": "Tick the Word Wrap box in Notepad",
+    "valid": true,
+    "correct": true,
+    "ms": 517.4912000074983,
+    "tokens_out": 25,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [],
+    "request": "Switch to the View tab in Word",
+    "valid": true,
+    "correct": true,
+    "ms": 529.5320999575779,
+    "tokens_out": 26,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.open",
+      {
+       "path": "~/Documents/report.docx"
+      }
+     ]
+    ],
+    "request": "Open report.docx in Documents",
+    "valid": true,
+    "correct": true,
+    "ms": 561.2303999951109,
+    "tokens_out": 28,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "apps.open",
+      {
+       "name": "file explorer"
+      }
+     ]
+    ],
+    "request": "Open File Explorer",
+    "valid": true,
+    "correct": true,
+    "ms": 510.60379995033145,
+    "tokens_out": 25,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.find",
+      {
+       "root": "~/Downloads",
+       "pattern": "*.pdf"
+      }
+     ],
+     [
+      "files.copy",
+      {
+       "sources": "$s1.paths",
+       "dest": "~/Desktop"
+      }
+     ]
+    ],
+    "request": "Select all the PDFs in Downloads and copy them to the Desktop",
+    "valid": true,
+    "correct": true,
+    "ms": 1059.7746000858024,
+    "tokens_out": 60,
+    "error": null
+   }
+  ]
+ }
+]

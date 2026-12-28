@@ -130,11 +130,12 @@ The size requests were first tried on files of a few bytes, where "bigger than 1
 2 MB and 20 MB (`qwen3:8b`, one run each), which showed the KB/MB mistake above. An independent reading of the first version of `size_as_said` found four
 wrong cases, among them "no more than 5 MB" read as "more than"; all four are tests now. In 36 recorded file searches of the planner sets no plan had a
 filter that the request did not ask for.
-The planner sets, run again on the last commit with a code change (`a1d0bef`), gave 191 of 205 with `qwen3:8b` and 193 with `qwen3.5:9b`; before the
-search options it was 191 with both. The totals hide a shift: with `qwen3:8b` the requests that no tool can do fell from 14 to 12 of 18 and the held-out
-set from 18 to 17 of 18, while three other sets gained one each. With `qwen3.5:9b` the first of these rose from 14 to 15. The whole test suite passed
+The planner sets, run again on the last commit with a code change (`4535567`, [files](results/v1-check/)), gave 191 of 205 with `qwen3:8b` and 193 with `qwen3.5:9b`; before
+all repairs of this section it was 191 with both. The totals hide a shift: with `qwen3:8b` the requests that no tool can do fell from 14 to 12 of 18 and the held-out
+set from 18 to 17 of 18, while three other sets gained one each. With `qwen3.5:9b` the first of these rose from 14 to 15 and one other set gained one. The whole test suite passed
 on Windows and Ubuntu.
 **Left as it is:** deletions by size or age ("delete the biggest file", "delete the files under 1 MB") are often planned as permanent deletion, which is
 always blocked; the message offers the trash. A request that mentions a size in another part ("move all PDFs and find files over 5 MB") may be asked back
 without need.
+"Copy cv.pdf as cv-old.pdf", without a folder, can put the copy in the user folder and not beside the original; "copy cv.pdf in Documents as cv-old.pdf" was right.
 **Not caught:** a word instead of a number that the model wrote in its own words into such an argument.

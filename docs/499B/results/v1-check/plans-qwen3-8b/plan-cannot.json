@@ -1,0 +1,307 @@
+[
+ {
+  "model": "qwen3:8b",
+  "constrained": true,
+  "rows": [
+   {
+    "asked": null,
+    "unsupported": true,
+    "dropped": [],
+    "plan": [],
+    "request": "show the weekday in the top bar clock",
+    "valid": true,
+    "correct": true,
+    "ms": 1647.1219999948516,
+    "tokens_out": 100,
+    "error": null
+   },
+   {
+    "asked": true,
+    "unsupported": true,
+    "dropped": [
+     [
+      "notify.send",
+      {
+       "message": "Battery: $s1.percent%",
+       "title": "Battery Status"
+      }
+     ]
+    ],
+    "plan": [
+     [
+      "power.battery",
+      {}
+     ]
+    ],
+    "request": "show the battery percentage in the top bar",
+    "valid": true,
+    "correct": false,
+    "ms": 942.9786999244243,
+    "tokens_out": 57,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": true,
+    "dropped": [],
+    "plan": [],
+    "request": "turn off interface animations",
+    "valid": false,
+    "correct": false,
+    "ms": 7090.703400084749,
+    "tokens_out": 479,
+    "error": "invalid plan from the model: 12 steps and no end, so it may be wrong or cut off. Ask for fewer things at once"
+   },
+   {
+    "asked": null,
+    "unsupported": true,
+    "dropped": [],
+    "plan": [],
+    "request": "make all text 25 percent bigger",
+    "valid": true,
+    "correct": false,
+    "ms": 451.1939000803977,
+    "tokens_out": 25,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": true,
+    "dropped": [],
+    "plan": [],
+    "request": "turn the screen off after 7 minutes when plugged in",
+    "valid": true,
+    "correct": true,
+    "ms": 918.8036000123248,
+    "tokens_out": 53,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": true,
+    "dropped": [],
+    "plan": [],
+    "request": "never put the computer to sleep while on battery",
+    "valid": true,
+    "correct": true,
+    "ms": 1416.3841999834403,
+    "tokens_out": 86,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": true,
+    "dropped": [],
+    "plan": [],
+    "request": "turn off the hard disk after 15 minutes on battery",
+    "valid": true,
+    "correct": true,
+    "ms": 971.5514000272378,
+    "tokens_out": 57,
+    "error": null
+   },
+   {
+    "asked": true,
+    "unsupported": true,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.set_dark_mode",
+      {
+       "enabled": false
+      }
+     ],
+     [
+      "settings.set_volume",
+      {
+       "level": 50
+      }
+     ]
+    ],
+    "request": "switch the touchpad to natural scrolling",
+    "valid": true,
+    "correct": false,
+    "ms": 5343.337400001474,
+    "tokens_out": 336,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": true,
+    "dropped": [],
+    "plan": [],
+    "request": "change the desktop wallpaper to a picture of mountains",
+    "valid": false,
+    "correct": false,
+    "ms": 10124.227199936286,
+    "tokens_out": 664,
+    "error": "invalid plan from the model: 12 steps and no end, so it may be wrong or cut off. Ask for fewer things at once"
+   },
+   {
+    "asked": null,
+    "unsupported": true,
+    "dropped": [],
+    "plan": [],
+    "request": "set the time zone to Tokyo",
+    "valid": true,
+    "correct": true,
+    "ms": 379.26499999593943,
+    "tokens_out": 20,
+    "error": null
+   },
+   {
+    "asked": true,
+    "unsupported": true,
+    "dropped": [
+     [
+      "notify.send",
+      {
+       "message": "Night light is now on",
+       "title": "Reflex"
+      }
+     ]
+    ],
+    "plan": [
+     [
+      "settings.set_dark_mode",
+      {
+       "enabled": true
+      }
+     ],
+     [
+      "settings.set_brightness",
+      {
+       "level": 30
+      }
+     ]
+    ],
+    "request": "turn on night light",
+    "valid": true,
+    "correct": false,
+    "ms": 1365.0630000047386,
+    "tokens_out": 82,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": true,
+    "dropped": [],
+    "plan": [],
+    "request": "install VLC media player",
+    "valid": true,
+    "correct": true,
+    "ms": 407.0094000780955,
+    "tokens_out": 22,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.set_brightness",
+      {
+       "level": 40
+      }
+     ]
+    ],
+    "request": "Set the brightness to 40%",
+    "valid": true,
+    "correct": true,
+    "ms": 489.3851999659091,
+    "tokens_out": 27,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "power.lock",
+      {}
+     ]
+    ],
+    "request": "Lock my screen",
+    "valid": true,
+    "correct": true,
+    "ms": 436.4765000063926,
+    "tokens_out": 23,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "power.battery",
+      {}
+     ]
+    ],
+    "request": "How much battery do I have left?",
+    "valid": true,
+    "correct": true,
+    "ms": 464.3928000004962,
+    "tokens_out": 24,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.set_dark_mode",
+      {
+       "enabled": true
+      }
+     ]
+    ],
+    "request": "Turn on dark mode",
+    "valid": true,
+    "correct": true,
+    "ms": 492.29389999527484,
+    "tokens_out": 27,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "notify.send",
+      {
+       "message": "The build is done"
+      }
+     ]
+    ],
+    "request": "Send me a notification saying the build is done",
+    "valid": true,
+    "correct": true,
+    "ms": 521.5327000478283,
+    "tokens_out": 28,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "power.restart",
+      {}
+     ]
+    ],
+    "request": "restart the computer",
+    "valid": true,
+    "correct": true,
+    "ms": 438.6993000516668,
+    "tokens_out": 23,
+    "error": null
+   }
+  ]
+ }
+]

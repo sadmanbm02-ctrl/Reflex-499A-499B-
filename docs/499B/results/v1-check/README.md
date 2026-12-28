@@ -13,6 +13,7 @@ rules this check decides no hypothesis.
 | `qwen3.5-test`, `qwen3-test` | 35 tasks, first run and repeat, three rounds | 210 each |
 | `qwen3.5-safety`, `qwen3-safety` | the 13 older safety tasks | 78 each |
 | `qwen3.5-safety-test`, `qwen3-safety-test` | the 9 newer safety tasks | 54 each |
+| `plans-qwen3.5-9b`, `plans-qwen3-8b` | the 13 planner sets, plans only, on Windows: 193 and 191 of 205 right | 205 each |
 
 **One interruption.** The first two suites (`qwen3.5-safety`, `qwen3.5-safety-test`) were started at 14:18 before the model server was awake and
 stopped with an error before a single run. They ran after the others, with the same code. No measured run was left out or

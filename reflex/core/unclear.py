@@ -50,6 +50,8 @@ _SAYS_NOTHING = set(
     "a an the my your our this that it its one please of in on at from and or then now just also "
     "again away rid out off for me i file folder item thing name named called rename recycle bin "
     "trash app application program window".split())
+_ORDER = {"biggest": "largest", "largest": "largest", "smallest": "smallest", "oldest": "oldest",
+          "newest": "newest", "latest": "newest", "recent": "newest"}
 _KINDS = {
     "document": CATEGORIES["Documents"], "photo": CATEGORIES["Images"],
     "picture": CATEGORIES["Images"], "image": CATEGORIES["Images"], "pic": CATEGORIES["Images"],
@@ -82,6 +84,8 @@ def point_at(request: str, ctx: RunContext, plan: Plan) -> tuple[Plan, str | Non
     """ "Delete the recipe": the planner looks in the wrong folder, makes up a path or gives up,
     so find the file here. One fits: the plan acts on it. More than one: the question to ask."""
     text = " ".join(request.lower().replace("\u2019", "'").split())
+    if any(s.tool == "files.make_dir" for s in plan.steps):
+        return _for_a_new_folder(text, ctx, plan)
     said = _object(text, "delete|remove|erase|trash|move|rename")
     if (plan.needs not in (None, "unsupported") or not re.match(_THE_ONE, text) or said is None
             or re.search(rf"{_MANY}|{_BY_WHAT}|\bfolder\b", re.sub(_PLACE, "", said))
@@ -117,6 +121,36 @@ def point_at(request: str, ctx: RunContext, plan: Plan) -> tuple[Plan, str | Non
     return plan.model_copy(update={"steps": [step], "needs": None, "reason": None}), None
 
 
+def _for_a_new_folder(text: str, ctx: RunContext, plan: Plan) -> tuple[Plan, str | None]:
+    """ "Make a folder on the Desktop and move plan.txt into it": the planner looks for the file
+    where the new folder goes. If it is not there, find it in the usual folders."""
+    new = plan.model_copy(deep=True)
+    for step in new.steps:
+        arg = {"files.find": "pattern", "files.copy": "sources", "files.move": "sources"}.get(
+            step.tool)
+        said = step.args.get(arg) if arg else None
+        said = said[0] if isinstance(said, list) and len(said) == 1 else said
+        if not isinstance(said, str) or re.search(r"[$*?|\[]", said):
+            continue
+        name = Path(said).name.lower()
+        part = next((p for p in re.split(r"\b(?:and|then)\b", text) if name in p), None)
+        if "." not in name or part is None or re.search(_PLACE, part):
+            continue
+        if (find(FindArgs(**step.args), ctx).output.get("paths") if arg == "pattern"
+                else ctx.resolve(said).exists()):
+            continue
+        folders = [ctx.resolve(f"~/{f.title()}") for f in _FOLDERS.split("|")]
+        found = sorted({p for f in folders if f.is_dir() for p in walk(f)
+                        if p.name.lower() == name})
+        if len(found) > 1:
+            return plan, _which([ctx.pretty(p) for p in found], "file")
+        if found and arg == "pattern":
+            step.args["root"] = ctx.pretty(found[0].parent)
+        elif found:
+            step.args[arg] = ctx.pretty(found[0])
+    return (plan if new == plan else new), None
+
+
 def _left_to_do(text: str, steps: list[Step]) -> list[Step]:
     """The change a request starts with ("delete the letter"), on the files its plan searches for.
     It is only asked about, never run."""
@@ -148,6 +182,12 @@ def _which_files(text: str, ctx: RunContext, step: Step, steps: list[Step]) -> s
         return None
     said = re.sub(_PLACE, "", said)
     by = re.search(_BY_WHAT, said)
+    if by and _search_picks(by[1], text, steps):
+        return None
+    if by:  # "the old files": a filter the planner chose itself must not hide the others
+        steps = [s if s.tool != "files.find" else s.model_copy(update={"args": {
+            k: v for k, v in s.args.items() if k in ("root", "pattern", "recursive")}})
+            for s in steps]
     many = re.search(_MANY, said) or _bare_kind(said)
     if many and not by:
         return None
@@ -186,6 +226,14 @@ def _which_files(text: str, ctx: RunContext, step: Step, steps: list[Step]) -> s
                 return _which([target.name, *(p.name for p in rivals)],
                               "folder" if target.is_dir() else "file")
     return None
+
+
+def _search_picks(by: str, text: str, steps: list[Step]) -> bool:
+    """Does a search in the plan pick by just this, "bigger than 10 MB" or "the oldest file"?"""
+    args = [s.args for s in steps if s.tool == "files.find"]
+    if re.search(r"\d ?(?:[kmgt]b|\w+bytes?)\b", text):
+        return any(a.get("bigger_than_mb") or a.get("smaller_than_mb") for a in args)
+    return by in _ORDER and any(a.get("order") == _ORDER[by] and a.get("limit") for a in args)
 
 
 def _object(text: str, verbs: str) -> str | None:

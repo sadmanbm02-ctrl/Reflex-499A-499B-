@@ -26,11 +26,14 @@ import tempfile
 import uuid
 import zipfile
 from pathlib import Path
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
 from reflex.core.schemas import Risk, ToolResult
 from reflex.tools.registry import register
+
+MB = 1024 * 1024
 
 # File categories used by "organize by type" and by requests like "move all images".
 CATEGORIES: dict[str, list[str]] = {
@@ -78,6 +81,11 @@ class FindArgs(BaseModel):
     root: str = Field(description="Folder to search, e.g. ~/Downloads")
     pattern: str = Field("*", description="Glob such as *.pdf; several with | e.g. *.png|*.jpg")
     recursive: bool = Field(False, description="Also search sub-folders")
+    bigger_than_mb: float = Field(0, ge=0, description="Only bigger files; 0 = no limit")
+    smaller_than_mb: float = Field(0, ge=0, description="Only smaller files; 0 = no limit")
+    order: Literal["name", "largest", "smallest", "newest", "oldest"] = "name"
+    limit: int = Field(0, ge=0, description="Only the first files, e.g. 1 with order largest "
+                                            "for the biggest file; 0 = all")
 
 
 def walk(root: Path):
@@ -101,19 +109,38 @@ def find(args: FindArgs, ctx) -> ToolResult:
     patterns = [p.strip() for p in args.pattern.split("|") if p.strip()] or ["*"]
 
     def matching(files) -> list[str]:
-        return sorted(str(p) for p in files if p.is_file() and any(
-            fnmatch.fnmatch(p.name.lower(), pat.lower()) for pat in patterns))
+        found = sorted(str(p) for p in files if p.is_file() and any(
+            fnmatch.fnmatch(p.name.lower(), pat.lower()) for pat in patterns)
+            and (not args.bigger_than_mb or p.stat().st_size > args.bigger_than_mb * MB)
+            and (not args.smaller_than_mb or p.stat().st_size < args.smaller_than_mb * MB))
+        if args.order != "name":
+            of = os.path.getsize if args.order in ("largest", "smallest") else os.path.getmtime
+            found.sort(key=of, reverse=args.order in ("largest", "newest"))
+        return found[:args.limit or None]
 
     paths = matching(walk(root) if args.recursive else root.iterdir())
     # one file by its full name: it may be in a sub-folder that the user did not mention
     if not (paths or args.recursive) and not re.search(r"[*?\[]", args.pattern):
         paths = matching(walk(root))
     kind = "" if args.pattern == "*" else f" matching {args.pattern}"
+    by_size = args.bigger_than_mb or args.smaller_than_mb or args.order in ("largest", "smallest")
+    if args.bigger_than_mb:
+        kind += f" bigger than {args.bigger_than_mb:g} MB"
+    if args.smaller_than_mb:
+        kind += f" smaller than {args.smaller_than_mb:g} MB"
+
+    def shown(path: str) -> str:
+        if not by_size:
+            return ctx.pretty(Path(path))
+        size = os.path.getsize(path)
+        text = f"{size / MB:.1f} MB" if size >= MB else f"{size / 1024:.1f} KB"
+        return f"{ctx.pretty(Path(path))} ({text})"
+
     if not (kind or args.recursive) and (folders := sum(p.is_dir() for p in root.iterdir())):
         kind = f" and {folders} folder(s)"
     return ToolResult(output={"paths": paths, "count": len(paths)},
                       message=f"found {len(paths)} file(s){kind} in {ctx.pretty(root)}"
-                              + (": " + ", ".join(ctx.pretty(Path(p)) for p in paths)
+                              + (": " + ", ".join(map(shown, paths))
                                  if 0 < len(paths) <= 3 else ""))
 
 

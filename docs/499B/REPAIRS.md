@@ -111,8 +111,11 @@ not run again: the numbers above belong to the tag.
 | "Split it and train on it" for a second dataset trained on the split of the first one: the plan named the folder `split`, the new data went to `split (1)` because nothing is overwritten | A later step that names the file or folder an earlier step saves gets a reference to what was really saved (`_use_result` in `validate_plan`) |
 | "Split iris into 80% train and 20% test" failed: the plan left validation out, its usual 15% was added, and the sum was 115% | Shares left out divide what remains in the usual proportion 70:15:15, here nothing (`SplitArgs`) |
 | "Split it 80/20" put the 20% into validation and left no test part | One such pair in a request with one split means train and test, train the larger, unless the request speaks of validation (`split_in_two`). A hint in the tool's description was tried first and was not reliable (80/15/5) |
+| "Find files bigger than 10 MB" ended in a plan without end, and "what is the biggest file" in "done" without an answer: no tool looked at sizes | `files.find` can filter by size, sort by size or date, and stop after the first ones. "The old files" is still asked back |
+| "Make a folder on the Desktop and move photo.jpg into it" failed: the plan looked for the photo where the new folder goes | If the file is not there and the request names no folder for it, it is looked for in the usual folders; more than one with that name is asked about (`_for_a_new_folder`) |
 
 In 444 recorded replays (main comparison, ablations, second model, repairs) no text argument kept a number from an earlier request, so the
 first fault did not touch a published result. 18 pairs of requests with other values (`qwen3:8b`, sandbox) showed no further wrong replay.
 Fifteen wordings of a split, one run each with the same model, gave the shares that were asked for.
+**Left as it is:** "delete the oldest file in Downloads" was planned as permanent deletion, which is always blocked; the message offers the trash.
 **Not caught:** a word instead of a number that the model wrote in its own words into such an argument.

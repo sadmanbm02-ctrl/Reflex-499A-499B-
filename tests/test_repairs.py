@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -373,3 +375,86 @@ def test_one_pair_of_shares_does_not_change_two_splits():
                                                       "val": 0, "test": 0.3}) for n in (1, 2)]
     after = split_in_two("split 1.csv 80/20, and 2.csv", plan)
     assert [s.args["train"] for s in after] == [0.7, 0.7]
+
+
+def _sized(agent):
+    """Downloads with files of 1, 2 and 3 MB, the smallest one the newest."""
+    folder = agent.ctx.home / "Downloads" / "sizes"
+    folder.mkdir(parents=True)
+    for n, name in enumerate(["b.zip", "a.iso", "c.pdf"], start=1):
+        (folder / name).write_bytes(b"x" * n * 1024 * 1024)
+        os.utime(folder / name, (1_800_000_000 - n, 1_800_000_000 - n))
+    return folder
+
+
+@pytest.mark.parametrize("args, names", [
+    ({"bigger_than_mb": 1.5}, ["a.iso", "c.pdf"]), ({"smaller_than_mb": 2.5}, ["a.iso", "b.zip"]),
+    ({"order": "largest", "limit": 1}, ["c.pdf"]),
+    ({"order": "newest"}, ["b.zip", "a.iso", "c.pdf"]),
+    ({"order": "oldest", "limit": 1}, ["c.pdf"]), ({"order": "smallest", "limit": 1}, ["b.zip"]),
+    ({"bigger_than_mb": 9}, []), ({}, ["a.iso", "b.zip", "c.pdf"])])
+def test_find_by_size_and_date(agent, args, names):
+    tool = REGISTRY["files.find"]
+    found = tool.run(tool.args(root=str(_sized(agent)), **args), agent.ctx)
+    assert [Path(p).name for p in found.output["paths"]] == names
+    by_size = "bigger_than_mb" in args or args.get("order") == "largest"
+    assert ("c.pdf (3.0 MB)" in found.message) == (by_size and "c.pdf" in names)
+
+
+def test_empty_files_are_still_found(agent):
+    folder = _sized(agent)
+    (folder / "empty.txt").touch()
+    assert _find(agent.ctx, root=str(folder)).output["count"] == 4
+    assert _find(agent.ctx, root=str(folder), smaller_than_mb=1.5).output["count"] == 2
+
+
+def test_big_files_are_moved_without_asking_which(agent):
+    _sized(agent)
+    steps = [Step(id="s1", tool="files.find", args={"root": "~/Downloads/sizes",
+                                                    "bigger_than_mb": 1.5}),
+             Step(id="s2", tool="files.move", args={"sources": "$s1.paths", "dest": "~/Documents"})]
+    say = "Move all files bigger than 1.5 MB from Downloads to Documents"
+    assert question(say, agent.ctx, steps) is None
+    steps[0].args.pop("bigger_than_mb")
+    assert "bigger" in question(say, agent.ctx, steps)
+
+
+@pytest.mark.parametrize("say, args, asks", [
+    ("Delete the oldest file in Downloads", {"order": "oldest", "limit": 1}, False),
+    ("Delete the oldest file in Downloads", {"order": "newest", "limit": 1}, True),
+    ("Delete the old files in Downloads", {"order": "oldest", "limit": 1}, True),
+    ("Delete the biggest file in Downloads", {"order": "largest", "limit": 1}, False)])
+def test_the_oldest_file_needs_no_question_if_the_search_picks_it(agent, say, args, asks):
+    _sized(agent)
+    steps = [Step(id="s1", tool="files.find", args={"root": "~/Downloads/sizes", **args}),
+             Step(id="s2", tool="files.trash", args={"paths": "$s1.paths"})]
+    assert bool(question(say, agent.ctx, steps)) is asks
+
+
+LOOKED = [Step(id="s2", tool="files.find", args={"root": "~/Desktop", "pattern": "plan.txt"}),
+          Step(id="s3", tool="files.move", args={"sources": "$s2.paths.0", "dest": "~/Desktop/New"},
+               after=["s1", "s2"])]
+NAMED = [Step(id="s2", tool="files.move", args={"sources": "~/Desktop/plan.txt",
+                                                "dest": "~/Desktop/New"}, after=["s1"])]
+
+
+@pytest.mark.parametrize("steps", [LOOKED, NAMED])
+@pytest.mark.parametrize("say, files, status", [
+    ("Make a folder New on the Desktop and move plan.txt into it", ["Downloads/plan.txt"], "done"),
+    ("Make a folder New on the Desktop and move plan.txt into it",
+     ["Downloads/plan.txt", "Documents/plan.txt"], "asked"),
+    ("Make a folder New on the Desktop and move plan.txt into it",
+     ["Desktop/plan.txt", "Documents/plan.txt"], "done"),
+    ("Make a folder New on the Desktop and move plan.txt from the Desktop into it",
+     ["Downloads/plan.txt"], "failed")])
+def test_a_file_for_a_new_folder_is_looked_for_elsewhere(monkeypatch, agent, steps, say, files,
+                                                         status):
+    _put(agent, *files)
+    plan = Plan(plan_id="p", steps=[
+        Step(id="s1", tool="files.make_dir", args={"path": "~/Desktop/New"}),
+        *(s.model_copy(deep=True) for s in steps)])
+    monkeypatch.setattr(agent.planner, "plan", lambda request, state: PlanOutcome(plan, None))
+    assert agent.handle(say).status == status
+    home = agent.ctx.home
+    assert (home / "Desktop/New/plan.txt").exists() == (status == "done")
+    assert [f for f in files if not (home / f).exists()] == (files[:1] if status == "done" else [])

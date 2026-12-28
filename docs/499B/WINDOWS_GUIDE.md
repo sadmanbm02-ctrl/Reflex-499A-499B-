@@ -32,7 +32,8 @@ Read this page on your phone: you cannot see the chat while you are in the other
 
 ## Session 1, and session 2 again
 
-1. Plug in the charger. Leave the lid open. Save your work and close your own programs, but not Claude and not Ollama.
+1. Before session 2, restart the laptop, sign in to your own account, and open Claude and Ollama again.
+   Then, each time: plug in the charger. Leave the lid open. Save your work and close your own programs, but not Claude and not Ollama.
 2. Wait until Claude writes that you can switch.
 3. Press **Windows key + L**. Choose **bench** at the bottom left and type its password.
 4. Only the first time: Windows prepares the account for a few minutes. On the privacy page press **Accept**. Everywhere else

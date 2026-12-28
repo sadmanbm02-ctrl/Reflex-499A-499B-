@@ -120,6 +120,9 @@ def test_apps_to_close_come_from_the_request_and_never_from_a_list():
     ("Close the text editor and start the calculator", "close text editor, open calculator"),
     ("Open the calculator, the terminal and the browser.", "open calculator, open terminal, "
                                                            "open browser"),
+    ("Shut the terminal, please", "close terminal"),
+    ("Close the browser and shut down", ""),
+    ("Shut down the computer", ""),
     ("Open the calculator and work out 5 times 3", ""),
     ("Open the terminal as administrator", ""),
     ("Open the calculator and keep it on top", ""),

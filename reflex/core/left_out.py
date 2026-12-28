@@ -110,9 +110,10 @@ def only_apps(request: str) -> list[tuple[str, str]]:
     found: list[tuple[str, str]] = []
     tool = None
     for part in _PARTS.split(request):
-        if not part.strip() or _OTHERS_STAY.search(part):
+        if not _MORE.sub("", part).strip(" .!") or _OTHERS_STAY.search(part):
             continue
-        if order := re.match(rf"{_START}(?:(open|launch|start)|close|quit)\b", part, re.IGNORECASE):
+        if order := re.match(rf"{_START}(?:(open|launch|start)|close|quit|exit|shut(?: down)?)\b",
+                                part, re.IGNORECASE):
             tool, part = "apps.open" if order[1] else "apps.close", part[order.end():]
         named = {}
         for name in sorted(_APPS, key=len, reverse=True):

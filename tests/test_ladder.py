@@ -112,6 +112,16 @@ def _scripted(agent, *replies):
     return queue
 
 
+def test_closing_an_app_asks_the_user_but_no_model(make_agent):
+    asked = []
+    agent = make_agent(confirm=lambda step, d: asked.append(step.tool) or True)
+    agent.ctx.adapter.open_app("terminal")
+    _scripted(agent)  # a local model without a single reply
+    res = agent.handle("Shut the terminal, please")
+    assert res.success and res.model_calls == 0 and asked == ["apps.close"]
+    assert "terminal" not in agent.ctx.adapter.state()["running_apps"]
+
+
 _LOCK = '{"steps":[{"tool":"power.lock","args":{}}]}'
 _ASK = "turn the screen off"
 

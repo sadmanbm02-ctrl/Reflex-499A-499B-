@@ -36,7 +36,7 @@ from contextlib import contextmanager
 from reflex.adapters.base import NotAvailableYet, NotSupported
 from reflex.core.context import RunContext
 from reflex.core.executor import ConfirmFn, ExecOutcome, Executor
-from reflex.core.left_out import left_out, other_order
+from reflex.core.left_out import left_out, only_apps, other_order
 from reflex.core.planner import Planner, cannot_do, without_save
 from reflex.core.schemas import EpisodeResult, Plan, Risk, Step
 from reflex.core.unclear import point_at, question
@@ -422,7 +422,7 @@ class Router:
         model's way of faking a request that no tool can do.
         """
         reads = all(s.tool in READ_ONLY for s in plan.steps)
-        if self.llm.provider != "ollama" or (reads and not trimmed):
+        if self.llm.provider != "ollama" or (reads and not trimmed) or only_apps(request):
             return None
         with timer.stage("check"):
             same, response = self.planner.check(request, plan)

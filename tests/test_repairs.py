@@ -176,13 +176,11 @@ def test_open_the_settings_is_planned_once_more():
     assert [s.tool for s in outcome.plan.steps] == ["apps.open"] and len(calls) == 2
 
 
-def test_apps_to_open_are_taken_from_the_request_whatever_the_plan_says():
-    wrong = {"steps": [], "needs": "unsupported", "reason": "no"}
-    planner = Planner(SimpleNamespace(provider="fake", complete=lambda *_, **__: LLMResponse(
-        json.dumps(wrong), "test", "m")), "linux")
-    plan = planner.plan("Please start the terminal and the settings for me", {}).plan
-    assert plan.needs is None
-    assert [(s.tool, s.args) for s in plan.steps] == [
+def test_apps_to_open_are_taken_from_the_request_and_no_model_is_asked():
+    planner = Planner(SimpleNamespace(provider="fake"), "linux")
+    outcome = planner.plan("Please start the terminal and the settings for me", {})
+    assert outcome.response.calls == 0
+    assert [(s.tool, s.args) for s in outcome.plan.steps] == [
         ("apps.open", {"name": "terminal"}), ("apps.open", {"name": "settings"})]
 
 

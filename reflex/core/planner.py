@@ -600,6 +600,11 @@ class Planner:
 
     # ------------------------------------------------------------------ #
     def _call(self, request: str, user: str) -> PlanOutcome:
+        if apps := only_apps(request):  # the request is the whole plan: no model is asked
+            steps = [Step(id=f"s{n}", tool=tool, args={"name": app})
+                     for n, (tool, app) in enumerate(apps, 1)]
+            return PlanOutcome(Plan(plan_id="p_" + uuid.uuid4().hex[:6], steps=steps, rung="R1"),
+                               LLMResponse("", self.client.provider, "", calls=0))
         schema = self._schema
         if schema and only_asks(request):
             schema, user = self._reads, user + _ONE_READ
@@ -611,11 +616,7 @@ class Planner:
         reason = None
         try:
             plan = parse_plan(resp.text)
-            if apps := only_apps(request):  # "start the terminal and the settings" is all said
-                plan.needs = None
-                plan.steps = [Step(id=f"s{n}", tool=tool, args={"name": app})
-                              for n, (tool, app) in enumerate(apps, 1)]
-            elif not is_question(request) and _reads_no_setting(plan):  # "open the settings"
+            if not is_question(request) and _reads_no_setting(plan):  # "open the settings"
                 resp = self._again(resp, user + _NO_READ, schema)
                 plan = parse_plan(resp.text)
             elif _only_looks(request, plan):  # "delete the letter": it was found, and "done"

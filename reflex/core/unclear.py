@@ -57,15 +57,16 @@ _ORDER = {"biggest": "largest", "largest": "largest", "smallest": "smallest", "o
           "newest": "newest", "latest": "newest", "recent": "newest"}
 _NUMBERS = dict(zip("two three four five six seven eight nine ten".split(), range(2, 11),
                     strict=True))
-_NUMBER = "|".join([r"\d+", *_NUMBERS])
+_NUMBER = "|".join([r"\d{1,2}", *_NUMBERS])
 _UNIT = r"(bytes?|[kmgt]i?b|(?:kilo|mega|giga|tera)bytes?|megs?|gigs?)\b(?!\.\w)"
-_SIZE = rf"(?<![\w.-])(?:\d[\d,.]* ?)?{_UNIT}"  # "10 MB", not "clip-10mb.mp4"
+# "10 MB", not "clip-10mb.mp4"; "over 100M" is seen, but not read
+_SIZE = rf"(?<![\w.-])(?:(?:\d[\d,.]* ?)?{_UNIT}|(?:over|under|than) \d+[kmg]\b)"
 _THAN_SIZE = (r"\b(?:(bigger|larger|greater|more|over|above|exceeding|at least)|smaller|less|under|"
               r"below|at most|up to)(?: in size)?(?: than)? "
               rf"(?:(\d[\d,]*(?:\.\d+)?) ?|\w+ ){_UNIT}")
 _IN_MB = {"b": 1 / 1024**2, "k": 1 / 1024, "m": 1, "g": 1024, "t": 1024**2}
 # "all but the newest", "the second biggest": the search options cannot say that
-_EXCEPT = (r"\b(?:except|excluding|but|besides|other than|apart|keep\w*|leav\w+|not|\w+n't|"
+_EXCEPT = (r"\b(?:except|excluding|but|besides|other than|apart|keep\w*|leav\w+|no|not|\w+n't|"
            r"others?|rest|first|sort\w*|order\w*|second|third|next|\d+(?:nd|rd|th))\b")
 _KINDS = {
     "document": CATEGORIES["Documents"], "photo": CATEGORIES["Images"],
@@ -252,15 +253,16 @@ def size_as_said(request: str, steps: list[Step]) -> list[Step]:
     the number from the request. Only for a search that already picks by size or order."""
     text = " ".join(request.lower().split())
     said = _picked(re.sub(_PLACE, "", text), text)
-    if said is None:
+    searches = [s.args for s in steps if s.tool == "files.find"]
+    if said is None or len(searches) != 1:
         return steps
     *bounds, (_, limit) = said
-    for args in (s.args for s in steps if s.tool == "files.find"):
-        if any(args.get(k) for k, _ in bounds):
-            args.update({k: int(mb) if mb == int(mb) else mb for k, mb in bounds
-                         if not _near(args.get(k, 0), mb)})
-        if limit and args.get("order") == said[2][0]:
-            args["limit"] = limit
+    args = searches[0]
+    if any(mb for _, mb in bounds) and any(args.get(k) for k, _ in bounds):
+        args.update({k: int(mb) if mb == int(mb) else mb for k, mb in bounds
+                     if not _near(args.get(k, 0), mb)})
+    if limit and args.get("order") == said[2][0]:
+        args["limit"] = limit
     return steps
 
 
@@ -278,6 +280,8 @@ def _picked(said: str, text: str) -> tuple | None:
         bounds[side] = float(number.replace(",", "")) * _IN_MB[unit[0]]
     for by in re.finditer(_BY_WHAT, said):
         if by[1] in _ORDER:
+            if order:  # "the biggest file and the 3 biggest videos"
+                return None
             number = re.search(
                 rf"(?:\b({_NUMBER}) )?(?:most )?\b{by[1]}\b(?: ({_NUMBER})\b)?", said)
             number = number[1] or number[2]

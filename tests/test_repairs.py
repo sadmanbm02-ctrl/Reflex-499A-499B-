@@ -443,6 +443,11 @@ def test_big_files_are_moved_without_asking_which(agent):
     ("Move files over 1.5 MB to Documents", {"bigger_than_mb": 1.5}, False),
     ("Move files over 0.001 GB to Documents", {"bigger_than_mb": 1}, False),
     ("Move files over ten megabytes to Documents", {"bigger_than_mb": 1}, True),
+    ("Move files over 100M to Documents", {}, True),
+    ("Move files no more than 1.5 MB to Documents", {"bigger_than_mb": 1.5}, True),
+    ("Move the oldest 2025 invoice to Documents", {"order": "oldest", "limit": 2025}, True),
+    ("Move the biggest file and the 3 biggest videos to Documents",
+     {"order": "largest", "limit": 1}, True),
     ("Move files over 1.2.3 MB to Documents", {"bigger_than_mb": 1.2}, True),
     ("Find the files over 1.5 MB and delete them", {"bigger_than_mb": 1}, True),
     ("Find the files over 1.5 MB and delete them", {"bigger_than_mb": 1.5}, False),
@@ -473,11 +478,24 @@ def test_no_question_only_if_the_search_picks_just_what_was_said(agent, say, arg
      {"pattern": "report.pdf"}),
     ("Find files between 1 MB and 5 MB", {"bigger_than_mb": 1}, {"bigger_than_mb": 1}),
     ("Show the folder, newest first", {"order": "newest"}, {"order": "newest"}),
+    ("Move files over 100M from Downloads", {"bigger_than_mb": 100}, {"bigger_than_mb": 100}),
+    ("Find files no more than 5 MB", {"smaller_than_mb": 5}, {"smaller_than_mb": 5}),
+    ("Find the oldest 2025 invoice", {"order": "oldest", "limit": 1},
+     {"order": "oldest", "limit": 1}),
+    ("Find the biggest file and the 3 biggest videos", {"order": "largest", "limit": 3},
+     {"order": "largest", "limit": 3}),
     ("List my files with the newest at the top", {"order": "newest"}, {"order": "newest"}),
     ("List the newest files", {"order": "newest"}, {"order": "newest"})])
 def test_the_size_in_the_request_wins(say, planned, args):
     steps = size_as_said(say, [Step(id="s1", tool="files.find", args=dict(planned))])
     assert steps[0].args == args
+
+
+def test_two_searches_keep_their_own_sizes():
+    plan = [Step(id="s1", tool="files.find", args={"bigger_than_mb": 10}),
+            Step(id="s2", tool="files.find", args={"smaller_than_mb": 1})]
+    size_as_said("Move files over 10 MB to Videos and files under 1 MB to Documents", plan)
+    assert [s.args for s in plan] == [{"bigger_than_mb": 10}, {"smaller_than_mb": 1}]
 
 
 @pytest.mark.parametrize("say, asks", [

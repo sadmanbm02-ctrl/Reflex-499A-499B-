@@ -60,6 +60,35 @@ def find_refs(value: Any, ids: set[str]) -> list[str]:
     return []
 
 
+# These save under another name when theirs is taken ("split (1)"), and output the real "path".
+_SAVES_AS = {"data.split": "out", "data.train": "model_out", "data.predict": "out",
+             "files.zip": "dest"}
+
+
+def _saved_as(step: Step) -> str:
+    """The path a step was told to save to, as the plan spells it ("" = not known)."""
+    a = step.args
+    if step.tool in _SAVES_AS:
+        path = a.get(_SAVES_AS[step.tool])
+    elif step.tool == "data.fetch":
+        path = f"{a.get('folder', '~/Downloads')}/{a.get('name')}.csv"
+    elif step.tool == "web.download":
+        name = a.get("name") or str(a.get("url")).split("?")[0].rpartition("/")[2]
+        path = name and f"{a.get('folder', '~/Downloads')}/{name}"
+    else:
+        return ""
+    return str(path or "").rstrip("/")
+
+
+def _use_result(value: Any, saved: str, ref: str) -> Any:
+    """``saved``, or a path inside it, becomes the reference ``ref``."""
+    if isinstance(value, list):
+        return [_use_result(v, saved, ref) for v in value]
+    if isinstance(value, str) and (value.rstrip("/") == saved or value.startswith(saved + "/")):
+        return ref + value.rstrip("/")[len(saved):]
+    return value
+
+
 def validate_plan(plan: Plan, os_name: str) -> Plan:
     """Raise ``PlanError`` if the plan cannot be run safely as written."""
     ids = [s.id for s in plan.steps]
@@ -71,6 +100,12 @@ def validate_plan(plan: Plan, os_name: str) -> Plan:
         raise PlanError("only one of sleep, restart and shut down can be in a plan")
     for step in last:
         step.after = [i for i in ids if i != step.id]
+    for i, step in enumerate(plan.steps):
+        # A later step must read what this one made, not an older file with that name.
+        if saved := _saved_as(step):
+            for later in plan.steps[i + 1:]:
+                later.args = {k: _use_result(v, saved, f"${step.id}.path")
+                              for k, v in later.args.items()}
     for step in plan.steps:
         tool = REGISTRY.get(step.tool)
         rung = {"ui": "R2", "screen": "R3"}

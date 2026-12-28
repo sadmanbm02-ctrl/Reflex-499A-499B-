@@ -19,7 +19,10 @@ from reflex.core.planner import (
 )
 from reflex.core.schemas import Plan, Step
 from reflex.core.unclear import point_at, question
+from reflex.core.validate import validate_plan
+from reflex.learning.compiler import compile_run
 from reflex.llm.client import LLMResponse
+from reflex.memory.skills import trigger_regex
 from reflex.perception.page import without_address
 from reflex.safety.policy import Risk
 from reflex.tools.registry import REGISTRY
@@ -273,3 +276,45 @@ def test_trashing_what_is_not_there_is_no_success(agent):
     both = tool.args.model_validate({"paths": ["~/Documents/b", "~/Documents/a.txt"]})
     result = tool.run(both, agent.ctx)
     assert result.ok and "moved 1 item(s)" in result.message and "Not found" in result.message
+
+
+@pytest.mark.parametrize("instruction, reused", [
+    ("Calculate 47 multiplied by 12", False),  # the old sum must not answer a new one
+    ("Work out the sum", True),
+])
+def test_a_learned_sum_does_not_answer_the_next_one(agent, instruction, reused):
+    request = "work out 47 times 12"
+    step = Step(id="s1", tool="ai.ask", args={"instruction": instruction, "text": "47 times 12"})
+    record = SimpleNamespace(ok=True, verified=True)
+    skill = compile_run(request, Plan(plan_id="p", steps=[step]), [record],
+                        agent.skills)
+    trigger = trigger_regex(skill.triggers[0], skill.slots)
+    assert trigger.match(request)
+    assert bool(trigger.match("work out 25 times 16")) is reused
+
+
+@pytest.mark.parametrize("made, saved", [
+    (Step(id="s1", tool="data.split", args={"path": "~/a.csv", "out": "~/split"}), "~/split"),
+    (Step(id="s1", tool="data.fetch", args={"name": "wine"}), "~/Downloads/wine.csv"),
+    (Step(id="s1", tool="web.download", args={"url": "https://example.org/a/m.csv?x=1"}),
+     "~/Downloads/m.csv"),
+    (Step(id="s1", tool="files.zip", args={"sources": "~/a", "dest": "~/a.zip"}), "~/a.zip")])
+def test_a_later_step_reads_the_new_file_not_an_old_one_with_that_name(made, saved):
+    use = Step(id="s2", tool="files.copy", args={"sources": [saved, "~/b"], "dest": "~/Pictures"})
+    plan = validate_plan(Plan(plan_id="p", steps=[made, use]), "windows")
+    assert plan.steps[1].args == {"sources": ["$s1.path", "~/b"], "dest": "~/Pictures"}
+    assert plan.steps[1].after == ["s1"]
+
+
+def test_training_uses_the_split_just_made(agent, home):
+    pytest.importorskip("sklearn")
+    old = home / "Downloads" / "split"  # empty: training on it would fail
+    old.mkdir(parents=True)
+    plan = validate_plan(Plan(plan_id="p", steps=[
+        Step(id="s1", tool="data.fetch", args={"name": "iris"}),
+        Step(id="s2", tool="data.split", args={"path": "$s1.path", "out": "~/Downloads/split"}),
+        Step(id="s3", tool="data.train", args={"path": "~/Downloads/split/train.csv",
+                                               "target": "target", "model": "knn"})]), "windows")
+    out = agent.executor.run(plan, "download the iris dataset, split it and train knn", 1)
+    assert out.ok, out.message
+    assert (home / "Downloads" / "split (1)" / "train.csv").is_file()

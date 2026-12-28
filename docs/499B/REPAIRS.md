@@ -99,3 +99,17 @@ repairing and prove little.
   The repairs behind all nine gains are from 20:04, before the first run on these tasks.
 * One model and Ubuntu only. The 22 tasks did not run with `qwen3:8b`, and nothing of this was tried on a real Windows desktop.
 * The 35 tasks of the main comparison did not run again with the repaired code.
+
+## Repaired after the score (28 December 2026)
+
+Found while the demo was rehearsed. Both gave a wrong result with "done". They are in this branch, but not in the tag `repairs-final`, and the 22 tasks were
+not run again: the numbers above belong to the tag.
+
+| Fault | Repair |
+|---|---|
+| After "work out 47 times 12", the request "work out 25 times 16" replayed the learned skill and answered 564 instead of 400. One argument had become a blank, another kept "Calculate 47 multiplied by 12" | If a text argument keeps a number that the trigger does not ask for, the skill is stored for exactly this request only (`_fixed_numbers`) |
+| "Split it and train on it" for a second dataset trained on the split of the first one: the plan named the folder `split`, the new data went to `split (1)` because nothing is overwritten | A later step that names the file or folder an earlier step saves gets a reference to what was really saved (`_use_result` in `validate_plan`) |
+
+In 444 recorded replays (main comparison, ablations, second model, repairs) no text argument kept a number from an earlier request, so the
+first fault did not touch a published result. 18 pairs of requests with other values (`qwen3:8b`, sandbox) showed no further case.
+**Not caught:** a word instead of a number that the model wrote in its own words into such an argument.

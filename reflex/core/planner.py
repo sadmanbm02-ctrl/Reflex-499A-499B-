@@ -22,7 +22,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from reflex.core.left_out import apps_to_close, only_apps
+from reflex.core.left_out import apps_to_close, only_apps, open_the_folder
 from reflex.core.schemas import Plan, Step
 from reflex.core.unclear import size_as_said
 from reflex.core.validate import POWERS_OFF, READ_ONLY, PlanError, validate_plan
@@ -663,7 +663,8 @@ class Planner:
                 if self._schema and len(plan.steps) >= MAX_STEPS:
                     raise PlanError(f"{MAX_STEPS} steps and no end, so it may be wrong or cut "
                                     "off. Ask for fewer things at once")
-                plan.steps = close_what_is_named(request, plan.steps)
+                plan.steps = open_the_folder(request, close_what_is_named(
+                    request, plan.steps))
                 split_in_two(request, plan.steps)
                 size_as_said(request, plan.steps)
                 validate_plan(plan, self.os_name)

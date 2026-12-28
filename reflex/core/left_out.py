@@ -88,12 +88,34 @@ def left_out(request: str, steps: list[Step]) -> str | None:
             if re.search(rf"\b{re.escape(name)}\b", bare, re.IGNORECASE) and not any(
                     n in apps for n in names) and not _kept_open(bare, name):
                 return f"the {name}"
-    if folder := re.search(rf"\bopen (?:the |my )?({_FOLDERS})\b(?: folder)?\W*$", bare,
-                           re.IGNORECASE):
-        if not any(s.tool == "files.open" and re.search(
-                rf"\b{folder[1]}\W*$", str(s.args.get("path", "")), re.IGNORECASE) for s in steps):
-            return f"to open the {folder[1]} folder"
+    if (folder := folder_to_open(request)) and not any(_opens(s, folder) for s in steps):
+        return f"to open the {folder} folder"
     return None
+
+
+def folder_to_open(request: str) -> str | None:
+    """The folder that the request says to open at its end: "..., and open the Desktop folder"."""
+    found = re.search(rf"\bopen (?:the |my )?({_FOLDERS})\b(?: folder)?\W*$",
+                      re.sub(QUOTED, " ", request), re.IGNORECASE)
+    return found[1] if found and not _KEPT.search(_PARTS.split(request)[-1]) else None
+
+
+def _opens(step: Step, folder: str) -> bool:
+    return step.tool == "files.open" and bool(
+        re.search(rf"\b{folder}\W*$", str(step.args.get("path", "")), re.IGNORECASE))
+
+
+def open_the_folder(request: str, steps: list[Step]) -> list[Step]:
+    """Qwen3 8B opened a folder of its own making on the Desktop, and not the Desktop."""
+    folder = folder_to_open(request)
+    if not folder or not steps or any(_opens(s, folder) for s in steps):
+        return steps
+    path = f"~/{folder.capitalize()}"
+    if steps[-1].tool == "files.open" and str(steps[-1].args.get("path")).startswith(path + "/"):
+        steps[-1].args = {"path": path}
+        return steps
+    return [*steps, Step(id="open_folder", tool="files.open", args={"path": path},
+                         after=[steps[-1].id])]
 
 
 def apps_to_close(request: str) -> list[str]:

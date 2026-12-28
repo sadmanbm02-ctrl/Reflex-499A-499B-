@@ -6,7 +6,13 @@ from types import SimpleNamespace
 
 import pytest
 
-from reflex.core.left_out import apps_to_close, left_out, only_apps, other_order
+from reflex.core.left_out import (
+    apps_to_close,
+    left_out,
+    only_apps,
+    open_the_folder,
+    other_order,
+)
 from reflex.core.planner import (
     _ui_steps,
     close_what_is_named,
@@ -178,6 +184,22 @@ def test_the_settings_are_an_app_unless_a_setting_is_asked_for(request_, tools):
     steps = open_the_settings(request_, steps)
     assert [s.tool for s in steps] == tools
     assert (steps[1].args == {"name": "settings"}) == (len(tools) == 2)
+
+
+@pytest.mark.parametrize("request_, planned, opened", [
+    ("Zip the PDF files in Downloads and open the Desktop folder",
+     [("files.make_dir", {"path": "~/Desktop/Zip"}), ("files.open", {"path": "~/Desktop/Zip"})],
+     ["~/Desktop"]),
+    ("Zip the PDF files in Downloads and open the desktop", [FIND], ["~/Desktop"]),
+    ("Open notes.txt, then open the Downloads folder",
+     [("files.open", {"path": "~/notes.txt"})], ["~/notes.txt", "~/Downloads"]),
+    ("Open the Desktop folder", [("files.open", {"path": "~/Desktop/"})], ["~/Desktop/"]),
+    ("Open lab.pdf but do not open the Desktop folder",
+     [("files.open", {"path": "~/Desktop/lab.pdf"})], ["~/Desktop/lab.pdf"]),
+])
+def test_the_folder_that_the_request_names_is_opened(request_, planned, opened):
+    steps = open_the_folder(request_, _steps(*planned))
+    assert [s.args["path"] for s in steps if s.tool == "files.open"] == opened
 
 
 def test_call_it_names_the_copy():

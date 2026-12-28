@@ -1,0 +1,124 @@
+"""
+Does the plan cover everything the request names? (CSE499B)
+
+A small model drops a part of a request without a word: "copy a.txt and call it b.txt" becomes a
+copy without the new name, "open the browser and the settings" opens one of them, and the run
+ends in "done". Here the names of the request (files, quoted texts, apps, folders to open) and the
+orders at the start of its parts ("..., then zip them") are compared with the steps. No model is
+involved. What is missing is planned once more; if it is missing again, nothing runs and Reflex
+says what it could not plan.
+
+shortcut: English word lists; an order that is not at the start of a part is not seen. Upgrade when
+the planner itself says which step covers which words.
+"""
+
+from __future__ import annotations
+
+import re
+
+from reflex.adapters.base import APP_ALIASES
+from reflex.core.schemas import Step
+from reflex.safety.guard import QUOTED
+
+_FOLDERS = "desktop|documents|downloads|pictures|music|videos"
+_FILE = re.compile(r"(?<![\w./:*\\-])[\w-][\w.-]*\.(?!\d+\b)[a-z\d]{1,5}\b(?![\w./:-]*/)", re.I)
+_ADDRESS = re.compile(r"\b(?:https?://|www\.|\d+(?:\.\d+){3}|localhost|(?:[\w-]+\.)+[a-z]{2,}/)\S*",
+                      re.I)
+_OPENS = {"apps.open", "files.open", "web.open_url", "web.read", "web.search", "apps.window"}
+_ORDERS = {  # what a part of the request may start with -> the tools that do it
+    r"open|launch": _OPENS,
+    r"close|quit": {"apps.close", "info.end_process"},
+    r"download": {"web.download", "data.fetch"},
+    r"zip|compress": {"files.zip"},
+    r"unzip|unpack": {"files.unzip"},
+    r"move": {"files.move", "files.organize_by_type", "files.trash", "files.rename", "apps.window"},
+    r"copy|duplicate": {"files.copy", "clipboard.copy"},
+    r"rename": {"files.rename", "files.move", "files.copy"},
+    r"delete|trash|erase": {"files.trash", "files.delete"},
+    r"mute|unmute": {"settings.mute"},
+    r"split": {"data.split"},
+    r"train": {"data.train"},
+}
+_START = (r"^\W*(?:(?:please|now|also|just|then|you|kindly|(?:can|could|would|will) you|"
+          r"i (?:want|need|would like|'d like)(?: you)? to|let's|go ahead and)\s+)*")
+_PARTS = re.compile(r"[,;]|(?<=\w)\.\s|\b(?:and then|and|then|but)\b", re.IGNORECASE)
+_KEPT = re.compile(r"\b(?:leav\w+|keep\w*|stays?|except|besides|apart|other than|not|never|"
+                   r"without|\w+n't)\b", re.IGNORECASE)
+# What people call an app -> all its names, those of the processes too
+_APPS = {
+    "browser": {"browser", "chrome", "chromium", "firefox", "edge", "brave", "google-chrome"},
+    "settings": {"settings"},
+    **{name: {name, *(other for other, found in APP_ALIASES.items() if set(found) & set(processes)),
+              *processes} for name, processes in APP_ALIASES.items() if name != "files"},
+}
+_USES_APP = {"apps.open", "apps.close", "apps.window", "files.open", "web.open_url", "web.search",
+             "info.end_process", "apps.list"}
+
+
+def left_out(request: str, steps: list[Step]) -> str | None:
+    """The first thing the request names and no step covers, in words for the user and the model."""
+    text = " ".join(request.replace("\u2019", "'").split())
+    said = _seen(" ".join(str(s.args) for s in steps))
+    for quoted in re.findall(QUOTED, text):
+        if _seen(quoted[1:-1]) not in said:
+            return f"the text {quoted}"
+    bare = re.sub(QUOTED, " ", text)
+    for name in _FILE.findall(_ADDRESS.sub(" ", bare)):
+        if name.lower() not in said and name.lower().rpartition(".")[0] not in said:
+            return f"the name {name}"
+    for name in re.findall(r"\b(?:called|named)\s+(?:the )?([\w-]+)", bare, re.IGNORECASE):
+        if name.lower() not in said:
+            return f"the name {name}"
+    tools = {s.tool for s in steps}
+    apps = _seen(" ".join(str(s.args) for s in steps if s.tool in _USES_APP))
+    for part in _PARTS.split(bare):
+        if _KEPT.search(part):
+            continue
+        for verbs, does in _ORDERS.items():
+            if (found := re.match(rf"{_START}({verbs})\b", part, re.IGNORECASE)) and not (
+                    tools & does):
+                return f'the part "{part.strip()}"' if len(part.split()) > 1 else \
+                    f'the order "{found[1]}"'
+    if tools & {"apps.open", "apps.close"}:
+        for name, names in _APPS.items():
+            if re.search(rf"\b{re.escape(name)}\b", bare, re.IGNORECASE) and not any(
+                    n in apps for n in names) and not _kept_open(bare, name):
+                return f"the {name}"
+    if folder := re.search(rf"\bopen (?:the |my )?({_FOLDERS})\b(?: folder)?\W*$", bare,
+                           re.IGNORECASE):
+        if not any(s.tool == "files.open" and re.search(
+                rf"\b{folder[1]}\W*$", str(s.args.get("path", "")), re.IGNORECASE) for s in steps):
+            return f"to open the {folder[1]} folder"
+    return None
+
+
+def apps_to_close(request: str) -> list[str]:
+    """The apps that a part of the request tells to close."""
+    return [name for part in _PARTS.split(re.sub(QUOTED, " ", request))
+            if re.match(rf"{_START}(?:close|quit|exit|shut)\b", part, re.IGNORECASE)
+            and not _KEPT.search(part)
+            for name in _APPS if re.search(rf"\b{re.escape(name)}\b", part, re.IGNORECASE)]
+
+
+def other_order(request: str, app: str) -> str | None:
+    """A part of the request for something else than the work in ``app``: "open the browser and
+    type hello into the text editor"."""
+    own = next((names for names in _APPS.values() if app.lower() in names), {app.lower()})
+    for part in _PARTS.split(re.sub(QUOTED, " ", request)):
+        low = part.lower()
+        if (any(re.match(rf"{_START}(?:{verbs})\b", part, re.IGNORECASE) for verbs in _ORDERS)
+                and not any(re.search(rf"\b{re.escape(n)}\b", low) for n in own)
+                and (_FILE.search(part) or _ADDRESS.search(part) or re.search(
+                    rf"\b(?:{_FOLDERS}|{'|'.join(map(re.escape, _APPS))})\b", low))):
+            return part.strip()
+    return None
+
+
+def _seen(text: str) -> str:
+    return " ".join(text.lower().replace("\\\\", "/").replace("\\", "").split())
+
+
+def _kept_open(text: str, app: str) -> bool:
+    """ "leave the browser open": named, but nothing is to be done with it."""
+    return any(_KEPT.search(part) and re.search(rf"\b{re.escape(app)}\b", part, re.IGNORECASE)
+               for part in _PARTS.split(text))

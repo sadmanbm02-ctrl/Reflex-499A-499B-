@@ -36,7 +36,8 @@ from contextlib import contextmanager
 from reflex.adapters.base import NotAvailableYet, NotSupported
 from reflex.core.context import RunContext
 from reflex.core.executor import ConfirmFn, ExecOutcome, Executor
-from reflex.core.planner import Planner, cannot_do
+from reflex.core.left_out import left_out, other_order
+from reflex.core.planner import Planner, cannot_do, without_save
 from reflex.core.schemas import EpisodeResult, Plan, Risk, Step
 from reflex.core.unclear import point_at, question
 from reflex.core.validate import INNER_RE, READ_ONLY
@@ -53,7 +54,12 @@ from reflex.perception.page import (
     sends_unasked,
     without_address,
 )
-from reflex.perception.pick import KNOWN_APPS, TERMINAL_PROCESSES, app_left_alone
+from reflex.perception.pick import (
+    KNOWN_APPS,
+    TERMINAL_PROCESSES,
+    app_left_alone,
+    changes_open_document,
+)
 from reflex.perception.screen import click_target, find, ollama_asker
 from reflex.perception.state import collect_state
 from reflex.safety.guard import check_request, orders_in
@@ -264,6 +270,19 @@ class Router:
         with timer.stage("plan"):
             outcome = self.planner.plan(request, state)
         calls, tin, tout, cost = self._account(outcome.response, timer)
+        if (missing := self._missing(request, outcome.plan)) and not self.llm.is_offline:
+            self.on_event(f"the plan leaves out {missing}; asking the model once more")
+            with timer.stage("plan"):
+                outcome = self.planner.repair(request, outcome.plan, f"it leaves out {missing}", {})
+            c2, i2, o2, k2 = self._account(outcome.response, timer)
+            calls, tin, tout, cost = calls + c2, tin + i2, tout + o2, cost + k2
+            missing = self._missing(request, outcome.plan)
+        if missing:
+            return EpisodeResult(
+                request=request, rung="R1", status="failed", plan=outcome.plan, model_calls=calls,
+                tokens_in=tin, tokens_out=tout, cost_usd=cost,
+                message=f"Nothing was done: my plan leaves out {missing}. Try saying it in "
+                        "another way, or ask for that part alone.")
 
         if found := outcome.plan or outcome.looked:
             with timer.stage("check"):
@@ -291,10 +310,15 @@ class Router:
                 return on_page
             used = {name: getattr(on_page, name) for name in used}
             warnings.append("I only opened the page: I found nothing on it for the rest of this.")
-        if plan.needs in (None, "in_app") and (app := app_left_alone(
-                request, plan.steps, [*self.ctx.adapter.app_names(), *KNOWN_APPS])):
+        if app := self._app_to_work_in(request, plan):
+            if rest := other_order(request, app):
+                return EpisodeResult(
+                    request=request, rung="R1", status="failed", plan=plan, **used,
+                    message=f'Nothing was done: "{rest}" and work inside the {app} are two '
+                            "requests for me. Please ask for them one after the other.")
             return self._run_in_app(request, app, episode_id, plan, timer, used)
-        if plan.needs == "in_app":  # controls inside a window: rung R2
+        # controls inside a window: rung R2
+        if plan.needs == "in_app" or plan.needs is None and changes_open_document(request):
             return self._run_r2(request, episode_id, plan, timer, used)
         if plan.needs == "vision":  # something only the pixels show: rung R3
             return self._run_r3(request, episode_id, plan, timer, used) or EpisodeResult(
@@ -334,7 +358,8 @@ class Router:
                 repair = self.planner.repair(request, plan, out.message, out.outputs)
             c2, i2, o2, k2 = self._account(repair.response, timer)
             calls, tin, tout, cost = calls + c2, tin + i2, tout + o2, cost + k2
-            if repair.plan is not None and not repair.plan.needs:
+            if (repair.plan is not None and not repair.plan.needs
+                    and not self._missing(request, repair.plan)):
                 self._left_out(repair.dropped, warnings)
                 used = {"model_calls": calls, "tokens_in": tin, "tokens_out": tout,
                         "cost_usd": cost}
@@ -355,6 +380,18 @@ class Router:
         result.model_calls, result.tokens_in = used["model_calls"], used["tokens_in"]
         result.tokens_out, result.cost_usd = used["tokens_out"], round(used["cost_usd"], 6)
         return result
+
+    def _app_to_work_in(self, request: str, plan: Plan) -> str | None:
+        return app_left_alone(without_save(request), plan.steps, [
+            *self.ctx.adapter.app_names(), *KNOWN_APPS]) if plan.needs in (None, "in_app") else None
+
+    def _missing(self, request: str, plan: Plan | None) -> str | None:
+        """What the request names and no step covers. Work in an app or on a page is not in the
+        steps of a plan, so it is not looked at here."""
+        if (plan is None or plan.needs or page_left_alone(request, plan.steps)
+                or changes_open_document(request) or self._app_to_work_in(request, plan)):
+            return None
+        return left_out(request, plan.steps)
 
     def _left_out(self, dropped: list[Step], warnings: list[str]) -> None:
         """Say which steps will not run. A wrong drop must not become a skill that repeats it
@@ -671,6 +708,8 @@ class Router:
         plan = match.skill.to_plan(match.values)
         if reason := cannot_do(request, plan.steps):
             return reason
+        if missing := self._missing(request, plan):
+            return f"it leaves out {missing}"
         if match.skill.state != "builtin" and learned_wrong(match.skill, plan):
             match.skill.state = "demoted"  # so this run can teach it again
             self.skills.save(match.skill)

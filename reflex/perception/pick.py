@@ -60,11 +60,39 @@ _ORDER = re.compile(
 _FILES = re.compile(  # ".txt" is the end of a file name, the ".14" of 3.14 is not
     r"\b(?:files?|folders?|desktop|documents|downloads|save)\b|\.(?!\d+\b)\w{2,4}\b",
     re.IGNORECASE)
-_STAND_INS = {"apps.open", "files.write_text", "files.open", "clipboard.copy", "ai.ask"}
+_STAND_INS = {"apps.open", "files.write_text", "files.open", "clipboard.copy", "ai.ask",
+              "clipboard.paste", "apps.list", "apps.windows", "web.open_url"}
+# Work in the document that is open: "replace the text of the open note with ..."
+_THE_OPEN_ONE = re.compile(
+    r"\b(?:the|my|this|that) (?:\w+ )?open(?:ed)? (?:text |word )?(?:document|doc|note|"
+    r"file(?! explorer| manager)|memo|draft|letter|text|sheet|editor)\b"
+    r"|\b(?:document|doc|file|note|memo|draft|letter|text|sheet) "
+    r"(?:that(?:'s| is)|which is|i have|i've got) (?:\w+ )?open(?:ed)?\b",
+    re.IGNORECASE)
+_EDITS = re.compile(r"\b(?:replace|change|swap|overwrite|rewrite|type|write|put|insert|add|append|"
+                    r"enter|fill|clear|make|set|say)\b", re.IGNORECASE)
+_ELSEWHERE = re.compile(r"\b(?:desktop|documents|downloads|pictures|copy|clipboard|zip|move)\b",
+                        re.IGNORECASE)
 
 
 # Words in quotes and numbers: what a request gives to work with.
 _GIVEN = re.compile(rf"{QUOTED}|\b\d+(?:[.,]\d+)*\b")
+
+
+def changes_open_document(request: str) -> bool:
+    """Does it change what stands in an open document? A new file is no answer to that."""
+    text = re.sub(QUOTED, " ", request).replace("\u2019", "'")
+    return bool(_THE_OPEN_ONE.search(text) and _EDITS.search(text)
+                and not _ELSEWHERE.search(text))
+
+
+def _stands_in(step: Step, request: str) -> bool:
+    """A step the model plans instead of the work in the app."""
+    if step.tool == "apps.window":
+        return step.args.get("action") == "focus"
+    if step.tool == "apps.close":  # opened and closed again, with nothing in between
+        return not re.search(r"\b(?:clos|quit|exit|shut)", request, re.IGNORECASE)
+    return step.tool in _STAND_INS
 
 
 def app_left_alone(request: str, steps: list[Step], apps: list[str]) -> str | None:
@@ -79,7 +107,7 @@ def app_left_alone(request: str, steps: list[Step], apps: list[str]) -> str | No
         return None
     if len(steps) == 1 and steps[0].tool == "apps.open":
         return steps[0].args["name"]
-    if any(s.tool not in _STAND_INS for s in steps):
+    if not all(_stands_in(s, request) for s in steps):
         return None
     before = "in|into|to|on|with|use|using" if steps else "open|launch|start|use"
     if any(s.tool == "files.write_text" for s in steps):  # "open the editor with the words ..."

@@ -88,6 +88,10 @@ class FindArgs(BaseModel):
                                             "for the biggest file; 0 = all")
 
 
+# "Word files" planned as *.word
+_OFFICE = {"word": ("docx", "doc"), "excel": ("xlsx", "xls"), "powerpoint": ("pptx", "ppt")}
+
+
 def walk(root: Path):
     """Every file below ``root``, without hidden folders and the data of programs."""
     for folder, below, names in os.walk(root):
@@ -107,6 +111,8 @@ def find(args: FindArgs, ctx) -> ToolResult:
     if not root.is_dir():
         return ToolResult(ok=False, message=f"Folder not found: {ctx.pretty(root)}")
     patterns = [p.strip() for p in args.pattern.split("|") if p.strip()] or ["*"]
+    patterns += [p[:-len(kind)] + end for kind, ends in _OFFICE.items() for p in patterns
+                 if p.lower().endswith(f".{kind}") for end in ends]
 
     def matching(files) -> tuple[list[str], int]:
         found = sorted(str(p) for p in files if p.is_file() and any(

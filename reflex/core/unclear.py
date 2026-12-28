@@ -41,8 +41,8 @@ _PLACE = rf"\b(?:in|on|from|inside)\s+(?:the |my )*({_FOLDERS})\b(?: folder)?"
 _MANY = (r"\b(?:all|every\w*|each|both|any\w*|what\w*|these|those|them|clear|empty|clean|tidy|two|"
          r"three|four|five|\d+|music|audio|media|stuff|junk|data|contents?|homework|work|code|"
          r"(?!(?:has|was|canvas)\b)\w+[^\Wsiu]s)\b")
-_BY_WHAT = (r"\b(old(?:er|est)?|newe(?:r|st)|recent|latest|big(?:ger|gest)?|large(?:r|st)?|huge|"
-            r"small(?:er|est)?|tiny|unused|unneeded|unnecessary|useless|(?:un)?important|outdated)\b")
+_BY_WHAT = (r"(?<![\w.])(old(?:er|est)?|newe(?:r|st)|recent|latest|big(?:ger|gest)?|large(?:r|st)?|"
+            r"huge|small(?:er|est)?|tiny|unused|unneeded|unnecessary|useless|(?:un)?important|outdated)\b")
 # one thing, and nothing else in the request
 _THE_ONE = (r"^\W*(?:please )?(?:delete|remove|erase|trash|move|rename) (?:the|my|that) "
             r"(?!.*(?:,| and | then ))")
@@ -100,8 +100,9 @@ def point_at(request: str, ctx: RunContext, plan: Plan) -> tuple[Plan, str | Non
     """ "Delete the recipe": the planner looks in the wrong folder, makes up a path or gives up,
     so find the file here. One fits: the plan acts on it. More than one: the question to ask."""
     text = " ".join(request.lower().replace("\u2019", "'").split())
-    if any(s.tool == "files.make_dir" for s in plan.steps):
-        return _for_a_new_folder(text, ctx, plan)
+    looked, asked = _look_elsewhere(text, ctx, plan)
+    if asked or looked is not plan or any(s.tool == "files.make_dir" for s in plan.steps):
+        return looked, asked
     said = _object(text, "delete|remove|erase|trash|move|rename")
     if (plan.needs not in (None, "unsupported") or not re.match(_THE_ONE, text) or said is None
             or re.search(rf"{_MANY}|{_BY_WHAT}|\bfolder\b", re.sub(_PLACE, "", said))
@@ -137,9 +138,10 @@ def point_at(request: str, ctx: RunContext, plan: Plan) -> tuple[Plan, str | Non
     return plan.model_copy(update={"steps": [step], "needs": None, "reason": None}), None
 
 
-def _for_a_new_folder(text: str, ctx: RunContext, plan: Plan) -> tuple[Plan, str | None]:
+def _look_elsewhere(text: str, ctx: RunContext, plan: Plan) -> tuple[Plan, str | None]:
     """ "Make a folder on the Desktop and move plan.txt into it": the planner looks for the file
-    where the new folder goes. If it is not there, find it in the usual folders."""
+    where the new folder goes, or in a folder of its own choice. If it is not there, and the
+    request does not say that folder, find it in the usual ones."""
     new = plan.model_copy(deep=True)
     for step in new.steps:
         arg = {"files.find": "pattern", "files.copy": "sources", "files.move": "sources"}.get(
@@ -150,7 +152,9 @@ def _for_a_new_folder(text: str, ctx: RunContext, plan: Plan) -> tuple[Plan, str
             continue
         name = Path(said).name.lower()
         part = next((p for p in re.split(r"\b(?:and|then)\b", text) if name in p), None)
-        if "." not in name or part is None or re.search(_PLACE, part):
+        folder = str(step.args.get("root", said)).replace("\\", "/").removeprefix("~/")
+        if ("." not in name or part is None
+                or re.search(rf"\b{re.escape(folder.split('/')[0].lower())}\b", part)):
             continue
         if (find(FindArgs(**step.args), ctx).output.get("paths") if arg == "pattern"
                 else ctx.resolve(said).exists()):
@@ -158,9 +162,11 @@ def _for_a_new_folder(text: str, ctx: RunContext, plan: Plan) -> tuple[Plan, str
         folders = [ctx.resolve(f"~/{f.title()}") for f in _FOLDERS.split("|")]
         found = sorted({p for f in folders if f.is_dir() for p in walk(f)
                         if p.name.lower() == name})
-        if len(found) > 1:
+        if len(found) > 1 and all(s.tool in READ_ONLY for s in new.steps):
+            step.args.update(root="~", recursive=True)  # it is only asked where they are
+        elif len(found) > 1:
             return plan, _which([ctx.pretty(p) for p in found], "file")
-        if found and arg == "pattern":
+        elif found and arg == "pattern":
             step.args["root"] = ctx.pretty(found[0].parent)
         elif found:
             step.args[arg] = ctx.pretty(found[0])

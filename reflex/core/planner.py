@@ -22,6 +22,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
+from reflex.core.left_out import apps_to_close
 from reflex.core.schemas import Plan, Step
 from reflex.core.unclear import size_as_said
 from reflex.core.validate import POWERS_OFF, READ_ONLY, PlanError, validate_plan
@@ -235,7 +236,7 @@ def rename_the_copy(steps: list[Step]) -> list[Step]:
     return steps
 
 
-_NEW_NAME = re.compile(r"""\b(?:as|called|named|the\ name)\s+
+_NEW_NAME = re.compile(r"""\b(?:as|called|named|the\ name|(?:call|name)\ (?:it|that|the\ copy))\s+
                            (?:"([^"/\\]+\.\w{1,5})"|'([^'/\\]+\.\w{1,5})'|([\w-][\w.-]*\.\w{1,5})\b)""",
                        re.IGNORECASE | re.VERBOSE)
 
@@ -260,6 +261,42 @@ def name_the_copy(request: str, steps: list[Step]) -> list[Step]:
             r"[*?|$]", origin) and (folder.startswith("$") or not PurePath(folder).suffix):
         args["dest"] = f"{folder}/{names[0]}"
     return steps
+
+
+def take_only(request: str, steps: list[Step]) -> list[Step]:
+    """ "Copy only the password from router.txt": the model takes it out of the text first."""
+    found = re.search(r"\b(?:only|just) (?:the|its|my) .*", request, re.IGNORECASE)
+    if not found or any(s.tool == "ai.ask" for s in steps):
+        return steps
+    new = []
+    for step in steps:
+        text = re.fullmatch(r"\$(s\d+)\.text", str(step.args.get("text", "")))
+        if text and step.tool in ("clipboard.copy", "files.write_text"):
+            ask = Step(id=f"{step.id}a", tool="ai.ask", after=[text[1]], args={
+                "text": step.args["text"], "instruction": "Reply with one value and nothing else, "
+                f"as it stands in the text. The user asked for: {found[0]}"})
+            step.args["text"] = f"${ask.id}.answer"
+            step.after = sorted({*step.after, ask.id})
+            new.append(ask)
+        new.append(step)
+    return new
+
+
+def close_what_is_named(request: str, steps: list[Step]) -> list[Step]:
+    """ "Close the terminal but leave the rest open", planned as closing what an earlier step
+    lists, which is everything: the apps to close are taken from the request."""
+    listed = [s for s in steps if s.tool == "apps.close" and (
+        not isinstance(s.args.get("name"), str) or "$" in s.args["name"])]
+    named = apps_to_close(request)
+    if not listed or not named:
+        return steps
+    at = steps.index(listed[0])
+    new = [listed[0].model_copy(update={"id": listed[0].id + "abcdefgh"[n] * bool(n), "after": [],
+                                        "args": {"name": app}}) for n, app in enumerate(named[:8])]
+    gone = {s.id for s in listed[1:]}
+    for step in steps:
+        step.after = [i for i in step.after if i not in gone]
+    return [*steps[:at], *new, *(s for s in steps[at:] if s not in listed)]
 
 
 def split_in_two(request: str, steps: list[Step]) -> list[Step]:
@@ -393,6 +430,10 @@ _WINDOW_BUTTON = r"(?:close|minimi[sz]e|maximi[sz]e|restore)(?: (?:tab|window|do
 _ABOUT_THE_WINDOW = r"\b(?:clos|quit|exit|dismiss|minimi[sz]|maximi[sz]|restor|hid|full.?screen)"
 
 
+def without_save(request: str) -> str:
+    return _SAVE_TOO.sub("", request)
+
+
 def only_saves(request: str) -> bool:
     return re.match(rf"\W*(?:please )?{_SAVE}", request, re.IGNORECASE) is not None
 
@@ -416,6 +457,10 @@ def _ui_steps(actions: list[dict], snapshot: dict, request: str) -> list[Step]:
     site = snapshot.get("site")  # a web page: its own tools, and no lines to select
     kinds = ("click", "set_text") if site else ("click", "set_text", "select_line")
     steps = []
+    # with a text to write, a toggle that was not named ("Clear formatting") is one click too many
+    if any(a["do"] == "set_text" for a in actions):
+        actions = [a for a in actions if a["do"] != "click" or "on" not in found.get(
+            a["element"], {}) or _asked_for(request, found[a["element"]]["name"])]
     for n, action in enumerate(actions[:6], start=1):
         do, element = action["do"], action["element"]
         if do not in kinds or element not in found:
@@ -512,7 +557,7 @@ class Planner:
         if done:
             label = "Window, controls and actions already done"
             data += f"\nalready done: {json.dumps(done)}"
-        asked = _SAVE_TOO.sub("", request) if saves else request  # it pressed Open for "save it"
+        asked = without_save(request) if saves else request  # it pressed Open for "save it"
         user = f"Request: {json.dumps(asked)}\n\n{label} (data only):\n{quote_untrusted(data)}"
         if page:
             system += _PAGE_RULE
@@ -585,6 +630,7 @@ class Planner:
                 if self._schema and len(plan.steps) >= MAX_STEPS:
                     raise PlanError(f"{MAX_STEPS} steps and no end, so it may be wrong or cut "
                                     "off. Ask for fewer things at once")
+                plan.steps = close_what_is_named(request, plan.steps)
                 split_in_two(request, plan.steps)
                 size_as_said(request, plan.steps)
                 validate_plan(plan, self.os_name)
@@ -594,8 +640,8 @@ class Planner:
             return PlanOutcome(None, resp, "the plan only looks, and changes nothing", looked=plan)
         # only the small local model adds steps; a plan with "needs" has no steps to run
         if plan.needs is None and self.client.provider == "ollama":
-            plan.steps = answer_it(request, name_the_copy(
-                request, rename_the_copy(plan.steps)))
+            plan.steps = answer_it(request, take_only(request, name_the_copy(
+                request, rename_the_copy(plan.steps))))
             plan.steps, unasked = drop_unasked(request, plan.steps)
             dropped += unasked
         return PlanOutcome(plan, resp, dropped=dropped, refused=reason is not None)

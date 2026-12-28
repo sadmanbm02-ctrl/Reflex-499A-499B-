@@ -1339,3 +1339,11 @@ frozen until the Windows runs are finished). 22 new tasks around the known fault
 to 14%; B2 from 73% to 77%. No difference to B2 is found there any more, in success or in speed on the 14 tasks both solve now, but 22
 tasks are few. The gain comes from three of the repairs; two tasks that worked before fail now, three still fail. The results of the main comparison do not change. Everything about it is in
 `docs/499B/REPAIRS.md` on that branch.
+
+**28 Dec, 08:04: the demo script, and two silent errors found while rehearsing it.** `docs/499B/DEMO.md` was rehearsed twice from a clean start on
+Windows (window, command line, real web page); all steps gave the same result both times. "Download the wine dataset" downloads nothing, because wine and
+iris come with scikit-learn; the demo uses `credit-g` and `titanic` from openml.org. Found on the way, both in the evaluated version too: (1) after
+"work out 47 times 12", the request "work out 25 times 16" replays 564; (2) a second dataset can be trained on the split of the first one, when the plan
+names the folder instead of pointing at the step. Both are repaired and tested on `499B-repairs` and **must be in v1.0**; the code here stays frozen. No
+published result is touched by (1): none of 444 recorded replays has such a left-over number. Still open: "split iris into 80% train and 20% test" fails,
+because the validation share keeps its default of 15%; "find files bigger than 10 MB" fails, no tool filters by size.

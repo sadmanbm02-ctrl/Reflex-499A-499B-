@@ -235,13 +235,14 @@ def rename_the_copy(steps: list[Step]) -> list[Step]:
 
 
 def split_in_two(request: str, steps: list[Step]) -> list[Step]:
-    """ "Split it 80/20" means train and test; the small model gives val a part of it."""
-    shares = re.search(r"(?<![\d/:.])(\d\d)\s?[/:]\s?(\d\d)(?!\d|\s?[/:]\s?\d)", request)
-    if shares and not re.search(r"\b(val|dev)", request, re.I):
-        train, test = int(shares[1]), int(shares[2])
-        for step in steps:
-            if step.tool == "data.split" and train + test == 100:
-                step.args.update(train=train / 100, val=0, test=test / 100)
+    """ "Split it 80/20" means train and test; the small model may give val the 20."""
+    pairs = re.findall(r"(?<![\d/:.])(\d\d)\s?[/:]\s?(\d\d)(?!\d|\s?[/:]\s?\d)", request)
+    splits = [s for s in steps if s.tool == "data.split"]
+    validation = re.search(r"\bval\b|\bvalid|\bdev set", request, re.I)
+    if len(pairs) == len(splits) == 1 and not validation:
+        test, train = sorted(map(int, pairs[0]))  # train is the larger share in either order
+        if train + test == 100:
+            splits[0].args.update(train=train / 100, val=0, test=test / 100)
     return steps
 
 

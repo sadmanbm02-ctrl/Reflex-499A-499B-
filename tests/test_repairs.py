@@ -357,9 +357,19 @@ def test_an_80_20_split_has_no_validation_part(agent, home):
     ("split iris 80/20", {"train": 0.8, "val": 0, "test": 0.2}),
     ("split it 75:25 and train knn on it", {"train": 0.75, "val": 0, "test": 0.25}),
     ("split iris 80/10/10", None), ("split iris 80/20 into train and validation", None),
+    ("split ~/dev/values.csv 80/20", {"train": 0.8, "val": 0, "test": 0.2}),
+    ("split iris into test and train 20/80", {"train": 0.8, "val": 0, "test": 0.2}),
+    ("split iris 80/20 and wine 70/30", None), ("split iris 80/20 with a dev set", None),
     ("split the file of 20/12/2026", None), ("split iris 80/30", None)])
 def test_two_shares_in_a_request_mean_train_and_test(request_, shares):
-    planned = {"train": 0.8, "val": 0.15, "test": 0.05}  # what the model really wrote
+    planned = {"train": 0.8, "val": 0.15, "test": 0.05}
     steps = split_in_two(request_, [Step(id="s1", tool="data.split",
                                          args={"path": "iris.csv", **planned})])
     assert steps[0].args == {"path": "iris.csv", **(shares or planned)}
+
+
+def test_one_pair_of_shares_does_not_change_two_splits():
+    plan = [Step(id=f"s{n}", tool="data.split", args={"path": f"{n}.csv", "train": 0.7,
+                                                      "val": 0, "test": 0.3}) for n in (1, 2)]
+    after = split_in_two("split 1.csv 80/20, and 2.csv", plan)
+    assert [s.args["train"] for s in after] == [0.7, 0.7]

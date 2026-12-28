@@ -1417,3 +1417,10 @@ Microsoft account, no personal data, nothing from other browsers). `bench.soluti
 * **Before session 2:** the user restarts the laptop, then signs in to `bench` and starts `start.cmd`. Then `quiet.py`, `first.py`,
   `bench.solutions` (must be 35 of 35; first `--only inapp-02,apps-06`), the development tasks `apps-01`, `apps-02` with all agents,
   and only then `win/night.py`. If the calculator still hangs: no main run that evening.
+
+### 28 Dec, 18:35: Windows session 2, before the main runs
+
+* After the restart the calculator works again. Three new faults of the benchmark were found and repaired, all listed in BENCHMARK.md: six apps
+  opened at once (Settings or the calculator was missing in 3 of 8 tries, now 0 of 40), the mode of the calculator that outlives a run, and
+  Caps Lock, left on after the password was typed (26 of 35 solutions). The reset now takes about 1.5 s longer; no run includes it.
+* `bench.solutions`: **35 of 35, none at the second try** (18:24 to 18:31).

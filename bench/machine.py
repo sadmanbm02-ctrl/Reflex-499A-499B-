@@ -125,10 +125,10 @@ class Machine:
                 raise NotSupported(f"This machine has no '{key}' to set up.")
 
     def _open(self, apps: list[str]) -> None:
-        for app in apps:
+        for app in apps:  # one by one: of two Store apps at once Windows sometimes drops one
             self.adapter.open_app(app)
-        if not _until(lambda: set(apps) <= set(self.state()["running_apps"]), 30):
-            raise RuntimeError(f"{apps} did not open, only {self.state()['running_apps']}")
+            if not _until(lambda app=app: app in self.state()["running_apps"], 30):
+                raise RuntimeError(f"{app} did not open, only {self.state()['running_apps']}")
 
     def reset(self) -> None:
         """Back to the start: no apps, empty folders, volume 50, light mode, empty clipboard."""

@@ -328,8 +328,15 @@ What the preparation of 28 December 2026 changed or found:
   data for Microsoft). Tips, messages and OneDrive are off. The icons of two Lenovo programs were taken off the taskbar:
   B1 took one for the Settings app, and it starts a slow program that would disturb the runs after it. The Ubuntu taskbar has
   nothing like that. The icons on the desktop stay; they belong to all accounts of this laptop.
-* **In the reset:** the settings folder of the calculator is no longer put back. After that the calculator hangs until a new
-  sign-in, which the Clock app, used by no task, showed too. So the mode of the calculator (standard, scientific) stays.
+* **In the reset:** the settings folder of the calculator is no longer put back, because the calculator hangs after that until a new
+  sign-in; the Clock app, used by no task, showed the same. Instead the reset opens the calculator, sets its mode "Standard" and
+  closes it. Without this, the mode that one run leaves behind would reach the next one: with "Graphing" even the scripted
+  solution of `inapp-02` failed.
+* **Also in the reset:** Caps Lock is switched off. It outlives a run and even a change of the account. Left on after the password was
+  typed, it turned every typed text into capitals, and 9 of the 35 scripted solutions failed. An agent could press it too.
+* **Before the first run of a file:** all six apps are opened once, now one after the other. Opened at the same moment, one of the
+  two Store apps (calculator, Settings) was missing in 3 of 8 tries; one after the other, in none of 25. The change is in the code
+  that both systems share; the Ubuntu runs were made before it and never met this. No task starts with both Store apps open.
 * **In the scripted solutions:** where to click in the Windows Settings app, and windows are closed with their X.
 * **Not changed, a disadvantage of B1:** B1 presses and releases keys without a pause. Notepad overlooks such an Alt+F4 (it
   has to last about 50 ms); the other apps that were tried take it. B1 may not be changed, and the X of the window works.

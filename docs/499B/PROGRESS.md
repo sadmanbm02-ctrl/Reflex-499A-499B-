@@ -1355,5 +1355,11 @@ Reflex runs succeeded; the plans name the file just downloaded, and for the 6 ru
 the right file. Three runs with `qwen3:8b` also trained unasked, on the split just made; that step failed and Reflex did not report success. The report lists both errors under its limits.
 
 **28 Dec: search by size and date, and a file for a new folder, on `499B-repairs`.** "Find files bigger than 10 MB", "what is the biggest file" and "make a
-folder on the Desktop and move photo.jpg into it" work there with `qwen3:8b` (sandbox). The planner sets did not get worse (191 and 193 of 205, before
-191 and 191), and both suites pass. The code on this branch is unchanged.
+folder on the Desktop and move photo.jpg into it" work there with `qwen3:8b` (sandbox). The totals of the planner sets did not get worse (191 and 193 of 205,
+before 191 and 191), but with `qwen3:8b` the requests that no tool can do fell from 14 to 12 of 18. Both suites pass. The code on this branch is unchanged.
+
+**28 Dec, 13:28: the search by size was not finished, now it is (`499B-repairs`, `a1d0bef`).** The first trials used files of a few bytes, where "bigger
+than" finds nothing. With files of 200 KB, 2 MB and 20 MB one plan had 5 MB for 5 KB. A review also found that the question "which ones?" was skipped even
+if the plan had the wrong size, direction or number. Both are repaired: the value comes from the request, and the question is skipped only if the search
+matches it. The planner sets gave the same result as before this change (191 and 193). Deletions by size or age are often planned as permanent deletion
+and then blocked. Details in `REPAIRS.md` on that branch. This was the last round of repairs before the Windows comparison.

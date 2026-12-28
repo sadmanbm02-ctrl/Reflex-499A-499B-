@@ -5,7 +5,7 @@ import sys
 from threading import Thread
 from time import sleep
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -35,13 +35,16 @@ def pc(tmp_path, monkeypatch):
     monkeypatch.setattr(mw, "_shell", lambda *call: shell.append(call[0]))
     monkeypatch.setattr(mw, "_my_processes", lambda names: {99})
     monkeypatch.setattr(mw, "_until", lambda true, seconds: true())
+    monkeypatch.setattr(mw, "_session", mw.ctypes.windll.kernel32.WTSGetActiveConsoleSessionId)
+    monkeypatch.setattr(mw, "_unlocked", lambda: True)
+    monkeypatch.setattr(mw, "_size", lambda: mw.SIZE)
     monkeypatch.setattr(m, "require_test_account", lambda: None)
     monkeypatch.setattr(m.Machine, "_end", end)
     monkeypatch.setenv("SystemDrive", str(tmp_path))
     home = tmp_path / "bench"
     home.mkdir()
     (home / m.MARKER).write_text(json.dumps({"keep": []}))
-    machine = mw.WindowsMachine(Mock(), home)
+    machine = mw.WindowsMachine(MagicMock(), home)
     return SimpleNamespace(machine=machine, windows=windows, ended=ended, shell=shell, home=home)
 
 
@@ -134,3 +137,33 @@ def test_the_loop_refuses_every_other_account():
 def test_nothing_is_forgotten_outside_the_test_account():
     with pytest.raises(PermissionError):
         mw._shell("IsUserAnAdmin")  # would do no harm if the check were missing
+
+
+@pytest.mark.parametrize("name, value, why", [
+    ("_session", -5, "another account"), ("_unlocked", False, "locked"),
+    ("_size", (2560, 1600), "2560")])
+def test_nothing_is_measured_on_a_desktop_that_nobody_sees(pc, monkeypatch, name, value, why):
+    kept = pc.home / "Desktop" / "a.txt"
+    kept.parent.mkdir()
+    kept.touch()
+    monkeypatch.setattr(mw, name, lambda: value)
+    with pytest.raises(RuntimeError, match=why):
+        pc.machine.reset()
+    assert kept.exists()
+
+
+def test_a_run_that_ended_behind_a_locked_screen_is_not_kept(tmp_path, monkeypatch):
+    from bench import run
+
+    (tmp_path / ".cache").mkdir()
+    machine = MagicMock(home=tmp_path)
+    machine.on_screen.side_effect = RuntimeError("the screen is locked")
+    agent = MagicMock()
+    agent.handle.return_value = SimpleNamespace(status="failed", total_ms=1.0)
+    monkeypatch.setattr(run, "build_reflex", lambda *_, **__: agent)
+    monkeypatch.setattr(run, "apply_setup", lambda *_: None)
+    monkeypatch.setattr(run, "judge", lambda *_: (False, "nothing happened", 0.0))
+    monkeypatch.setattr(run.time, "sleep", lambda _: None)
+    task = {"id": "x-01", "category": "x", "request": "do it", "check": []}
+    with pytest.raises(RuntimeError, match="locked"):
+        run.run_task(task, "reflex", 0, SimpleNamespace(trash_dir=tmp_path), True, machine)

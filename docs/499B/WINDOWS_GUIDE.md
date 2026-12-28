@@ -6,11 +6,13 @@ second account on your laptop, never in yours. There are two sessions. You start
 | | When | How long | You can use the laptop |
 |---|---|---|---|
 | **Session 1:** set up and test | any day | about 2 hours (an estimate) | no |
-| **Session 2:** the measurement | an evening, started before 01:00 | about 3 hours (it took 2 on Ubuntu) | no |
+| **Session 2:** the measurement | an evening, started before 01:00 | about 3 hours (an estimate; it took 2 on Ubuntu) | no |
 
-**Two rules**
+**Three rules**
 
-* Always **switch** the user, never **sign out** and never restart. The model runs in your own account and must stay on.
+* **Leave your own account with Windows key + L, never with "Sign out".** The model and Claude run there and must stay on.
+* **Leave the account `bench` with Ctrl + Alt + Del, then "Sign out".** Only that ends the measurement there. Do not just switch
+  away: the programs would go on without a screen.
 * The password of the new account is yours. Do not write it in the chat.
 
 Read this page on your phone: you cannot see the chat while you are in the other account.
@@ -47,16 +49,17 @@ Read this page on your phone: you cannot see the chat while you are in the other
 
 ## When it is over
 
-Come back after the time in the table. If nothing has moved on the screen for ten minutes, it is finished. Press
-**Windows key + L**, choose **your own account** and write "I am back" in the chat. Do not sign out of `bench`.
+A window says **"Finished"**. Press **OK**, then **Ctrl + Alt + Del** and **Sign out**. Sign in to **your own account** and write
+"I am back" in the chat. If you come back after the time in the table and there is no such window but nothing moves any more, take a photo,
+sign out in the same way and send it.
 
 ## If something unexpected happens
 
 | What you see | What to do |
 |---|---|
-| The black window says "This did not work" or shows an error | Take a photo, switch back to your account, send it in the chat |
-| A message or a question that stays on the screen | Do not press anything. Take a photo, switch back, send it |
+| The black window says "This did not work" or shows an error | Take a photo, press Ctrl + Alt + Del and Sign out, go to your own account, send it in the chat |
+| A message or a question that stays on the screen | Do not press anything in it. Take a photo, press Ctrl + Alt + Del and Sign out, go to your own account, send it |
 | The laptop restarted | Sign in to your own account, open Claude, and write it in the chat. Finished parts are kept |
-| You need the laptop urgently | Switch back to your account. The part that was running is lost, the finished parts are kept |
+| You need the laptop urgently | Ctrl + Alt + Del, Sign out, then your own account. The part that was running is measured again later, the finished parts are kept |
 
 When all Windows results are saved, Claude tells you how to delete the account and its folder.

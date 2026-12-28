@@ -164,6 +164,8 @@ def run_task(task: dict, condition: str, repeats: int, config: Config, approve: 
             passed, why, settle_ms = judge(checks, home, adapter, result, extra,
                                            10 if machine and result.status == "done" else 0)
             agent.wait_background()
+            if machine:  # a run behind a locked screen says nothing about the agent: do not keep it
+                machine.on_screen()
             phase = "cold" if rep == 1 else "warm"
             rows.append({
                 "task": task["id"], "category": task["category"],

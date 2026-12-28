@@ -1369,8 +1369,12 @@ and then blocked. Details in `REPAIRS.md` on that branch. This was the last roun
 night needs about 3 hours and not 4. The account does not exist yet. The analysis and the chart script of the report were tried with Ubuntu files relabelled
 as Windows (not in the repository); `make_data.py` writes a second set of charts as soon as `results/windows-main` exists. Never give
 `bench.analyze` files of both systems at once: it would put them together without a warning.
-The merge of `499B-repairs` has no conflicts, and its code would be exactly the code of that branch, whose suites pass.
+The merge of `499B-repairs` has no conflicts, and until this commit its code would be exactly that of the branch; with the guard in `bench/` both suites must run after the merge.
 Video: `docs/499B/VIDEO.md`.
+
+The guard (advisor): the loop goes on when the user switches away, and then every run would fail without anybody seeing it. So
+`WindowsMachine.on_screen` stops the benchmark before and after a run if another account is in front or the screen is locked, and `reset` if the
+screen is not 1280 x 800. Tested with fakes; the real lock is tried in session 1. `bench` is left by signing out, which ends the loop.
 
 Checklist for session 1 (Claude):
 1. After "account made": `net user bench`; `python -m bench.windows_account copy` from this checkout (`reflex/` equal to `eval-499b`); `start.cmd`
@@ -1379,8 +1383,9 @@ Checklist for session 1 (Claude):
 2. After "It works": `first.py`, `quiet.py`, `look.py` for every app; close the first pages of Edge, Notepad, Settings and OneDrive by hand
    (`do.py`) before the first `reset`; menu and race test; click places for `WindowsPerson` with `tree.py settings`; `bench.solutions` until 35 of 35.
 3. Rehearsal on development tasks only: `bench.rounds out/rehearsal --suite dev --rounds 1`. List every adaption in BENCHMARK.md, commit, copy again.
-Session 2: `copy` again, `win/night.py` BEFORE the user switches (it gives all jobs at once, so the night does not need Claude), user
-starts `start.cmd` before 01:00. After a restart run `keep.py` on `out/windows-main` first, then the loop goes on.
+4. Try the guard: the user presses Windows key + L during a development run; the file must end incomplete. Then `win/done.py`; the user signs out of `bench`.
+Session 2: `copy` again, the user starts `start.cmd` before 01:00; `quiet.py`, `first.py` and one development task (a new sign-in can bring windows
+back), then `win/night.py`: it gives all jobs at once, so from there on the night does not need Claude. The last job shows "Finished". After a restart run `keep.py` on `out/windows-main` first, then the loop goes on.
 Afterwards: results to `docs/499B/results/windows-main` and `windows-safety`, `analysis.txt`, `make_data.py`, BENCHMARK, report.
 
 UFO2 (read only, nothing installed): version 3.0.10 of 22 Sep 2026, Python 3.10 or 3.11, Windows 10 or later, has its own Ollama client; its documentation asks for a

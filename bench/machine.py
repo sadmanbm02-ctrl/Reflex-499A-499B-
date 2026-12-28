@@ -159,6 +159,9 @@ class Machine:
         self.opened_urls.clear()
         self._update(**START)
 
+    def on_screen(self) -> None:
+        """Stops the benchmark if nobody could see or use this desktop (only Windows needs it)."""
+
     def _close_apps(self) -> None:
         """All that no desktop needs. Before that is known: the programs that have a window."""
         self._end(({w["pid"] for w in self.windows()} if self.session is None

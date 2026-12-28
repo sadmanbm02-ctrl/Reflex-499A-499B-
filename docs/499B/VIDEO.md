@@ -1,6 +1,6 @@
 # Demo video: shot list
 
-**Record after the Windows runs and the merge of `499B-repairs`,** so the video shows version 1.0 and its real numbers. The
+**Record after the Windows runs and the merge of `499B-repairs`,** so the video shows version 1.0. The
 commands are those of [DEMO.md](DEMO.md), which was rehearsed twice; its section "Before the audience comes" comes first.
 About five minutes. Who speaks is a proposal; you two decide.
 
@@ -15,7 +15,8 @@ About five minutes. Who speaks is a proposal; you two decide.
 | 3:50 to 4:40 | The table of results | See below | Naeem |
 | 4:40 to 5:00 | Link to the repository | What is missing or did not work, and where to find it | Sadman |
 
-**The results, said honestly.** On Ubuntu, with `qwen3.5:9b`, Reflex solved 80% of 35 tasks at the first try, 21 points more than
+**The results, said honestly.** Say first: the numbers were measured with the version before the repairs, and with
+`qwen3.5:9b`, while the video runs version 1.0 with `qwen3:8b`. On Ubuntu, with `qwen3.5:9b`, Reflex solved 80% of 35 tasks at the first try, 21 points more than
 the agent that looks at the screen and clicks, and was 91% faster on the tasks both solved. An agent with the same tools, working
 step by step, solved 83%. Repeats took 0.03 seconds. Three of five goals were missed. **Windows: to be filled in.**
 

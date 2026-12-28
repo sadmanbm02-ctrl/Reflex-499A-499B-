@@ -332,7 +332,8 @@ The checkers read text files as a person sees them, also in UTF-16, which Window
 * In that preparation the benchmark may be adapted to Windows (where to click, what the reset closes, a setting that keeps messages
   away). Reflex, B1, B2 and the requests may not. Every change is listed here.
 * A run that fails counts as failed, whatever the reason looks like. Only a file whose run was cut off (a stop, a restart, a file
-  deleted outside the account) is measured again, and the file that was cut off is kept.
+  deleted outside the account, a locked screen, another account in front, a wrong screen size) is measured again, and the file
+  that was cut off is kept. The benchmark checks the screen before and after every run and stops by itself.
 * If the benchmark itself turns out to be at fault afterwards, the fault is repaired and listed, and all 420 runs are made once
   more. Both sets are published, the second one is final. There is no third.
 * If a night does not suffice, the missing files follow on another evening with the same command. No hypothesis is judged for

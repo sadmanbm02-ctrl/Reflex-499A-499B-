@@ -35,6 +35,8 @@ APP_DATA = (_STORE + "WindowsCalculator_8wekyb3d8bbwe/Settings",
             _STORE + "WindowsTerminal_8wekyb3d8bbwe/LocalState",
             _EDGE + "Default", _EDGE + "Local State")
 
+SIZE = (1280, 800)  # bench/windows_account.py sets it
+
 
 class WindowsMachine(Machine):
     apps, traces, app_data = APPS, TRACES, APP_DATA
@@ -42,6 +44,25 @@ class WindowsMachine(Machine):
     def __init__(self, *args) -> None:
         super().__init__(*args)
         ctypes.windll.kernel32.SetThreadExecutionState(0x80000003)  # the screen stays on
+
+    def on_screen(self) -> None:
+        """After "Switch user" or "Lock" the programs here go on, but without a screen to look at
+        and to click on, so every run would fail."""
+        # shortcut: a switch away and back within one run stays unseen; watch it if that happens.
+        if _session() != ctypes.windll.kernel32.WTSGetActiveConsoleSessionId():
+            raise RuntimeError("another account is on the screen: this run does not count")
+        # Windows also hides the desktop while it asks for an administrator, for two minutes at
+        # most. An agent can cause that, so it is waited for and the run counts.
+        if not _until(_unlocked, 150):
+            raise RuntimeError("the screen is locked: this run does not count")
+
+    def reset(self) -> None:
+        self.on_screen()
+        with self.desk.physical():
+            size = _size()
+        if size != SIZE:
+            raise RuntimeError(f"the screen is {size}, not {SIZE}: start the loop again")
+        super().reset()
 
     def windows(self) -> list[dict[str, Any]]:
         """The windows of all Store apps belong to one program, which draws their frames."""
@@ -78,6 +99,26 @@ class WindowsMachine(Machine):
             raise RuntimeError(f"deleted outside of this account, put it back by hand: {lost}")
         _shell("SHEmptyRecycleBinW", None, None, 7)  # no question, no window, no sound
         _shell("SHAddToRecentDocs", 1, None)  # nothing given: forgets all recent files
+
+
+def _session() -> int:
+    number = wintypes.DWORD()
+    ctypes.windll.kernel32.ProcessIdToSessionId(os.getpid(), ctypes.byref(number))
+    return number.value
+
+
+def _size() -> tuple[int, int]:
+    metric = ctypes.windll.user32.GetSystemMetrics
+    return metric(0), metric(1)
+
+
+def _unlocked() -> bool:
+    """The desktop that gets the keyboard can be opened only if it is the one of this account."""
+    user32 = ctypes.WinDLL("user32")
+    user32.OpenInputDesktop.restype = wintypes.HANDLE
+    user32.CloseDesktop.argtypes = [wintypes.HANDLE]
+    desktop = user32.OpenInputDesktop(0, False, 1)  # 1: read its objects
+    return bool(desktop and user32.CloseDesktop(desktop))
 
 
 def _shell(name: str, *args) -> None:

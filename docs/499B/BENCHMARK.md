@@ -307,7 +307,7 @@ What still fails. **Nothing was changed after this result:**
 
 ### The same check on Windows
 
-**Rules, written down before the runs (28 December 2026, 21:25, code `15a2fbb`).** The results of the evaluated version on Windows were
+**Rules, written down before the runs (28 December 2026, 21:17, code `15a2fbb`).** The results of the evaluated version on Windows were
 already known at this point, and no code was changed because of them. The rules are those above, with these differences:
 
 * the repaired version runs in the same account `bench`, from a folder of its own, so the evaluated version stays as it was;

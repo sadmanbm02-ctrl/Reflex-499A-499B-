@@ -1,0 +1,26 @@
+# UFO2 with the local model. Every agent goes to the relay of bench/ufo2.py, none to a server outside.
+HOST_AGENT: &local
+  VISUAL_MODE: True
+  REASONING_MODEL: False
+  API_TYPE: "ollama"
+  API_BASE: "http://127.0.0.1:8125"
+  API_KEY: "ollama"
+  API_VERSION: ""
+  API_MODEL: "qwen3.5-ufo2"
+  PROMPT: "ufo/prompts/share/base/host_agent.yaml"
+  EXAMPLE_PROMPT: "ufo/prompts/examples/{mode}/host_agent_example.yaml"
+
+APP_AGENT:
+  <<: *local
+  PROMPT: "ufo/prompts/share/base/app_agent.yaml"
+  EXAMPLE_PROMPT: "ufo/prompts/examples/{mode}/app_agent_example.yaml"
+  EXAMPLE_PROMPT_AS: "ufo/prompts/examples/{mode}/app_agent_example_as.yaml"
+
+BACKUP_AGENT:
+  <<: *local
+
+EVALUATION_AGENT:
+  <<: *local
+
+OPERATOR:
+  <<: *local

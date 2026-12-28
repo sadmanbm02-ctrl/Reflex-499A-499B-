@@ -55,6 +55,7 @@ from bench.analyze import latency, summarize  # noqa: E402
 from bench.checkers import run_checks  # noqa: E402
 from bench.setup import apply_setup  # noqa: E402
 from bench.site import serve  # noqa: E402
+from bench.ufo2 import Ufo2Agent  # noqa: E402
 from reflex import __version__  # noqa: E402
 from reflex.app import build_reflex  # noqa: E402
 from reflex.baselines.tool_react import ToolReActAgent  # noqa: E402
@@ -136,6 +137,8 @@ def run_task(task: dict, condition: str, repeats: int, config: Config, approve: 
             runner = VisionReActAgent(agent, vision_model)
         elif condition == "b2":
             runner = ToolReActAgent(agent)
+        elif condition == "ufo2":
+            runner = Ufo2Agent(vision_model)
         elif condition != "reflex":
             switch_off(condition, agent)
         runner.warm_up()  # the model is loaded and the prompt pre-read before timing starts
@@ -179,7 +182,7 @@ def run_task(task: dict, condition: str, repeats: int, config: Config, approve: 
                 "stage_ms": result.stage_ms, "steps": len(result.steps),
                 "confirmations": asked["n"], "message": result.message[:300],
                 "skill_used": result.skill_used,
-                "actions": runner.taken if condition == "b1" else [
+                "actions": runner.taken if condition in ("b1", "ufo2") else [
                     {"tool": s.tool, "args": s.args, "ok": s.ok, "message": s.message[:200]}
                     for s in result.steps],
             })
@@ -202,12 +205,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--suite", default="dev", help="dev, test, safety or safety-test")
     parser.add_argument("--only", default=None, help="comma-separated task ids")
     parser.add_argument("--conditions", default=None,
-                        help="comma-separated: reflex, b2, b1, or a part to leave out, see "
+                        help="comma-separated: reflex, b2, b1, ufo2, or a part to leave out, see "
                              "bench/ablations.py (default for dev: reflex,b2)")
     parser.add_argument("--real", action="store_true",
                         help="the real desktop of the test account (see bench/machine.py)")
     parser.add_argument("--vision-model", default="qwen3.5:9b",
-                        help="with --real: the model of b1 and of Reflex's click by sight (R3)")
+                        help="with --real: the model of b1, ufo2 and Reflex's click by sight (R3)")
     parser.add_argument("--repeats", type=int, default=1,
                         help="extra runs per task after the first (4 gives the 5-run curve)")
     parser.add_argument("--call-ms", type=float, default=0.0,
@@ -253,8 +256,8 @@ def main(argv: list[str] | None = None) -> int:
         machine = this_machine(opened_urls)
         tasks = [t for t in tasks if not t.get("sandbox_only")]
         config.llm.vision_model = args.vision_model
-    elif "b1" in conditions:
-        parser.error("b1 looks at a real screen: use --real, in the test account")
+    elif {"b1", "ufo2"} & set(conditions):
+        parser.error("b1 and ufo2 work on a real screen: use --real, in the test account")
     planner = config.llm.provider if config.llm.provider != "offline" else "offline planner"
     delay = f", {args.call_ms:g} ms per model call" if args.call_ms else ""
     ui.heading(f"DeskBench - suite '{args.suite}' ({len(tasks)} tasks, {planner}{delay})")

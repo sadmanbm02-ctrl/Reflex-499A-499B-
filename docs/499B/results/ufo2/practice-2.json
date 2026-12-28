@@ -192,7 +192,7 @@
    "rep": 1,
    "request": "Copy my IP address to the clipboard",
    "success": false,
-   "why": "'' does not tell ['169.254.191.68', '192.168.56.1', '169.254.90.65', '169.254.25.239', '192.168.68.103', '172.24.32.1']",
+   "why": "'' does not tell the address of this computer",
    "expected_fail": false,
    "requires": null,
    "rung": "R2",

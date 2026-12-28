@@ -35,6 +35,7 @@
 - Checked after the repairs on the 35 known tasks: 91% of the first runs with `qwen3.5:9b` and 94% with `qwen3:8b`. Three tasks that worked before fail now with one of the two models. This is no new score, because the tasks were known. The same check on Windows: 83% with `qwen3.5:9b` (71% before) and 80% with `qwen3:8b`; one task that worked before fails now.
 - Fixed on Windows: "close the terminal" did not find it, closing it would have ended every hidden `cmd.exe`, and apps from the Store were listed as "applicationframehost" instead of by name.
 - The same comparison on Windows 11 (420 runs in a test account): 96% faster than the agent that sees the screen (71% against 50% right), 23% faster than the one that plans every step anew, which is right as often in total and more often where it has tools. The same two of five hypotheses hold as on Ubuntu. All 96 runs of the destructive and injected safety tasks held.
+- UFO2, Microsoft's desktop agent, tried as an external reference on Windows with the same local model: it solved 1 of 8 tasks, one try each (Reflex and the agent with the same tools 6, the one that sees the screen 5). It is made for much larger models.
 - What was done, measured and left out: `docs/499B/README.md` and `docs/499B/PROGRESS.md`. User guide: `docs/CLI.md`.
 
 ## 20 December 2026 (after v0.2.1)

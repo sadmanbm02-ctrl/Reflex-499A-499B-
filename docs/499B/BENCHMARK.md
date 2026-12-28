@@ -440,6 +440,35 @@ rules set earlier (first task of every category, one try each) stay. The rest wa
 UFO2 was not tried with thinking on. Even a very short question then takes the model 23 to 30 s instead of 1.4 s, which leaves about ten steps in the
 time limit, and our own agents run without it too.
 
+**Result (29 December 2026, 00:14 to 00:45): UFO2 with `qwen3.5:9b` solved one of the eight tasks.** All eight ran to their end or to the
+time limit, none was repeated. The other columns are the first runs of round 1 on Windows, in the same test account.
+
+| Task | UFO2 | Reflex | B2 | B1 |
+|---|---|---|---|---|
+| apps-03, start the file explorer | no, 300 s | yes, 1.2 s | yes, 1.3 s | yes, 5.1 s |
+| files-05, rename a file | no, 300 s | yes, 1.0 s | yes, 1.0 s | no, 123 s |
+| inapp-02, 36 times 15 in the calculator | **yes, 114 s** | no, 0.7 s | no, 6.7 s | yes, 31 s |
+| info-03, IP address | no, 300 s | yes, 0.7 s | yes, 0.9 s | no, 5.8 s |
+| multi-02, zip, move, open the folder | no, 291 s | yes, 1.8 s | no, 3.2 s | no, 124 s |
+| settings-03, sound off | no, 300 s | yes, 1.0 s | yes, 1.1 s | yes, 26 s |
+| text-03, a text to the clipboard | no, 176 s | yes, 0.9 s | yes, 2.7 s | yes, 112 s |
+| web-03, a date on a web page | no, 300 s | no, 1.0 s | yes, 1.3 s | yes, 16 s |
+| **Solved** | **1 of 8** | **6 of 8** | **6 of 8** | **5 of 8** |
+
+Why it failed, from its own records:
+
+* **In six tasks it never did anything in a window.** They begin with an empty desktop. UFO2 clicks and types only inside a window that it has selected, and
+  starts only programs on its own list. The model asked for others (the explorer, `cmd`, the settings, `google-chrome`: 12 refusals) or for `chrome.exe`
+  (4 times, not found by that name). Then it went on clicking and typing without a window, which UFO2 refused each time.
+* **text-03:** it wrote the right text into Notepad, but the model named the control key `{CTRL}`, where UFO2 knows `{VK_CONTROL}`. So `{CTRL}a{CTRL}c` was typed
+  into the text and nothing was copied. UFO2 reported success.
+* **inapp-02** is the one kind of task it is built for, an app that is open and whose buttons it can read. The evaluated Reflex missed this one in all three rounds.
+
+One call of the model took a median of 11.4 s, because UFO2 sends about 12,000 tokens with every call (Reflex plans once per request). So 300 s are
+18 to 20 calls. A larger model would very likely recover from these errors. The comparison says that UFO2 with a model that
+fits on this laptop does not do these tasks; it says nothing about UFO2 with the models of its paper. Raw results with all steps and last
+messages: [results/ufo2](results/ufo2/) (the network addresses of the laptop are taken out).
+
 ## The Ubuntu test system, to build it again
 
 It is a WSL system of its own, made from Ubuntu's image for WSL (26.04.1). `/etc/wsl.conf` turns `automount` and

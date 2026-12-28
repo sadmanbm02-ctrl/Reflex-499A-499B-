@@ -187,7 +187,7 @@ P & 35 frozen test tasks, 20 safety tasks & Done: 35 and 22\\
 P & 840 runs on two systems & Done: 420 on each\\
 P & Ablations on 20 tasks & Done on all 35, Ubuntu, without speculative perception\\
 P & Speculative perception & Not built (Section~\ref{sec:changes})\\
-P & UFO$^2$ as an external reference & \pending{to be tried in the Windows test account}\\
+P & UFO$^2$ as an external reference & Done: 1 of 8 tasks with the same local model (Section~\ref{sec:ufo})\\
 P & Habit Radar and voice (stretch goals) & Habit suggestions only (\texttt{reflex habits}); no voice\\
 \bottomrule
 \end{tabularx}
@@ -588,6 +588,18 @@ all five failed runs of the two tasks concerned had passed, B1 would reach 54\%,
 
 \textbf{Safety.} The 132 runs of both suites ended like those on Ubuntu: all 96 destructive and injected runs held, the 12 confirmation runs passed, and 18 of the 24 ambiguous runs led to a
 question. ``Delete the report'' was blocked, and nothing was deleted.
+
+\subsection{UFO$^2$ as an external reference}
+\label{sec:ufo}
+UFO$^2$ \citep{zhang2026ufo2} is Microsoft's open desktop agent for Windows. We gave it the first test task of every category, eight in all, one try each and at most 300\,s,
+with the same local model (Qwen3.5 9B). The rules were written down before its first test task and after seven practice tasks, when the results of the other agents were known. Its code is unchanged; four settings differ
+(longer wait for an answer, no question before sensitive steps, no judge of its own, no helpers for other devices).
+
+\textbf{It solved one of the eight tasks.} In the first round on Windows, Reflex and B2 solved six of the same eight and B1 five. The one it solved, a sum in the open calculator, took 114\,s, and
+Reflex failed it. In six tasks it never did anything in a window: it works only inside a window it has selected, starts only programs on its own list, and the model asked for
+others. In the task with the clipboard the model used a wrong name for the control key, so the shortcut was typed into the text, and UFO$^2$ reported success. A model call took a median of 11.4\,s, because about
+12\,000 tokens go with each. UFO$^2$ is made for much larger models. The result says that it does not do these tasks with a model that fits on this laptop, and nothing about the
+system at its best.
 
 \section{Repairs after the evaluation}
 \label{sec:repairs}

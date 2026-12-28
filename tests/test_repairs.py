@@ -17,6 +17,7 @@ from reflex.core.planner import (
     answer_it,
     ends_with_save,
     is_question,
+    name_the_copy,
     rename_the_copy,
     split_in_two,
     without_window_buttons,
@@ -27,7 +28,7 @@ from reflex.core.validate import validate_plan
 from reflex.learning.compiler import compile_run, learned_wrong
 from reflex.llm.client import LLMResponse
 from reflex.memory.skills import Skill, trigger_regex
-from reflex.perception.page import without_address
+from reflex.perception.page import page_left_alone, without_address
 from reflex.safety.policy import Risk
 from reflex.tools.data import SplitArgs
 from reflex.tools.registry import REGISTRY
@@ -119,6 +120,40 @@ def test_the_copy_is_renamed_not_the_original():
         Step(id="s1", tool="files.copy", args={"sources": ["~/a.txt"], "dest": "~/Desktop"}),
         Step(id="s2", tool="files.rename", args={"path": "~/a.txt", "new_name": "b.txt"})])
     assert (steps[1].args["path"], steps[1].after) == ("$s1.paths.0", ["s1"])
+
+
+@pytest.mark.parametrize("request_, sources, dest, named", [
+    ("Duplicate a.tex in Documents as a-old.tex", "~/Documents/a.tex", "~/Documents", True),
+    ("Duplicate a.tex as 'my old a.tex'", ["~/a.tex"], "~/a.tex", True),
+    ("Move a.tex to Pictures under the name b.tex", "$s1.paths", "~/Pictures/", True),
+    ("Copy a.tex as b.tex", "~/a.tex", "~/b.tex", False),  # it has the name already
+    ("Copy the folder notes as b.tex", "~/notes", "~/Documents", False),
+    ("Copy a.tex and c.tex as b.tex", ["~/a.tex", "~/c.tex"], "~/Documents", False),
+    ("Copy a.tex to Documents as soon as you can", "~/a.tex", "~/Documents", False)])
+def test_a_copy_gets_the_name_the_plan_left_out(request_, sources, dest, named):
+    find = Step(id="s1", tool="files.find", args={"root": "~", "pattern": "a.tex"})
+    copy = Step(id="s2", tool="files.copy", args={"sources": sources, "dest": dest})
+    name_the_copy(request_, [find, copy])
+    name = {"'": "my old a.tex", "D": "a-old.tex", "M": "b.tex"}
+    want = f"{dest.replace('/a.tex', '').rstrip('/')}/" + name["'" if "'" in request_
+                                                              else request_[0]] if named else dest
+    assert copy.args["dest"] == want
+
+
+@pytest.mark.parametrize("name", ["files.copy", "files.move"])
+@pytest.mark.parametrize("dest, target", [
+    ("~/Backup", "Backup/a.txt"), ("~/New/b.txt", "New/b.txt")])
+def test_a_folder_that_is_missing_is_made(agent, name, dest, target):
+    _put(agent, "a.txt")
+    tool = REGISTRY[name]
+    result = tool.run(tool.args.model_validate({"sources": "~/a.txt", "dest": dest}), agent.ctx)
+    assert result.ok and (agent.ctx.home / target).read_text(encoding="utf-8") == "x"
+
+
+def test_a_page_to_search_is_not_only_read():
+    read = [Step(id="s1", tool="web.read", args={"url": "https://example.org/shop"})]
+    assert page_left_alone("Go to example.org/shop and look for headphones there", read)
+    assert not page_left_alone("What does example.org/shop say?", read)
 
 
 def test_the_address_is_not_part_of_what_to_do_on_the_page():

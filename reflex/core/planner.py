@@ -235,6 +235,33 @@ def rename_the_copy(steps: list[Step]) -> list[Step]:
     return steps
 
 
+_NEW_NAME = re.compile(r"""\b(?:as|called|named|the\ name)\s+
+                           (?:"([^"/\\]+\.\w{1,5})"|'([^'/\\]+\.\w{1,5})'|([\w-][\w.-]*\.\w{1,5})\b)""",
+                       re.IGNORECASE | re.VERBOSE)
+
+
+def name_the_copy(request: str, steps: list[Step]) -> list[Step]:
+    """ "Copy a.txt as b.txt" planned without b.txt anywhere: the file would keep its old name."""
+    names = ["".join(found) for found in _NEW_NAME.findall(request)]
+    work = [s for s in steps if s.tool in ("files.copy", "files.move")]
+    if len(names) != 1 or len(work) != 1 or any(names[0].lower() in str(s.args).lower()
+                                                for s in steps):
+        return steps
+    args = work[0].args
+    source = args.get("sources")
+    source = source[0] if isinstance(source, list) and len(source) == 1 else source
+    origin = PurePath(str(next((s.args.get("pattern") for s in steps if s.tool == "files.find"
+                                and str(source).startswith(f"${s.id}.")), source))).name
+    folder = str(args.get("dest") or "").rstrip("/")
+    if PurePath(folder).name == origin:
+        folder = folder.rpartition("/")[0]
+    # one file with a known name, and a place that is a folder
+    if isinstance(source, str) and PurePath(origin).suffix and folder and not re.search(
+            r"[*?|$]", origin) and (folder.startswith("$") or not PurePath(folder).suffix):
+        args["dest"] = f"{folder}/{names[0]}"
+    return steps
+
+
 def split_in_two(request: str, steps: list[Step]) -> list[Step]:
     """ "Split it 80/20" means train and test; the small model may give val the 20."""
     pairs = re.findall(r"(?<![\d/:.])(\d\d)\s?[/:]\s?(\d\d)(?!\d|\s?[/:]\s?\d)", request)
@@ -567,7 +594,8 @@ class Planner:
             return PlanOutcome(None, resp, "the plan only looks, and changes nothing", looked=plan)
         # only the small local model adds steps; a plan with "needs" has no steps to run
         if plan.needs is None and self.client.provider == "ollama":
-            plan.steps = answer_it(request, rename_the_copy(plan.steps))
+            plan.steps = answer_it(request, name_the_copy(
+                request, rename_the_copy(plan.steps)))
             plan.steps, unasked = drop_unasked(request, plan.steps)
             dropped += unasked
         return PlanOutcome(plan, resp, dropped=dropped, refused=reason is not None)

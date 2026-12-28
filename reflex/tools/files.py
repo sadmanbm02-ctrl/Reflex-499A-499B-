@@ -184,9 +184,11 @@ class MoveArgs(BaseModel):
 
 def _destination(src: Path, dest: Path, many: bool) -> Path:
     """Where ``src`` should end up: inside ``dest`` if it is (or must be) a folder."""
-    if dest.is_dir() or many:
+    # "move a.txt to Backup" with no Backup yet means a new folder, not a file called "Backup"
+    if dest.is_dir() or many or (src.is_file() and src.suffix and not dest.suffix):
         dest.mkdir(parents=True, exist_ok=True)
         return _unique(dest / src.name)
+    dest.parent.mkdir(parents=True, exist_ok=True)
     return _unique(dest)
 
 

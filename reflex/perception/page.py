@@ -69,8 +69,10 @@ _OPENING = set("open go goto to visit show me launch load navigate browse pull b
 
 
 def page_left_alone(request: str, steps: list[Step]) -> str | None:
-    """The address of a page that the plan only opens, though the request says more than that."""
-    if len(steps) != 1 or steps[0].tool != "web.open_url":
+    """The address of a page that the plan only opens, though the request says more than that,
+    or only reads, though it says to search there."""
+    if len(steps) != 1 or not (steps[0].tool == "web.open_url" or steps[0].tool == "web.read"
+                               and re.search(r"\b(search|look)\b.{0,15}?\bfor\b", request, re.I)):
         return None
     words = re.findall(r"[a-z]{2,}", _ADDRESS.sub(" ", request).lower())
     return steps[0].args["url"] if set(words) - _OPENING else None

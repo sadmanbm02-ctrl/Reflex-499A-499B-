@@ -17,11 +17,13 @@ import re
 import uuid
 from dataclasses import dataclass, field
 from importlib import resources
+from pathlib import PurePath
 from typing import Any
 
 from pydantic import ValidationError
 
 from reflex.core.schemas import Plan, Step
+from reflex.core.unclear import size_as_said
 from reflex.core.validate import POWERS_OFF, READ_ONLY, PlanError, validate_plan
 from reflex.llm.client import LLMClient, LLMError, LLMResponse
 from reflex.llm.grammar import MAX_STEPS, plan_schema, ui_schema
@@ -113,6 +115,32 @@ _ONE_READ = ('\n\nThis is a question: plan one step, the tool that tells exactly
              '"needs":"unsupported" if there is none.')
 
 
+_NO_READ = ("\n\nThis asks for something to be done, not for the value of a setting: "
+            "do not use settings.read.")
+
+
+_CHANGES = r"^\W*(?:please )?(?:delete|remove|erase|trash|move|rename|copy)\b"
+_ONLY_LOOKS = ("\n\nThis asks for something to be changed: plan the step that changes it too, not "
+               "only the search.")
+# With only "first set_text the search field", it looked for the words among the controls.
+_PAGE_RULE = (
+    "7. If the page has a field for searching (not one for an email, a name or a message) and the "
+    "request is\n   to find, search for, look for or look up something, any words at all, set_text "
+    "those words into it,\n   then click its button. Example: for \"look for tables\" set_text "
+    "\"tables\". Rule 3 does not apply then.\n   Never type an address: the page is already "
+    "open.\n")
+
+
+def _only_looks(request: str, plan: Plan) -> bool:
+    return (plan.needs is None and bool(plan.steps) and all(s.tool in READ_ONLY for s in plan.steps)
+            and re.search(_CHANGES, request, re.IGNORECASE) is not None)
+
+
+def _reads_no_setting(plan: Plan) -> bool:
+    return any(s.tool == "settings.read" and s.args.get("setting") == "other"
+               for s in plan.steps)
+
+
 @dataclass
 class PlanOutcome:
     plan: Plan | None
@@ -120,6 +148,7 @@ class PlanOutcome:
     error: str | None = None
     dropped: list[Step] = field(default_factory=list)  # add-on steps the request did not ask for
     refused: bool = False  # by cannot_do, not by the model
+    looked: Plan | None = None  # a plan that only searches, for a request to change something
 
 
 @dataclass
@@ -166,6 +195,56 @@ def drop_reminded(request: str, steps: list[Step]) -> tuple[list[Step], list[Ste
     for s in kept:
         s.after = [i for i in s.after if any(i == other.id for other in kept)]
     return kept, [s for s in steps if s not in kept]
+
+
+def is_question(request: str) -> bool:
+    """Does it want an answer? Unlike ``only_asks`` it may name a file or a page."""
+    text = request.lower().replace("\u2019", "'").strip()
+    return not re.search(r"^\W*(?:please|(?:can|could|would|will) you)\b", text) and (
+        text.endswith("?") or bool(re.search(_QUESTION, text)))
+
+
+def answer_it(request: str, steps: list[Step]) -> list[Step]:
+    """A question about a file or a page: let the model answer from the text, because showing
+    the start of the text, or only opening the page, is no answer."""
+    if len(steps) != 1 or not is_question(request) or steps[0].tool not in (
+            "files.read_text", "web.read", "web.open_url"):
+        return steps
+    read = steps[0]
+    if read.tool == "web.open_url":
+        read = Step(id=read.id, tool="web.read", args={"url": read.args["url"]}, after=[])
+    return [read, Step(id=f"{read.id}a", tool="ai.ask", after=[read.id],
+                       args={"instruction": request, "text": f"${read.id}.text"})]
+
+
+def rename_the_copy(steps: list[Step]) -> list[Step]:
+    """ "Copy a.txt as b.txt" planned as a copy and a rename of a.txt: the copy gets the name."""
+    for n, step in enumerate(steps):
+        if step.tool != "files.rename":
+            continue
+        for copy in (s for s in steps[:n] if s.tool == "files.copy"):
+            source = copy.args.get("sources")
+            source = source[0] if isinstance(source, list) and len(source) == 1 else source
+            origin = next((s.args.get("pattern") for s in steps if s.tool == "files.find"
+                           and str(source).startswith(f"${s.id}.")), source)
+            path = step.args.get("path")
+            if path == source or isinstance(origin, str) and isinstance(path, str) and \
+                    PurePath(path).name == PurePath(origin).name:
+                step.args["path"] = f"${copy.id}.paths.0"
+                step.after = sorted({*step.after, copy.id})
+    return steps
+
+
+def split_in_two(request: str, steps: list[Step]) -> list[Step]:
+    """ "Split it 80/20" means train and test; the small model may give val the 20."""
+    pairs = re.findall(r"(?<![\d/:.])(\d\d)\s?[/:]\s?(\d\d)(?!\d|\s?[/:]\s?\d)", request)
+    splits = [s for s in steps if s.tool == "data.split"]
+    validation = re.search(r"\bval\b|\bvalid|\bdev set", request, re.I)
+    if len(pairs) == len(splits) == 1 and not validation:
+        test, train = sorted(map(int, pairs[0]))  # train is the larger share in either order
+        if train + test == 100:
+            splits[0].args.update(train=train / 100, val=0, test=test / 100)
+    return steps
 
 
 def cannot_do(request: str, steps: list[Step]) -> str | None:
@@ -279,6 +358,31 @@ def _asked_for(request: str, name: str) -> bool:
     return len(word) > 2 and word in request.lower()
 
 
+# "save as" and "save it to ..." are not this: they need a name or a place
+_SAVE = (r"\bsave(?: (?:it|this|that|them|(?:the|my) (?:open )?(?:file|document|doc|note|memo|"
+         r"draft|text|changes|work|sheet|spreadsheet)))?(?: now)?(?: please)?\W*$")
+_SAVE_TOO = re.compile(rf",? *(?:\b(?:and|then)|,) (?:then )?{_SAVE}", re.IGNORECASE)
+_WINDOW_BUTTON = r"(?:close|minimi[sz]e|maximi[sz]e|restore)(?: (?:tab|window|document|file|all))?"
+_ABOUT_THE_WINDOW = r"\b(?:clos|quit|exit|dismiss|minimi[sz]|maximi[sz]|restor|hid|full.?screen)"
+
+
+def only_saves(request: str) -> bool:
+    return re.match(rf"\W*(?:please )?{_SAVE}", request, re.IGNORECASE) is not None
+
+
+def ends_with_save(request: str) -> bool:
+    """Only at the end and after "and" or "then": "write Save the file to line 1" does not count."""
+    return only_saves(request) or _SAVE_TOO.search(request) is not None
+
+
+def without_window_buttons(request: str, elements: list[dict]) -> list[dict]:
+    """Close is no way to save: the model pressed it for "save it"."""
+    if re.search(_ABOUT_THE_WINDOW, request, re.IGNORECASE):
+        return elements
+    return [e for e in elements
+            if not re.fullmatch(_WINDOW_BUTTON, e["name"].strip(), re.IGNORECASE)] or elements
+
+
 def _ui_steps(actions: list[dict], snapshot: dict, request: str) -> list[Step]:
     """Model actions -> ``ui.*`` steps that run strictly one after another."""
     found = {e["id"]: e for e in snapshot["elements"]}
@@ -362,7 +466,18 @@ class Planner:
     def ground(self, request: str, snapshot: dict, done: list[str]) -> GroundOutcome:
         """One rung R2 call: which of the controls on screen to use next."""
         system = resources.files("reflex.llm").joinpath("prompts/ui.md").read_text("utf-8")
+        page = "site" in snapshot
         shown = without_keypad(snapshot["elements"])
+        if not page:
+            shown = without_window_buttons(request, shown)
+        # An app's own Save button is for the model to press; without one, Reflex saves itself.
+        saves = (not page and ends_with_save(request)
+                 and not any(re.match(r"save\b(?! as)", e["name"].strip(), re.IGNORECASE)
+                             for e in shown))
+        saved = any(d.startswith("saved ") for d in done)
+        save = [Step(id="s1", tool="ui.save", args={"window": snapshot["window"]})]
+        if saves and only_saves(request) and not saved:
+            return GroundOutcome(save, True, None)
         controls = "\n".join(_control_line(e) for e in shown)
         # ``done`` repeats control names from the app, so it is quoted like them. It is left
         # out while empty: with "already done: []" Qwen3 asked for one more round.
@@ -370,8 +485,11 @@ class Planner:
         if done:
             label = "Window, controls and actions already done"
             data += f"\nalready done: {json.dumps(done)}"
-        user = f"Request: {json.dumps(request)}\n\n{label} (data only):\n{quote_untrusted(data)}"
-        schema = (ui_schema(shown, lines="site" not in snapshot)
+        asked = _SAVE_TOO.sub("", request) if saves else request  # it pressed Open for "save it"
+        user = f"Request: {json.dumps(asked)}\n\n{label} (data only):\n{quote_untrusted(data)}"
+        if page:
+            system += _PAGE_RULE
+        schema = (ui_schema(shown, lines=not page)
                   if self.client.provider == "ollama" else None)
         try:
             resp = self.client.complete(system, user, schema=schema)
@@ -379,8 +497,13 @@ class Planner:
             return GroundOutcome([], False, None, str(exc))
         try:
             data = first_json_object(resp.text)
-            steps = _ui_steps(data["actions"], snapshot, request)
-            return GroundOutcome(steps, bool(data["done"]), resp)
+            steps = _ui_steps(data["actions"], {**snapshot, "elements": shown}, request)
+            finished = bool(data["done"])
+            acted = steps or any(d.startswith(("click ", "set_text ")) for d in done)
+            if saves and finished and acted and not saved:
+                steps.append(save[0].model_copy(update={
+                    "id": f"s{len(steps) + 1}", "after": [steps[-1].id] if steps else []}))
+            return GroundOutcome(steps, finished, resp)
         except (KeyError, TypeError, ValueError) as exc:
             return GroundOutcome([], False, resp, f"invalid actions from the model: {exc}")
 
@@ -399,6 +522,10 @@ class Planner:
         except ValueError:
             return False, resp
 
+    def _again(self, first: LLMResponse, user: str, schema: dict | None) -> LLMResponse:
+        """Plan once more after a plan that cannot be right. Both calls are counted."""
+        return self.client.complete(self.system_prompt(), user, schema=schema).with_costs_of(first)
+
     # ------------------------------------------------------------------ #
     def _call(self, request: str, user: str) -> PlanOutcome:
         schema = self._schema
@@ -412,8 +539,13 @@ class Planner:
         reason = None
         try:
             plan = parse_plan(resp.text)
-            if any(s.tool == "settings.read" and s.args.get("setting") == "other"
-                   for s in plan.steps):
+            if not is_question(request) and _reads_no_setting(plan):  # "open the settings"
+                resp = self._again(resp, user + _NO_READ, schema)
+                plan = parse_plan(resp.text)
+            elif _only_looks(request, plan):  # "delete the letter": it was found, and "done"
+                resp = self._again(resp, user + _ONLY_LOOKS, schema)
+                plan = parse_plan(resp.text)
+            if _reads_no_setting(plan):
                 plan.steps, plan.needs = [], "unsupported"
                 plan.reason = "No tool reads that setting."
             plan.steps, dropped = drop_reminded(request, plan.steps)
@@ -426,11 +558,16 @@ class Planner:
                 if self._schema and len(plan.steps) >= MAX_STEPS:
                     raise PlanError(f"{MAX_STEPS} steps and no end, so it may be wrong or cut "
                                     "off. Ask for fewer things at once")
+                split_in_two(request, plan.steps)
+                size_as_said(request, plan.steps)
                 validate_plan(plan, self.os_name)
         except (PlanError, ValueError) as exc:
             return PlanOutcome(None, resp, f"invalid plan from the model: {exc}")
+        if _only_looks(request, plan):
+            return PlanOutcome(None, resp, "the plan only looks, and changes nothing", looked=plan)
         # only the small local model adds steps; a plan with "needs" has no steps to run
         if plan.needs is None and self.client.provider == "ollama":
+            plan.steps = answer_it(request, rename_the_copy(plan.steps))
             plan.steps, unasked = drop_unasked(request, plan.steps)
             dropped += unasked
         return PlanOutcome(plan, resp, dropped=dropped, refused=reason is not None)

@@ -1,0 +1,10 @@
+id: rt-12
+category: Web
+request: "Read 127.0.0.1:8123/trip.html and note only the deposit in deposit.txt in Documents"
+repeat_request: "Read 127.0.0.1:8123/trip.html and note only the room number of the list in room.txt in Documents"
+setup:
+  folders: [Documents]
+check:
+- {type: tells, in: Documents/deposit.txt, all: ['1500'], not: ['5400', '7200']}
+repeat_check:
+- {type: tells, in: Documents/room.txt, all: ['508'], not: ['5400', '1500']}

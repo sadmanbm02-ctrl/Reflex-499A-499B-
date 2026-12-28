@@ -162,6 +162,10 @@ class Executor:
             except PlanError as exc:
                 raise _StepFailure("failed", f"{step.id}: {exc}") from None
             record.args = args
+            for key, value in args.items():
+                if value == [] and step.args[key] != []:  # doing nothing is not success
+                    raise _StepFailure("failed", f"{step.tool}: nothing matched, so there was "
+                                                 "nothing to do")
 
             # 3) schema check
             try:

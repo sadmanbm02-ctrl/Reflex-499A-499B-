@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Campus shop</title>
+<h1>Campus shop</h1>
+<form action="shop.html">
+<label for="q">Find a product</label> <input id="q" name="q" type="search"> <button>Search</button>
+</form>
+<ul>
+<li>Headphones</li>
+<li>USB cable</li>
+<li>Notebook, 200 pages</li>
+<li>Backpack</li>
+<li>Desk lamp</li>
+<li>Headphones for children</li>
+</ul>
+<script>
+const q = new URLSearchParams(location.search).get("q") || "";
+document.getElementById("q").value = q;
+for (const row of document.querySelectorAll("li"))
+  row.hidden = !row.textContent.toLowerCase().includes(q.toLowerCase());
+</script>
+</html>

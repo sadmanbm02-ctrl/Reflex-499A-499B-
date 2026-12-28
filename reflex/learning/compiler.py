@@ -115,11 +115,11 @@ class _Generalizer:
         if isinstance(value, str):
             if REF_RE.match(value):  # references stay as they are
                 return value
-            # Free text at the end of the request ("... saying finish the report",
-            # "search for OSWorld benchmark") becomes ONE text slot, so a new
+            # Free text said word for word ("... saying finish the report",
+            # "copy the text See you at 5 to the clipboard") becomes ONE text slot, so a new
             # message with a different number of words still matches.
             phrase = value.strip()
-            if (" " in phrase and self.request.endswith(" " + phrase)
+            if (" " in phrase and f" {phrase} " in f"{self.request} "
                     and key not in PATH_KEYS):
                 return "{" + self._slot(phrase, key, tool, "str") + "}"
             marks: dict[str, str] = {}
@@ -187,7 +187,7 @@ def compile_run(request: str, plan: Plan, records: list[StepRecord], store: Skil
     ok = bool(m) and set(m.groupdict()) == set(slots)
     if ok:
         values = {k: (int(v) if slots[k] == "int" else v) for k, v in m.groupdict().items()}
-        ok = render(steps, values) == original_steps
+        ok = render(steps, values) == original_steps and not _fixed_numbers(steps, trigger)
     if not ok:
         # Fall back to an exact-replay skill without slots (still zero model calls).
         steps, trigger, slots = original_steps, request, {}
@@ -217,6 +217,21 @@ def compile_run(request: str, plan: Plan, records: list[StepRecord], store: Skil
     skill = Skill(name=name, triggers=[trigger], slots=slots, steps=steps, os_tags=os_tags,
                   state="candidate", preconditions=preconditions, source_request=request)
     return store.save(skill)
+
+
+# A number of its own: not part of a name ("mp4", "$s1.text") or of a longer number.
+_NUMBER_RE = re.compile(r"(?<![A-Za-z0-9.])\d+(?![A-Za-z0-9])")
+
+
+def _fixed_numbers(value: Any, trigger: str) -> bool:
+    """Does a text argument keep a number the trigger does not ask for? "Calculate 47 multiplied
+    by 12" beside "work out {text}" would give the old answer to every new sum."""
+    if isinstance(value, dict):
+        return any(_fixed_numbers(v, trigger) for v in value.values())
+    if isinstance(value, list):
+        return any(_fixed_numbers(v, trigger) for v in value)
+    return (isinstance(value, str)
+            and not set(_NUMBER_RE.findall(value)) <= set(_NUMBER_RE.findall(trigger)))
 
 
 # Slot shapes from narrow to wide: a wider shape accepts every value of a narrower one.

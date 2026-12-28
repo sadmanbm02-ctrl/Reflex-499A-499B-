@@ -1,0 +1,10 @@
+id: rt-07
+category: Information and processes
+request: "How many PDF files are in Documents, counting all the folders inside it?"
+repeat_request: "How many Word files are in Documents, counting all the folders inside it?"
+setup:
+  files: [Documents/one.pdf, Documents/x/two.pdf, Documents/x/y/three.pdf, Documents/x/a.docx, Documents/z/b.docx, Documents/list.txt]
+check:
+- {type: tells, in: answer, all: [['3', three]], not: ['1', '2']}
+repeat_check:
+- {type: tells, in: answer, all: [['2', two]], not: ['0', '3']}

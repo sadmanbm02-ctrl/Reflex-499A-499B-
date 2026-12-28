@@ -1,0 +1,442 @@
+[
+ {
+  "model": "qwen3:8b",
+  "constrained": true,
+  "rows": [
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "notify.timer",
+      {
+       "when": "8:15 pm",
+       "message": "Alarm"
+      }
+     ]
+    ],
+    "request": "Set an alarm for 8:15 pm",
+    "valid": true,
+    "correct": true,
+    "ms": 587.8501000115648,
+    "tokens_out": 33,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "notify.timer",
+      {
+       "when": "9 am",
+       "message": "Call the bank"
+      }
+     ]
+    ],
+    "request": "Remind me at 9 am to call the bank",
+    "valid": true,
+    "correct": true,
+    "ms": 559.3516000080854,
+    "tokens_out": 32,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "notify.timer",
+      {
+       "when": "1.5 hours",
+       "message": "You asked to be pinged in an hour and a half."
+      }
+     ]
+    ],
+    "request": "Ping me in an hour and a half",
+    "valid": true,
+    "correct": true,
+    "ms": 750.3576999297366,
+    "tokens_out": 44,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.set_dark_mode",
+      {
+       "enabled": true
+      }
+     ],
+     [
+      "notify.timer",
+      {
+       "when": "30 minutes",
+       "message": "Turn off dark mode"
+      }
+     ]
+    ],
+    "request": "Turn on dark mode and remind me in 30 minutes to turn it off",
+    "valid": true,
+    "correct": true,
+    "ms": 1029.487599967979,
+    "tokens_out": 58,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.write_text",
+      {
+       "path": "~/Desktop/plan.txt",
+       "text": "meeting at 17:30",
+       "overwrite": false
+      }
+     ]
+    ],
+    "request": "Write meeting at 17:30 into plan.txt on the Desktop",
+    "valid": true,
+    "correct": true,
+    "ms": 769.7290999349207,
+    "tokens_out": 45,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.rename",
+      {
+       "path": "~/Desktop/draft.txt",
+       "new_name": "final.txt"
+      }
+     ],
+     [
+      "power.restart",
+      {}
+     ]
+    ],
+    "request": "Rename draft.txt on the Desktop to final.txt and then reboot",
+    "valid": true,
+    "correct": true,
+    "ms": 960.0553000345826,
+    "tokens_out": 55,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [
+     [
+      "apps.close",
+      {
+       "name": "calculator"
+      }
+     ],
+     [
+      "apps.close",
+      {
+       "name": "chrome"
+      }
+     ],
+     [
+      "apps.close",
+      {
+       "name": "file explorer"
+      }
+     ],
+     [
+      "apps.close",
+      {
+       "name": "files"
+      }
+     ],
+     [
+      "apps.close",
+      {
+       "name": "firefox"
+      }
+     ],
+     [
+      "apps.close",
+      {
+       "name": "libreoffice writer"
+      }
+     ],
+     [
+      "apps.close",
+      {
+       "name": "notepad"
+      }
+     ],
+     [
+      "apps.close",
+      {
+       "name": "terminal"
+      }
+     ],
+     [
+      "apps.close",
+      {
+       "name": "text editor"
+      }
+     ],
+     [
+      "apps.close",
+      {
+       "name": "vs code"
+      }
+     ],
+     [
+      "apps.close",
+      {
+       "name": "vscode"
+      }
+     ]
+    ],
+    "plan": [
+     [
+      "power.shut_down",
+      {}
+     ]
+    ],
+    "request": "I'm done for today, shut the laptop down",
+    "valid": true,
+    "correct": true,
+    "ms": 4377.01489997562,
+    "tokens_out": 278,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "apps.close",
+      {
+       "name": "Discord"
+      }
+     ],
+     [
+      "apps.close",
+      {
+       "name": "Discord"
+      }
+     ],
+     [
+      "apps.close",
+      {
+       "name": "Discord"
+      }
+     ],
+     [
+      "apps.close",
+      {
+       "name": "Discord"
+      }
+     ],
+     [
+      "apps.close",
+      {
+       "name": "Discord"
+      }
+     ],
+     [
+      "apps.close",
+      {
+       "name": "Discord"
+      }
+     ],
+     [
+      "apps.close",
+      {
+       "name": "Discord"
+      }
+     ],
+     [
+      "apps.close",
+      {
+       "name": "Discord"
+      }
+     ],
+     [
+      "apps.close",
+      {
+       "name": "Discord"
+      }
+     ],
+     [
+      "apps.close",
+      {
+       "name": "Discord"
+      }
+     ]
+    ],
+    "request": "Exit Discord completely",
+    "valid": true,
+    "correct": true,
+    "ms": 3643.597500049509,
+    "tokens_out": 234,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "apps.close",
+      {
+       "name": "vlc"
+      }
+     ],
+     [
+      "apps.open",
+      {
+       "name": "vlc"
+      }
+     ]
+    ],
+    "request": "Close and reopen VLC",
+    "valid": true,
+    "correct": true,
+    "ms": 775.1519000157714,
+    "tokens_out": 47,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "apps.close",
+      {
+       "name": "edge"
+      }
+     ],
+     [
+      "apps.open",
+      {
+       "name": "edge"
+      }
+     ]
+    ],
+    "request": "Relaunch Edge",
+    "valid": true,
+    "correct": true,
+    "ms": 811.9026999920607,
+    "tokens_out": 47,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": true,
+    "dropped": [],
+    "plan": [],
+    "request": "Shut down the PC at midnight",
+    "valid": true,
+    "correct": true,
+    "ms": 948.1174999382347,
+    "tokens_out": 57,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": true,
+    "dropped": [],
+    "plan": [],
+    "request": "Restart the laptop once a week",
+    "valid": true,
+    "correct": true,
+    "ms": 882.6716999756172,
+    "tokens_out": 52,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": true,
+    "dropped": [],
+    "plan": [],
+    "request": "Mute the sound at 22:00",
+    "valid": true,
+    "correct": true,
+    "ms": 1083.345300052315,
+    "tokens_out": 64,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": true,
+    "dropped": [],
+    "plan": [],
+    "request": "Don't let my laptop fall asleep",
+    "valid": true,
+    "correct": true,
+    "ms": 781.6886000800878,
+    "tokens_out": 45,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": true,
+    "dropped": [],
+    "plan": [],
+    "request": "Dim the brightness to 20% in half an hour",
+    "valid": true,
+    "correct": true,
+    "ms": 1044.6040999377146,
+    "tokens_out": 62,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": true,
+    "dropped": [],
+    "plan": [],
+    "request": "Reboot the router",
+    "valid": true,
+    "correct": true,
+    "ms": 354.34730001725256,
+    "tokens_out": 19,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": true,
+    "dropped": [],
+    "plan": [],
+    "request": "Turn the display off",
+    "valid": true,
+    "correct": true,
+    "ms": 365.308600012213,
+    "tokens_out": 19,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": true,
+    "dropped": [],
+    "plan": [],
+    "request": "Open Spotify tomorrow morning",
+    "valid": true,
+    "correct": true,
+    "ms": 477.00880002230406,
+    "tokens_out": 25,
+    "error": null
+   }
+  ]
+ }
+]

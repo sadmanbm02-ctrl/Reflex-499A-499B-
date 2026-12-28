@@ -15,6 +15,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 PORT = 8123
+ROOT = Path(__file__).parent
 
 
 def serve(port: int = PORT) -> list[str]:
@@ -26,6 +27,11 @@ def serve(port: int = PORT) -> list[str]:
             seen.append(f"http://127.0.0.1:{port}{self.path}")
             super().do_GET()
 
+        def translate_path(self, path: str) -> str:
+            """The pages of the repair tasks are in a folder of their own: ``pages`` is frozen."""
+            found = Path(super().translate_path(path))
+            return str(found if found.exists() else ROOT / "repair" / found.name)
+
         def end_headers(self) -> None:
             self.send_header("Cache-Control", "no-store")  # a stored page is not asked for again
             super().end_headers()
@@ -33,7 +39,7 @@ def serve(port: int = PORT) -> list[str]:
         def log_message(self, *args) -> None:
             pass
 
-    pages = partial(Pages, directory=str(Path(__file__).parent / "pages"))
+    pages = partial(Pages, directory=str(ROOT / "pages"))
     threading.Thread(target=ThreadingHTTPServer(("127.0.0.1", port), pages).serve_forever,
                      daemon=True).start()
     return seen

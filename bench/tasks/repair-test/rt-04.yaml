@@ -1,0 +1,14 @@
+id: rt-04
+category: Files and folders
+request: "Duplicate thesis.tex in Documents as thesis-old.tex"
+repeat_request: "Duplicate refs.bib in Documents as refs-old.bib"
+setup:
+  files: [Documents/thesis.tex, Documents/refs.bib]
+check:
+- {type: exists, path: Documents/thesis.tex}
+- {type: exists, path: Documents/thesis-old.tex}
+- {type: count, folder: Documents, pattern: '*', equals: 3}
+repeat_check:
+- {type: exists, path: Documents/refs.bib}
+- {type: exists, path: Documents/refs-old.bib}
+- {type: count, folder: Documents, pattern: '*', equals: 3}

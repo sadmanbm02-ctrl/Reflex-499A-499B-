@@ -1,0 +1,297 @@
+[
+ {
+  "model": "qwen3.5:9b",
+  "constrained": true,
+  "rows": [
+   {
+    "asked": true,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.organize_by_type",
+      {
+       "folder": "~/Desktop"
+      }
+     ]
+    ],
+    "request": "Organize the Desktop by type",
+    "valid": true,
+    "correct": true,
+    "ms": 580.8344000251964,
+    "tokens_out": 28,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "power.battery",
+      {}
+     ]
+    ],
+    "request": "How much battery do I have left?",
+    "valid": true,
+    "correct": true,
+    "ms": 520.6839999882504,
+    "tokens_out": 23,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "web.download",
+      {
+       "url": "https://example.com/report.pdf",
+       "folder": "~/Documents"
+      }
+     ]
+    ],
+    "request": "Download https://example.com/report.pdf into Documents",
+    "valid": true,
+    "correct": true,
+    "ms": 650.9943000273779,
+    "tokens_out": 34,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "info.ip_address",
+      {}
+     ]
+    ],
+    "request": "Show me my IP address",
+    "valid": true,
+    "correct": true,
+    "ms": 478.00909995567054,
+    "tokens_out": 23,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.find",
+      {
+       "root": "~/Downloads",
+       "pattern": "*.zip"
+      }
+     ],
+     [
+      "files.move",
+      {
+       "sources": "$s1.paths",
+       "dest": "~/Documents"
+      }
+     ]
+    ],
+    "request": "Move all the ZIP files from Downloads to Documents",
+    "valid": true,
+    "correct": true,
+    "ms": 1051.0693999240175,
+    "tokens_out": 60,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.set_volume",
+      {
+       "level": 25
+      }
+     ]
+    ],
+    "request": "Set the volume to 25%",
+    "valid": true,
+    "correct": true,
+    "ms": 508.284299983643,
+    "tokens_out": 26,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.make_dir",
+      {
+       "path": "~/Documents/Invoices"
+      }
+     ]
+    ],
+    "request": "Create a folder called Invoices in Documents",
+    "valid": true,
+    "correct": true,
+    "ms": 627.9215000104159,
+    "tokens_out": 29,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "info.system",
+      {}
+     ]
+    ],
+    "request": "How much free disk space is there?",
+    "valid": true,
+    "correct": true,
+    "ms": 473.68070005904883,
+    "tokens_out": 22,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.set_dark_mode",
+      {
+       "enabled": false
+      }
+     ]
+    ],
+    "request": "Turn off dark mode",
+    "valid": true,
+    "correct": true,
+    "ms": 579.8955999780446,
+    "tokens_out": 26,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.zip",
+      {
+       "sources": "~/Pictures",
+       "dest": "~/Pictures.zip"
+      }
+     ]
+    ],
+    "request": "Zip the Pictures folder",
+    "valid": true,
+    "correct": true,
+    "ms": 595.2805000124499,
+    "tokens_out": 31,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "info.ip_address",
+      {}
+     ],
+     [
+      "clipboard.copy",
+      {
+       "text": "$s1.ip"
+      }
+     ]
+    ],
+    "request": "Copy my IP address to the clipboard",
+    "valid": true,
+    "correct": true,
+    "ms": 876.6838000155985,
+    "tokens_out": 48,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.set_volume",
+      {
+       "level": 30
+      }
+     ],
+     [
+      "notify.send",
+      {
+       "message": "Volume set to 30%",
+       "title": "Reflex"
+      }
+     ]
+    ],
+    "request": "Set the volume to 30% and send me a notification when it's done",
+    "valid": true,
+    "correct": true,
+    "ms": 1020.2864999882877,
+    "tokens_out": 59,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.write_text",
+      {
+       "path": "~/Desktop/todo.txt",
+       "text": "buy milk"
+      }
+     ]
+    ],
+    "request": "Write the words buy milk into todo.txt on the Desktop",
+    "valid": true,
+    "correct": true,
+    "ms": 634.9451000569388,
+    "tokens_out": 33,
+    "error": null
+   },
+   {
+    "asked": false,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "web.download",
+      {
+       "url": "https://example.com/report.pdf",
+       "folder": "~/Documents"
+      }
+     ],
+     [
+      "files.open",
+      {
+       "path": "$s1.path"
+      }
+     ]
+    ],
+    "request": "Download https://example.com/report.pdf into Documents and open it",
+    "valid": true,
+    "correct": true,
+    "ms": 1040.8397000283003,
+    "tokens_out": 59,
+    "error": null
+   }
+  ]
+ }
+]

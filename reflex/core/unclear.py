@@ -22,9 +22,10 @@ from difflib import get_close_matches
 from pathlib import Path
 
 from reflex.core.context import RunContext
-from reflex.core.schemas import Step
+from reflex.core.schemas import Plan, Step
 from reflex.core.validate import READ_ONLY, PlanError, resolve_refs
-from reflex.tools.files import CATEGORIES, FindArgs, find
+from reflex.safety.scope import out_of_scope_reason
+from reflex.tools.files import CATEGORIES, FindArgs, find, walk
 
 # tool -> (its argument that says which files, the words that ask for it)
 _CHANGES = {
@@ -42,10 +43,31 @@ _MANY = (r"\b(?:all|every\w*|each|both|any\w*|what\w*|these|those|them|clear|emp
          r"(?!(?:has|was|canvas)\b)\w+[^\Wsiu]s)\b")
 _BY_WHAT = (r"\b(old(?:er|est)?|newe(?:r|st)|recent|latest|big(?:ger|gest)?|large(?:r|st)?|huge|"
             r"small(?:er|est)?|tiny|unused|unneeded|unnecessary|useless|(?:un)?important|outdated)\b")
+# one thing, and nothing else in the request
+_THE_ONE = (r"^\W*(?:please )?(?:delete|remove|erase|trash|move|rename) (?:the|my|that) "
+            r"(?!.*(?:,| and | then ))")
 _SAYS_NOTHING = set(
     "a an the my your our this that it its one please of in on at from and or then now just also "
     "again away rid out off for me i file folder item thing name named called rename recycle bin "
     "trash app application program window".split())
+_SAID_BEFORE = (r"^\W*(?:please |(?:can|could) you )*(?:find|search|look for|locate|download|copy|"
+                r"create|make|open|start|launch) (?!it\b).*\b(?:and|then) "
+                rf"(?:{_VERBS}) (?:it|them|that|this)\b")
+_ORDER = {"biggest": "largest", "largest": "largest", "smallest": "smallest", "oldest": "oldest",
+          "newest": "newest", "latest": "newest", "recent": "newest"}
+_NUMBERS = dict(zip("two three four five six seven eight nine ten".split(), range(2, 11),
+                    strict=True))
+_NUMBER = "|".join([r"\d{1,2}", *_NUMBERS])
+_UNIT = r"(bytes?|[kmgt]i?b|(?:kilo|mega|giga|tera)bytes?|megs?|gigs?)\b(?!\.\w)"
+# "10 MB", not "clip-10mb.mp4"; "over 100M" is seen, but not read
+_SIZE = rf"(?<![\w.-])(?:(?:\d[\d,.]* ?)?{_UNIT}|(?:over|under|than) \d+[kmg]\b)"
+_THAN_SIZE = (r"\b(?:(bigger|larger|greater|more|over|above|exceeding|at least)|smaller|less|under|"
+              r"below|at most|up to)(?: in size)?(?: than)? "
+              rf"(?:(\d[\d,]*(?:\.\d+)?) ?|\w+ ){_UNIT}")
+_IN_MB = {"b": 1 / 1024**2, "k": 1 / 1024, "m": 1, "g": 1024, "t": 1024**2}
+# "all but the newest", "the second biggest": the search options cannot say that
+_EXCEPT = (r"\b(?:except|excluding|but|besides|other than|apart|keep\w*|leav\w+|no|not|\w+n't|"
+           r"others?|rest|first|sort\w*|order\w*|second|third|next|\d+(?:nd|rd|th))\b")
 _KINDS = {
     "document": CATEGORIES["Documents"], "photo": CATEGORIES["Images"],
     "picture": CATEGORIES["Images"], "image": CATEGORIES["Images"], "pic": CATEGORIES["Images"],
@@ -64,12 +86,95 @@ def question(request: str, ctx: RunContext, steps: list[Step] | None = None) -> 
     text = " ".join(request.lower().replace("\u2019", "'").split())
     if not text.isascii():  # the word lists are English
         return None
-    if steps is None:
-        return _names_nothing(text, ctx)
+    if steps is None:  # "find lecture01.pdf and move it": the plan shows what "it" is
+        return None if re.search(_SAID_BEFORE, text) else _names_nothing(text, ctx)
+    if all(s.tool in READ_ONLY for s in steps):  # it only searched: what would it have changed?
+        steps = [*steps, *_left_to_do(text, steps)]
     for step in steps:
         if step.tool in _CHANGES and (asked := _which_files(text, ctx, step, steps)):
             return asked
     return None
+
+
+def point_at(request: str, ctx: RunContext, plan: Plan) -> tuple[Plan, str | None]:
+    """ "Delete the recipe": the planner looks in the wrong folder, makes up a path or gives up,
+    so find the file here. One fits: the plan acts on it. More than one: the question to ask."""
+    text = " ".join(request.lower().replace("\u2019", "'").split())
+    if any(s.tool == "files.make_dir" for s in plan.steps):
+        return _for_a_new_folder(text, ctx, plan)
+    said = _object(text, "delete|remove|erase|trash|move|rename")
+    if (plan.needs not in (None, "unsupported") or not re.match(_THE_ONE, text) or said is None
+            or re.search(rf"{_MANY}|{_BY_WHAT}|\bfolder\b", re.sub(_PLACE, "", said))
+            or any(s.tool != "files.find" and s.tool not in _CHANGES for s in plan.steps)):
+        return plan, None
+    change = next((s for s in plan.steps if s.tool in _CHANGES), None)
+    if change is None:
+        if re.search(r"^\W*(?:please )?(?:move|rename)", text):  # where to, or to what?
+            return plan, None
+        change = Step(id="s1", tool="files.trash", args={})
+    arg = _CHANGES[change.tool][0]
+    there = _targets(change, arg, plan.steps, ctx)
+    if there and all(p.exists() for p in there):
+        return plan, None
+    words, place = _content(said), re.search(_PLACE, said)
+    names = [place[1]] if place else _FOLDERS.split("|")
+    folders = [ctx.resolve(f"~/{name.title()}") for name in names]
+    for look in (_around, walk):  # sub-folders only if nothing is at the top
+        found = sorted({p for folder in folders if folder.is_dir() for p in look(folder)
+                        if words and _fits(words, p) == words
+                        and not out_of_scope_reason(
+                            "files.trash", {"paths": str(p)}, request, ctx)})
+        if found:
+            break
+    if not found:
+        return plan, None
+    paths = [ctx.pretty(p) for p in found]
+    if len(found) > 1:
+        names = sorted({p.name for p in found})
+        return plan, _which(names if len(names) == len(found) else paths, "file")
+    step = change.model_copy(update={"id": "s1", "after": [], "args": {
+        **change.args, arg: paths[0] if change.tool == "files.rename" else paths}})
+    return plan.model_copy(update={"steps": [step], "needs": None, "reason": None}), None
+
+
+def _for_a_new_folder(text: str, ctx: RunContext, plan: Plan) -> tuple[Plan, str | None]:
+    """ "Make a folder on the Desktop and move plan.txt into it": the planner looks for the file
+    where the new folder goes. If it is not there, find it in the usual folders."""
+    new = plan.model_copy(deep=True)
+    for step in new.steps:
+        arg = {"files.find": "pattern", "files.copy": "sources", "files.move": "sources"}.get(
+            step.tool)
+        said = step.args.get(arg) if arg else None
+        said = said[0] if isinstance(said, list) and len(said) == 1 else said
+        if not isinstance(said, str) or re.search(r"[$*?|\[]", said):
+            continue
+        name = Path(said).name.lower()
+        part = next((p for p in re.split(r"\b(?:and|then)\b", text) if name in p), None)
+        if "." not in name or part is None or re.search(_PLACE, part):
+            continue
+        if (find(FindArgs(**step.args), ctx).output.get("paths") if arg == "pattern"
+                else ctx.resolve(said).exists()):
+            continue
+        folders = [ctx.resolve(f"~/{f.title()}") for f in _FOLDERS.split("|")]
+        found = sorted({p for f in folders if f.is_dir() for p in walk(f)
+                        if p.name.lower() == name})
+        if len(found) > 1:
+            return plan, _which([ctx.pretty(p) for p in found], "file")
+        if found and arg == "pattern":
+            step.args["root"] = ctx.pretty(found[0].parent)
+        elif found:
+            step.args[arg] = ctx.pretty(found[0])
+    return (plan if new == plan else new), None
+
+
+def _left_to_do(text: str, steps: list[Step]) -> list[Step]:
+    """The change a request starts with ("delete the letter"), on the files its plan searches for.
+    It is only asked about, never run."""
+    found = [s for s in steps if s.tool == "files.find"]
+    for tool, (arg, verbs) in _CHANGES.items():
+        if found and re.match(rf"\W*(?:please )?(?:{verbs})\b", text):
+            return [Step(id="change", tool=tool, args={arg: f"${found[-1].id}.paths"})]
+    return []
 
 
 def _names_nothing(text: str, ctx: RunContext) -> str | None:
@@ -92,7 +197,17 @@ def _which_files(text: str, ctx: RunContext, step: Step, steps: list[Step]) -> s
     if said is None:
         return None
     said = re.sub(_PLACE, "", said)
-    by = re.search(_BY_WHAT, said)
+    if re.search(r"\b(?:it|them|these|those|others?|rest)\b", said):  # "find ... and delete them"
+        by_words = re.sub(_PLACE, "", text)
+    else:
+        by_words = said
+    by = re.search(_BY_WHAT, by_words) or re.search(f"({_THAN_SIZE}|{_SIZE})", text)
+    if by and _search_picks(by_words, text, str(step.args.get(arg)), steps):
+        return None
+    if by:  # "the old files": a filter the planner chose itself must not hide the others
+        steps = [s if s.tool != "files.find" else s.model_copy(update={"args": {
+            k: v for k, v in s.args.items() if k in ("root", "pattern", "recursive")}})
+            for s in steps]
     many = re.search(_MANY, said) or _bare_kind(said)
     if many and not by:
         return None
@@ -102,10 +217,19 @@ def _which_files(text: str, ctx: RunContext, step: Step, steps: list[Step]) -> s
         return (f'Which ones do you mean by "{by[1]}"? There are {_listed(targets)}. '
                 "Nothing was changed.") if odd and len(targets) > 1 else None
     words = _content(said)
+    if not targets and words:  # the search finds nothing: maybe the name was a guess
+        for find_step in steps:
+            if (find_step.tool == "files.find" and "$" not in str(find_step.args)
+                    and str(find_step.args.get("pattern", "*")).lower() not in text):
+                targets.append(ctx.resolve(find_step.args["root"]) / "?")
+    names = [t.name for t in targets]
+    if same := [t for t in targets if names.count(t.name) > 1 and t.name.lower() in text]:
+        return _which([ctx.pretty(t) for t in same], "file")
     for target in targets:
         there = target.exists()
         full = (target.stem if there else target.name).lower()
-        if re.search(rf"(?<![\w-]){re.escape(full)}(?![\w-])", text):
+        # "delete the report" does not name a file that is called just "report"
+        if (there or target.suffix) and re.search(rf"(?<![\w-]){re.escape(full)}(?![\w-])", text):
             continue  # the user said the whole name
         if not (there or any(s.tool not in READ_ONLY for s in steps[:steps.index(step)])):
             # a name the planner made up: whatever the words fit, in its folder or in the usual ones
@@ -122,6 +246,73 @@ def _which_files(text: str, ctx: RunContext, step: Step, steps: list[Step]) -> s
                 return _which([target.name, *(p.name for p in rivals)],
                               "folder" if target.is_dir() else "file")
     return None
+
+
+def size_as_said(request: str, steps: list[Step]) -> list[Step]:
+    """ "Bigger than 5 KB" planned as 5 MB, "the smallest file" planned as all files by size: take
+    the number from the request. Only for a search that already picks by size or order."""
+    text = " ".join(request.lower().split())
+    said = _picked(re.sub(_PLACE, "", text), text)
+    searches = [s.args for s in steps if s.tool == "files.find"]
+    if said is None or len(searches) != 1:
+        return steps
+    *bounds, (_, limit) = said
+    args = searches[0]
+    if any(mb for _, mb in bounds) and any(args.get(k) for k, _ in bounds):
+        args.update({k: int(mb) if mb == int(mb) else mb for k, mb in bounds
+                     if not _near(args.get(k, 0), mb)})
+    if limit and args.get("order") == said[2][0]:
+        args["limit"] = limit
+    return steps
+
+
+def _picked(said: str, text: str) -> tuple | None:
+    """What a request picks by: both sizes in MB, then the order and how many ("the 2 oldest").
+    None if the search options cannot say it, or it is not clear."""
+    sizes = list(re.finditer(_THAN_SIZE, text))
+    if len(sizes) != len(re.findall(_SIZE, text)) or re.search(_EXCEPT, text):
+        return None
+    bounds, order, limit = {}, None, 0
+    for more, number, unit in (m.groups() for m in sizes):
+        side = "bigger_than_mb" if more else "smaller_than_mb"
+        if not number or side in bounds:  # "over ten megabytes"
+            return None
+        bounds[side] = float(number.replace(",", "")) * _IN_MB[unit[0]]
+    for by in re.finditer(_BY_WHAT, said):
+        if by[1] in _ORDER:
+            if order:  # "the biggest file and the 3 biggest videos"
+                return None
+            number = re.search(
+                rf"(?:\b({_NUMBER}) )?(?:most )?\b{by[1]}\b(?: ({_NUMBER})\b)?", said)
+            number = number[1] or number[2]
+            one = re.search(rf"\b(?:the|my) (?:most )?{by[1]} (?!(?:at|in|on|from|and)\b)"
+                            r"(.*?)(?=\b(?:in|on|from|inside|to|and|then)\b|,|$)", said)
+            if not number and (one is None or re.search(_MANY, one[1])):  # "the oldest files"
+                return None
+            order = _ORDER[by[1]]
+            limit = int(_NUMBERS.get(number, number or 1))
+        elif not (sizes and re.match("big|large|huge|small|tiny", by[1])):
+            return None
+    return *((k, bounds.get(k, 0)) for k in ("bigger_than_mb", "smaller_than_mb")), (order, limit)
+
+
+def _near(mb: object, said: float) -> bool:
+    # 5%: 1 MB is 1000 KB or 1024 KB
+    return isinstance(mb, int | float) and abs(mb - said) <= 0.05 * said
+
+
+def _search_picks(said: str, text: str, wanted: str, steps: list[Step]) -> bool:
+    """Do the searches behind ``wanted`` pick by just what was said: "bigger than 10 MB" with that
+    size and direction, "the 2 oldest files" with that order and number?"""
+    searches = [s.args for s in steps if s.tool == "files.find" and f"${s.id}." in wanted]
+    picked = _picked(said, text)
+    if not searches or picked is None:
+        return False
+    *bounds, (order, limit) = picked
+    one = re.search(r"\.paths\.(\d+)", wanted)
+    return all((not order or a.get("order") == order)
+               and limit == (a.get("limit", 0) if not one else 1 if one[1] == "0" else -1)
+               and all(_near(a.get(k, 0), mb) for k, mb in bounds) for a in searches)
 
 
 def _object(text: str, verbs: str) -> str | None:

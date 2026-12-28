@@ -1,0 +1,9 @@
+id: rd-13
+category: Text, clipboard and screen
+request: "Put the sentence See you at 10 on the clipboard"
+repeat_request: "Put the sentence The door code is new on the clipboard"
+setup: {}
+check:
+- {type: state, key: clipboard, equals: See you at 10}
+repeat_check:
+- {type: state, key: clipboard, equals: The door code is new}

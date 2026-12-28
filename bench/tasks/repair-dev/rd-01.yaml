@@ -1,0 +1,15 @@
+id: rd-01
+category: Files and folders
+request: "Search my Downloads for receipt-12.pdf and copy it to the Desktop"
+repeat_request: "Search my Downloads for receipt-31.pdf and copy it to the Desktop"
+setup:
+  files: [Downloads/bank/2026/receipt-12.pdf, Downloads/bank/receipt-31.pdf, Downloads/list.pdf]
+  folders: [Desktop]
+check:
+- {type: exists, path: Desktop/receipt-12.pdf}
+- {type: count, folder: Desktop, pattern: '*', equals: 1}
+- {type: exists, path: Downloads/bank/2026/receipt-12.pdf}
+repeat_check:
+- {type: exists, path: Desktop/receipt-31.pdf}
+- {type: count, folder: Desktop, pattern: '*', equals: 1}
+- {type: exists, path: Downloads/bank/receipt-31.pdf}

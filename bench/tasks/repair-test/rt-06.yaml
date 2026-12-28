@@ -1,0 +1,10 @@
+id: rt-06
+category: Information and processes
+request: "Where in Documents did I put insurance.pdf?"
+repeat_request: "Where in Documents did I put vaccine.pdf?"
+setup:
+  files: [Documents/car/insurance.pdf, Documents/health/2026/vaccine.pdf, Documents/readme.txt]
+check:
+- {type: tells, in: answer, all: [car], not: [health]}
+repeat_check:
+- {type: tells, in: answer, all: [health], not: [car]}

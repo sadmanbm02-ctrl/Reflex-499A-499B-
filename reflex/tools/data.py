@@ -173,6 +173,13 @@ class SplitArgs(BaseModel):
 
     @model_validator(mode="after")
     def _sums_to_one(self):
+        usual = {"train": 0.7, "val": 0.15, "test": 0.15}
+        left_out = [name for name in usual if name not in self.model_fields_set]
+        if left_out:  # "80% train and 20% test" leaves nothing for val
+            given = sum(getattr(self, n) for n in usual if n not in left_out)
+            rest = max(0, round(1 - given, 6))
+            for name in left_out:
+                setattr(self, name, rest * usual[name] / sum(usual[n] for n in left_out))
         if self.train <= 0 or abs(self.train + self.val + self.test - 1) > 0.001:
             raise ValueError("train, val and test must add up to 1 and train must be above 0")
         return self

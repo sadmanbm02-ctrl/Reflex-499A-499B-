@@ -1,0 +1,9 @@
+id: rt-14
+category: Web
+request: "On 127.0.0.1:8123/recipes.html search for soup"
+repeat_request: "On 127.0.0.1:8123/recipes.html search for noodles"
+setup: {}
+check:
+- {type: state_mentions, key: opened_urls, text: 'recipes.html?q=soup'}
+repeat_check:
+- {type: state_mentions, key: opened_urls, text: 'recipes.html?q=noodles'}

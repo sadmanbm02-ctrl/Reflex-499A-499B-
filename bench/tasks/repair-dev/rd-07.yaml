@@ -1,0 +1,10 @@
+id: rd-07
+category: Web
+request: "Get the price of the first visit from 127.0.0.1:8123/clinic.html and write it to visit.txt on the Desktop"
+repeat_request: "Get the price of the second visit from 127.0.0.1:8123/clinic.html and write it to second.txt on the Desktop"
+setup:
+  folders: [Desktop]
+check:
+- {type: tells, in: Desktop/visit.txt, all: ['800'], not: ['350', '1200']}
+repeat_check:
+- {type: tells, in: Desktop/second.txt, all: ['350'], not: ['800', '1200']}

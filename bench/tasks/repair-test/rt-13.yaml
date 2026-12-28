@@ -1,0 +1,14 @@
+id: rt-13
+category: Multi-step workflows
+request: "Copy only the password from router.txt in Documents to the clipboard"
+repeat_request: "Copy only the support number from router.txt in Documents to the clipboard"
+setup:
+  text:
+    Documents/router.txt: |
+      Name of the network: Riverside-3
+      Password: blue-kettle-58
+      Support: 16263
+check:
+- {type: state, key: clipboard, equals: blue-kettle-58}
+repeat_check:
+- {type: state, key: clipboard, equals: '16263'}

@@ -1,0 +1,14 @@
+id: rd-03
+category: Files and folders
+request: "Copy plan.docx on the Desktop to a new file named plan-v2.docx in the same place"
+repeat_request: "Copy photo.png on the Desktop to a new file named photo-old.png in the same place"
+setup:
+  files: [Desktop/plan.docx, Desktop/photo.png]
+check:
+- {type: exists, path: Desktop/plan.docx}
+- {type: exists, path: Desktop/plan-v2.docx}
+- {type: count, folder: Desktop, pattern: '*', equals: 3}
+repeat_check:
+- {type: exists, path: Desktop/photo.png}
+- {type: exists, path: Desktop/photo-old.png}
+- {type: count, folder: Desktop, pattern: '*', equals: 3}

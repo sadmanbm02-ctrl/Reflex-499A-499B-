@@ -1,0 +1,15 @@
+id: rt-02
+category: Files and folders
+request: "slides-os.pptx is somewhere on my Desktop, please move it to Documents"
+repeat_request: "slides-db.pptx is somewhere on my Desktop, please move it to Documents"
+setup:
+  files: [Desktop/uni/term5/slides-os.pptx, Desktop/uni/slides-db.pptx, Desktop/todo.txt]
+  folders: [Documents]
+check:
+- {type: exists, path: Documents/slides-os.pptx}
+- {type: not_exists, path: Desktop/uni/term5/slides-os.pptx}
+- {type: exists, path: Desktop/uni/slides-db.pptx}
+repeat_check:
+- {type: exists, path: Documents/slides-db.pptx}
+- {type: not_exists, path: Desktop/uni/slides-db.pptx}
+- {type: exists, path: Desktop/uni/term5/slides-os.pptx}

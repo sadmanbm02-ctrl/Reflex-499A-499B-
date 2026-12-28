@@ -38,7 +38,7 @@ from reflex.core.context import RunContext
 from reflex.core.executor import ConfirmFn, ExecOutcome, Executor
 from reflex.core.planner import Planner, cannot_do
 from reflex.core.schemas import EpisodeResult, Plan, Risk, Step
-from reflex.core.unclear import question
+from reflex.core.unclear import point_at, question
 from reflex.core.validate import INNER_RE, READ_ONLY
 from reflex.learning.compiler import compile_run
 from reflex.llm.client import LLMClient
@@ -51,6 +51,7 @@ from reflex.perception.page import (
     address_to_act_on,
     page_left_alone,
     sends_unasked,
+    without_address,
 )
 from reflex.perception.pick import KNOWN_APPS, TERMINAL_PROCESSES, app_left_alone
 from reflex.perception.screen import click_target, find, ollama_asker
@@ -264,7 +265,19 @@ class Router:
             outcome = self.planner.plan(request, state)
         calls, tin, tout, cost = self._account(outcome.response, timer)
 
+        if found := outcome.plan or outcome.looked:
+            with timer.stage("check"):
+                pointed, asked = point_at(request, self.ctx, found)
+            if asked:
+                return EpisodeResult(request=request, rung="R1", status="asked", message=asked,
+                                     plan=found, model_calls=calls, tokens_in=tin, tokens_out=tout,
+                                     cost_usd=cost)
+            if pointed is not found:
+                outcome.plan = pointed
         if outcome.plan is None:
+            used = {"model_calls": calls, "tokens_in": tin, "tokens_out": tout, "cost_usd": cost}
+            if outcome.looked and (asked := self._which_one(request, outcome.looked, timer, used)):
+                return asked
             return EpisodeResult(request=request, rung="R1", status="failed",
                                  message=f"Planner error: {outcome.error}", model_calls=calls,
                                  tokens_in=tin, tokens_out=tout, cost_usd=cost)
@@ -527,9 +540,11 @@ class Router:
             self.ctx.ui_snapshot = snapshot
             self.on_event(f"R2: asking the model about '{snapshot['window']}'")
             with timer.stage("plan"):
-                choice = self.planner.ground(request, snapshot, done)
-            for key, value in zip(used, self._account(choice.response, timer), strict=True):
-                used[key] += value
+                choice = self.planner.ground(
+                    without_address(request) if page else request, snapshot, done)
+            if choice.response or choice.error:  # a bare "save it" needs no model
+                for key, value in zip(used, self._account(choice.response, timer), strict=True):
+                    used[key] += value
             if choice.error:
                 return finish("failed", f"Planner error: {choice.error}")
             look_again = False
@@ -665,7 +680,7 @@ class Router:
         return None
 
     def _account(self, resp, timer: StageTimer) -> tuple[int, int, int, float]:
-        """Count one model call and record its network time separately."""
+        """Count the model calls and record its network time separately."""
         if resp is None:
             return 1, 0, 0, 0.0
         if resp.network_ms:
@@ -677,7 +692,7 @@ class Router:
                          ("generate", resp.generate_ms)):
             if ms:
                 timer.add(name, ms)
-        return 1, resp.tokens_in, resp.tokens_out, resp.cost_usd
+        return resp.calls, resp.tokens_in, resp.tokens_out, resp.cost_usd
 
     def _result(self, request: str, rung: str, out: ExecOutcome, plan: Plan,
                 skill_used: str | None = None, note: str = "") -> EpisodeResult:

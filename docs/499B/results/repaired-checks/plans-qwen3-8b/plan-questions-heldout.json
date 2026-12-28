@@ -1,0 +1,234 @@
+[
+ {
+  "model": "qwen3:8b",
+  "constrained": true,
+  "rows": [
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.read",
+      {
+       "setting": "dark_mode"
+      }
+     ]
+    ],
+    "request": "Is my PC in dark mode?",
+    "valid": true,
+    "correct": true,
+    "ms": 520.2801999403164,
+    "tokens_out": 26,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.read",
+      {
+       "setting": "wifi"
+      }
+     ]
+    ],
+    "request": "Is wireless switched off?",
+    "valid": true,
+    "correct": true,
+    "ms": 453.08829995337874,
+    "tokens_out": 25,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.read",
+      {
+       "setting": "bluetooth"
+      }
+     ]
+    ],
+    "request": "Do I have Bluetooth on right now?",
+    "valid": true,
+    "correct": true,
+    "ms": 538.3555999724194,
+    "tokens_out": 26,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.read",
+      {
+       "setting": "brightness"
+      }
+     ]
+    ],
+    "request": "How bright is my display?",
+    "valid": true,
+    "correct": true,
+    "ms": 484.29579997900873,
+    "tokens_out": 25,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.read",
+      {
+       "setting": "power_mode"
+      }
+     ]
+    ],
+    "request": "Is battery saver active?",
+    "valid": true,
+    "correct": true,
+    "ms": 512.0283999713138,
+    "tokens_out": 26,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "settings.get_volume",
+      {}
+     ]
+    ],
+    "request": "Are the speakers muted?",
+    "valid": true,
+    "correct": true,
+    "ms": 453.73960002325475,
+    "tokens_out": 24,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "apps.list",
+      {
+       "name": "firefox"
+      }
+     ]
+    ],
+    "request": "Is Firefox open?",
+    "valid": true,
+    "correct": true,
+    "ms": 498.4457999235019,
+    "tokens_out": 25,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.find",
+      {
+       "root": "~/Pictures",
+       "pattern": "*",
+       "recursive": false
+      }
+     ]
+    ],
+    "request": "How many pictures are in my Pictures folder?",
+    "valid": true,
+    "correct": true,
+    "ms": 671.3613999309018,
+    "tokens_out": 34,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "files.find",
+      {
+       "root": "~/Downloads",
+       "pattern": "*.txt"
+      }
+     ]
+    ],
+    "request": "How many text files do I have in Downloads?",
+    "valid": true,
+    "correct": true,
+    "ms": 591.0461000166833,
+    "tokens_out": 31,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "info.top_processes",
+      {
+       "sort": "cpu",
+       "n": 1
+      }
+     ]
+    ],
+    "request": "Which program is using the most CPU?",
+    "valid": true,
+    "correct": true,
+    "ms": 584.2336999485269,
+    "tokens_out": 30,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "power.battery",
+      {}
+     ]
+    ],
+    "request": "What percentage is my battery at?",
+    "valid": true,
+    "correct": true,
+    "ms": 478.25040004681796,
+    "tokens_out": 24,
+    "error": null
+   },
+   {
+    "asked": null,
+    "unsupported": false,
+    "dropped": [],
+    "plan": [
+     [
+      "info.system",
+      {}
+     ]
+    ],
+    "request": "How much RAM is free?",
+    "valid": true,
+    "correct": true,
+    "ms": 447.40490010008216,
+    "tokens_out": 23,
+    "error": null
+   }
+  ]
+ }
+]

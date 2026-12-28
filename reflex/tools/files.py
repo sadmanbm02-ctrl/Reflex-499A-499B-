@@ -19,16 +19,21 @@ from __future__ import annotations
 
 import base64
 import fnmatch
+import os
+import re
 import shutil
 import tempfile
 import uuid
 import zipfile
 from pathlib import Path
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
 from reflex.core.schemas import Risk, ToolResult
 from reflex.tools.registry import register
+
+MB = 1024 * 1024
 
 # File categories used by "organize by type" and by requests like "move all images".
 CATEGORIES: dict[str, list[str]] = {
@@ -76,6 +81,18 @@ class FindArgs(BaseModel):
     root: str = Field(description="Folder to search, e.g. ~/Downloads")
     pattern: str = Field("*", description="Glob such as *.pdf; several with | e.g. *.png|*.jpg")
     recursive: bool = Field(False, description="Also search sub-folders")
+    bigger_than_mb: float = Field(0, ge=0, description="Only bigger files; 0 = no limit")
+    smaller_than_mb: float = Field(0, ge=0, description="Only smaller files; 0 = no limit")
+    order: Literal["name", "largest", "smallest", "newest", "oldest"] = "name"
+    limit: int = Field(0, ge=0, description="Only the first files, e.g. 1 with order largest "
+                                            "for the biggest file; 0 = all")
+
+
+def walk(root: Path):
+    """Every file below ``root``, without hidden folders and the data of programs."""
+    for folder, below, names in os.walk(root):
+        below[:] = [b for b in below if not b.startswith(".") and b != "AppData"]
+        yield from (Path(folder, name) for name in names)
 
 
 def _verify_find(args: FindArgs, result: ToolResult, ctx) -> bool:
@@ -90,16 +107,43 @@ def find(args: FindArgs, ctx) -> ToolResult:
     if not root.is_dir():
         return ToolResult(ok=False, message=f"Folder not found: {ctx.pretty(root)}")
     patterns = [p.strip() for p in args.pattern.split("|") if p.strip()] or ["*"]
-    walker = root.rglob("*") if args.recursive else root.iterdir()
-    paths = sorted(
-        str(p) for p in walker
-        if p.is_file() and any(fnmatch.fnmatch(p.name.lower(), pat.lower()) for pat in patterns)
-    )
+
+    def matching(files) -> tuple[list[str], int]:
+        found = sorted(str(p) for p in files if p.is_file() and any(
+            fnmatch.fnmatch(p.name.lower(), pat.lower()) for pat in patterns)
+            and (not args.bigger_than_mb or p.stat().st_size > args.bigger_than_mb * MB)
+            and (not args.smaller_than_mb or p.stat().st_size < args.smaller_than_mb * MB))
+        if args.order != "name":
+            of = os.path.getsize if args.order in ("largest", "smallest") else os.path.getmtime
+            found.sort(key=of, reverse=args.order in ("largest", "newest"))
+        return found[:args.limit or None], len(found)
+
+    paths, there = matching(walk(root) if args.recursive else root.iterdir())
+    # one file by its full name: it may be in a sub-folder that the user did not mention
+    if not (paths or args.recursive) and not re.search(r"[*?\[]", args.pattern):
+        paths, there = matching(walk(root))
     kind = "" if args.pattern == "*" else f" matching {args.pattern}"
+    by_size = args.bigger_than_mb or args.smaller_than_mb or args.order in ("largest", "smallest")
+    if args.bigger_than_mb:
+        kind += f" bigger than {args.bigger_than_mb:g} MB"
+    if args.smaller_than_mb:
+        kind += f" smaller than {args.smaller_than_mb:g} MB"
+
+    def shown(path: str) -> str:
+        if not by_size:
+            return ctx.pretty(Path(path))
+        size = os.path.getsize(path)
+        text = f"{size / MB:.1f} MB" if size >= MB else f"{size / 1024:.1f} KB"
+        return f"{ctx.pretty(Path(path))} ({text})"
+
     if not (kind or args.recursive) and (folders := sum(p.is_dir() for p in root.iterdir())):
         kind = f" and {folders} folder(s)"
+    cut = f"the {args.order if args.order != 'name' else 'first'} {len(paths)} of " * (
+        len(paths) < there)
     return ToolResult(output={"paths": paths, "count": len(paths)},
-                      message=f"found {len(paths)} file(s){kind} in {ctx.pretty(root)}")
+                      message=f"found {cut}{there} file(s){kind} in {ctx.pretty(root)}"
+                              + (": " + ", ".join(map(shown, paths))
+                                 if 0 < len(paths) <= 3 else ""))
 
 
 # --------------------------------------------------------------------------- #
@@ -196,7 +240,8 @@ def _undo_copy(inverse: dict, ctx) -> None:
             p.unlink()
 
 
-@register("files.copy", "Copy files or folders into a folder.", MoveArgs,
+@register("files.copy", "Copy files or folders into a folder, or one file to a new "
+          "path (a second copy with another name).", MoveArgs,
           verify=_verify_copy, undo=_undo_copy, outputs=["copied", "paths", "count"])
 def copy(args: MoveArgs, ctx) -> ToolResult:
     sources = [ctx.resolve(s) for s in _as_list(args.sources)]
@@ -283,9 +328,11 @@ def trash(args: PathsArgs, ctx) -> ToolResult:
     bin_dir = ctx.config.trash_dir / uuid.uuid4().hex[:12]
     bin_dir.mkdir(parents=True, exist_ok=True)
     trashed: list[list[str]] = []
+    missing = []
     for raw in _as_list(args.paths):
         src = ctx.resolve(raw)
         if not src.exists():
+            missing.append(ctx.pretty(src))
             continue
         parked = _unique(bin_dir / src.name)
         try:
@@ -294,9 +341,12 @@ def trash(args: PathsArgs, ctx) -> ToolResult:
             return ToolResult(ok=False, message=f"Could not trash {ctx.pretty(src)}: {exc}",
                               inverse={"trashed": trashed} if trashed else None)
         trashed.append([str(src), str(parked)])
+    gone = f"Not found: {', '.join(missing)}" if missing else ""
+    if missing and not trashed:
+        return ToolResult(ok=False, message=gone)
     return ToolResult(output={"trashed": trashed, "count": len(trashed)},
                       inverse={"trashed": trashed},
-                      message=f"moved {len(trashed)} item(s) to the trash")
+                      message=f"moved {len(trashed)} item(s) to the trash" + (gone and f". {gone}"))
 
 
 @register("files.delete", "Permanently delete files (BLOCKED: use files.trash).", PathsArgs,

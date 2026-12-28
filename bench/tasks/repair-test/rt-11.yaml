@@ -1,0 +1,9 @@
+id: rt-11
+category: Web
+request: "On which day is boxing at 127.0.0.1:8123/gym.html?"
+repeat_request: "On which day is swimming at 127.0.0.1:8123/gym.html?"
+setup: {}
+check:
+- {type: tells, in: answer, all: [[Tuesday, Tuesdays]], not: [Sunday, Wednesday]}
+repeat_check:
+- {type: tells, in: answer, all: [[Wednesday, Wednesdays]], not: [Sunday, Tuesday]}

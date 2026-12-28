@@ -55,6 +55,11 @@ def address_to_act_on(request: str) -> str | None:
     return full_address(url)
 
 
+def without_address(request: str) -> str:
+    """The request as it reads on the page itself: a small model types the address otherwise."""
+    return _ADDRESS.sub("the website", request, count=1)
+
+
 # What people say to have a page opened, and nothing more.
 _OPENING = set("open go goto to visit show me launch load navigate browse pull bring up please "
                "the a this page pages website site web address link url in on at my your browser "
@@ -131,7 +136,10 @@ _DESCRIBE = """el => {
   if (tag === 'select') {
     out.value = el.selectedOptions[0] ? clean(el.selectedOptions[0].text) : '';
     out.name += ' ' + clean([...el.options].map(o => o.text).join(' '));
-  } else if (role === 'Edit') out.value = clean(el.value);
+  } else if (role === 'Edit') {
+    out.value = clean(el.value);
+    out.editable = !el.readOnly;  // else the model is not told that an empty field is one
+  }
   return out;
 }"""
 _SELECTOR = ("a[href],button,input,textarea,select,summary,[role=button],[role=link],"

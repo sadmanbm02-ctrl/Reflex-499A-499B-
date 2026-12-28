@@ -1,0 +1,15 @@
+id: rt-01
+category: Files and folders
+request: "Look for invoice-44.pdf inside Downloads and copy it into Documents"
+repeat_request: "Look for invoice-71.pdf inside Downloads and copy it into Documents"
+setup:
+  files: [Downloads/mail/2026/invoice-44.pdf, Downloads/shop/invoice-71.pdf, Downloads/menu.pdf]
+  folders: [Documents]
+check:
+- {type: exists, path: Documents/invoice-44.pdf}
+- {type: count, folder: Documents, pattern: '*', equals: 1}
+- {type: exists, path: Downloads/mail/2026/invoice-44.pdf}
+repeat_check:
+- {type: exists, path: Documents/invoice-71.pdf}
+- {type: count, folder: Documents, pattern: '*', equals: 1}
+- {type: exists, path: Downloads/shop/invoice-71.pdf}

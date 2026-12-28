@@ -1,0 +1,9 @@
+id: rt-10
+category: Web
+request: "When does the bus leave according to 127.0.0.1:8123/trip.html?"
+repeat_request: "What do guests pay according to 127.0.0.1:8123/trip.html?"
+setup: {}
+check:
+- {type: tells, in: answer, all: ['7:05'], not: ['6:40', '13:30']}
+repeat_check:
+- {type: tells, in: answer, all: ['7200'], not: ['5400', '1500']}

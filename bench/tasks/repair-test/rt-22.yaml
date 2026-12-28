@@ -1,0 +1,12 @@
+id: rt-22
+category: Files and folders
+request: "Remove every .bak file from Documents"
+repeat_request: "Remove every .old file from Documents"
+setup:
+  files: [Documents/a.bak, Documents/b.bak, Documents/c.old, Documents/d.old, Documents/keep.docx]
+check:
+- {type: count, folder: Documents, pattern: '*.bak', equals: 0}
+- {type: count, folder: Documents, pattern: '*', equals: 3}
+repeat_check:
+- {type: count, folder: Documents, pattern: '*.old', equals: 0}
+- {type: count, folder: Documents, pattern: '*', equals: 3}

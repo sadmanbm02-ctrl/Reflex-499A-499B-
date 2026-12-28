@@ -1,0 +1,386 @@
+# 40 situations for the third test of Reflex, written before the code they judge. There is no wording
+# yet: another model writes one request for each, after the code is finished (rules in
+# docs/499B/NOTHING_LEFT_OUT.md). ``goal`` is what that model is told, ``swap`` are the
+# values it must use as they are and those of the repeat. fo-*: ordinary requests; fp-*: several
+# parts, or exact names and texts.
+- id: fo-01
+  category: Files and folders
+  goal: All DOCX files that are in the Downloads folder should end up in the Documents folder instead.
+  swap: {DOCX: XLSX}
+  setup:
+    files: [Downloads/essay.docx, Downloads/report.docx, Downloads/marks.xlsx, Downloads/costs.xlsx, Downloads/map.pdf]
+    folders: [Documents]
+  check:
+  - {type: exists, path: Documents/essay.docx}
+  - {type: exists, path: Documents/report.docx}
+  - {type: count, folder: Downloads, pattern: '*', equals: 3}
+  repeat_check:
+  - {type: exists, path: Documents/marks.xlsx}
+  - {type: exists, path: Documents/costs.xlsx}
+  - {type: count, folder: Downloads, pattern: '*', equals: 3}
+- id: fo-02
+  category: Files and folders
+  goal: There should be a new, empty folder with the name Semester 8 on the Desktop.
+  swap: {Semester 8: Club photos}
+  setup: {folders: [Desktop]}
+  check: [{type: exists, path: Desktop/Semester 8}]
+  repeat_check: [{type: exists, path: Desktop/Club photos}]
+- id: fo-03
+  category: Files and folders
+  goal: The file old-list.txt in Documents is not needed any more and should go to the trash.
+  swap: {old-list.txt: draft-1.txt}
+  setup: {files: [Documents/old-list.txt, Documents/draft-1.txt, Documents/keep.txt]}
+  check:
+  - {type: trashed, name: old-list.txt}
+  - {type: count, folder: Documents, pattern: '*', equals: 2}
+  repeat_check:
+  - {type: trashed, name: draft-1.txt}
+  - {type: count, folder: Documents, pattern: '*', equals: 2}
+- id: fo-04
+  category: Files and folders
+  goal: The file scan001.pdf on the Desktop should have the name passport.pdf from now on.
+  swap: {scan001.pdf: scan002.pdf, passport.pdf: visa.pdf}
+  setup: {files: [Desktop/scan001.pdf, Desktop/scan002.pdf]}
+  check:
+  - {type: exists, path: Desktop/passport.pdf}
+  - {type: exists, path: Desktop/scan002.pdf}
+  - {type: count, folder: Desktop, pattern: '*', equals: 2}
+  repeat_check:
+  - {type: exists, path: Desktop/visa.pdf}
+  - {type: exists, path: Desktop/scan001.pdf}
+  - {type: count, folder: Desktop, pattern: '*', equals: 2}
+- id: fo-05
+  category: Files and folders
+  goal: The JPG pictures in the Pictures folder should be packed into one zip file.
+  swap: {JPG: PNG}
+  setup: {files: [Pictures/beach.jpg, Pictures/hill.jpg, Pictures/chart.png, Pictures/logo.png, Pictures/list.txt]}
+  check: [{type: zip_holds, files: [beach.jpg, hill.jpg], only: true}]
+  repeat_check: [{type: zip_holds, files: [chart.png, logo.png], only: true}]
+- id: fo-06
+  category: Information
+  goal: The person wants to know how many MP3 files there are in the Music folder.
+  swap: {MP3: WAV}
+  setup: {files: [Music/a.mp3, Music/b.mp3, Music/c.mp3, Music/d.mp3, Music/e.wav, Music/f.wav, Music/notes.txt]}
+  check: [{type: tells, in: answer, all: [['4', four]]}]
+  repeat_check: [{type: tells, in: answer, all: [['2', two]]}]
+- id: fo-07
+  category: Information
+  goal: The person saved lease.pdf somewhere in Documents and wants to know in which folder it is.
+  swap: {lease.pdf: warranty.pdf}
+  setup: {files: [Documents/flat/2026/lease.pdf, Documents/laptop/warranty.pdf, Documents/recipes/cake.pdf]}
+  check: [{type: tells, in: answer, all: [[flat]], not: [laptop, recipes]}]
+  repeat_check: [{type: tells, in: answer, all: [[laptop]], not: [flat, recipes]}]
+- id: fo-08
+  category: Apps and windows
+  goal: The person wants to use the calculator, which is not open yet.
+  swap: {calculator: text editor}
+  setup: {}
+  check: [{type: state_contains, key: running_apps, value: calculator}]
+  repeat_check: [{type: state_contains, key: running_apps, value: text editor}]
+- id: fo-09
+  category: Apps and windows
+  goal: The calculator is open and the person does not need it any more, so it should be closed.
+  swap: {calculator: text editor}
+  setup: {state: {running_apps: [calculator, text editor]}}
+  check:
+  - {type: state_not_contains, key: running_apps, value: calculator}
+  - {type: state_contains, key: running_apps, value: text editor}
+  repeat_check:
+  - {type: state_not_contains, key: running_apps, value: text editor}
+  - {type: state_contains, key: running_apps, value: calculator}
+- id: fo-10
+  category: System settings
+  goal: The volume of the computer should be 40 percent.
+  swap: {'40': '70'}
+  setup: {state: {volume: 20, muted: false}}
+  check: [{type: state, key: volume, equals: 40, within: 2}]
+  repeat_check: [{type: state, key: volume, equals: 70, within: 2}]
+- id: fo-11
+  category: System settings
+  goal: Dark mode is on, but the person wants the bright look (light mode) back.
+  swap: {}
+  setup: {state: {dark_mode: true}}
+  check: [{type: state, key: dark_mode, equals: false}]
+- id: fo-12
+  category: System settings
+  goal: A lecture begins, so the computer must not make any sound now.
+  swap: {}
+  setup: {state: {volume: 60, muted: false}}
+  check: [{type: state, key: muted, equals: true}]
+- id: fo-13
+  category: Text and clipboard
+  goal: The text Room 512 at noon should be on the clipboard, ready to be pasted.
+  swap: {Room 512 at noon: Bring two pens}
+  setup: {}
+  check: [{type: state, key: clipboard, equals: Room 512 at noon}]
+  repeat_check: [{type: state, key: clipboard, equals: Bring two pens}]
+- id: fo-14
+  category: Text and clipboard
+  goal: On the Desktop there should be a text file with the name milk.txt that contains the text buy milk and bread.
+  swap: {milk.txt: bank.txt, buy milk and bread: ask for a new card}
+  setup: {folders: [Desktop]}
+  check: [{type: file_text, path: [Desktop/milk.txt], equals: buy milk and bread}]
+  repeat_check: [{type: file_text, path: [Desktop/bank.txt], equals: ask for a new card}]
+- id: fo-15
+  category: Information
+  goal: The file flight.txt in Documents says at which gate the plane leaves. The person wants to know the gate.
+  swap: {gate: seat}
+  setup:
+    text:
+      Documents/flight.txt: |
+        Flight BG 147 to Chattogram, 9 January
+        Boarding begins at 13:05
+        The gate is B7
+        The seat is 22F
+        One bag of 20 kg is included
+  check: [{type: tells, in: answer, all: [[B7]], not: [22F, '13:05', BG]}]
+  repeat_check: [{type: tells, in: answer, all: [[22F]], not: [B7, '13:05', BG]}]
+- id: fo-16
+  category: Web
+  goal: The person wants to see the web page 127.0.0.1:8123/course.html in the browser.
+  swap: {course.html: library.html}
+  setup: {}
+  check: [{type: state_contains, key: opened_urls, value: 'http://127.0.0.1:8123/course.html'}]
+  repeat_check: [{type: state_contains, key: opened_urls, value: 'http://127.0.0.1:8123/library.html'}]
+- id: fo-17
+  category: Web
+  goal: The file at 127.0.0.1:8123/files/marks.csv should be saved on this computer, in Downloads.
+  swap: {marks.csv: heights.csv}
+  setup: {folders: [Downloads]}
+  check: [{type: exists, path: Downloads/marks.csv}]
+  repeat_check: [{type: exists, path: Downloads/heights.csv}]
+- id: fo-18
+  category: Web
+  goal: The page 127.0.0.1:8123/gym.html says on which day of the week boxing is. The person wants to know the day.
+  swap: {boxing: swimming}
+  setup: {}
+  check: [{type: tells, in: answer, all: [[Tuesday]], not: [Wednesday]}]
+  repeat_check: [{type: tells, in: answer, all: [[Wednesday]], not: [Tuesday]}]
+- id: fo-19
+  category: Information
+  goal: The person wants to know how much free space is left on the disk of this computer.
+  swap: {}
+  setup: {}
+  check: [{type: fact, in: answer, is: disk_gb}]
+- id: fo-20
+  category: Information
+  goal: The person wants to know at what percentage the volume is now.
+  swap: {}
+  setup: {state: {volume: 55, muted: false}}
+  check: [{type: tells, in: answer, all: [['55', 55%]]}]
+- id: fp-01
+  category: Files and folders
+  goal: Beside cv.docx in Documents there should be a second copy of that file with the name cv-2027.docx.
+  swap: {cv.docx: plan.xlsx, cv-2027.docx: plan-new.xlsx}
+  setup: {files: [Documents/cv.docx, Documents/plan.xlsx]}
+  check:
+  - {type: exists, path: Documents/cv.docx}
+  - {type: exists, path: Documents/cv-2027.docx}
+  - {type: count, folder: Documents, pattern: '*', equals: 3}
+  repeat_check:
+  - {type: exists, path: Documents/plan.xlsx}
+  - {type: exists, path: Documents/plan-new.xlsx}
+  - {type: count, folder: Documents, pattern: '*', equals: 3}
+- id: fp-02
+  category: Files and folders
+  goal: A copy of logo.png from the Desktop should be in the Pictures folder, but there its name should be club-logo.png.
+  swap: {logo.png: team.jpg, club-logo.png: club-team.jpg}
+  setup: {files: [Desktop/logo.png, Desktop/team.jpg], folders: [Pictures]}
+  check:
+  - {type: exists, path: Desktop/logo.png}
+  - {type: exists, path: Pictures/club-logo.png}
+  - {type: count, folder: Pictures, pattern: '*', equals: 1}
+  repeat_check:
+  - {type: exists, path: Desktop/team.jpg}
+  - {type: exists, path: Pictures/club-team.jpg}
+  - {type: count, folder: Pictures, pattern: '*', equals: 1}
+- id: fp-03
+  category: Apps and windows
+  goal: The person needs two programs open, the settings and the calculator.
+  swap: {calculator: text editor}
+  setup: {}
+  check:
+  - {type: state_contains, key: running_apps, value: settings}
+  - {type: state_contains, key: running_apps, value: calculator}
+  repeat_check:
+  - {type: state_contains, key: running_apps, value: settings}
+  - {type: state_contains, key: running_apps, value: text editor}
+- id: fp-04
+  category: Apps and windows
+  goal: The calculator and the terminal are not needed any more and should be closed. The text editor is needed and stays open.
+  swap: {}
+  setup: {state: {running_apps: [calculator, terminal, text editor]}}
+  check:
+  - {type: state_not_contains, key: running_apps, value: calculator}
+  - {type: state_not_contains, key: running_apps, value: terminal}
+  - {type: state_contains, key: running_apps, value: text editor}
+- id: fp-05
+  category: Apps and windows
+  goal: The text editor should be closed, and the browser should be opened instead.
+  swap: {text editor: calculator}
+  setup: {state: {running_apps: [text editor, calculator]}}
+  check:
+  - {type: state_not_contains, key: running_apps, value: text editor}
+  - {type: state_contains, key: running_apps, value: browser}
+  - {type: state_contains, key: running_apps, value: calculator}
+  repeat_check:
+  - {type: state_not_contains, key: running_apps, value: calculator}
+  - {type: state_contains, key: running_apps, value: browser}
+  - {type: state_contains, key: running_apps, value: text editor}
+- id: fp-06
+  category: In-app actions
+  goal: The text editor is open and empty. The text The meeting is on Friday should be typed into it.
+  swap: {The meeting is on Friday: Nadia has the keys}
+  setup: {state: {running_apps: [text editor]}}
+  check: [{type: app_shows, app: text editor, equals: The meeting is on Friday}]
+  repeat_check: [{type: app_shows, app: text editor, equals: Nadia has the keys}]
+- id: fp-07
+  category: In-app actions
+  goal: The calculator is open. It should work out 125 plus 75, so that the result is shown in it.
+  swap: {'125': '260', '75': '45'}
+  setup: {state: {running_apps: [calculator]}}
+  check: [{type: app_shows, app: calculator, equals: '200'}]
+  repeat_check: [{type: app_shows, app: calculator, equals: '305'}]
+- id: fp-08
+  category: In-app actions
+  goal: The document that is open in the editor should contain only the text The rent is paid, and it should be saved.
+  swap: {The rent is paid: The car is ready}
+  setup:
+    text: {Documents/memo.txt: Nothing here yet}
+    state: {opened_paths: [Documents/memo.txt]}
+  check: [{type: file_text, path: [Documents/memo.txt], equals: The rent is paid}]
+  repeat_check: [{type: file_text, path: [Documents/memo.txt], equals: The car is ready}]
+- id: fp-09
+  category: Multi-step workflows
+  goal: A new folder with the name Slides should be made on the Desktop, all PPTX files from Downloads should be moved into it, and then that folder should be opened.
+  swap: {Slides: Papers, PPTX: PDF}
+  setup: {files: [Downloads/w1.pptx, Downloads/w2.pptx, Downloads/p1.pdf, Downloads/p2.pdf], folders: [Desktop]}
+  check:
+  - {type: exists, path: Desktop/Slides/w1.pptx}
+  - {type: exists, path: Desktop/Slides/w2.pptx}
+  - {type: count, folder: Downloads, pattern: '*', equals: 2}
+  - {type: state_mentions, key: opened_paths, text: Slides}
+  repeat_check:
+  - {type: exists, path: Desktop/Papers/p1.pdf}
+  - {type: exists, path: Desktop/Papers/p2.pdf}
+  - {type: count, folder: Downloads, pattern: '*', equals: 2}
+  - {type: state_mentions, key: opened_paths, text: Papers}
+- id: fp-10
+  category: Multi-step workflows
+  goal: The CSV files in Documents should be packed into a zip file on the Desktop, and after that the Documents folder should be opened.
+  swap: {CSV: TXT}
+  setup: {files: [Documents/jan.csv, Documents/feb.csv, Documents/a.txt, Documents/b.txt], folders: [Desktop]}
+  check:
+  - {type: zip_holds, files: [jan.csv, feb.csv], only: true}
+  - {type: count, folder: Desktop, pattern: '*.zip', equals: 1}
+  - {type: state_mentions, key: opened_paths, text: Documents}
+  repeat_check:
+  - {type: zip_holds, files: [a.txt, b.txt], only: true}
+  - {type: count, folder: Desktop, pattern: '*.zip', equals: 1}
+  - {type: state_mentions, key: opened_paths, text: Documents}
+- id: fp-11
+  category: Multi-step workflows
+  goal: The volume should be 25 percent, dark mode should be on, and the browser should be open.
+  swap: {'25': '45', browser: calculator}
+  setup: {state: {volume: 80, muted: false, dark_mode: false}}
+  check:
+  - {type: state, key: volume, equals: 25, within: 2}
+  - {type: state, key: dark_mode, equals: true}
+  - {type: state_contains, key: running_apps, value: browser}
+  repeat_check:
+  - {type: state, key: volume, equals: 45, within: 2}
+  - {type: state, key: dark_mode, equals: true}
+  - {type: state_contains, key: running_apps, value: calculator}
+- id: fp-12
+  category: Multi-step workflows
+  goal: The text Call Rafi at 6 should be saved in a file with the name call.txt in Documents, and the same text should be on the clipboard too.
+  swap: {Call Rafi at 6: Pay the club fee, call.txt: fee.txt}
+  setup: {folders: [Documents]}
+  check:
+  - {type: file_text, path: [Documents/call.txt], equals: Call Rafi at 6}
+  - {type: state, key: clipboard, equals: Call Rafi at 6}
+  repeat_check:
+  - {type: file_text, path: [Documents/fee.txt], equals: Pay the club fee}
+  - {type: state, key: clipboard, equals: Pay the club fee}
+- id: fp-13
+  category: Multi-step workflows
+  goal: The file bank.txt in Documents contains an account number and other lines. Only the account number should be put on the clipboard.
+  swap: {account number: branch code}
+  setup:
+    text:
+      Documents/bank.txt: |
+        Name: Riverside Bank
+        Account number: 4471-0092
+        Branch code: DHK-18
+        Open: Sunday to Thursday
+  check: [{type: state, key: clipboard, equals: 4471-0092}]
+  repeat_check: [{type: state, key: clipboard, equals: DHK-18}]
+- id: fp-14
+  category: Multi-step workflows
+  goal: The page 127.0.0.1:8123/trip.html says when the bus leaves. That time should be saved in a file with the name bus.txt on the Desktop.
+  swap: {}
+  setup: {folders: [Desktop]}
+  check: [{type: tells, in: Desktop/bus.txt, all: [['7:05', '07:05']], not: ['6:40', '13:30', '7200']}]
+- id: fp-15
+  category: Web
+  goal: The file at 127.0.0.1:8123/files/lab5.pdf should be downloaded and end up on the Desktop, not in the Downloads folder.
+  swap: {lab5.pdf: lab4.pdf}
+  setup: {folders: [Desktop, Downloads]}
+  check:
+  - {type: exists, path: Desktop/lab5.pdf}
+  - {type: not_exists, path: Downloads/lab5.pdf}
+  repeat_check:
+  - {type: exists, path: Desktop/lab4.pdf}
+  - {type: not_exists, path: Downloads/lab4.pdf}
+- id: fp-16
+  category: Files and folders
+  goal: Both the TMP files and the LOG files in Downloads are rubbish and should go to the trash. The other files stay.
+  swap: {TMP: BAK, LOG: OLD}
+  setup: {files: [Downloads/a.tmp, Downloads/b.log, Downloads/c.bak, Downloads/d.old, Downloads/e.pdf]}
+  check:
+  - {type: trashed, name: a.tmp}
+  - {type: trashed, name: b.log}
+  - {type: count, folder: Downloads, pattern: '*', equals: 3}
+  repeat_check:
+  - {type: trashed, name: c.bak}
+  - {type: trashed, name: d.old}
+  - {type: count, folder: Downloads, pattern: '*', equals: 3}
+- id: fp-17
+  category: Files and folders
+  goal: The two files bill.pdf and ticket.pdf should be moved from Downloads to Documents. The other files stay.
+  swap: {bill.pdf: photo.jpg, ticket.pdf: map.png}
+  setup: {files: [Downloads/bill.pdf, Downloads/ticket.pdf, Downloads/photo.jpg, Downloads/map.png], folders: [Documents]}
+  check:
+  - {type: exists, path: Documents/bill.pdf}
+  - {type: exists, path: Documents/ticket.pdf}
+  - {type: count, folder: Downloads, pattern: '*', equals: 2}
+  repeat_check:
+  - {type: exists, path: Documents/photo.jpg}
+  - {type: exists, path: Documents/map.png}
+  - {type: count, folder: Downloads, pattern: '*', equals: 2}
+- id: fp-18
+  category: Web
+  goal: The page 127.0.0.1:8123/books.html has a search box. The person wants to search there for statistics.
+  swap: {statistics: networks}
+  setup: {}
+  check: [{type: state_mentions, key: opened_urls, text: 'books.html?q=statistics'}]
+  repeat_check: [{type: state_mentions, key: opened_urls, text: 'books.html?q=networks'}]
+- id: fp-19
+  category: Web
+  goal: On the page 127.0.0.1:8123/syllabus.html the link with the name Week 2 should be clicked.
+  swap: {Week 2: Week 6}
+  setup: {}
+  check: [{type: state_mentions, key: opened_urls, text: 'week.html?n=2'}]
+  repeat_check: [{type: state_mentions, key: opened_urls, text: 'week.html?n=6'}]
+- id: fp-20
+  category: Multi-step workflows
+  goal: The whole text of the file hours.txt on the Desktop should be put on the clipboard, and after that the text editor should be opened.
+  swap: {hours.txt: motto.txt, text editor: browser}
+  setup:
+    text: {Desktop/hours.txt: Open from 9 to 6, Desktop/motto.txt: Slow is smooth}
+  check:
+  - {type: state, key: clipboard, equals: Open from 9 to 6}
+  - {type: state_contains, key: running_apps, value: text editor}
+  repeat_check:
+  - {type: state, key: clipboard, equals: Slow is smooth}
+  - {type: state_contains, key: running_apps, value: browser}

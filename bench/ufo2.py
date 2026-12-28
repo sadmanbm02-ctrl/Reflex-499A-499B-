@@ -98,7 +98,7 @@ def outcome(log: Path) -> tuple[str, list[str]]:
 
 
 class Ufo2Agent:
-    def __init__(self, model: str, max_s: float = 600.0):
+    def __init__(self, model: str, max_s: float = 300.0):
         require_test_account()
         self.model, self.max_s, self.taken = model, max_s, []
 

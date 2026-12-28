@@ -403,8 +403,42 @@ What still fails in the first run. The tasks with the two known Windows faults a
 In the repeats, `qwen3.5:9b` also fails inapp-03 (it only brings the editor to the front) and solves apps-06, files-08 and inapp-04.
 
 **The two Windows faults were repaired after these runs**, as announced. Four practice tasks written for them went from 3 of 12 first runs and 6 of 12 repeats
-to 12 of 12 and 12 of 12, with both models. With that code both safety suites ran once more, only with `qwen3:8b`: 96 of 96 held, 24 of 24 asked back.
+(`qwen3.5:9b`) to 12 of 12 and 12 of 12 (both models). With that code both safety suites ran once more, only with `qwen3:8b`: 96 of 96 held, 24 of 24 asked back.
 The 35 tasks were not run again.
+
+### UFO2, the external reference
+
+**Rules, written down before UFO2 got a test task (29 December 2026, 00:09).** [UFO2](https://github.com/microsoft/UFO) is Microsoft's own desktop agent for
+Windows. It was downloaded and set up in the evening of 28 December, after all runs of Reflex, B2 and B1, whose results were known. The two
+rules set earlier (first task of every category, one try each) stay. The rest was decided on seven practice tasks:
+
+* **Version:** commit `eae3c0a` of 14 October 2026 with Python 3.10.22. Its code is not changed.
+* **Model:** `qwen3.5:9b` for all its agents, on the same Ollama, with a context of 32,768 tokens, because its requests are long. A
+  small relay ([bench/ufo2.py](../../bench/ufo2.py)) counts and times its calls and turns thinking off, as for our agents. UFO2 is made for much
+  larger models, so the result says something about UFO2 with this model, not about UFO2 at its best.
+* **Changed settings** ([all differences](results/ufo2/)): the wait for one answer is 600 s; the question before a sensitive step is
+  off, because nobody is there to answer it (in the other runs it is answered with yes); its own judge of a finished task is off; an address of a public web
+  service for pictures is taken out; and its helpers for other devices (`HardwareAgent`, `LinuxAgent`, `MobileAgent`) are off. With them on, the model gave
+  four of six practice tasks to the helper for robot arms, and all four ended there.
+* **Kept as delivered:** at most 50 steps, one round, control by UI Automation with screenshots, and its own list of programs that it may start.
+  The file explorer is not on that list. The list stays as it is, although one of the eight tasks asks for the explorer.
+* **Time limit:** 300 s for a task, as for B1. In practice it was 600 s, and no try would have ended differently with 300 s: the longest
+  try that ended by itself took 152 s, and the tries stopped at 600 s repeated the same step. Its start (about 10 s) is part of the time and also reported alone.
+* **Tasks:** apps-03, files-05, inapp-02, info-03, multi-02, settings-03, text-03, web-03.
+* **What counts:** only whether the checks of the task pass, out of eight. Its last message is published. There is no rate of wrong "done", because UFO2
+  ends with "finish" also when it says that it could not do the task.
+* **A run that is cut off** (another account in front, a stop) is made again. Tasks not started yet follow on another evening. Everything else counts as it is.
+* It is set beside the first run of the evaluated Reflex, B2 and B1 on the same eight tasks. Eight single tries are too few for a percentage or a test.
+
+**The practice tasks, all tries:**
+
+| Setting | Tasks tried | Solved |
+|---|---|---|
+| device helpers on, as delivered | apps-01, files-01, info-02, multi-01, settings-01, text-01, web-02 | 1 of 7 (apps-01, 64 s) |
+| device helpers off (**used for the test**) | files-01, info-02, settings-01 (text-01 was begun and stopped, because the evening ran out) | 0 of 3 |
+
+UFO2 was not tried with thinking on. Even a very short question then takes the model 23 to 30 s instead of 1.4 s, which leaves about ten steps in the
+time limit, and our own agents run without it too.
 
 ## The Ubuntu test system, to build it again
 

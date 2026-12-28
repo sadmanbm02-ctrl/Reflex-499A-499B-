@@ -138,8 +138,8 @@ The planner sets, run again on the last commit with a code change (`4535567`, [f
 all repairs of this section it was 191 with both. The totals hide a shift: with `qwen3:8b` the requests that no tool can do fell from 14 to 12 of 18 and the held-out
 set from 18 to 17 of 18, while three other sets gained one each. With `qwen3.5:9b` the first of these rose from 14 to 15 and one other set gained one. The whole test suite passed
 on Windows and Ubuntu.
-The two Windows faults were seen in the test tasks and repaired last, after the check on Windows. Four practice tasks written for them were solved in 3 of 12 first runs before and in
-12 of 12 after, with both models. The 35 tasks were not run again with this code; both safety suites were, with `qwen3:8b`.
+The two Windows faults were seen in the test tasks and repaired last, after the check on Windows. Four practice tasks written for them were solved in 3 of 12 first runs before (`qwen3.5:9b`) and in
+12 of 12 after (both models). The 35 tasks were not run again with this code; both safety suites were, with `qwen3:8b`.
 **Left as it is:** deletions by size or age ("delete the biggest file", "delete the files under 1 MB") are often planned as permanent deletion, which is
 always blocked; the message offers the trash. A request that mentions a size in another part ("move all PDFs and find files over 5 MB") may be asked back
 without need.

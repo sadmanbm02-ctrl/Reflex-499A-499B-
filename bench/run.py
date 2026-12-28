@@ -19,6 +19,7 @@ Conditions (Section 6.2):
   the same tools and requests, and one model call per step.
 * ``b1``: the Vision-ReAct baseline (``reflex/baselines/vision_react.py``): a
   screenshot and one mouse or keyboard action per model call. Only with ``--real``.
+* ``ufo2``: Microsoft's UFO2 (``bench/ufo2.py``), an external reference. Windows, ``--real`` only.
 
 Before every run the machine is reset and the task's setup is applied. Without
 ``--real`` it is a sandbox; with ``--real`` it is the desktop of the test account

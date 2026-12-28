@@ -14,3 +14,7 @@
 <   ENDPOINT: "https://aeb8ef731536d2d6c2.gradio.live"
 ---
 >   ENDPOINT: ""
+118c118
+< ENABLED_THIRD_PARTY_AGENTS: ["HardwareAgent", "LinuxAgent"]
+---
+> ENABLED_THIRD_PARTY_AGENTS: []

@@ -1,0 +1,425 @@
+{
+ "meta": {
+  "suite": "windows-dev",
+  "conditions": [
+   "reflex"
+  ],
+  "repeats": 1,
+  "call_ms": 0.0,
+  "provider": "ollama",
+  "model": "ollama:qwen3.5:9b (local)",
+  "constrained": true,
+  "model_load_ms": 3.0,
+  "reflex_version": "0.2.1",
+  "python": "3.12.10",
+  "os": "Windows",
+  "os_release": "Windows-11-10.0.26300-SP0",
+  "real": true,
+  "ollama": "0.40.26",
+  "vision_model": "qwen3.5:9b",
+  "created": "2026-12-28 22:37:12",
+  "tasks": 4
+ },
+ "rows": [
+  {
+   "task": "wd-01",
+   "category": "Apps and windows",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "Shut the terminal, please",
+   "success": false,
+   "why": "'terminal' still in running_apps",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "failed",
+   "total_ms": 1876.33,
+   "settle_ms": 0.0,
+   "model_calls": 3,
+   "tokens_in": 10747,
+   "tokens_out": 78,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 3.16,
+    "perceive": 2.44,
+    "plan": 1509.13,
+    "model_load": 24.12,
+    "prompt_eval": 481.03,
+    "generate": 1223.46,
+    "check": 357.82,
+    "act": 3.2,
+    "verify": 0.0,
+    "confirm_wait": 0.02
+   },
+   "steps": 2,
+   "confirmations": 2,
+   "message": "s2: $s1.app: no such output",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "apps.list",
+     "args": {
+      "name": ""
+     },
+     "ok": true,
+     "message": "3 app(s) open: applicationframehost, notepad, windowsterminal"
+    },
+    {
+     "tool": "apps.close",
+     "args": {
+      "name": "$s1.app"
+     },
+     "ok": false,
+     "message": "s2: $s1.app: no such output"
+    }
+   ]
+  },
+  {
+   "task": "wd-01",
+   "category": "Apps and windows",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "Shut the calculator, please",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1262.83,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5433,
+   "tokens_out": 30,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.41,
+    "perceive": 0.14,
+    "plan": 583.52,
+    "model_load": 7.47,
+    "prompt_eval": 281.5,
+    "generate": 417.99,
+    "check": 172.06,
+    "act": 502.2,
+    "verify": 4.22
+   },
+   "steps": 1,
+   "confirmations": 1,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "apps.close",
+     "args": {
+      "name": "calculator"
+     },
+     "ok": true,
+     "message": "closed CalculatorApp.exe (pid 38972)"
+    }
+   ]
+  },
+  {
+   "task": "wd-02",
+   "category": "Apps and windows",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "Tell me the apps that are running now",
+   "success": false,
+   "why": "'done\\n2 app(s) open: applicationframehost, windowsterminal' lacks [['calculator'], ['terminal']] and should not have []",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 429.74,
+   "settle_ms": 0.0,
+   "model_calls": 1,
+   "tokens_in": 5323,
+   "tokens_out": 22,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.57,
+    "perceive": 0.22,
+    "plan": 428.01,
+    "model_load": 5.66,
+    "prompt_eval": 83.64,
+    "generate": 316.44,
+    "check": 0.02,
+    "act": 0.59,
+    "verify": 0.0
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "apps.list",
+     "args": {},
+     "ok": true,
+     "message": "2 app(s) open: applicationframehost, windowsterminal"
+    }
+   ]
+  },
+  {
+   "task": "wd-02",
+   "category": "Apps and windows",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "Tell me the apps that are running now",
+   "success": false,
+   "why": "\"skill 'list' (active)\\n2 app(s) open: applicationframehost, windowsterminal\" lacks [['calculator'], ['terminal']] and should not have []",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R0",
+   "status": "done",
+   "total_ms": 3.6,
+   "settle_ms": 0.0,
+   "model_calls": 0,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.83,
+    "check": 0.01,
+    "act": 1.89,
+    "verify": 0.0
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "skill 'list' (active)",
+   "skill_used": "list",
+   "actions": [
+    {
+     "tool": "apps.list",
+     "args": {},
+     "ok": true,
+     "message": "2 app(s) open: applicationframehost, windowsterminal"
+    }
+   ]
+  },
+  {
+   "task": "wd-03",
+   "category": "Apps and windows",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "Quit the settings and the terminal",
+   "success": false,
+   "why": "'terminal' still in running_apps",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "failed",
+   "total_ms": 2478.81,
+   "settle_ms": 0.0,
+   "model_calls": 3,
+   "tokens_in": 10784,
+   "tokens_out": 96,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.45,
+    "perceive": 0.14,
+    "plan": 1674.27,
+    "model_load": 20.05,
+    "prompt_eval": 451.49,
+    "generate": 1377.88,
+    "check": 292.04,
+    "act": 506.59,
+    "verify": 4.83,
+    "confirm_wait": 0.02
+   },
+   "steps": 1,
+   "confirmations": 3,
+   "message": "apps.close: settings is not running",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "apps.close",
+     "args": {
+      "name": "settings"
+     },
+     "ok": false,
+     "message": "settings is not running"
+    }
+   ]
+  },
+  {
+   "task": "wd-03",
+   "category": "Apps and windows",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "Quit the settings and the text editor",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1947.03,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5456,
+   "tokens_out": 51,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.41,
+    "perceive": 0.15,
+    "plan": 782.84,
+    "model_load": 10.46,
+    "prompt_eval": 126.3,
+    "generate": 721.07,
+    "check": 147.12,
+    "act": 1005.5,
+    "verify": 10.67,
+    "confirm_wait": 0.01
+   },
+   "steps": 2,
+   "confirmations": 2,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "apps.close",
+     "args": {
+      "name": "settings"
+     },
+     "ok": true,
+     "message": "closed Settings"
+    },
+    {
+     "tool": "apps.close",
+     "args": {
+      "name": "text editor"
+     },
+     "ok": true,
+     "message": "closed Notepad.exe (pid 33624)"
+    }
+   ]
+  },
+  {
+   "task": "wd-04",
+   "category": "Apps and windows",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "Put the terminal on the left half of the screen and close the text editor",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "failed",
+   "total_ms": 3260.87,
+   "settle_ms": 0.0,
+   "model_calls": 3,
+   "tokens_in": 10892,
+   "tokens_out": 132,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.66,
+    "perceive": 0.18,
+    "plan": 2254.39,
+    "model_load": 26.62,
+    "prompt_eval": 562.56,
+    "generate": 1960.57,
+    "check": 425.18,
+    "act": 573.39,
+    "verify": 6.52,
+    "confirm_wait": 0.04
+   },
+   "steps": 3,
+   "confirmations": 3,
+   "message": "apps.window: There is no open window of 'terminal'.",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "apps.window",
+     "args": {
+      "app": "all",
+      "action": "minimize"
+     },
+     "ok": true,
+     "message": "minimize: Calculator; Windows PowerShell"
+    },
+    {
+     "tool": "apps.open",
+     "args": {
+      "name": "terminal"
+     },
+     "ok": true,
+     "message": "opened terminal"
+    },
+    {
+     "tool": "apps.window",
+     "args": {
+      "app": "terminal",
+      "action": "left"
+     },
+     "ok": false,
+     "message": "apps.window: There is no open window of 'terminal'."
+    }
+   ]
+  },
+  {
+   "task": "wd-04",
+   "category": "Apps and windows",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "Put the calculator on the left half of the screen and close the terminal",
+   "success": false,
+   "why": "'terminal' still in running_apps",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 2604.15,
+   "settle_ms": 0.0,
+   "model_calls": 3,
+   "tokens_in": 10866,
+   "tokens_out": 114,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.87,
+    "perceive": 0.28,
+    "plan": 2114.97,
+    "model_load": 17.15,
+    "prompt_eval": 667.07,
+    "generate": 1723.7,
+    "check": 416.14,
+    "confirm_wait": 0.04,
+    "act": 66.31,
+    "verify": 0.0
+   },
+   "steps": 2,
+   "confirmations": 2,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "apps.window",
+     "args": {
+      "app": "calculator",
+      "action": "left"
+     },
+     "ok": true,
+     "message": "left: Calculator"
+    },
+    {
+     "tool": "apps.window",
+     "args": {
+      "app": "all",
+      "action": "minimize"
+     },
+     "ok": true,
+     "message": "minimize: Untitled - Notepad; Calculator; Windows PowerShell"
+    }
+   ]
+  }
+ ]
+}

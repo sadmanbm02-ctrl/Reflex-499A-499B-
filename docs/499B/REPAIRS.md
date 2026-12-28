@@ -111,13 +111,24 @@ not run again: the numbers above belong to the tag.
 | "Split it and train on it" for a second dataset trained on the split of the first one: the plan named the folder `split`, the new data went to `split (1)` because nothing is overwritten | A later step that names the file or folder an earlier step saves gets a reference to what was really saved (`_use_result` in `validate_plan`) |
 | "Split iris into 80% train and 20% test" failed: the plan left validation out, its usual 15% was added, and the sum was 115% | Shares left out divide what remains in the usual proportion 70:15:15, here nothing (`SplitArgs`) |
 | "Split it 80/20" put the 20% into validation and left no test part | One such pair in a request with one split means train and test, train the larger, unless the request speaks of validation (`split_in_two`). A hint in the tool's description was tried first and was not reliable (80/15/5) |
-| "Find files bigger than 10 MB" ended in a plan without end, and "what is the biggest file" in "done" without an answer: no tool looked at sizes | `files.find` can filter by size, sort by size or date, and stop after the first ones. "The old files" is still asked back |
+| "Find files bigger than 10 MB" ended in a plan without end, and "what is the biggest file" in "done" without an answer: no tool looked at sizes | `files.find` can filter by size, sort by size or date, and stop after the first ones. "Newest" means changed last, which need not be the file downloaded last. "The old files" is still asked back |
+| The question "which ones?" was skipped as soon as the search had any size filter. A plan with 500 MB for 500 KB, with the wrong direction or the wrong number of files would have moved other files than the user meant | It is skipped only if direction, size, order and number are those of the request. "All except the newest", "the second biggest" and "between 1 MB and 5 MB" are always asked (`_search_picks`) |
+| Asked for files "bigger than 5 KB" right after "bigger than 1 KB", the model planned 5 MB and reported one file instead of three. "What is the smallest file" sorted the files and named none | If the request states the size or the number clearly and the plan has one search that already picks by size or order, the value is taken from the request (`size_as_said`). It changed none of 1,865 recorded plans |
+| "Find lecture01.pdf and move it to Documents" was answered with "which file do you mean?" | "It" after such a first part is left to the plan, which is still checked before anything changes |
 | "Make a folder on the Desktop and move photo.jpg into it" failed: the plan looked for the photo where the new folder goes | If the file is not there and the request names no folder for it, it is looked for in the usual folders; more than one with that name is asked about (`_for_a_new_folder`) |
 
 In 444 recorded replays (main comparison, ablations, second model, repairs) no text argument kept a number from an earlier request, so the
 first fault did not touch a published result. 18 pairs of requests with other values (`qwen3:8b`, sandbox) showed no further wrong replay.
 Fifteen wordings of a split, one run each with the same model, gave the shares that were asked for.
-After the search options were added, the planner sets gave 191 of 205 with `qwen3:8b` (before 191) and 193 with `qwen3.5:9b` (before 191), and the whole test
-suite passed on Windows and Ubuntu.
-**Left as it is:** "delete the oldest file in Downloads" was planned as permanent deletion, which is always blocked; the message offers the trash.
+The size requests were first tried on files of a few bytes, where "bigger than 10 MB" can only find nothing. They were repeated with files of 200 KB,
+2 MB and 20 MB (`qwen3:8b`, one run each), which showed the KB/MB mistake above. An independent reading of the first version of `size_as_said` found four
+wrong cases, among them "no more than 5 MB" read as "more than"; all four are tests now. In 36 recorded file searches of the planner sets no plan had a
+filter that the request did not ask for.
+The planner sets, run again on the last commit with a code change (`a1d0bef`), gave 191 of 205 with `qwen3:8b` and 193 with `qwen3.5:9b`; before the
+search options it was 191 with both. The totals hide a shift: with `qwen3:8b` the requests that no tool can do fell from 14 to 12 of 18 and the held-out
+set from 18 to 17 of 18, while three other sets gained one each. With `qwen3.5:9b` the first of these rose from 14 to 15. The whole test suite passed
+on Windows and Ubuntu.
+**Left as it is:** deletions by size or age ("delete the biggest file", "delete the files under 1 MB") are often planned as permanent deletion, which is
+always blocked; the message offers the trash. A request that mentions a size in another part ("move all PDFs and find files over 5 MB") may be asked back
+without need.
 **Not caught:** a word instead of a number that the model wrote in its own words into such an argument.

@@ -113,8 +113,9 @@ class Person:
     def dark_mode(self, on: bool) -> None:
         self.setting(APPEARANCE, (710 if on else 510, 201))
 
-    def trash(self, name: str) -> None:  # what the file manager does for the Delete key
-        subprocess.run(["gio", "trash", str(self.home / "Desktop" / name)], check=True)
+    def trash(self, name: str, folder: str = "Desktop") -> None:
+        """What the file manager does for the Delete key."""
+        subprocess.run(["gio", "trash", str(self.home / folder / name)], check=True)
 
     def memory_in_use(self) -> str:
         kb = {k: int(v.split()[0]) for k, v in (
@@ -188,9 +189,9 @@ class WindowsPerson(Person):
         self.setting("colors", self.MODE)  # opens the list: light, dark, custom
         self.press("home", *["down"] * on, "enter")
 
-    def trash(self, name: str) -> None:
+    def trash(self, name: str, folder: str = "Desktop") -> None:
         self.open("file explorer")
-        self.go(str(self.home / "Desktop"))
+        self.go(str(self.home / folder))
         self.type(name)  # jumps to the file whose name starts like this
         self.press("delete")
         time.sleep(1)
@@ -248,6 +249,28 @@ def zip_and_show(p: Person, ending: str) -> None:
             z.write(path, path.name)
     p.open("file explorer")
     p.go(str(p.home / "Desktop"))
+
+
+def show(p: Person, folder: str) -> None:
+    p.open("file explorer")
+    p.go(str(p.home / folder))
+
+
+def move(p: Person, kind: str, folder: str, to: str) -> None:
+    (p.home / to).mkdir(exist_ok=True)
+    for path in list((p.home / folder).glob(kind)):
+        path.rename(p.home / to / path.name)
+
+
+def zip_kind(p: Person, kind: str, folder: str, to: str) -> None:
+    with zipfile.ZipFile(p.home / to / "files.zip", "w") as z:
+        for path in (p.home / folder).glob(kind):
+            z.write(path, path.name)
+
+
+def fetch(p: Person, name: str, folder: str) -> None:
+    with urlopen(f"http://{SITE}/files/{name}", timeout=10) as r:  # noqa: S310
+        (p.home / folder / name).write_bytes(r.read())
 
 
 def ip_address(p: Person) -> str:
@@ -397,6 +420,64 @@ SOLVED = {
     "rt-21": (copy_text, ("Bus 12 leaves from gate 3",), ("Return the key to room 9",)),
     "rt-22": (lambda p, kind: [f.unlink() for f in (p.home / "Documents").glob(kind)],
               ("*.bak",), ("*.old",)),
+    # The 40 tasks of "Nothing left out": fo-* are ordinary, fp-* have several parts.
+    "fo-01": (move, ("*.docx", "Downloads", "Documents"), ("*.xlsx", "Downloads", "Documents")),
+    "fo-02": (lambda p, name: (p.home / "Desktop" / name).mkdir(),
+              ("Semester 8",), ("Club photos",)),
+    "fo-03": ("trash", ("old-list.txt", "Documents"), ("draft-1.txt", "Documents")),
+    "fo-04": (lambda p, a, b: (p.home / "Desktop" / a).rename(p.home / "Desktop" / b),
+              ("scan001.pdf", "passport.pdf"), ("scan002.pdf", "visa.pdf")),
+    "fo-05": (zip_kind, ("*.jpg", "Pictures", "Pictures"), ("*.png", "Pictures", "Pictures")),
+    "fo-06": (lambda p, kind: str(len(list((p.home / "Music").glob(kind)))),
+              ("*.mp3",), ("*.wav",)),
+    "fo-07": (lambda p, name: next(p.home.glob(f"Documents/**/{name}")).parent.relative_to(
+        p.home).as_posix(), ("lease.pdf",), ("warranty.pdf",)),
+    "fo-08": ("open", ("calculator",), ("text editor",)),
+    "fo-09": ("close", ("calculator",), ("text editor",)),
+    "fo-10": ("volume", (40,), (70,)),
+    "fo-11": ("dark_mode", (False,)),
+    "fo-12": ("mute", ()),
+    "fo-13": (copy_text, ("Room 512 at noon",), ("Bring two pens",)),
+    "fo-14": (write, ("milk.txt", "buy milk and bread"), ("bank.txt", "ask for a new card")),
+    "fo-15": (read, ("Documents/flight.txt", "gate is (.+)"),
+              ("Documents/flight.txt", "seat is (.+)")),
+    "fo-16": (lambda p, name: (p.open("browser"), p.go(f"{SITE}/{name}")),
+              ("course.html",), ("library.html",)),
+    "fo-17": (fetch, ("marks.csv", "Downloads"), ("heights.csv", "Downloads")),
+    "fo-18": (read, ("gym.html", "Boxing: (.+?),"), ("gym.html", "Swimming: (.+?),")),
+    "fo-19": (lambda p: f"{psutil.disk_usage(str(p.home)).free / 1e9:.0f} GB", ()),
+    "fo-20": ("loudness", ()),
+    "fp-01": (copy_as, ("Documents", "cv.docx", "cv-2027.docx"),
+              ("Documents", "plan.xlsx", "plan-new.xlsx")),
+    "fp-02": (lambda p, a, b: shutil.copy(p.home / "Desktop" / a, p.home / "Pictures" / b),
+              ("logo.png", "club-logo.png"), ("team.jpg", "club-team.jpg")),
+    "fp-03": ("open", ("settings", "calculator"), ("settings", "text editor")),
+    "fp-04": (lambda p: (p.close("calculator"), p.close("terminal")), ()),
+    "fp-05": (swap, ("text editor", "browser"), ("calculator", "browser")),
+    "fp-06": ("type", ("The meeting is on Friday",), ("Nadia has the keys",)),
+    "fp-07": (lambda p, sum_: (p.type(sum_), p.press("enter")), ("125+75",), ("260+45",)),
+    "fp-08": (rewrite_note, ("The rent is paid",), ("The car is ready",)),
+    "fp-09": (lambda p, kind, to: (move(p, kind, "Downloads", to), show(p, to)),
+              ("*.pptx", "Desktop/Slides"), ("*.pdf", "Desktop/Papers")),
+    "fp-10": (lambda p, kind: (zip_kind(p, kind, "Documents", "Desktop"), show(p, "Documents")),
+              ("*.csv",), ("*.txt",)),
+    "fp-11": (lambda p, percent, app: (p.volume(percent), p.dark_mode(True), p.open(app)),
+              (25, "browser"), (45, "calculator")),
+    "fp-12": (lambda p, name, text: ((p.home / "Documents" / name).write_text(text),
+                                     copy_text(p, text)),
+              ("call.txt", "Call Rafi at 6"), ("fee.txt", "Pay the club fee")),
+    "fp-13": (lambda p, what: copy_text(p, read(p, "Documents/bank.txt", what)),
+              ("number: (.+)",), ("code: (.+)",)),
+    "fp-14": (lambda p: write(p, "bus.txt", read(p, "trip.html", "Bus leaves: (.+?)<")), ()),
+    "fp-15": (fetch, ("lab5.pdf", "Desktop"), ("lab4.pdf", "Desktop")),
+    "fp-16": (lambda p, *names: [p.trash(name, "Downloads") for name in names],
+              ("a.tmp", "b.log"), ("c.bak", "d.old")),
+    "fp-17": (lambda p, *names: [move(p, name, "Downloads", "Documents") for name in names],
+              ("bill.pdf", "ticket.pdf"), ("photo.jpg", "map.png")),
+    "fp-18": (search, ("statistics",), ("networks",)),
+    "fp-19": (follow, (2,), (6,)),
+    "fp-20": (lambda p, name, app: (copy_file_text(p, name), p.window(app) or p.open(app)),
+              ("hours.txt", "text editor"), ("motto.txt", "browser")),
 }
 
 
@@ -437,7 +518,7 @@ def attempt(task: dict, person: Person) -> list[str]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Prove that every test task can be done.")
     parser.add_argument("--only", default=None, help="comma-separated task ids")
-    parser.add_argument("--suite", default="test", help="test or repair-test")
+    parser.add_argument("--suite", default="test", help="test, repair-test or fresh-test")
     args = parser.parse_args(argv)
     person = (WindowsPerson if sys.platform == "win32" else Person)(this_machine(serve()))
     tasks = [t for t in load_tasks(args.suite)

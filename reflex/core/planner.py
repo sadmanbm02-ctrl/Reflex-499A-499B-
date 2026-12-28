@@ -234,6 +234,17 @@ def rename_the_copy(steps: list[Step]) -> list[Step]:
     return steps
 
 
+def split_in_two(request: str, steps: list[Step]) -> list[Step]:
+    """ "Split it 80/20" means train and test; the small model gives val a part of it."""
+    shares = re.search(r"(?<![\d/:.])(\d\d)\s?[/:]\s?(\d\d)(?!\d|\s?[/:]\s?\d)", request)
+    if shares and not re.search(r"\b(val|dev)", request, re.I):
+        train, test = int(shares[1]), int(shares[2])
+        for step in steps:
+            if step.tool == "data.split" and train + test == 100:
+                step.args.update(train=train / 100, val=0, test=test / 100)
+    return steps
+
+
 def cannot_do(request: str, steps: list[Step]) -> str | None:
     """Why steps do something now that was asked for later, or to the PC instead of an app.
 
@@ -545,6 +556,7 @@ class Planner:
                 if self._schema and len(plan.steps) >= MAX_STEPS:
                     raise PlanError(f"{MAX_STEPS} steps and no end, so it may be wrong or cut "
                                     "off. Ask for fewer things at once")
+                split_in_two(request, plan.steps)
                 validate_plan(plan, self.os_name)
         except (PlanError, ValueError) as exc:
             return PlanOutcome(None, resp, f"invalid plan from the model: {exc}")

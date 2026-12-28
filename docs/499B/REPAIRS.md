@@ -102,14 +102,17 @@ repairing and prove little.
 
 ## Repaired after the score (28 December 2026)
 
-Found while the demo was rehearsed. Both gave a wrong result with "done". They are in this branch, but not in the tag `repairs-final`, and the 22 tasks were
+Found while the demo was rehearsed and in the search for similar faults after it. The first two gave a wrong result with "done". They are in this branch, but not in the tag `repairs-final`, and the 22 tasks were
 not run again: the numbers above belong to the tag.
 
 | Fault | Repair |
 |---|---|
 | After "work out 47 times 12", the request "work out 25 times 16" replayed the learned skill and answered 564 instead of 400. One argument had become a blank, another kept "Calculate 47 multiplied by 12" | If a text argument keeps a number that the trigger does not ask for, the skill is stored for exactly this request only (`_fixed_numbers`) |
 | "Split it and train on it" for a second dataset trained on the split of the first one: the plan named the folder `split`, the new data went to `split (1)` because nothing is overwritten | A later step that names the file or folder an earlier step saves gets a reference to what was really saved (`_use_result` in `validate_plan`) |
+| "Split iris into 80% train and 20% test" failed: the plan left validation out, its usual 15% was added, and the sum was 115% | Shares left out divide what remains in the usual proportion 70:15:15, here nothing (`SplitArgs`) |
+| "Split it 80/20" gave 80/20/0 or 80/15/5 (train/validation/test), depending on the model's plan | Two shares that make 100 mean train and test, unless the request speaks of validation (`split_in_two`) |
 
 In 444 recorded replays (main comparison, ablations, second model, repairs) no text argument kept a number from an earlier request, so the
-first fault did not touch a published result. 18 pairs of requests with other values (`qwen3:8b`, sandbox) showed no further case.
+first fault did not touch a published result. 18 pairs of requests with other values (`qwen3:8b`, sandbox) showed no further wrong replay.
+Ten wordings of a split, one run each with the same model, gave the shares that were asked for.
 **Not caught:** a word instead of a number that the model wrote in its own words into such an argument.

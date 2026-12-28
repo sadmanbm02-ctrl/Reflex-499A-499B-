@@ -6,6 +6,7 @@ import json
 from types import SimpleNamespace
 
 import pytest
+from pydantic import ValidationError
 
 import reflex.tools  # noqa: F401
 from reflex.core.planner import (
@@ -15,6 +16,7 @@ from reflex.core.planner import (
     ends_with_save,
     is_question,
     rename_the_copy,
+    split_in_two,
     without_window_buttons,
 )
 from reflex.core.schemas import Plan, Step
@@ -25,6 +27,7 @@ from reflex.llm.client import LLMResponse
 from reflex.memory.skills import trigger_regex
 from reflex.perception.page import without_address
 from reflex.safety.policy import Risk
+from reflex.tools.data import SplitArgs
 from reflex.tools.registry import REGISTRY
 
 
@@ -318,3 +321,45 @@ def test_training_uses_the_split_just_made(agent, home):
     out = agent.executor.run(plan, "download the iris dataset, split it and train knn", 1)
     assert out.ok, out.message
     assert (home / "Downloads" / "split (1)" / "train.csv").is_file()
+
+
+@pytest.mark.parametrize("given, shares", [
+    ({}, (0.7, 0.15, 0.15)), ({"train": 0.8, "test": 0.2}, (0.8, 0, 0.2)),
+    ({"train": 0.8, "val": 0.2}, (0.8, 0.2, 0)), ({"train": 0.8}, (0.8, 0.1, 0.1)),
+    ({"test": 0.15}, (0.7, 0.15, 0.15)), ({"train": 0.6, "test": 0.4}, (0.6, 0, 0.4)),
+    ({"train": 0.6667, "test": 0.3334}, (0.6667, 0, 0.3334)),
+    ({"train": 0.8, "val": 0.1, "test": 0.1}, (0.8, 0.1, 0.1))])
+def test_a_share_left_out_of_a_split_gets_what_remains(given, shares):
+    args = SplitArgs.model_validate({"path": "iris.csv", **given})
+    assert (args.train, args.val, args.test) == pytest.approx(shares)
+
+
+@pytest.mark.parametrize("given", [
+    {"train": 0.8, "test": 0.3}, {"train": 0.5, "val": 0.1, "test": 0.1}, {"train": 0, "test": 1},
+    {"train": "a lot"}])
+def test_shares_that_do_not_add_up_are_still_refused(given):
+    with pytest.raises(ValidationError):
+        SplitArgs.model_validate({"path": "iris.csv", **given})
+
+
+def test_an_80_20_split_has_no_validation_part(agent, home):
+    pytest.importorskip("sklearn")
+    out = agent.executor.run(validate_plan(Plan(plan_id="p", steps=[
+        Step(id="s1", tool="data.fetch", args={"name": "iris"}),
+        Step(id="s2", tool="data.split", args={"path": "$s1.path", "train": 0.8, "test": 0.2}),
+        Step(id="s3", tool="data.train", args={"path": "$s2.path", "target": "$s1.target",
+                                               "model": "knn"})]), "windows"), "split iris", 1)
+    assert out.ok, out.message
+    assert out.outputs["s2"]["counts"] == {"train": 120, "test": 30}
+
+
+@pytest.mark.parametrize("request_, shares", [
+    ("split iris 80/20", {"train": 0.8, "val": 0, "test": 0.2}),
+    ("split it 75:25 and train knn on it", {"train": 0.75, "val": 0, "test": 0.25}),
+    ("split iris 80/10/10", None), ("split iris 80/20 into train and validation", None),
+    ("split the file of 20/12/2026", None), ("split iris 80/30", None)])
+def test_two_shares_in_a_request_mean_train_and_test(request_, shares):
+    planned = {"train": 0.8, "val": 0.15, "test": 0.05}  # what the model really wrote
+    steps = split_in_two(request_, [Step(id="s1", tool="data.split",
+                                         args={"path": "iris.csv", **planned})])
+    assert steps[0].args == {"path": "iris.csv", **(shares or planned)}

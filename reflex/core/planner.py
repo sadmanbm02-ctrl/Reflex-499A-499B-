@@ -205,6 +205,17 @@ def is_question(request: str) -> bool:
         text.endswith("?") or bool(re.search(_QUESTION, text)))
 
 
+def open_the_settings(request: str, steps: list[Step]) -> list[Step]:
+    """ "I need the browser and the settings": the app is meant where the model reads a setting."""
+    reads = [s for s in steps if s.tool == "settings.read"]
+    if not reads or is_question(request) or not re.search(
+            r"(?<!\bin )(?<!\bfrom )\b(?:the|my) settings\b(?! (?:of|for|on|in)\b)", request,
+            re.IGNORECASE):
+        return steps
+    reads[0].tool, reads[0].args = "apps.open", {"name": "settings"}
+    return [s for s in steps if s not in reads[1:]]
+
+
 def answer_it(request: str, steps: list[Step]) -> list[Step]:
     """A question about a file or a page: let the model answer from the text, because showing
     the start of the text, or only opening the page, is no answer."""
@@ -616,6 +627,7 @@ class Planner:
         reason = None
         try:
             plan = parse_plan(resp.text)
+            plan.steps = open_the_settings(request, plan.steps)
             if not is_question(request) and _reads_no_setting(plan):  # "open the settings"
                 resp = self._again(resp, user + _NO_READ, schema)
                 plan = parse_plan(resp.text)

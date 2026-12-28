@@ -7,7 +7,13 @@ from types import SimpleNamespace
 import pytest
 
 from reflex.core.left_out import apps_to_close, left_out, only_apps, other_order
-from reflex.core.planner import _ui_steps, close_what_is_named, name_the_copy, take_only
+from reflex.core.planner import (
+    _ui_steps,
+    close_what_is_named,
+    name_the_copy,
+    open_the_settings,
+    take_only,
+)
 from reflex.core.schemas import Plan, Step
 from reflex.core.unclear import point_at, question
 from reflex.perception.pick import app_left_alone, changes_open_document
@@ -147,6 +153,21 @@ def test_only_one_value_of_a_text_is_passed_on():
     whole = [Step(id="s1", tool="files.read_text", args={"path": "~/router.txt"}),
              Step(id="s2", tool="clipboard.copy", args={"text": "$s1.text"}, after=["s1"])]
     assert take_only("Copy the text of router.txt to the clipboard", whole) == whole
+
+
+@pytest.mark.parametrize("request_, tools", [
+    ("I need the browser and the settings, please open both", ["apps.open", "apps.open"]),
+    ("Can you get me the terminal and the settings?", ["apps.open", "apps.open"]),
+    ("Open the browser and check in the settings whether Wi-Fi is on",
+     ["apps.open", "settings.read", "settings.read"]),
+    ("Is Wi-Fi on in the settings?", ["apps.open", "settings.read", "settings.read"]),
+])
+def test_the_settings_are_an_app_unless_a_setting_is_asked_for(request_, tools):
+    steps = _steps(("apps.open", {"name": "browser"}), ("settings.read", {"setting": "other"}),
+                   ("settings.read", {"setting": "wifi"}))
+    steps = open_the_settings(request_, steps)
+    assert [s.tool for s in steps] == tools
+    assert (steps[1].args == {"name": "settings"}) == (len(tools) == 2)
 
 
 def test_call_it_names_the_copy():

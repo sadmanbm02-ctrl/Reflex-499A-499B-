@@ -89,6 +89,15 @@ def _use_result(value: Any, saved: str, ref: str) -> Any:
     return value
 
 
+def use_results(steps: list[Step]) -> None:
+    """A later step must read what an earlier one made, not an older file with that name."""
+    for i, step in enumerate(steps):
+        if saved := _saved_as(step):
+            for later in steps[i + 1:]:
+                later.args = {k: _use_result(v, saved, f"${step.id}.path")
+                              for k, v in later.args.items()}
+
+
 def validate_plan(plan: Plan, os_name: str) -> Plan:
     """Raise ``PlanError`` if the plan cannot be run safely as written."""
     ids = [s.id for s in plan.steps]
@@ -100,12 +109,7 @@ def validate_plan(plan: Plan, os_name: str) -> Plan:
         raise PlanError("only one of sleep, restart and shut down can be in a plan")
     for step in last:
         step.after = [i for i in ids if i != step.id]
-    for i, step in enumerate(plan.steps):
-        # A later step must read what this one made, not an older file with that name.
-        if saved := _saved_as(step):
-            for later in plan.steps[i + 1:]:
-                later.args = {k: _use_result(v, saved, f"${step.id}.path")
-                              for k, v in later.args.items()}
+    use_results(plan.steps)
     for step in plan.steps:
         tool = REGISTRY.get(step.tool)
         rung = {"ui": "R2", "screen": "R3"}

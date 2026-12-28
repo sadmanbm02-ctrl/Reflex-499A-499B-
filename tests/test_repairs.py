@@ -24,9 +24,9 @@ from reflex.core.planner import (
 from reflex.core.schemas import Plan, Step
 from reflex.core.unclear import point_at, question, size_as_said
 from reflex.core.validate import validate_plan
-from reflex.learning.compiler import compile_run
+from reflex.learning.compiler import compile_run, learned_wrong
 from reflex.llm.client import LLMResponse
-from reflex.memory.skills import trigger_regex
+from reflex.memory.skills import Skill, trigger_regex
 from reflex.perception.page import without_address
 from reflex.safety.policy import Risk
 from reflex.tools.data import SplitArgs
@@ -296,6 +296,30 @@ def test_a_learned_sum_does_not_answer_the_next_one(agent, instruction, reused):
     trigger = trigger_regex(skill.triggers[0], skill.slots)
     assert trigger.match(request)
     assert bool(trigger.match("work out 25 times 16")) is reused
+
+
+def test_a_wrong_skill_from_an_older_version_is_learned_again(agent, monkeypatch):
+    def copy(text):
+        return Step(id="s1", tool="clipboard.copy", args={"text": text})
+
+    agent.skills.save(Skill(name="old", triggers=["remember the sum {text}"], state="active",
+                            slots={"text": "str"}, os_tags=["linux", "windows"],
+                            steps=[copy("47 times 12 is 564").model_dump()]))
+    _plan(monkeypatch, agent, copy("400"))
+    result = agent.handle("remember the sum 25 times 16")
+    agent.wait_background()
+    assert result.rung == "R1" and result.success and "older version" in str(result.warnings)
+    assert agent.skills.get("old").state == "demoted"
+    assert agent.handle("remember the sum 25 times 16").rung == "R0"  # the new skill
+
+
+def test_an_older_skill_that_names_its_own_split_is_not_replayed():
+    split = Step(id="s1", tool="data.split", args={"path": "~/a.csv", "out": "~/split"})
+    for path, wrong in [("~/split/train.csv", True), ("$s1.path/train.csv", False)]:
+        train = Step(id="s2", tool="data.train", args={"path": path, "target": "y"})
+        skill = Skill(name="s", triggers=["split and train"], slots={}, os_tags=["linux"],
+                      steps=[split.model_dump(), train.model_dump()])
+        assert learned_wrong(skill, skill.to_plan({})) is wrong
 
 
 @pytest.mark.parametrize("made, saved", [

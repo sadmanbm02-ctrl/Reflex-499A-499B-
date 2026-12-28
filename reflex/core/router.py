@@ -40,7 +40,7 @@ from reflex.core.planner import Planner, cannot_do
 from reflex.core.schemas import EpisodeResult, Plan, Risk, Step
 from reflex.core.unclear import point_at, question
 from reflex.core.validate import INNER_RE, READ_ONLY
-from reflex.learning.compiler import compile_run
+from reflex.learning.compiler import compile_run, learned_wrong
 from reflex.llm.client import LLMClient
 from reflex.memory.db import Database
 from reflex.memory.episodes import EpisodeLog
@@ -668,8 +668,13 @@ class Router:
 
     def _failed_precondition(self, match: SkillMatch, request: str) -> str | None:
         # the same rules as for a new plan: "wake me tomorrow at 7 am" may now mean today
-        if reason := cannot_do(request, match.skill.to_plan(match.values).steps):
+        plan = match.skill.to_plan(match.values)
+        if reason := cannot_do(request, plan.steps):
             return reason
+        if match.skill.state != "builtin" and learned_wrong(match.skill, plan):
+            match.skill.state = "demoted"  # so this run can teach it again
+            self.skills.save(match.skill)
+            return "learned by an older version, which could repeat an old result"
         for pre in match.skill.preconditions:
             if pre.get("type") == "path_exists":
                 values = {k: (int(v) if match.skill.slots.get(k) == "int" else v)

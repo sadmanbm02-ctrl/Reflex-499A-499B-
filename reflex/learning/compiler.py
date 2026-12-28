@@ -29,7 +29,7 @@ import re
 from typing import Any
 
 from reflex.core.schemas import Plan, StepRecord
-from reflex.core.validate import INNER_RE, REF_RE
+from reflex.core.validate import INNER_RE, REF_RE, use_results
 from reflex.memory.skills import Skill, SkillStore, normalize_request, render, trigger_regex
 from reflex.tools.registry import REGISTRY
 
@@ -232,6 +232,14 @@ def _fixed_numbers(value: Any, trigger: str) -> bool:
         return any(_fixed_numbers(v, trigger) for v in value)
     return (isinstance(value, str)
             and not set(_NUMBER_RE.findall(value)) <= set(_NUMBER_RE.findall(trigger)))
+
+
+def learned_wrong(skill: Skill, plan: Plan) -> bool:
+    """Was it learned before two repairs of version 1.0, so that ``plan``, its replay, would give
+    an old sum or read an old file? A skill learned now is never like that."""
+    linked = plan.model_copy(deep=True)
+    use_results(linked.steps)
+    return linked != plan or bool(skill.slots) and _fixed_numbers(skill.steps, skill.triggers[0])
 
 
 # Slot shapes from narrow to wide: a wider shape accepts every value of a narrower one.

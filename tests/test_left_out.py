@@ -407,3 +407,25 @@ def test_word_files_have_other_endings(agent):
     found = tool.run(tool.args.model_validate({"root": "~/Documents", "pattern": "*.word"}),
                      agent.ctx)
     assert found.output["count"] == 2
+
+
+@pytest.mark.parametrize("request_, steps", [
+    ("I have two photos and a 2.4GB video; where do they live?",
+     [("files.find", {"root": "~/Videos", "pattern": "*", "order": "largest"})]),
+    ("Download 127.0.0.1:8123/search.svg and save it alongside the index.html file in Documents",
+     [("web.download", {"url": "http://127.0.0.1:8123/search.svg", "folder": "~/Documents"})]),
+    ("Dark mode is off again, can you fix that?", [("settings.set_dark_mode", {"enabled": True})]),
+    ("Find the files I named in the note", [("files.read_text", {"path": "~/note.txt"})]),
+])
+def test_everyday_words_that_are_no_names(request_, steps):
+    """Correct plans for everyday requests (29 December) that were planned again or stopped."""
+    assert left_out(request_, _steps(*steps)) is None
+
+
+@pytest.mark.parametrize("request_, steps, missing", [
+    ("Rename a.mp4 to 2.4GB.mp4", [("files.find", {"root": "~", "pattern": "a.mp4"})], "2.4GB.mp4"),
+    ("The third column of a.csv is wrong. Could you fix that?",
+     [("files.read_text", {"path": "~/a.csv"}), ("ai.ask", {"text": "$s1.text"})], "fix that"),
+])
+def test_what_looks_like_them_is_still_missed(request_, steps, missing):
+    assert missing in left_out(request_, _steps(*steps))

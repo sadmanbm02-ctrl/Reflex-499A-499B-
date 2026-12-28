@@ -36,6 +36,10 @@ opened instead of downloaded (web-05), and a new file was written instead of the
 * **Small repairs of the same kind:** a new name after "call it" goes to the copy; only the asked value of a file is put on the clipboard;
   changes to the open document are made in its window and not in a new file; "Word files" are `.docx` files; a folder that the planner
   made up is replaced when the file is somewhere else; "delete the .old files" asks for nothing when `.old` is an ending.
+* **"Add a line" keeps the old text.** `qwen3.5:9b` planned to write the new line over the whole list. For such requests the tool now adds the text at the end and
+  leaves every old byte as it is; `reflex undo` takes it back. A file that is not UTF-8 is refused. The model does not see this option. The second check reads
+  "Add a line at the end of a file" for such a step. Adding a line to a file that the user names asks nothing, because nothing is lost; for any other existing file Reflex asks first.
+* **Quoted words are written exactly as they stand** (append 'call mum' was planned as "Call Mum").
 
 The check was first tried on 4,409 recorded plans of runs that had passed. It raised 6 alarms. All six belong to `wd-04` runs that moved the wrong window,
 which the check of that practice task had missed.
@@ -64,3 +68,26 @@ computer. The old code passed two of these runs by writing the file directly, pa
 `inapp-01` (dev) needs an open document, which this desktop does not have; it never worked there. The two single failures of the main tasks (`apps-04`: the settings;
 `multi-02`: the folder at the end) led to two of the later repairs. Open with `qwen3:8b`: `rt-07` (it searches for twelve endings of Word files) and `rt-15` (it reads the shop
 page instead of searching in it).
+
+## Everyday requests: does the check stop good plans? (29 December 2026)
+
+The recorded plans come from our own tasks, so they say little about other people's wording. `mimo-v2.6:9b` therefore wrote 166 everyday requests in two sets. They
+were only planned, not run, and we read every alarm ourselves. An alarm means one more planning; "stopped" means that the second plan had an alarm too and nothing would run.
+
+| Set | Model | Requests | Alarms | Stopped | Stopped although the plan was right |
+|---|---|---|---|---|---|
+| 1 | `qwen3.5:9b` | 77 | 17 | 10 | 7 |
+| 1 | `qwen3:8b` | 77 | 5 | 3 | 3 |
+| 2 | `qwen3.5:9b` | 89 | 26 | 12 | 3 |
+| 2 | `qwen3:8b` | 89 | 13 | 6 | 0 |
+
+The table shows what we found **before** the repairs that each set led to, so it is not the rate of the final code. Six of the seven, all three, and two of the last three are repaired.
+The repairs of set 2 only made the check less strict: "2.4GB" is a size and no file; the file in "save it alongside index.html" is only a place (one model had
+then named the download `index.html`); "can you fix that?" is also answered by a setting; "the files I named in the note" names no file "in".
+From here on only alarms on right plans, and harm, were repaired. No new rules were added, so that the check does not grow around these requests.
+
+**Known and left:** "open the folder, I want to see the README.txt in there" and "I wrote a.txt with the sentence "…". Can you move it?" are stopped although the plan is right.
+Nothing is changed on the computer in such a case; Reflex says which words it could not place. Many of the other stopped requests ask for something no tool can do (install a package) or
+do not say which file is meant.
+
+**The prompt and the list of tools are the same as before this round**: the text that the model gets has the same SHA-256 on Windows and on Ubuntu.

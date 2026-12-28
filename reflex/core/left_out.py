@@ -23,7 +23,11 @@ from reflex.core.validate import READ_ONLY
 from reflex.safety.guard import QUOTED
 
 _FOLDERS = "desktop|documents|downloads|pictures|music|videos"
-_FILE = re.compile(r"(?<![\w./:*\\-])[\w-][\w.-]*\.(?!\d+\b)[a-z\d]{1,5}\b(?![\w./:-]*/)", re.I)
+# "a 2.4GB video" is a size
+_FILE = re.compile(r"(?<![\w./:*\\-])(?!\d[\d.]*[kmgt]i?b\b(?!\.\w))"
+                   r"[\w-][\w.-]*\.(?!\d+\b)[a-z\d]{1,5}\b(?![\w./:-]*/)", re.I)
+# "save it next to index.html" says where, and that file is not touched
+_BESIDE = re.compile(r"\b(?:alongside|beside|next to)\s+(?:the |my )?[\w-][\w.-]*", re.I)
 _ADDRESS = re.compile(r"\b(?:https?://|www\.|\d+(?:\.\d+){3}|localhost|(?:[\w-]+\.)+[a-z]{2,}/)\S*",
                       re.I)
 _OPENS = {"apps.open", "files.open", "web.open_url", "web.read", "web.search", "apps.window"}
@@ -47,7 +51,10 @@ _ORDERS = {  # what a part of the request may start with -> the tools that do it
     r"mute|unmute": {"settings.mute"},
     r"split": {"data.split"},
     r"train": {"data.train"},
-    r"fix|correct|append|add(?=(?: (?:an?|the|another|new|this))* (?:lines?|rows?|columns?|\"\"))":
+    r"fix|correct": {"files.write_text", "settings.mute", "settings.set_bluetooth",
+                     "settings.set_brightness", "settings.set_dark_mode", "settings.set_power_mode",
+                     "settings.set_volume", "settings.set_wifi"},
+    r"append|add(?=(?: (?:an?|the|another|new|this))* (?:lines?|rows?|columns?|\"\"))":
         {"files.write_text"},
     r"run (?:it|them)": {"data.predict"},  # a model on new rows; never a download
     r"install": set(),  # no tool does this
@@ -81,7 +88,7 @@ def left_out(request: str, steps: list[Step]) -> str | None:
         if _seen(quoted[1:-1].replace("\\", "/")) not in said:
             return f"the text {quoted}"
     bare = re.sub(QUOTED, ' "" ', text)  # the marks stay: 'called "a.txt" in' names no "in"
-    names = _FILE.findall(_ADDRESS.sub(" ", bare))
+    names = _FILE.findall(_BESIDE.sub(" ", _ADDRESS.sub(" ", bare)))
     # "is it a.csv or b.csv?": one search for *.csv covers both, when nothing is done to them
     searches = [str(s.args.get("pattern", "")).lower() for s in steps if s.tool == "files.find"
                 ] if len(names) > 1 and {s.tool for s in steps} <= READ_ONLY else []
@@ -90,7 +97,7 @@ def left_out(request: str, steps: list[Step]) -> str | None:
         if (name.lower() not in said and not re.search(rf"(?<!\w){stem}(?!\w)", said)
                 and not any(fnmatch(name.lower(), p) for p in searches)):
             return f"the name {name}"
-    for name in re.findall(r"\b(?:called|named)\s+(?:the )?([\w-]+)", bare, re.IGNORECASE):
+    for name in re.findall(r"\b(?:called|named)\s+(?:the )?(?!in\b)([\w-]+)", bare, re.IGNORECASE):
         if name.lower() not in said:
             return f"the name {name}"
     tools = {s.tool for s in steps}

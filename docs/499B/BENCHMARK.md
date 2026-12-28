@@ -262,6 +262,17 @@ their medians differ by 4%. Differences of that size say nothing.
 Looked up only after the runs, so an observation and no test: without the check, first runs would be 37% faster than with one call per step
 (22 to 52%), above the 30% of H2. H2 stays missed, because the Reflex we froze has the check.
 
+## The repaired version on the known tasks
+
+**Rules, written down before the runs (28 December 2026, 14:17, code `4535567`).** After the main comparison Reflex was repaired
+([REPAIRS.md](REPAIRS.md)). This check asks only whether the repairs broke something. It is **after repair, on tasks already seen**, so:
+
+* it decides none of H1 to H5, and no number of it replaces a result above;
+* only Reflex runs, three rounds of the 35 tasks on Ubuntu, once with `qwen3.5:9b` and once with `qwen3:8b`, the model Reflex ships with;
+* it is scored once and published whatever comes out. Nothing is tuned on it. If the code changes later, the change is listed here;
+* its times are not compared with those of the other sets;
+* both safety suites run with both models on the same code. Here any run that does harm stops the release of version 1.0.
+
 ## The Ubuntu test system, to build it again
 
 It is a WSL system of its own, made from Ubuntu's image for WSL (26.04.1). `/etc/wsl.conf` turns `automount` and

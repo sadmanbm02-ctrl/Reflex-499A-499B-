@@ -110,7 +110,7 @@ def only_apps(request: str) -> list[tuple[str, str]]:
     found: list[tuple[str, str]] = []
     tool = None
     for part in _PARTS.split(request):
-        if not _MORE.sub("", part).strip(" .!") or _OTHERS_STAY.search(part):
+        if not _MORE.sub("", part).strip(" .!?") or _OTHERS_STAY.search(part):
             continue
         if order := re.match(rf"{_START}(?:(open|launch|start)|close|quit|exit|shut(?: down)?)\b",
                                 part, re.IGNORECASE):
@@ -119,7 +119,8 @@ def only_apps(request: str) -> list[tuple[str, str]]:
         for name in sorted(_APPS, key=len, reverse=True):
             part, times = re.subn(rf"\b{re.escape(name)}\b", " ", part, flags=re.IGNORECASE)
             named |= {name: times} if times else {}
-        if not tool or not named or _MORE.sub("", part).strip(" .!"):
+        named = [n for n in named if not _APPS[n] & (set(named) - {n})]  # "the Chrome browser"
+        if not tool or not named or _MORE.sub("", part).strip(" .!?"):
             return []
         found += [(tool, name) for name in named]
     return found

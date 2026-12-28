@@ -121,6 +121,8 @@ def test_apps_to_close_come_from_the_request_and_never_from_a_list():
     ("Open the calculator, the terminal and the browser.", "open calculator, open terminal, "
                                                            "open browser"),
     ("Shut the terminal, please", "close terminal"),
+    ("Close the Chrome browser", "close chrome"),
+    ("Can you open the calculator?", "open calculator"),
     ("Close the browser and shut down", ""),
     ("Shut down the computer", ""),
     ("Open the calculator and work out 5 times 3", ""),

@@ -205,7 +205,7 @@ Reflex Compiler and the undo journal.
 A request guard first refuses forbidden kinds of request, such as formatting a drive, without any model.
 If a learned skill matches the words, R0 fills in the new values and runs it. Otherwise the local model writes a plan of at most 12 steps over
 the tool catalogue. The Safety Shield rates every step as safe, to be confirmed, or blocked. The executor runs independent steps in parallel,
-checks each result and records how to undo it. A verified plan becomes a skill.
+checks each result and records how to undo it. A plan whose steps all passed becomes a skill.
 
 Small local models made two mistakes often enough to need rules of their own. They planned something similar when no tool covered the request, and
 they added steps nobody had asked for, such as a notification. A plan that changes something therefore gets a second short question to the same model: does it do what
@@ -599,6 +599,10 @@ new tasks.
   \item \textbf{The baselines are ours.} B1 follows a published design but uses a 9B model. A large hosted model would solve more tasks. The comparison says which design is better with the same small model, and nothing about the best
         agents available.
   \item \textbf{The sample is small.} 35 short tasks in English, on local web pages. The intervals show how wide the uncertainty is. The test requests had been read before the last repairs before the freeze.
+  \item \textbf{Two silent errors in the evaluated version.} We found them after the runs, while rehearsing the demonstration. After ``work out 47 times 12'' the request ``work out 25 times 16''
+        got the old answer, 564, from the learned skill, and a second dataset was trained on the split of the first. Both times every step passed its check and Reflex said ``done''. We
+        looked for both in the recorded runs and found neither. They are repaired on the branch of Section~\ref{sec:repairs}, with tests but without a new score. An 80/20 split without a validation part, which the
+        evaluated version refuses or cuts differently, was repaired there too.
   \item \textbf{Not run for real:} sleep, restart and shut down on either system; Bluetooth, power mode and timers on Ubuntu.
 \end{itemize}
 

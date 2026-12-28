@@ -165,11 +165,13 @@ times, all agents with the same local model.
 |---|---|
 | The model does not answer, or "Local model" has no tick | Start Ollama from the Start menu, wait ten seconds, ask again |
 | No internet | Leave out part 3. In step 5 ask for `iris` and in step 6 for `wine` instead of the two datasets: they come with the installed software (say so, nothing is downloaded). `iris` may ask twice, because the first plan can guess the wrong column and is repaired |
+| Step 6 shows the same score as step 5 (0.767) | It trained on the split of the first dataset, a known error of this version; neither rehearsal showed it. Say so; it is repaired in the branch `499B-repairs` |
 | A request fails | Say what happened and go on; it is a real model. Every change can be taken back with `undo that` |
 | Nothing works | Run `.\.venv\Scripts\reflex.exe demo`: 14 checked steps without a model, internet or real files |
 
 **Leave out:** sums ("work out 47 times 12"). A learned sum gives the old answer for new numbers; the repair waits in the branch
-`499B-repairs`. Also requests that make a folder and copy a file into it in one go, and the calculator on Windows: both failed in trials.
+`499B-repairs`. A split into only two parts ("80/20") fails or gets a validation part; name all three, for example
+"80% train, 10% validation and 10% test". That is repaired in the branch too. Also requests that make a folder and copy a file into it in one go, and the calculator on Windows: both failed in trials.
 
 ## What was rehearsed
 

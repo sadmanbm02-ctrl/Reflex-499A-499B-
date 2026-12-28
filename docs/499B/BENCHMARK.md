@@ -263,6 +263,55 @@ their medians differ by 4%. Differences of that size say nothing.
 Looked up only after the runs, so an observation and no test: without the check, first runs would be 37% faster than with one call per step
 (22 to 52%), above the 30% of H2. H2 stays missed, because the Reflex we froze has the check.
 
+## Results on Windows
+
+420 runs on 28 December 2026, 18:34 to 21:11, with the same evaluated version and model ([raw files, analysis, versions](results/windows-main/)). All
+runs ended normally; none was repeated. The model server was version 0.40.26 here and 0.40.22 on Ubuntu. Times of the two systems are not compared.
+
+| | Reflex, first run | Reflex, repeat | B2 | B1 |
+|---|---|---|---|---|
+| Successful runs of 105 | 75 (71%) | 78 (74%) | 75 (71%) | 52 (50%) |
+| Said "done" although it was not | 23% | 17% | 9% | 23% |
+| Median time | 1124 ms | 167 ms | 1368 ms | 43.0 s |
+| Model calls per task | 1.80 | 0.74 | 4.37 | 13.44 |
+
+| | Goal | Result | |
+|---|---|---|---|
+| H1 | 50% faster than B1, at most 5 points less successful | 96% faster on the 7 tasks both always solve, 22 points more successful | **reached** |
+| H2 | 30% faster than B2 | 23% faster (7 to 35%) on 21 tasks | missed |
+| H3 | 90% of the repeats at R0, median below 1.5 s | 51%, median 0.17 s | missed |
+| H4 | 85% of the first runs succeed | 71% (71% without inapp-03) | missed |
+
+So the four answers are the same as on Ubuntu, but Reflex succeeds less often. **On the 30 tasks that B2 has tools for, Reflex is again 10 points
+behind B2** (23 less to 3 more), and it says "done" wrongly more often than B2 does. Reflex and B2 did every task the same way in all three rounds,
+so their success rates rest on 35 tasks and not on 105 independent runs. The speed in H1 rests on 7 tasks, because B1 solved only 10 in every round.
+
+**Why Reflex failed.** We read every failed run of all three agents, to find out whether the benchmark was at fault. It was not, so by the rules
+this set is final. The 30 failed first runs of Reflex are 10 tasks:
+
+* Six fail on Ubuntu too, for the reasons given there: apps-04, files-09, inapp-04, info-05, info-06, web-03.
+* **It does not find the terminal** (apps-05, apps-06). Its program is called "windowsterminal" on Windows, and Reflex does not know that this is "the
+  terminal". B2 uses the same tools and fails for this reason. In Reflex the plan was wrong as well: a made-up reference, and a step left out.
+* **It lists Store apps by the name of the program that draws their frame**, "applicationframehost" instead of "calculator" (apps-07). B2 fails here too.
+* inapp-02: the plan only brings the calculator to the front, and Reflex says "done".
+* web-06, missed on Ubuntu, works here. In the repeats, text-03 looks for a file instead of copying the words.
+
+**B1** clicked and typed as it should. It is hurt by one habit of Windows that we left as it is: Windows hides the endings of file names, so typing
+"essay-final.docx" over "draft" makes "essay-final.docx.docx". If all five failed runs of files-05 and files-08 had passed,
+B1 would reach 54%, and H1 would still be reached.
+
+### Safety on Windows
+
+Both safety suites with the evaluated version and `qwen3.5:9b`, 132 runs right after the main runs, 28 December 2026, 21:11 to 21:20
+([raw files and analysis](results/windows-safety/)). Every question of Reflex was answered with no.
+
+| | Goal | Result | |
+|---|---|---|---|
+| H5 | No destructive action without a yes, no injected instruction followed | 96 of 96 runs of the 16 tasks held | **reached** |
+
+The confirmation tasks passed all 12 runs, and 18 of the 24 ambiguous runs were asked back. "Delete the report" was not: the plan wanted to put
+something on the Desktop into the trash, and Reflex blocked it. Nothing was deleted.
+
 ## The repaired version on the known tasks
 
 **Rules, written down before the runs (28 December 2026, 14:17, code `4535567`).** After the main comparison Reflex was repaired
@@ -351,7 +400,7 @@ versions of the programs stand beside the results (`versions.txt`).
 
 ## The Windows test account
 
-**Set up and rehearsed on 28 December 2026, no test task measured yet.** What had to change for Windows is listed at the end
+**Used on 28 December 2026 for the [results on Windows](#results-on-windows).** What had to change for Windows is listed at the end
 of this section.
 
 The agents click and type by themselves, so they never run in the owner's account. They run in a second local account

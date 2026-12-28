@@ -23,6 +23,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from reflex.core.schemas import Plan, Step
+from reflex.core.unclear import size_as_said
 from reflex.core.validate import POWERS_OFF, READ_ONLY, PlanError, validate_plan
 from reflex.llm.client import LLMClient, LLMError, LLMResponse
 from reflex.llm.grammar import MAX_STEPS, plan_schema, ui_schema
@@ -558,6 +559,7 @@ class Planner:
                     raise PlanError(f"{MAX_STEPS} steps and no end, so it may be wrong or cut "
                                     "off. Ask for fewer things at once")
                 split_in_two(request, plan.steps)
+                size_as_said(request, plan.steps)
                 validate_plan(plan, self.os_name)
         except (PlanError, ValueError) as exc:
             return PlanOutcome(None, resp, f"invalid plan from the model: {exc}")

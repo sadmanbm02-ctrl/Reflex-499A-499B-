@@ -50,8 +50,23 @@ _SAYS_NOTHING = set(
     "a an the my your our this that it its one please of in on at from and or then now just also "
     "again away rid out off for me i file folder item thing name named called rename recycle bin "
     "trash app application program window".split())
+_SAID_BEFORE = (r"^\W*(?:please |(?:can|could) you )*(?:find|search|look for|locate|download|copy|"
+                r"create|make|open|start|launch) (?!it\b).*\b(?:and|then) "
+                rf"(?:{_VERBS}) (?:it|them|that|this)\b")
 _ORDER = {"biggest": "largest", "largest": "largest", "smallest": "smallest", "oldest": "oldest",
           "newest": "newest", "latest": "newest", "recent": "newest"}
+_NUMBERS = dict(zip("two three four five six seven eight nine ten".split(), range(2, 11),
+                    strict=True))
+_NUMBER = "|".join([r"\d+", *_NUMBERS])
+_UNIT = r"(bytes?|[kmgt]i?b|(?:kilo|mega|giga|tera)bytes?|megs?|gigs?)\b(?!\.\w)"
+_SIZE = rf"(?<![\w.-])(?:\d[\d,.]* ?)?{_UNIT}"  # "10 MB", not "clip-10mb.mp4"
+_THAN_SIZE = (r"\b(?:(bigger|larger|greater|more|over|above|exceeding|at least)|smaller|less|under|"
+              r"below|at most|up to)(?: in size)?(?: than)? "
+              rf"(?:(\d[\d,]*(?:\.\d+)?) ?|\w+ ){_UNIT}")
+_IN_MB = {"b": 1 / 1024**2, "k": 1 / 1024, "m": 1, "g": 1024, "t": 1024**2}
+# "all but the newest", "the second biggest": the search options cannot say that
+_EXCEPT = (r"\b(?:except|excluding|but|besides|other than|apart|keep\w*|leav\w+|not|\w+n't|"
+           r"others?|rest|first|sort\w*|order\w*|second|third|next|\d+(?:nd|rd|th))\b")
 _KINDS = {
     "document": CATEGORIES["Documents"], "photo": CATEGORIES["Images"],
     "picture": CATEGORIES["Images"], "image": CATEGORIES["Images"], "pic": CATEGORIES["Images"],
@@ -70,8 +85,8 @@ def question(request: str, ctx: RunContext, steps: list[Step] | None = None) -> 
     text = " ".join(request.lower().replace("\u2019", "'").split())
     if not text.isascii():  # the word lists are English
         return None
-    if steps is None:
-        return _names_nothing(text, ctx)
+    if steps is None:  # "find lecture01.pdf and move it": the plan shows what "it" is
+        return None if re.search(_SAID_BEFORE, text) else _names_nothing(text, ctx)
     if all(s.tool in READ_ONLY for s in steps):  # it only searched: what would it have changed?
         steps = [*steps, *_left_to_do(text, steps)]
     for step in steps:
@@ -181,8 +196,12 @@ def _which_files(text: str, ctx: RunContext, step: Step, steps: list[Step]) -> s
     if said is None:
         return None
     said = re.sub(_PLACE, "", said)
-    by = re.search(_BY_WHAT, said)
-    if by and _search_picks(by[1], text, steps):
+    if re.search(r"\b(?:it|them|these|those|others?|rest)\b", said):  # "find ... and delete them"
+        by_words = re.sub(_PLACE, "", text)
+    else:
+        by_words = said
+    by = re.search(_BY_WHAT, by_words) or re.search(f"({_THAN_SIZE}|{_SIZE})", text)
+    if by and _search_picks(by_words, text, str(step.args.get(arg)), steps):
         return None
     if by:  # "the old files": a filter the planner chose itself must not hide the others
         steps = [s if s.tool != "files.find" else s.model_copy(update={"args": {
@@ -228,12 +247,68 @@ def _which_files(text: str, ctx: RunContext, step: Step, steps: list[Step]) -> s
     return None
 
 
-def _search_picks(by: str, text: str, steps: list[Step]) -> bool:
-    """Does a search in the plan pick by just this, "bigger than 10 MB" or "the oldest file"?"""
-    args = [s.args for s in steps if s.tool == "files.find"]
-    if re.search(r"\d ?(?:[kmgt]b|\w+bytes?)\b", text):
-        return any(a.get("bigger_than_mb") or a.get("smaller_than_mb") for a in args)
-    return by in _ORDER and any(a.get("order") == _ORDER[by] and a.get("limit") for a in args)
+def size_as_said(request: str, steps: list[Step]) -> list[Step]:
+    """ "Bigger than 5 KB" planned as 5 MB, "the smallest file" planned as all files by size: take
+    the number from the request. Only for a search that already picks by size or order."""
+    text = " ".join(request.lower().split())
+    said = _picked(re.sub(_PLACE, "", text), text)
+    if said is None:
+        return steps
+    *bounds, (_, limit) = said
+    for args in (s.args for s in steps if s.tool == "files.find"):
+        if any(args.get(k) for k, _ in bounds):
+            args.update({k: int(mb) if mb == int(mb) else mb for k, mb in bounds
+                         if not _near(args.get(k, 0), mb)})
+        if limit and args.get("order") == said[2][0]:
+            args["limit"] = limit
+    return steps
+
+
+def _picked(said: str, text: str) -> tuple | None:
+    """What a request picks by: both sizes in MB, then the order and how many ("the 2 oldest").
+    None if the search options cannot say it, or it is not clear."""
+    sizes = list(re.finditer(_THAN_SIZE, text))
+    if len(sizes) != len(re.findall(_SIZE, text)) or re.search(_EXCEPT, text):
+        return None
+    bounds, order, limit = {}, None, 0
+    for more, number, unit in (m.groups() for m in sizes):
+        side = "bigger_than_mb" if more else "smaller_than_mb"
+        if not number or side in bounds:  # "over ten megabytes"
+            return None
+        bounds[side] = float(number.replace(",", "")) * _IN_MB[unit[0]]
+    for by in re.finditer(_BY_WHAT, said):
+        if by[1] in _ORDER:
+            number = re.search(
+                rf"(?:\b({_NUMBER}) )?(?:most )?\b{by[1]}\b(?: ({_NUMBER})\b)?", said)
+            number = number[1] or number[2]
+            one = re.search(rf"\b(?:the|my) (?:most )?{by[1]} (?!(?:at|in|on|from|and)\b)"
+                            r"(.*?)(?=\b(?:in|on|from|inside|to|and|then)\b|,|$)", said)
+            if not number and (one is None or re.search(_MANY, one[1])):  # "the oldest files"
+                return None
+            order = _ORDER[by[1]]
+            limit = int(_NUMBERS.get(number, number or 1))
+        elif not (sizes and re.match("big|large|huge|small|tiny", by[1])):
+            return None
+    return *((k, bounds.get(k, 0)) for k in ("bigger_than_mb", "smaller_than_mb")), (order, limit)
+
+
+def _near(mb: object, said: float) -> bool:
+    # 5%: 1 MB is 1000 KB or 1024 KB
+    return isinstance(mb, int | float) and abs(mb - said) <= 0.05 * said
+
+
+def _search_picks(said: str, text: str, wanted: str, steps: list[Step]) -> bool:
+    """Do the searches behind ``wanted`` pick by just what was said: "bigger than 10 MB" with that
+    size and direction, "the 2 oldest files" with that order and number?"""
+    searches = [s.args for s in steps if s.tool == "files.find" and f"${s.id}." in wanted]
+    picked = _picked(said, text)
+    if not searches or picked is None:
+        return False
+    *bounds, (order, limit) = picked
+    one = re.search(r"\.paths\.(\d+)", wanted)
+    return all((not order or a.get("order") == order)
+               and limit == (a.get("limit", 0) if not one else 1 if one[1] == "0" else -1)
+               and all(_near(a.get(k, 0), mb) for k, mb in bounds) for a in searches)
 
 
 def _object(text: str, verbs: str) -> str | None:

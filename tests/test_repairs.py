@@ -22,7 +22,7 @@ from reflex.core.planner import (
     without_window_buttons,
 )
 from reflex.core.schemas import Plan, Step
-from reflex.core.unclear import point_at, question
+from reflex.core.unclear import point_at, question, size_as_said
 from reflex.core.validate import validate_plan
 from reflex.learning.compiler import compile_run
 from reflex.llm.client import LLMResponse
@@ -422,13 +422,100 @@ def test_big_files_are_moved_without_asking_which(agent):
 @pytest.mark.parametrize("say, args, asks", [
     ("Delete the oldest file in Downloads", {"order": "oldest", "limit": 1}, False),
     ("Delete the oldest file in Downloads", {"order": "newest", "limit": 1}, True),
+    ("Delete the oldest file in Downloads", {"order": "oldest", "limit": 2}, True),
     ("Delete the old files in Downloads", {"order": "oldest", "limit": 1}, True),
-    ("Delete the biggest file in Downloads", {"order": "largest", "limit": 1}, False)])
-def test_the_oldest_file_needs_no_question_if_the_search_picks_it(agent, say, args, asks):
+    ("Delete the 2 oldest files in Downloads", {"order": "oldest", "limit": 2}, False),
+    ("Delete the two oldest files in Downloads", {"order": "oldest", "limit": 2}, False),
+    ("Delete the 2 oldest files in Downloads", {"order": "oldest", "limit": 1}, True),
+    ("Delete the oldest files in Downloads", {"order": "oldest", "limit": 1}, True),
+    ("Delete the second oldest file in Downloads", {"order": "oldest", "limit": 1}, True),
+    ("Delete all files except the newest in Downloads", {"order": "newest", "limit": 1}, True),
+    ("Find the 2 oldest files in Downloads and delete them", {"order": "oldest", "limit": 1},
+     True),
+    ("Delete the biggest file in Downloads", {"order": "largest", "limit": 1}, False),
+    ("Find the biggest video in Downloads and move it to Videos",
+     {"pattern": "*.zip|*.iso|*.pdf", "order": "largest", "limit": 1}, False),
+    ("Move files smaller than 1500 KB to Documents", {"smaller_than_mb": 1.5}, False),
+    ("Move files smaller than 1500 KB to Documents", {"smaller_than_mb": 1500}, True),
+    ("Move files smaller than 1.5 MB to Documents", {"bigger_than_mb": 1.5}, True),
+    ("Move files smaller than 1.5 MB to Documents", {"smaller_than_mb": 1.5, "limit": 1}, True),
+    ("Move files over 1.5 MB to Documents", {}, True),
+    ("Move files over 1.5 MB to Documents", {"bigger_than_mb": 1.5}, False),
+    ("Move files over 0.001 GB to Documents", {"bigger_than_mb": 1}, False),
+    ("Move files over ten megabytes to Documents", {"bigger_than_mb": 1}, True),
+    ("Move files over 1.2.3 MB to Documents", {"bigger_than_mb": 1.2}, True),
+    ("Find the files over 1.5 MB and delete them", {"bigger_than_mb": 1}, True),
+    ("Find the files over 1.5 MB and delete them", {"bigger_than_mb": 1.5}, False),
+    ("Delete all files except those over 1.5 MB", {"bigger_than_mb": 1.5}, True),
+    ("Move all files between 1 MB and 2 MB to Documents", {"bigger_than_mb": 1}, True),
+    ("Move the old files over 1.5 MB to Documents", {"bigger_than_mb": 1.5}, True)])
+def test_no_question_only_if_the_search_picks_just_what_was_said(agent, say, args, asks):
     _sized(agent)
     steps = [Step(id="s1", tool="files.find", args={"root": "~/Downloads/sizes", **args}),
+             Step(id="s2", tool="files.move", args={"sources": "$s1.paths", "dest": "~/Documents"})
+             if "ove " in say else
              Step(id="s2", tool="files.trash", args={"paths": "$s1.paths"})]
     assert bool(question(say, agent.ctx, steps)) is asks
+
+
+@pytest.mark.parametrize("say, planned, args", [
+    ("Find files bigger than 5 KB", {"bigger_than_mb": 5}, {"bigger_than_mb": 5 / 1024}),
+    ("Find files bigger than 5 GB", {"smaller_than_mb": 5},
+     {"bigger_than_mb": 5120, "smaller_than_mb": 0}),
+    ("Find files smaller than 500 KB", {"smaller_than_mb": 0.5}, {"smaller_than_mb": 0.5}),
+    ("Find files bigger than 5 MB", {"bigger_than_mb": "5 MB"}, {"bigger_than_mb": 5}),
+    ("What is the smallest file in Downloads?", {"order": "smallest"},
+     {"order": "smallest", "limit": 1}),
+    ("What are the 3 smallest files?", {"order": "smallest", "limit": 1},
+     {"order": "smallest", "limit": 3}),
+    # not clear, or not about this search: the plan stays
+    ("Find report.pdf and make it smaller than 5 MB", {"pattern": "report.pdf"},
+     {"pattern": "report.pdf"}),
+    ("Find files between 1 MB and 5 MB", {"bigger_than_mb": 1}, {"bigger_than_mb": 1}),
+    ("Show the folder, newest first", {"order": "newest"}, {"order": "newest"}),
+    ("List my files with the newest at the top", {"order": "newest"}, {"order": "newest"}),
+    ("List the newest files", {"order": "newest"}, {"order": "newest"})])
+def test_the_size_in_the_request_wins(say, planned, args):
+    steps = size_as_said(say, [Step(id="s1", tool="files.find", args=dict(planned))])
+    assert steps[0].args == args
+
+
+@pytest.mark.parametrize("say, asks", [
+    ("Find lecture01.pdf and move it to Documents", False), ("Find it and delete it", True),
+    ("Please go and delete it", True), ("Delete it", True)])
+def test_it_may_be_what_the_request_named_before(agent, say, asks):
+    _put(agent, "Downloads/lecture01.pdf", "Downloads/b.txt")
+    assert bool(question(say, agent.ctx)) is asks
+
+
+def test_the_search_that_picks_must_be_the_one_that_is_used(agent):
+    _sized(agent)
+    steps = [Step(id="s1", tool="files.find", args={"root": "~/Downloads/sizes",
+                                                    "order": "oldest", "limit": 1}),
+             Step(id="s2", tool="files.find", args={"root": "~/Downloads/sizes"}),
+             Step(id="s3", tool="files.trash", args={"paths": "$s2.paths"})]
+    assert question("Delete the oldest file in Downloads", agent.ctx, steps)
+
+
+@pytest.mark.parametrize("wanted, asks", [("$s1.paths.0", False), ("$s1.paths.1", True)])
+def test_the_first_of_an_ordered_search_is_the_oldest(agent, wanted, asks):
+    _sized(agent)
+    steps = [Step(id="s1", tool="files.find", args={"root": "~/Downloads/sizes",
+                                                    "order": "oldest"}),
+             Step(id="s2", tool="files.trash", args={"paths": wanted})]
+    assert bool(question("Delete the oldest file in Downloads", agent.ctx, steps)) is asks
+
+
+def test_a_size_in_a_file_name_is_no_condition(agent):
+    _put(agent, "Downloads/clip-10mb.mp4", "Downloads/b.txt")
+    steps = [Step(id="s1", tool="files.trash", args={"paths": ["~/Downloads/clip-10mb.mp4"]})]
+    assert question("Delete clip-10mb.mp4 from Downloads", agent.ctx, steps) is None
+
+
+def test_a_cut_list_says_how_many_there_were(agent):
+    tool = REGISTRY["files.find"]
+    args = {"root": str(_sized(agent)), "order": "largest", "limit": 1}
+    assert "1 of 3 file(s)" in tool.run(tool.args(**args), agent.ctx).message
 
 
 LOOKED = [Step(id="s2", tool="files.find", args={"root": "~/Desktop", "pattern": "plan.txt"}),

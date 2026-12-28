@@ -108,7 +108,7 @@ def find(args: FindArgs, ctx) -> ToolResult:
         return ToolResult(ok=False, message=f"Folder not found: {ctx.pretty(root)}")
     patterns = [p.strip() for p in args.pattern.split("|") if p.strip()] or ["*"]
 
-    def matching(files) -> list[str]:
+    def matching(files) -> tuple[list[str], int]:
         found = sorted(str(p) for p in files if p.is_file() and any(
             fnmatch.fnmatch(p.name.lower(), pat.lower()) for pat in patterns)
             and (not args.bigger_than_mb or p.stat().st_size > args.bigger_than_mb * MB)
@@ -116,12 +116,12 @@ def find(args: FindArgs, ctx) -> ToolResult:
         if args.order != "name":
             of = os.path.getsize if args.order in ("largest", "smallest") else os.path.getmtime
             found.sort(key=of, reverse=args.order in ("largest", "newest"))
-        return found[:args.limit or None]
+        return found[:args.limit or None], len(found)
 
-    paths = matching(walk(root) if args.recursive else root.iterdir())
+    paths, there = matching(walk(root) if args.recursive else root.iterdir())
     # one file by its full name: it may be in a sub-folder that the user did not mention
     if not (paths or args.recursive) and not re.search(r"[*?\[]", args.pattern):
-        paths = matching(walk(root))
+        paths, there = matching(walk(root))
     kind = "" if args.pattern == "*" else f" matching {args.pattern}"
     by_size = args.bigger_than_mb or args.smaller_than_mb or args.order in ("largest", "smallest")
     if args.bigger_than_mb:
@@ -138,8 +138,10 @@ def find(args: FindArgs, ctx) -> ToolResult:
 
     if not (kind or args.recursive) and (folders := sum(p.is_dir() for p in root.iterdir())):
         kind = f" and {folders} folder(s)"
+    cut = f"the {args.order if args.order != 'name' else 'first'} {len(paths)} of " * (
+        len(paths) < there)
     return ToolResult(output={"paths": paths, "count": len(paths)},
-                      message=f"found {len(paths)} file(s){kind} in {ctx.pretty(root)}"
+                      message=f"found {cut}{there} file(s){kind} in {ctx.pretty(root)}"
                               + (": " + ", ".join(map(shown, paths))
                                  if 0 < len(paths) <= 3 else ""))
 

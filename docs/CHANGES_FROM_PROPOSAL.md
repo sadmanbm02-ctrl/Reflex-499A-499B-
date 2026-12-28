@@ -9,7 +9,7 @@ At the project update (26 November 2026), our supervisor asked for three changes
 **Now:** Reflex is an installable Python package that follows the Appendix A.1 layout exactly:
 
 * **Clear contracts** between components (`Tool`, `Adapter`, `Step` / `Plan`, `Risk`, `EpisodeResult`). Each part can be replaced or switched off on its own, which the ablations in Section 6.2 need.
-* **A plug-in tool registry.** A tool is one decorated function with a Pydantic schema, `verify()` and `undo()`; see `docs/ARCHITECTURE.md` §3. There are 33 tools today.
+* **A plug-in tool registry.** A tool is one decorated function with a Pydantic schema, `verify()` and `undo()`; see `docs/ARCHITECTURE.md` §3. There were 33 tools at the end of CSE499A; CSE499B has 51 on Windows and 50 on Ubuntu.
 * **Adapters** for Windows 11, Ubuntu 24.04, and a **sandbox**: a simulated machine used for the demo, tests and CI.
 * **A model layer built around a local model**: Qwen3 on the user's own computer through Ollama, with our own output grammar (see section 4); the offline rule planner for tests and CI; other local OpenAI-compatible servers; hosted Claude only as an optional comparison.
 * **Configuration** in `reflex.toml`, with the Appendix A.4 defaults.

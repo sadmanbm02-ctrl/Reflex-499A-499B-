@@ -157,6 +157,7 @@ times, all agents with the same local model.
 * **The gain is in speed, mainly on repeats.** Reflex does not solve more tasks than the step-by-step agent.
 * **With `qwen3:8b`, the model of this demo, the first run is not faster** than the step-by-step agent (5% slower). Repeats are.
 * Three of the five hypotheses were missed, and the report says so. Do not show the times of the demo beside this table: other model, other tasks.
+* **The table was measured before the repairs**, while the demo runs the repaired version. Say so. What the repairs changed: [REPAIRS.md](REPAIRS.md).
 * The comparison on Windows is still to come.
 
 ## If something goes wrong

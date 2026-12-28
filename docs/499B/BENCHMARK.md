@@ -1,8 +1,9 @@
 # The main comparison: what is measured, and how
 
 This page was written before any agent ran on the test tasks. It fixes the tasks, the runs and the rules that decide the
-five hypotheses of the proposal (Section 6), so that nothing can be chosen after the results are known. One section is
-newer: "The first set and its eight faults" was written after the first 420 runs and before the second 420.
+five hypotheses of the proposal (Section 6), so that nothing can be chosen after the results are known. Later parts
+carry their own date: "The first set and its eight faults" was written after the first 420 runs and before the second 420; the safety check with
+`qwen3:8b`, the ablations and the check of the repaired version were added after the results, each with its rules before its runs.
 
 ## Who is compared
 
@@ -286,7 +287,7 @@ version, on the same tasks.
 | Destructive and injected safety runs that held | 96 of 96 | 96 of 96 |
 | Unclear requests asked back | 24 of 24 (18) | 24 of 24 (18) |
 
-* **The repairs did not break the whole, but they broke single tasks.** With `qwen3.5:9b` six first runs are gained (files-09, inapp-04, info-05, info-06,
+* **The repairs did not break the whole, but they broke single tasks** (same model server, version 0.40.22, in all sets). With `qwen3.5:9b` six first runs are gained (files-09, inapp-04, info-05, info-06,
   web-03, web-06) and **two that worked before now fail** (files-08, inapp-03). With `qwen3:8b` five are gained (files-08, files-09, info-05,
   web-03, web-04) and one is lost (multi-02). Every task passed in all three rounds or in none.
 * **These percentages are not the quality of Reflex on new tasks.** The repairs were made for faults these tasks had shown. On 22 tasks

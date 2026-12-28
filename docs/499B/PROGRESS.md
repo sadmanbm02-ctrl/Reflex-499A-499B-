@@ -1,6 +1,6 @@
 # 499B resume file (read this first after a /compact)
 
-Last updated 25 December 2026. Next step: "DeskBench-50" (search for "4. NOW").
+Last updated 28 December 2026. **Read the last entries at the end of this file first**; they say what is left. The rest is the log, oldest first.
 
 ## Done
 * Commit `788cb04`: `web.read`, `web.download`, `data.fetch/info/split/train/predict`

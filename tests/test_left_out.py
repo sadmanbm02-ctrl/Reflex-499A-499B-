@@ -11,6 +11,7 @@ from reflex.core.planner import (
     _ui_steps,
     close_what_is_named,
     name_the_copy,
+    once_each,
     open_the_settings,
     take_only,
 )
@@ -153,6 +154,15 @@ def test_only_one_value_of_a_text_is_passed_on():
     whole = [Step(id="s1", tool="files.read_text", args={"path": "~/router.txt"}),
              Step(id="s2", tool="clipboard.copy", args={"text": "$s1.text"}, after=["s1"])]
     assert take_only("Copy the text of router.txt to the clipboard", whole) == whole
+
+
+def test_a_loop_of_searches_is_searched_once():
+    everything = ("files.find", {"root": "~/Documents", "pattern": "*"})
+    steps = _steps(*[FIND, everything] * 6)
+    for earlier, step in zip(steps, steps[1:], strict=False):
+        step.after = [earlier.id]
+    assert [(s.id, s.after) for s in once_each(steps)] == [("s1", []), ("s2", ["s1"])]
+    assert len(once_each(_steps(*[COPY] * 12))) == 12  # a plan that changes something stays wrong
 
 
 @pytest.mark.parametrize("request_, tools", [

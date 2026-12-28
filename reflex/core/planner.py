@@ -205,6 +205,20 @@ def is_question(request: str) -> bool:
         text.endswith("?") or bool(re.search(_QUESTION, text)))
 
 
+def once_each(steps: list[Step]) -> list[Step]:
+    """Qwen3 8B planned the same two searches six times. A plan that only reads loses nothing
+    when every step stays once."""
+    if not all(s.tool in READ_ONLY for s in steps):
+        return steps
+    first: dict[str, Step] = {}
+    for step in steps:
+        first.setdefault(json.dumps([step.tool, step.args], sort_keys=True, default=str), step)
+    kept = {s.id for s in first.values()}
+    for step in first.values():
+        step.after = [a for a in step.after if a in kept]
+    return list(first.values())
+
+
 def open_the_settings(request: str, steps: list[Step]) -> list[Step]:
     """ "I need the browser and the settings": the app is meant where the model reads a setting."""
     reads = [s for s in steps if s.tool == "settings.read"]
@@ -644,6 +658,8 @@ class Planner:
             if plan.needs is None:
                 plan.steps, too_late = drop_after_power(plan.steps)
                 dropped += too_late
+                if self._schema and len(plan.steps) >= MAX_STEPS:
+                    plan.steps = once_each(plan.steps)
                 if self._schema and len(plan.steps) >= MAX_STEPS:
                     raise PlanError(f"{MAX_STEPS} steps and no end, so it may be wrong or cut "
                                     "off. Ask for fewer things at once")

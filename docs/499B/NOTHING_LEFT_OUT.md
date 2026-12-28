@@ -30,6 +30,8 @@ opened instead of downloaded (web-05), and a new file was written instead of the
   missing, the model plans once more; if it is missing again, nothing runs and Reflex says which part it could not plan.
 * **A request that only opens or closes apps needs no model at all.** "Close the text editor and start the calculator" already is the plan, so both
   model calls are saved (about 1 to 2 seconds). The Safety Shield and the question before closing an app stay.
+* **"The settings" is the app**, unless a setting is asked for. "I need the browser and the settings, please open both" was planned as reading a setting.
+* **A loop of searches is searched once.** `qwen3:8b` planned the same two searches six times and Reflex gave up. In a plan that only reads, exact repeats are dropped.
 * **Small repairs of the same kind:** a new name after "call it" goes to the copy; only the asked value of a file is put on the clipboard;
   changes to the open document are made in its window and not in a new file; "Word files" are `.docx` files; a folder that the planner
   made up is replaced when the file is somewhere else; "delete the .old files" asks for nothing when `.old` is an ending.

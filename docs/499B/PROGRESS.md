@@ -1353,3 +1353,7 @@ divide what remains, and "80/20" means train and test. Fifteen wordings gave the
 Like the two silent errors, it must be in v1.0. Error (2) touched no published result either: of the test tasks only multi-03 splits data. All its
 Reflex runs succeeded; the plans name the file just downloaded, and for the 6 runs of the first set, which stored no steps, the checker found every row of
 the right file. Three runs with `qwen3:8b` also trained unasked, on the split just made; that step failed and Reflex did not report success. The report lists both errors under its limits.
+
+**28 Dec: search by size and date, and a file for a new folder, on `499B-repairs`.** "Find files bigger than 10 MB", "what is the biggest file" and "make a
+folder on the Desktop and move photo.jpg into it" work there with `qwen3:8b` (sandbox). The planner sets did not get worse (191 and 193 of 205, before
+191 and 191), and both suites pass. The code on this branch is unchanged.

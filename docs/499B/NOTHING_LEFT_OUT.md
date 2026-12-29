@@ -160,9 +160,10 @@ So the change is merged. **The gain is small, and it is not the gain we aimed at
 * **The two fewer wrong "done" are one task** (`fp-07`, `qwen3:8b`, first run and repeat). The old code opened and closed the calculator and said "done"; the new code sees that nothing was
   calculated and does it in the calculator's window. With one task more or less the rule would not have been met.
 * **The other gain is one task as well** (`fp-01`, `qwen3.5:9b`): the old code looked for the file in a folder that the request does not name.
+  We found no line in the change that explains this, so it may be chance: the repeat only replays the first plan, and the gain rests on that one plan.
 * No task got worse in either model. In `fp-04` the old code also closed the text editor that was to stay open and opened it again, which our check counts as passed; the new code leaves it open.
 * **The main idea, comparing the plan with the request, prevented no wrong "done" here.** It was the reason for this round. It raised an alarm in one task (`fp-18`, `qwen3.5:9b`), and the second plan was wrong too.
-  Both gains come from the smaller repairs.
+  The gain in `fp-07` comes from a smaller repair (a plan that only opens, looks at and closes the app counts as leaving the work out).
 * **With `qwen3.5:9b` B2 passed two tasks more than Reflex** and said a wrong "done" half as often (2 and 4 of 38). With `qwen3:8b` it is the other way round (25 and 30 passed, 6 and 4 wrong).
   These are single tasks in one round, so neither is proof.
 

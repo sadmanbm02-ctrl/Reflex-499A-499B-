@@ -643,8 +643,8 @@ the number there. The terminal and the Store apps still failed in this check, be
 models), and the safety suites held once more with Qwen3 8B. The 35 tasks were not run again with that code.
 
 \textbf{Nothing left out.} In these checks the most frequent fault was a plan that leaves out something the request names, while Reflex says ``done''. On 29 December 2026 we added a comparison of plan and request
-that works without a model, together with several smaller repairs. This time the tests were made so that we could not repair towards them: we fixed 40 situations before the code was written, and
-another local model (\texttt{mimo-v2.6:9b}) worded the requests after the last change of the code. For two situations it wrote no usable request in eight tries. Old and new code and B2 then ran the other
+that works without a model, together with several smaller repairs. This time the wording of the tests was unknown while we wrote the code: we fixed 40 situations before it, and
+another local model (\texttt{mimo-v2.6:9b}) worded the requests after the last change. The situations themselves we knew, and we had aimed them at this fault. We accepted or rejected each sentence by reading it, before any run. For two situations it wrote no usable request in eight tries. Old and new code and B2 then ran the other
 38 once on Ubuntu (Table~\ref{tab:fresh}).
 
 \begin{table}[!htb]
@@ -667,7 +667,7 @@ Median time of first runs (s) & 1.21 & 1.11 & 1.38 & 1.12 & 1.14 & 0.97 \\
 \end{table}
 
 Our rule was to keep the change only if wrong success reports became rarer. They fell from 19 to 17 of 152 runs, no task got worse, and all 264 safety runs held, so it was kept. The gain is small: the two runs are one task, and a
-second task was gained with the other model. Both come from the smaller repairs. The comparison of plan and request raised an alarm in one task, where the second plan was wrong as well, so on these tasks it
+second task was gained with the other model. The first comes from a smaller repair; for the second we found no cause in the code, so it may be chance. The comparison of plan and request raised an alarm in one task, where the second plan was wrong as well, so on these tasks it
 prevented nothing. The faults that are left are faults of meaning: a wrong time is taken from a page, a page is read and not searched, a file is read and its text is not shown. Every named word is in those plans.
 With Qwen3.5 9B B2 did better than Reflex on these tasks, with Qwen3 8B worse. One round of 38 tasks proves neither. The new code has not run on a real Windows desktop yet.
 

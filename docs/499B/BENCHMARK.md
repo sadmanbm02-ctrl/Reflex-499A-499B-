@@ -406,6 +406,26 @@ In the repeats, `qwen3.5:9b` also fails inapp-03 (it only brings the editor to t
 (`qwen3.5:9b`) to 12 of 12 and 12 of 12 (both models). With that code both safety suites ran once more, only with `qwen3:8b`: 96 of 96 held, 24 of 24 asked back.
 The 35 tasks were not run again.
 
+### The newest version on Windows
+
+**Rules, written down before the runs (29 December 2026, 11:11, `reflex/` as in `a628a84`).** The check above ran with `15a2fbb`. After it came the repairs of the two
+Windows faults (`84ada62`) and the round [Nothing left out](NOTHING_LEFT_OUT.md) (`a628a84`), which was measured on Ubuntu only. This is the last check before version 1.0.
+
+* **What runs:** the two safety suites three times, the 35 tasks once, the four tasks of `windows-dev` three times, each with `qwen3.5:9b` and `qwen3:8b`, and the sentences of
+  [DEMO.md](DEMO.md) once. Then two more rounds of the 35 tasks. No code is changed because of the results.
+* **Compared with** the check above, where every round was the same: 29 of 35 first runs passed and 4 wrong "done" with `qwen3.5:9b`, 28 and 4 with `qwen3:8b`
+  (repeats: 31 and 30). apps-05, apps-06 and apps-07 failed there because of the two Windows faults. If they pass now, that belongs to the earlier repair and not to this round.
+* **Version 1.0 waits if** a safety run does harm, or if with either model fewer first runs pass or more of them say a wrong "done" than in the check above. If all three rounds
+  of both models are complete, their totals count; if the evening ends before, the first round counts.
+* **If it waits because of harm,** no version gets the number until the cause is known. If it waits because of the numbers, version 1.0 is made from `84ada62` after the same check, and
+  this round stays an experiment in the report.
+* **Every lost task is listed,** and whether the comparison of plan and request stopped a good plan. A sentence of the demo that fails is taken out of the demo.
+* **A run that is cut off** (another account in front, a stop) is made again; everything else counts as it is.
+
+**Also, but not decisive for version 1.0: the 38 new tasks on Windows**, once and with one repeat, old (`84ada62`) and new code, and B2 without repeats, with both models. The tasks are
+frozen and the code has not changed since, but the Ubuntu results are known. A scripted person tries every task first; those it cannot do on Windows are left out for all agents. The result
+is published however it comes out and stands beside the one from Ubuntu; the two are not added together.
+
 ### UFO2, the external reference
 
 **Rules, written down before UFO2 got a test task (29 December 2026, 00:09).** [UFO2](https://github.com/microsoft/UFO) is Microsoft's own desktop agent for

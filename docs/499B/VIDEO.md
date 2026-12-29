@@ -1,6 +1,6 @@
 # Demo video: shot list
 
-**The Windows runs are done,** so the video can show version 1.0 (the repairs are merged since 28 December). The
+**Record it after the last Windows check** ([rules](BENCHMARK.md#the-newest-version-on-windows)), which decides whether the newest code becomes version 1.0. The
 commands are those of [DEMO.md](DEMO.md), which was rehearsed twice; its section "Before the audience comes" comes first.
 About five minutes. Who speaks is a proposal; you two decide.
 

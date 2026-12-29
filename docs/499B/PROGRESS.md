@@ -1479,4 +1479,4 @@ Microsoft account, no personal data, nothing from other browsers). `bench.soluti
 
 * `reflex/` is exactly the measured code (`a628a84`). Whole suite after the merge: Windows 1,186 passed, 23 skipped; Ubuntu 1,155 passed, 40 skipped; none failed.
 * **Next:** one session in the Windows account `bench` with this code: `bench.solutions`, both safety suites, the 35 known tasks and the 4 tasks in `bench/tasks/windows-dev`. It decides whether this
-  code can become version 1.0.
+  code can become version 1.0: rules in BENCHMARK.md, "The newest version on Windows". The jobs are ready (`queue3.py`, folders `app-v3` and `app-v3-old`); about 50 minutes decide, the whole list takes about two hours.

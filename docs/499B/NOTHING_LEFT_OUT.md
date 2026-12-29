@@ -202,7 +202,7 @@ nobody had asked for (`fp-16`) are in [BENCHMARK.md](BENCHMARK.md#the-newest-ver
 ## Everyday requests: does the check stop good plans? (29 December 2026)
 
 The recorded plans come from our own tasks, so they say little about other people's wording. `mimo-v2.6:9b` therefore wrote 166 everyday requests in two sets. They
-were only planned, not run, and we read every alarm ourselves. An alarm means one more planning; "stopped" means that the second plan had an alarm too and nothing would run.
+were only planned, not run, and every alarm was checked one by one. An alarm means one more planning; "stopped" means that the second plan had an alarm too and nothing would run.
 
 | Set | Model | Requests | Alarms | Stopped | Stopped although the plan was right |
 |---|---|---|---|---|---|

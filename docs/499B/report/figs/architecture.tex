@@ -1,12 +1,12 @@
-% Blue boxes are new in CSE499B, grey ones existed at the end of CSE499A.
+% Blue boxes are new or extended in CSE499B, grey ones existed at the end of CSE499A.
 \begin{tikzpicture}[font=\footnotesize]
   \foreach \y/\h/\name in {0/1.55/Interface,-2.05/3.15/Reflex core (the same on every system),
       -5.7/1.75/Memory and models,-7.95/1.75/Adapters}{
     \draw[rounded corners=4pt,draw=gray!45,line width=0.5pt] (0,\y) rectangle (16,\y-\h);
     \node[head] at (0.15,\y-0.27) {\name};
   }
-  \node[box,minimum width=6mm,minimum height=3mm,inner sep=0pt] at (10.35,-0.27) {};
-  \node[tag,anchor=west] at (10.7,-0.27) {new in CSE499B};
+  \node[box,minimum width=6mm,minimum height=3mm,inner sep=0pt] at (8.75,-0.27) {};
+  \node[tag,anchor=west] at (9.1,-0.27) {new or extended in CSE499B};
   \node[grey,minimum width=6mm,minimum height=3mm,inner sep=0pt] at (13.2,-0.27) {};
   \node[tag,anchor=west] at (13.55,-0.27) {from CSE499A};
   % interface

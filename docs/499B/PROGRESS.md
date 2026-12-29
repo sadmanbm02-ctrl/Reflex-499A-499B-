@@ -1516,3 +1516,10 @@ Microsoft account, no personal data, nothing from other browsers). `bench.soluti
 * The section on repairs opens with one table that keeps the versions and their numbers apart. The fault of undo in all versions up to 1.0.0 is stated under "Limits".
 * All numbers of the old and the new text were compared by a script: no measured value changed. New are counts of tests, 82% and 97% (31 of 38 and 34 of 35) and values read from the screenshots.
 * The objectives come from the syllabus of CSE499A, because the page of CSE499B has not been seen yet.
+
+## 29 Dec, 17:00: corrections after a review of the report
+
+* Totals of the runs with Windows included: 2,205 on the 35 tasks (420 + 420 + 315 + 1,050) and 396 safety runs (3 x 132), counted in the raw files.
+* Every place now says the same about the origin of the tasks: chosen by the team, generated with the same tool as Reflex, so not independent.
+* Back in the text: the 22 tasks on Windows (77% and 73%, later code) and the repeats there on 28 December (89% and 86%).
+* Success against B1 on Windows is given with its interval (-1 to +42); the table of versions names the benchmark code of each set.

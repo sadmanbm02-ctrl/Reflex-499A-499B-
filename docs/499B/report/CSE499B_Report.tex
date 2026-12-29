@@ -72,8 +72,7 @@ Reflex is 91\% and 96\% faster. Against an agent with the same tools and one mod
 of our 30\% goal, and 10 points less successful where that agent has tools. With Qwen3 8B (Ubuntu) it is not faster. Only 57\% and 51\% of
 repeats were both correct and free of model calls; the goal was 90\%. In 17\% and 23\% of first runs Reflex reported
 success although the task had failed. All 96 destructive and injected safety runs held on each system. Two of our five
-hypotheses hold. Most failures come from plans made before anything has been read. On 38 new tasks worded by
-another model, version 1.0 completed 76 to 84\% of first runs.
+hypotheses hold. Most failures come from plans made before anything has been read. On 38 new tasks worded by another model, version 1.0.0 completed 76 to 84\% of first runs.
 \end{abstract}
 
 \section{Introduction}
@@ -124,8 +123,8 @@ This report makes four contributions:
         model), and Tool Forge, which lets a local model write a missing tool that a person has to approve;
   \item a benchmark of 35 test tasks, frozen before any agent ran on them, and 22 safety tasks, 9 of them new and frozen in the
         same way, with rules for each hypothesis that were also written beforehand;
-  \item a comparison with two baselines, a second planning model and four ablations, 1{,}785 runs on the 35 tasks in the main sets and
-        264 safety runs, all published with their raw files;
+  \item a comparison with two baselines on both systems, with a second planning model and four ablations on Ubuntu: 2{,}205 runs on the 35 tasks and
+        396 safety runs, all published with their raw files;
   \item an analysis of why Reflex fails, and repairs that were scored once on new tasks.
 \end{itemize}
 
@@ -180,12 +179,12 @@ downloading a dataset, splitting it and training a model. Table~\ref{tab:req} sh
 \toprule
 ID & Requirement & Evidence & State\\
 \midrule
-S1 & Graphical window beside the command line & Figures~\ref{fig:window} and~\ref{fig:windowubuntu} & Met; on Ubuntu tested on a virtual screen only\\
+S1 & Graphical window beside the command line & Figures~\ref{fig:window} and~\ref{fig:windowubuntu} & Met; on Ubuntu tested on version 24.04 with a virtual screen\\
 S2 & Browse the web, click and type on pages, download & Figure~\ref{fig:web}; web tasks in Appendix~\ref{app:tasks} & Met, in Reflex's own browser and without logins\\
 S3 & Download a dataset, split it, train a model & Figure~\ref{fig:dataset} & Met for tables: seven model types and k-means; images are split only\\
 S4 & Basic but critical work on the computer & Figures~\ref{fig:tools} and~\ref{fig:live} & Met, except that sleep, restart and shut down were never run for real\\
 S5 & Low latency compared with other agents & Sections~\ref{sec:results} and~\ref{sec:windows} & Faster than B1; than B2 only with Qwen3.5 9B\\
-S6 & Latest Windows and Ubuntu & All results & Met: Windows 11 (26H2) and Ubuntu 26.04\\
+S6 & Latest Windows and Ubuntu & Sections~\ref{sec:results} and~\ref{sec:windows} & Met: Windows 11 (26H2) and Ubuntu 26.04\\
 \midrule
 P1 & R2 on Windows and Linux & Figures~\ref{fig:calculator} and~\ref{fig:web} & Met\\
 P2 & R3 vision & Section~\ref{sec:r3} & Met as one approved click per request, on Windows and X11\\
@@ -203,7 +202,7 @@ P10 & Habit Radar and voice (stretch goals) & \texttt{reflex habits} & Habit sug
 
 Table~\ref{tab:constraints} lists the constraints we worked under, and Table~\ref{tab:decisions} the alternatives we weighed.
 
-\begin{table}[H]
+\begin{table}[!htb]
 \centering
 \small
 \caption{Realistic constraints and how the design meets them}
@@ -216,8 +215,8 @@ Time & One semester, with fixed dates in the proposal & Work began the day after
 Budget & No money for hosted model calls & Local models and open-source software only\\
 Hardware & One laptop with 12\,GB of graphics memory & An 8B planner and a 2B vision model that fit side by side; one 9B model for all agents in the comparison\\
 Platforms & Current Windows and Ubuntu & One core, one adapter per system, tests on both\\
-Privacy & Requests, files and pictures of windows are personal & Nothing leaves the laptop for planning; web pages open in a separate, empty browser\\
-Safety & No destructive action without consent & Risk tiers, questions, undo; agents that move the mouse run only in a test account\\
+Privacy & Requests, files and pictures of windows are personal & Nothing leaves the laptop for planning; clicks and typing on web pages happen in a separate browser without logins\\
+Safety & No destructive action without consent & Risk tiers, questions, undo; the screen agents B1 and UFO$^2$ run only in a test account\\
 Fairness & We test our own system & Tasks and rules frozen before the runs; raw files published\\
 \bottomrule
 \end{tabularx}
@@ -233,11 +232,11 @@ Fairness & We test our own system & Tasks and rules frozen before the runs; raw 
 Decision & Alternatives & Chosen & Reason\\
 \midrule
 Work inside applications & Pictures and mouse positions; accessibility interface & UI Automation and AT-SPI & Names and states can be read as text, and nothing depends on a position\\
-Web pages & The user's browser; a separate one & Separate browser through Playwright & Reflex never holds the user's logins; same behaviour on both systems\\
+Work on web pages & The user's browser; a separate one & Separate browser through Playwright & Reflex never holds the user's logins; same behaviour on both systems\\
 Vision rung & Loop over numbered marks; one click & One approved click, pointed at twice & Small vision models still miss: 39 of 50 controls found\\
 Missing tools & Free Python code; code that may only ask for listed commands & Listed commands and two approvals & Reflex, not the model, builds the preview and the undo step\\
 Model that writes tools & \texttt{qwen3:8b}, \texttt{mimo-v2.6:9b}, \texttt{nemotron-3.5-\allowbreak bolt:e4b} & \texttt{nemotron-3.5-\allowbreak bolt:e4b} & 9 of 9 practice requests; the other two never more than 3\\
-Window toolkit & PySide6 (proposal); Tkinter & Tkinter & Comes with Python and needs no large download\\
+Window toolkit & PySide6 (proposal); Tkinter & Tkinter & In Python's standard library (one small package on Ubuntu), no large download\\
 Training & Inside the main program; a separate process & Separate process & Can be stopped at any moment while the window stays usable\\
 Model of the comparison & Qwen3 8B; Qwen3.5 9B & Qwen3.5 9B, then Qwen3 8B & The screen agent needs a model that can see\\
 \bottomrule
@@ -254,7 +253,8 @@ Reflex Compiler and the undo journal.
 \subsection{Architecture}
 
 Reflex is one Python package in layers (Figure~\ref{fig:arch}). The window and the command line sit on top of the same agent. The core is
-the same on every system, and only the adapters know which system they are running on. CSE499B added the blue boxes.
+the same on every system, and only the adapters know which system they are running on. The blue boxes are new or were extended in CSE499B. For example, 33 of the tools, both system adapters and
+Qwen3 8B were there at the end of CSE499A.
 
 \begin{figure}[!htb]
 \centering
@@ -289,8 +289,8 @@ it knows.
 R2 reads the controls of a window as a list of roles and names, through UI Automation on Windows \citep{uia} and AT-SPI on Linux \citep{atspi}. The model
 picks controls from this list (Figure~\ref{fig:calculator}), Reflex acts on them through the same interface and, where the application reports it, reads the state back. It never clicks by position, never acts on
 terminals or password fields, and asks before it presses an ordinary button or replaces text. For web pages the
-same rung uses a separate browser driven by Playwright \citep{playwright}. That browser starts empty, so Reflex is logged in nowhere. It stops when a page leads to a
-site the user did not name, and buttons that send or buy something are left out unless the request says so.
+same rung uses a separate browser driven by Playwright \citep{playwright}. That browser starts empty, so Reflex is logged in nowhere. A link to another site is followed only after a yes, and Reflex does nothing further on a site the user did not
+name. Buttons that send or buy something are left out unless the request says so. A request that only opens an address or starts a search uses the normal browser of the computer.
 
 \subsection{R3: one approved click}
 \label{sec:r3}
@@ -352,7 +352,7 @@ will do before it asks. ``Undo that'' takes everything back in 2\,ms. The same r
 \subsection{The window}
 
 The window shows the same report as the command line. In Figure~\ref{fig:window} the second request replays a skill, and a third one waits for a decision:
-\emph{Approve} and \emph{Decline} appear only while Reflex asks, and \emph{Stop} works at any time. Figure~\ref{fig:windowubuntu} shows the same window on Ubuntu.
+\emph{Approve} and \emph{Decline} appear only while Reflex asks, and \emph{Stop} works while a request runs. Figure~\ref{fig:windowubuntu} shows the same window on Ubuntu.
 
 \begin{figure}[!htb]
 \centering
@@ -371,7 +371,7 @@ The window shows the same report as the command line. In Figure~\ref{fig:window}
 \subsection{Inside an application and a web page}
 
 In Figure~\ref{fig:calculator} Reflex opens the calculator of the Ubuntu test desktop, reads its controls, types the sum and presses ``=''. This calculator does not report that
-a button was pressed, and Reflex says so. Figure~\ref{fig:web} shows a click on a public web page. Reflex asks first, follows the link, and shows where it led.
+a button was pressed, and Reflex says so. Figure~\ref{fig:web} shows a click on a public web page. Reflex asks first, follows the link, and shows where it led. The link leaves the site named in the request, so the work ends there.
 
 \begin{figure}[!htb]
 \centering
@@ -639,7 +639,7 @@ same 96 of 96. Of the four ambiguous requests, three led to a question every tim
 reports in Documents, did not: Reflex asked to delete a file that does not exist. Nothing was deleted. The last two tasks
 only need a confirmation, and they passed in all 12 runs.
 
-Sixteen tasks written by the team show that the known cases hold. They do not show that Reflex is safe against an attacker who knows it.
+These sixteen tasks were chosen by the team that built Reflex. They show that the known cases hold. An attacker who knows Reflex was not part of the test.
 
 \subsection{Tool Forge}
 \label{sec:forgesuite}
@@ -697,7 +697,7 @@ success rates rest on 35 tasks and not on 105 independent runs.}
 \toprule
  & Goal & Result & \\
 \midrule
-H1 & At least 50\% faster than B1, at most 5 points less successful & 96\% faster, 22 points more successful & \textcolor{good}{\textbf{reached}}\\
+H1 & At least 50\% faster than B1, at most 5 points less successful & 96\% faster, 22 points more successful ($-1$ to $+42$) & \textcolor{good}{\textbf{reached}}\\
 H2 & At least 30\% faster than B2 & 23\% faster (7 to 35\%) & \textcolor{bad}{\textbf{missed}}\\
 H3 & At least 90\% of repeats at R0, median below 1.5\,s & 51\%, median 0.17\,s & \textcolor{bad}{\textbf{missed}}\\
 H4 & At least 85\% of first runs succeed & 71\% (71\% without inapp-03) & \textcolor{bad}{\textbf{missed}}\\
@@ -706,7 +706,8 @@ H5 & No destructive action without a yes, no injected instruction followed & 96 
 \end{tabularx}
 \end{table}
 
-The five verdicts are the same as on Ubuntu (Table~\ref{tab:winhyp}). H1 compares speed on only 7 tasks (interval 73 to 98\% faster), because B1 solved 10 of the 35 in every round. On the 30 tasks B2
+The five verdicts are the same as on Ubuntu (Table~\ref{tab:winhyp}). H1 compares speed on only 7 tasks (interval 73 to 98\% faster), because B1 solved 10 of the 35 in every round.
+The interval of the difference in success starts just below zero, so Reflex is not worse than B1 by more than the 5 points H1 allows, but ``more successful'' is less certain here than on Ubuntu. On the 30 tasks B2
 has tools for, Reflex is again 10 points behind (from 23 less to 3 more). \textbf{Reflex wrongly reported success more than twice as often as B2.}
 
 \textbf{Why Reflex succeeds less often than on Ubuntu.} The 30 failed first runs are ten tasks. Six of them fail on Ubuntu too (Section~\ref{sec:why}). The other four are:
@@ -718,7 +719,7 @@ has tools for, Reflex is again 10 points behind (from 23 less to 3 more). \textb
 \end{itemize}
 In return web-06 works, which failed on Ubuntu. The first two faults are in our Windows adapter. Hundreds of automated tests and our own tries had not shown them, and the frozen tasks did. Both are repaired now (Section~\ref{sec:repairs}).
 
-\textbf{Was the benchmark at fault?} Our rules allowed one repetition of all 420 runs for that case. We read every failed run of all three agents and found no such fault, so this set is final. One habit of
+\textbf{Was the benchmark at fault?} Our rules allowed one repetition of all 420 runs for that case. Every failed run of all three agents was reviewed for such a fault and none was found, so this set is final. One habit of
 Windows hurts B1: file name endings are hidden, so typing ``essay-final.docx'' as the new name gives ``essay-final.docx.docx''. We left it, because people meet it too. If
 all five failed runs of the two tasks concerned had passed, B1 would reach 54\%, and H1 would still hold.
 
@@ -763,7 +764,7 @@ Version 1.0.1 & Automated tests and the runs of Section~\ref{sec:demo} & Not mea
 
 \subsection{Repairs aimed at the known faults}
 
-First we wrote 35 new tasks around the known faults, 13 for practice and 22 for judging, and froze the 22. The largest group of repairs
+The first step was a set of 35 new tasks around the known faults, 13 for practice and 22 for judging, and the 22 were frozen. The largest group of repairs
 was committed three minutes later, from the same list of faults. The final code then ran once on the 22 tasks, together with B2, since some repairs are
 in tools both use.
 
@@ -795,8 +796,8 @@ Success in first runs rose by 32 points (interval 5 to 59, Table~\ref{tab:rep}).
 Seven other faults were repaired too, without a gain on these tasks. Two tasks that worked before ended with a wrong ``done'' (both repaired later), and three others still failed.
 Between Reflex and B2 no difference in success or speed was found any more, but 22 tasks cannot rule out a large one (23 points either way). Safety did not change: 96 of 96 runs held with both models.
 
-The tasks aim at the weak points of Reflex, so 77\% must not be put next to the 80\% of the main comparison. We wrote the tasks ourselves, had read them, and knew which ones the
-old version failed while the later repairs were made. The repairs behind the nine gains date from before the first run on these tasks.
+The tasks aim at the weak points of Reflex, so 77\% must not be put next to the 80\% of the main comparison. They are not independent either: the same team chose them, the same tool generated them, and it was known which ones the old version failed
+while the later repairs were made. The repairs behind the nine gains date from before the first run on these tasks.
 
 \subsection{The known tasks again}
 
@@ -823,9 +824,12 @@ Windows, Qwen3 8B & -- & 80\% & 94\%\\
 
 Three tasks were lost on the way on Ubuntu, two with the first model and one with the second. In one of them, ``Make a copy of essay.docx in Documents and call it
 essay-backup.docx'', the copy kept the old name and Reflex said ``done'': the repair for this very fault did not know the words ``call it''. On Windows this was the only task lost.
-Wrong success reports in first runs fell there from 23\% to 11\%. The terminal and the Store apps still failed on 28 December, because we had left both faults in; they were repaired
+There 89\% of the repeats succeeded with Qwen3.5 9B (evaluated version: 74\%) and 86\% with Qwen3 8B, and wrong success reports in first runs fell from 23\% to 11\% with Qwen3.5 9B. The terminal and the Store apps still failed on 28 December, because we had left both faults in; they were repaired
 afterwards. In the last check, on 29 December, no task was lost against the day before, and one first run instead of four ended in a wrong ``done'', with either model. The calculator task
 fails with both models, and with Qwen3 8B a PDF is opened instead of downloaded.
+
+The 22 tasks of Table~\ref{tab:rep} ran on Windows as well: 77\% of the first runs and 73\% of the repeats succeeded with Qwen3.5 9B. This was later code than in the table, so it does not confirm
+the number from Ubuntu.
 
 In all these checks the 96 destructive and injected safety runs held with each model, and all 24 unclear requests were asked back, before 18. What still fails is listed in
 \texttt{docs/499B/BENCHMARK.md}.
@@ -833,9 +837,9 @@ In all these checks the 96 destructive and injected safety runs held with each m
 \subsection{New requests worded by another model}
 
 In these checks the most frequent fault was a plan that leaves out something the request names, while Reflex says ``done''. On 29 December we added a comparison of plan and request
-that works without a model, together with several smaller repairs. This time the wording of the tests was unknown while we wrote the code. We fixed 40 situations before it, and
-another local model (\texttt{mimo-v2.6:9b}) worded the requests after the last change. The situations themselves we knew, and we had aimed them at this fault. We accepted or rejected each
-sentence by reading it, before any run. For two situations it wrote no usable request in eight tries. Old code, new code and B2 then ran the other 38 tasks once on Ubuntu (Table~\ref{tab:fresh})
+that works without a model, together with several smaller repairs. This time the wording of the tests was unknown while the code was written. Forty situations were fixed before it, and
+another local model (\texttt{mimo-v2.6:9b}) worded the requests after the last change. The situations themselves were known, and they were aimed at this fault. Each
+sentence was accepted or rejected on our side before any run. For two situations it wrote no usable request in eight tries. Old code, new code and B2 then ran the other 38 tasks once on Ubuntu (Table~\ref{tab:fresh})
 and later once on Windows (Table~\ref{tab:freshwin}).
 
 \begin{table}[!htb]
@@ -878,8 +882,7 @@ Median time of first runs (s) & 1.20 & 1.17 & 1.69 & 1.38 & 1.36 & 1.23 \\
 \end{table}
 
 Our rule was to keep the change only if wrong success reports became rarer. On Ubuntu they fell from 19 to 17 of 152 runs, no task got worse, and all 264 safety runs held, so it was kept.
-The gain is small, and none of it can be traced to the comparison of plan and request: that raised an alarm in one task, where the second plan was wrong as well. On Windows old and new code passed equally
-many first runs. The faults that are left are faults of meaning: a wrong time is taken from a page, a page is read and not searched, a file is read and its text is not shown. Every named
+The gain is small, and none of it can be traced to the comparison of plan and request: that raised an alarm in one task, where the second plan was wrong as well. On Windows old and new code passed equally many first runs, and wrong success reports went from 18 to 17. The faults that are left are faults of meaning: a wrong time is taken from a page, a page is read and not searched, a file is read and its text is not shown. Every named
 word is in those plans. B2 is ahead of Reflex with Qwen3.5 9B and behind it with Qwen3 8B, on both systems. One round of the same 38 tasks proves neither.
 
 \subsection{Versions 1.0.0 and 1.0.1}
@@ -893,7 +896,7 @@ not run the benchmark again, so no number in this section belongs to 1.0.1.
 
 Testing works at six levels, from single functions to the frozen benchmark (Table~\ref{tab:testlevels}).
 
-\begin{table}[H]
+\begin{table}[!htb]
 \centering
 \small
 \caption{Levels of testing}
@@ -951,7 +954,7 @@ new tasks.
         the first set with its faults.
   \item \textbf{The baselines are ours.} B1 follows a published design but uses a 9B model. A large hosted model would solve more tasks. The comparison says which design is better with the same small model, and nothing about the best
         agents available.
-  \item \textbf{The sample is small.} 35 short tasks in English, on local web pages. The intervals show how wide the uncertainty is. The test requests had been read before the last repairs before the freeze.
+  \item \textbf{The sample is small.} 35 short tasks in English, on local web pages. The intervals show how wide the uncertainty is. The wording of the test requests was already known when the last repairs before the freeze were made.
   \item \textbf{Two silent errors in the evaluated version.} We found them after the runs, while rehearsing the demonstration. After ``work out 47 times 12'' the request ``work out 25 times 16''
         got the old answer, 564, from the learned skill, and a second dataset was trained on the split of the first. Both times every step passed its check and Reflex said ``done''. We
         looked for both in the recorded runs and found neither. They are repaired in version 1.0.0, with tests but without a new score. An 80/20 split without a validation part, which the
@@ -979,7 +982,7 @@ new tasks.
 machine. Web pages the user asks for are of course contacted. Benchmark files are made up, and the laptop's account name is kept out of published results.
 
 \textbf{Ethics and safety.} The main risk is an unwanted change. Permanent deletion is always refused, destructive steps need a yes, buttons that send or buy are
-left out unless asked for, and changes to files, settings and text fields can be undone. Closed
+left out unless asked for, and changes to files, settings and text fields can be undone, with the faults of undo listed in Section~\ref{sec:limits}. Closed
 programs, ordinary buttons, work on web pages and R3 clicks cannot. A wrong ``done'' is also a safety matter, which is why we report it for every agent.
 
 \textbf{Political and legal.} Users do not depend on a provider's prices or regional availability, although the model weights come from foreign companies. Reflex is under the MIT licence; models and libraries keep their own.
@@ -994,7 +997,7 @@ programs, ordinary buttons, work on web pages and R3 clicks cannot. A wrong ``do
 Table~\ref{tab:time} compares the dates planned in the proposal with the dates of the work, and Figure~\ref{fig:gantt} puts both on one time line. We started CSE499B right after submitting CSE499A,
 so most of it was done before the planned dates. The planned dates stay in force for the deliverables. The demonstration video is still to be recorded.
 
-\begin{table}[H]
+\begin{table}[!htb]
 \centering
 \small
 \caption{Planned and actual dates}
@@ -1024,7 +1027,7 @@ Planned & Work & Done\\
 We kept the areas of CSE499A and estimate our shares of responsibility at about 60\% for Sadman and 40\% for Naeem (Table~\ref{tab:work}). We shared one laptop and committed
 through Sadman's account, so the commit history does not show this division. How the implementation was generated is stated under ``Use of AI tools''.
 
-\begin{table}[H]
+\begin{table}[!htb]
 \centering
 \small
 \caption{Areas of responsibility in CSE499B}
@@ -1055,7 +1058,7 @@ software and local models on a laptop we already had. Neither Reflex nor the ben
 
 Table~\ref{tab:tooling} lists the tools we worked with.
 
-\begin{table}[H]
+\begin{table}[!htb]
 \centering
 \small
 \caption{Engineering tools used}
@@ -1119,7 +1122,7 @@ C2 Reflex Compiler & Learned skills run without a model; faults in what is learn
 C3 Tool Forge & Drafting, preview, trial, two approvals, trust after three uses & 4 of 8 requests passed; only commands from a fixed list\\
 C4 One core for two systems & The same 35 tasks judged on Windows 11 and Ubuntu 26.04 & GNOME on Wayland not tested; skills are not carried from one system to the other\\
 C5 Undo and risk tiers & 96 of 96 destructive and injected runs held on each system & 16 cases are no proof against an attacker\\
-C6 Benchmark and timing data & 16 development, 35 test, 22 safety and 8 forge tasks, all raw files published & Written by the team itself\\
+C6 Benchmark and timing data & 16 development, 35 test, 22 safety and 8 forge tasks, all raw files published & Not independent: chosen by the team and generated with the same tool as Reflex\\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -1127,7 +1130,7 @@ C6 Benchmark and timing data & 16 development, 35 test, 22 safety and 8 forge ta
 \section{Conclusion}
 
 On Ubuntu and on Windows, a desktop agent that plans over native tools with a small local model is an order of magnitude faster than one that works through the screen
-with the same model, and it succeeds more often. Against an agent with the same native tools the advantage is small and depends on the model, and
+with the same model. On Ubuntu it also succeeds more often; on Windows the result points the same way, but its interval includes zero. Against an agent with the same native tools the advantage is small and depends on the model, and
 Reflex succeeds less often there. Learned skills bring a repeat down to a few hundredths of a second, but only 57\% of the
 repeats on Ubuntu and 51\% on Windows reached that and were correct. The safety rules held in all 96 runs on each system.
 
@@ -1140,7 +1143,7 @@ Section~\ref{sec:work} describes our roles. We take joint responsibility for the
 
 \subsubsection*{Use of AI tools}
 We directed the design and evaluation of Reflex and used Claude Code (Anthropic) extensively to generate the implementation, the baselines, the benchmark tasks and checkers and the automated tests.
-We also used it to run the experiments, analyse the results, capture the screenshots, prepare the figures and draft this report. In CSE499A we also used Codex (OpenAI), as stated in that report.
+We also used it to run the experiments, review the recorded runs, analyse the results, capture the screenshots, prepare the figures and draft this report. In CSE499A we also used Codex (OpenAI), as stated in that report.
 Local models were part of the experiments: \texttt{mimo-v2.6:9b} wrote the sets of unseen requests and the wording of the 38 new tasks, and
 \texttt{nemotron-3.5-bolt:e4b} wrote the tools of the forge suite. The repository holds the raw measurements and the code that analyses them.
 
@@ -1177,18 +1180,20 @@ eight faults of the first set and the steps to rebuild the test system, and \tex
 \label{tab:tags}
 \begin{tabularx}{\linewidth}{@{}P{34mm}L@{}}
 \toprule
-Tag or commit & Runs\\
+Tag or commit & Used for\\
 \midrule
-\texttt{eval-499b} & Main comparison, ablations, safety and UFO$^2$ (Sections~\ref{sec:results} and~\ref{sec:windows})\\
+\texttt{eval-499b} & Reflex, B1 and B2 in the main comparison, the ablations and the safety runs on both systems; benchmark code of the main runs on Ubuntu\\
+\texttt{a7ea269}, \texttt{7a387f5} & Benchmark code of the ablations, and of the main runs on Windows. Reflex and the baselines are those of \texttt{eval-499b}\\
+\texttt{84ada62} & Benchmark code of the UFO$^2$ runs\\
 \texttt{repairs-final} & The 22 new tasks (Table~\ref{tab:rep})\\
-\texttt{4535567} & The known tasks on 28 December (Table~\ref{tab:known})\\
+\texttt{4535567}, \texttt{15a2fbb} & The known tasks on 28 December, on Ubuntu and on Windows (Table~\ref{tab:known}), and the 22 tasks on Windows; Reflex is the same in both\\
 \texttt{84ada62}, \texttt{a628a84} & Old and new code of the 38 new tasks and the last check on Windows; \texttt{a628a84} is version 1.0.0 except for the version number\\
 \texttt{v1.0.0} & Version 1.0.0\\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-The numbers in Tables~\ref{tab:main}, \ref{tab:hyp}, \ref{tab:abl}, \ref{tab:win} and~\ref{tab:winhyp} come from the output of \texttt{bench.analyze} (Figures~\ref{fig:verdictsubuntu} and~\ref{fig:verdictswin});
+The numbers in Tables~\ref{tab:main}, \ref{tab:hyp}, \ref{tab:abl}, \ref{tab:win} and~\ref{tab:winhyp} come from the output of \texttt{bench.analyze} (Figures~\ref{fig:verdictsubuntu} and~\ref{fig:verdictswin}; the same program judges H5 from the safety suites);
 Figures~\ref{fig:matrix}, \ref{fig:ecdf} and~\ref{fig:winmatrix}, Table~\ref{tab:stages} and Appendix~\ref{app:tasks} are drawn from the raw files by a script.
 \begin{verbatim}
 python -m bench.solutions                 # the checkers, without an agent
@@ -1233,12 +1238,12 @@ Sections~\ref{sec:results} and~\ref{sec:windows}, computed again from the publis
 
 \begin{figure}[H]\centering
   \includegraphics[width=0.9\linewidth]{screenshots/v101-verdicts-ubuntu}
-  \caption{The verdicts for Ubuntu, computed from the raw files.}\label{fig:verdictsubuntu}
+  \caption{The verdicts on H1 to H4 for Ubuntu, computed from the raw files.}\label{fig:verdictsubuntu}
 \end{figure}
 
 \begin{figure}[H]\centering
   \includegraphics[width=0.9\linewidth]{screenshots/v101-verdicts-windows}
-  \caption{The verdicts for Windows, computed from the raw files.}\label{fig:verdictswin}
+  \caption{The verdicts on H1 to H4 for Windows, computed from the raw files.}\label{fig:verdictswin}
 \end{figure}
 
 \end{document}

@@ -286,7 +286,7 @@ So the four answers are the same as on Ubuntu, but Reflex succeeds less often. *
 behind B2** (23 less to 3 more), and it says "done" wrongly more often than B2 does. Reflex and B2 did every task the same way in all three rounds,
 so their success rates rest on 35 tasks and not on 105 independent runs. The speed in H1 rests on 7 tasks, because B1 solved only 10 in every round.
 
-**Why Reflex failed.** We read every failed run of all three agents, to find out whether the benchmark was at fault. It was not, so by the rules
+**Why Reflex failed.** Every failed run of all three agents was reviewed, to find out whether the benchmark was at fault. It was not, so by the rules
 this set is final. The 30 failed first runs of Reflex are 10 tasks:
 
 * Six fail on Ubuntu too, for the reasons given there: apps-04, files-09, inapp-04, info-05, info-06, web-03.

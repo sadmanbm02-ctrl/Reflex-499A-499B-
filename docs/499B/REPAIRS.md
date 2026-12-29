@@ -7,7 +7,7 @@ merged into `499B` on 28 December 2026. The evaluated version is the tag `eval-4
 
 ## How it was done
 
-1. Before the first repair we wrote 35 new tasks around the known faults (commit `75943fd`, 20:01): 13 for practice
+1. Before the first repair came 35 new tasks around the known faults (commit `75943fd`, 20:01): 13 for practice
    (`bench/tasks/repair-dev`) and 22 for judging (`bench/tasks/repair-test`). The 22 were frozen at once.
 2. The first and largest group of repairs was written next (`7c608dd`, 20:04).
 3. The unrepaired code ran on both groups (from about 21:10).
@@ -94,7 +94,7 @@ repairing and prove little.
 
 ## Limits
 
-* We wrote the 22 tasks ourselves, knowing the faults. They test the repaired kinds of request, not everyday use.
+* The 22 tasks are not independent: chosen by the team and generated with the same tool as Reflex, knowing the faults. They test the repaired kinds of request, not everyday use.
 * **The 22 tasks were frozen, but not hidden from us.** While the later repairs were made we had read them and had seen which ones
   the unrepaired code failed, and rt-18 was read again while the save step was written. No repair was tried on them.
   The repairs behind all nine gains are from 20:04, before the first run on these tasks.

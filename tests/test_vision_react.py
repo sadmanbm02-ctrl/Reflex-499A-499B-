@@ -16,7 +16,8 @@ from reflex.llm.client import LLMClient, LLMError, LLMResponse
 DESK = SimpleNamespace(physical=nullcontext, picture=lambda: (b"png", (1280, 800)))
 
 
-def test_never_runs_outside_the_test_account(tmp_path):
+def test_never_runs_outside_the_test_account(tmp_path, monkeypatch):
+    monkeypatch.setattr(vision_react.getpass, "getuser", lambda: "somebody")
     home = tmp_path / "bench"  # the right folder and marker, but not the right user
     home.mkdir()
     (home / vision_react.MARKER).touch()

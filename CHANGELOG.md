@@ -9,6 +9,7 @@ Repairs from a last check of the whole project. The planner, its prompt and the 
 - Moving a file to the folder it is already in leaves it alone. Before, it was renamed to "name (1)".
 - A learned request keeps the name of a dataset flexible in file names too (`split_credit_g`, then `split_titanic`), and no longer takes the verb "split" for a value that can change. Skills learned with either fault are learned again.
 - A rename that changes only upper and lower case works on Windows.
+- A dataset from openml.org leaves only its CSV file in Downloads; the raw copy goes to the system's temporary folder.
 - Eleven new tests; ten of them fail on version 1.0.0.
 
 ## v1.0.0 (CSE499B, 29 December 2026, branch `499B`)

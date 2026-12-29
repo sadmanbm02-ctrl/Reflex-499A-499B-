@@ -13,6 +13,7 @@ import json
 import random
 import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 READERS = {".csv": {}, ".tsv": {"sep": "\t"}, ".txt": {"sep": None, "engine": "python"}}
@@ -51,7 +52,7 @@ def fetch(name: str, out: str) -> dict:
     else:
         progress(f"downloading '{name}' from openml.org")
         bunch = datasets.fetch_openml(name.strip(), as_frame=True,
-                                      data_home=str(Path(out).parent / ".openml"))
+                                      data_home=str(Path(tempfile.gettempdir()) / "reflex-openml"))
         frame = bunch.frame
         target = bunch.target_names[0] if bunch.target_names else ""
     frame.to_csv(out, index=False)

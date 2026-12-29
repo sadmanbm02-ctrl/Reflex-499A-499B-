@@ -51,7 +51,8 @@ def desk(tmp_path, monkeypatch):
     return SimpleNamespace(home=home, adapter=adapter, machine=m.Machine(adapter, home))
 
 
-def test_nothing_works_outside_the_test_account(tmp_path):
+def test_nothing_works_outside_the_test_account(tmp_path, monkeypatch):
+    monkeypatch.setattr(m.getpass, "getuser", lambda: "somebody")
     with pytest.raises(PermissionError):
         m.Machine(_Adapter(), tmp_path)
     with pytest.raises(PermissionError):

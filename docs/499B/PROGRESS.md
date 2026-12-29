@@ -1500,3 +1500,11 @@ Microsoft account, no personal data, nothing from other browsers). `bench.soluti
 * The verb fault was looked for in all 252 different learned plans of the saved runs: only the task multi-03 had it, and no published result is touched.
 * **Not measured again:** planner, prompts and models are unchanged. The report names 1.0.0 as the measured version.
 * Whole suite: Windows 1,198 passed, 22 skipped; Ubuntu 1,166 passed, 40 skipped; none failed.
+
+## 29 Dec, 15:20: screenshots of version 1.0.1
+
+* 17 pictures of real runs with version 1.0.1 and `qwen3:8b` in `docs/499B/report/screenshots/v101-*.png`, for the report and the slides. A script typed the requests into a real console
+  and answered the questions; the model was loaded before. The practice folder was `C:\reflex-499b`; web page, Tool Forge and live check ran on the real computer (all settings back as they were).
+* The dataset request works with the real model: credit-g is planned (R1), titanic is replayed (R0) and lies in its own folder `titanic_split`.
+* A download from openml.org left a folder `.openml` in Downloads. The raw copy now goes to the system's temporary folder.
+* Two tests assumed that they never run in the account `bench`. They set the user name themselves now. Whole suite in one run: Windows 1,198 passed, 22 skipped; Ubuntu 26.04 in the test account 1,176 passed, 26 skipped.

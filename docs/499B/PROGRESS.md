@@ -1488,5 +1488,5 @@ Microsoft account, no personal data, nothing from other browsers). `bench.soluti
 * **On the 38 new tasks nothing was gained on Windows** (61 of 76 first runs with old and new code). B2 is ahead with `qwen3.5:9b`, Reflex with `qwen3:8b`, as on Ubuntu.
 * **Known faults were left in on purpose** (README, "How good is version 1.0?"): the released code should be the measured code.
 * Whole suite with the new number: Windows 1,187 passed, 22 skipped; Ubuntu 1,155 passed, 40 skipped; none failed.
-* The shares of responsibility are in the report and in the READMEs: about 60% Sadman, 40% Naeem, by decision of the team.
+* The shares of responsibility are in the report and in the READMEs: about 60% Sadman, 40% Naeem, as Sadman decided; Naeem still has to read and agree.
 * **Left:** record the video ([VIDEO.md](VIDEO.md)); compare the report with the format the CSE499B course asks for, once it is known; both authors read the report.

@@ -186,9 +186,9 @@ On Windows 11, the system of this demo, the same evaluated version did worse, an
 
 ## Checked with version 1.0 (29 December 2026)
 
-A script sent every sentence of parts 1 to 3 and the extra ones above to version 1.0 with `qwen3:8b` on the Windows laptop, and then looked at the files
-themselves. All were right: what is in the zips, the file that comes back, 700, 150 and 150 rows for credit-g, 564 and then 400 for the two sums, iris 120 and 30, nothing deleted after `notes.txt` and
-the refused requests, and the next page opened on example.com. Steps 2 and 6 ran without a model when there was a short pause before them
+A script sent every sentence of parts 1 to 3 and the extra ones above to version 1.0 with `qwen3:8b` on the Windows laptop, and for parts 1 and 2 it then looked at the files
+themselves. The contents were all right: what is in the zips, the file that comes back, 700, 150 and 150 rows for credit-g, 564 and then 400 for the two sums, iris 120 and 30, nothing deleted after `notes.txt` and
+the refused requests. One line of the log says WRONG: the split for titanic was right, but it lay in the folder named after credit-g (step 6). On example.com Reflex's own message names the next page; nothing else checked it. Steps 2 and 6 ran without a model when there was a short pause before them
 ([files](results/windows-final/README.md)). "Make a copy of ... and call it ..." was not part of it, but passed in all six runs of files-08 with this model.
 
 ## What was rehearsed on 28 December, with the version of that day

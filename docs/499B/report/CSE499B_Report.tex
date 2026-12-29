@@ -741,7 +741,7 @@ new tasks.
 \subsection{Limits}
 
 \begin{itemize}
-  \item \textbf{One laptop.} Ubuntu ran under WSL2 with a virtual screen, Windows on the same machine. The ablations and the comparison with Qwen3 8B exist for Ubuntu only. The default Ubuntu desktop (GNOME on Wayland) was not used, and R3 does not work there.
+  \item \textbf{One laptop.} Ubuntu ran under WSL2 with a virtual screen, Windows on the same machine. The ablations, and the main comparison on the 35 tasks with Qwen3 8B, exist for Ubuntu only. The default Ubuntu desktop (GNOME on Wayland) was not used, and R3 does not work there.
   \item \textbf{We tested our own work.} The team decided what to test, and Claude Code generated most of the code of Reflex, of both baselines, of the tasks and of
         the checkers. A weakness that all of them share would stay hidden. Against this stand the rules written beforehand, checkers that read the machine, the published raw files and
         the first set with its faults.
@@ -754,7 +754,8 @@ new tasks.
         evaluated version refuses or cuts differently, was repaired there too.
   \item \textbf{Known faults of version 1.0.} With Qwen3 8B a plan can hold a step nobody asked for: asked to delete two kinds of files and keep the rest, Reflex also sorted the rest into sub-folders. Nothing was lost, the step
         is shown as a question first (the benchmark answers yes to everything), and it can be undone. A zip of a file that does not exist is empty and still reported as ``done''. The split of a second
-        dataset can get a folder named after the first one, with the right data in it. We found these in or beside the last check and left them in, so that the released code is the measured code.
+        dataset can get a folder named after the first one, with the right data in it. In Ubuntu's text editor Reflex cannot see whether a save worked: in 1 of 48 runs of a practice task the file kept its old text and Reflex said ``done''. We do not know the cause.
+        All these were known before the release and left in, so that the released code is the measured code.
   \item \textbf{Not run for real:} sleep, restart and shut down on either system; Bluetooth, power mode and timers on Ubuntu.
 \end{itemize}
 

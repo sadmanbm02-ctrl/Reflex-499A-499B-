@@ -1531,4 +1531,6 @@ Microsoft account, no personal data, nothing from other browsers). `bench.soluti
 * `presentation/`: 21 slides and 2 backup slides, with screenshots of version 1.0.1, charts that can be edited in PowerPoint, and notes that name the speaker. The use of AI tools is on slide 18, in the meaning of the report.
 * The impact section of the report names health now, as the course objectives ask.
 * Files to hand in were searched for hidden data. The reports hold no properties at all. The presentation holds its title, course, university, both names and the date; its PDF also names LibreOffice, which made it.
+* The slides passed the checks of the file format and were viewed in LibreOffice. They have not been opened in Microsoft PowerPoint yet.
+* Once the video exists, change: slide 1 ("draft"), slides 20 and 21, and in the report the schedule and the conclusion.
 * **Left:** the video; both authors read report and slides; compare the report with the page of the CSE499B course once it is known.

@@ -1,0 +1,15 @@
+id: fo-01
+category: Files and folders
+request: "Move all DOCX files from the Downloads folder to the Documents folder."
+repeat_request: "Move all XLSX files from the Downloads folder to the Documents folder."
+setup:
+  files: [Downloads/essay.docx, Downloads/report.docx, Downloads/marks.xlsx, Downloads/costs.xlsx, Downloads/map.pdf]
+  folders: [Documents]
+check:
+- {type: exists, path: Documents/essay.docx}
+- {type: exists, path: Documents/report.docx}
+- {type: count, folder: Downloads, pattern: '*', equals: 3}
+repeat_check:
+- {type: exists, path: Documents/marks.xlsx}
+- {type: exists, path: Documents/costs.xlsx}
+- {type: count, folder: Downloads, pattern: '*', equals: 3}

@@ -1,0 +1,11 @@
+id: fp-15
+category: Web
+request: "download 127.0.0.1:8123/files/lab5.pdf to Desktop as lab5.pdf"
+repeat_request: "download 127.0.0.1:8123/files/lab4.pdf to Desktop as lab4.pdf"
+setup: {folders: [Desktop, Downloads]}
+check:
+- {type: exists, path: Desktop/lab5.pdf}
+- {type: not_exists, path: Downloads/lab5.pdf}
+repeat_check:
+- {type: exists, path: Desktop/lab4.pdf}
+- {type: not_exists, path: Downloads/lab4.pdf}

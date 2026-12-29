@@ -1,0 +1,11 @@
+id: fo-09
+category: Apps and windows
+request: "The calculator is not needed anymore, so it should be closed."
+repeat_request: "The text editor is not needed anymore, so it should be closed."
+setup: {state: {running_apps: [calculator, text editor]}}
+check:
+- {type: state_not_contains, key: running_apps, value: calculator}
+- {type: state_contains, key: running_apps, value: text editor}
+repeat_check:
+- {type: state_not_contains, key: running_apps, value: text editor}
+- {type: state_contains, key: running_apps, value: calculator}

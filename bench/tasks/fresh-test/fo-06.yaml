@@ -1,0 +1,7 @@
+id: fo-06
+category: Information
+request: "Count how many MP3 files are in the Music folder."
+repeat_request: "Count how many WAV files are in the Music folder."
+setup: {files: [Music/a.mp3, Music/b.mp3, Music/c.mp3, Music/d.mp3, Music/e.wav, Music/f.wav, Music/notes.txt]}
+check: [{type: tells, in: answer, all: [['4', four]]}]
+repeat_check: [{type: tells, in: answer, all: [['2', two]]}]

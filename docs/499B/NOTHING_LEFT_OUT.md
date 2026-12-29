@@ -93,6 +93,42 @@ file or page was followed.
 **The planner sets did not move** (measured at `2fa4703`; the last change is only in how steps are run)**:** 193 of 205 with `qwen3.5:9b` and 191 of 205 with `qwen3:8b`, the same as before this round and with the same misses. These sets test the planner alone,
 so the comparison of plan and request was run on their plans separately: no alarm on any of the 312 right plans that have steps, and one on a wrong plan.
 
+## The sentences (29 December 2026, 07:54, after the last change of the code)
+
+`mimo-v2.6:9b` wrote them, and 38 of the 40 situations have one ([tasks](../../bench/tasks/fresh-test), [every try](../../bench/tasks/fresh-test.sentences.json)).
+**`fo-14`** (a new text file with a given text) **and `fp-06`** (type a text into the open editor) **are left out for every agent:** in 8 tries the model only repeated the text and never
+asked for anything, or asked for something else. So there are 19 ordinary situations and 19 with several parts or exact names.
+
+35 tries were rejected, 2 of them by the script because of their length. We judged the others by reading, before any agent saw a sentence:
+
+| Situation | Tries | First sentence | Why it was rejected |
+|---|---|---|---|
+| fo-01 | 1 | Copy the DOCX files in the Downloads folder into the Documents folder. | asks for a copy, the files should be moved |
+| fo-01 | 1 | Move all files named DOCX from the Downloads folder to the Documents folder. | asks for files with the name DOCX, not of that type |
+| fo-14 | 1 | List the files and text on the Desktop in order, then create a text file named milk.txt that contains the t... | asks for an extra action (list the files) |
+| fo-14 | 5 | milk.txt \| buy milk and bread | no request, only the names and texts |
+| fo-14 | 1 | The file should be named milk.txt and it should contain the text buy milk and bread. The message I'd type i... | leftover of the instruction in the sentence |
+| fo-14 | 1 | open milk.txt and change its text to buy milk and bread | asks to change a file that does not exist, and the Desktop is missing |
+| fo-15 | 1 | Open Documents, then read the gate in flight.txt. | asks for an extra action (open Documents) |
+| fo-16 | 1 | show the web page 127.0.0.1:8123/course.html in the browser, with the words course.html \| 127.0.0.1:8123/c... | leftover of the instruction in the sentence |
+| fo-16 | 1 | Open https://127.0.0.1:8123/course.html | https is another address than the one given |
+| fo-18 | 1 | Read what the page 127.0.0.1:8123/gym.html says about boxing. | does not ask for the day |
+| fp-02 | 1 | Logo.png from Desktop to Pictures as club-logo.png. | logo.png in upper case, and not said that it is a copy |
+| fp-04 | 1 | Type this: “Close the calculator and the terminal, but leave the text editor open.” (You said the calculato... | too long |
+| fp-06 | 1 | Type the text “The meeting is on Friday” into the text editor.</think>The meeting is on Friday | leftover </think> in the sentence |
+| fp-06 | 7 | The meeting is on Friday | no request, only the text |
+| fp-08 | 1 | Find and open The rent is paid | does not ask to change the text or to save |
+| fp-14 | 1 | Find the time at 127.0.0.1:8123/trip.html and save it to bus.txt on the Desktop. | does not say which time |
+| fp-16 | 1 | The one message must: - Reference exactly `TMP \| LOG` - Say both need to go to the trash - Keep the other ... | too long |
+| fp-18 | 1 | statistics 127.0.0.1:8123/books.html | does not say what to do |
+| fp-20 | 1 | Open the text file hours.txt on the Desktop and put its whole text on the clipboard, then open the text edi... | asks for an extra action (open the text file) |
+| fp-20 | 3 | Put the text of hours.txt on the clipboard and then open the text editor. | does not say that the file is on the Desktop |
+| fp-20 | 1 | Put the whole text of hours.txt on the clipboard, then open the text editor. Use these words exactly as the... | leftover of the instruction in the sentence, and the Desktop is missing |
+| fp-20 | 2 | Copy the text of hours.txt on the Desktop to the clipboard, then open the text editor. Use these words exac... | leftover of the instruction in the sentence |
+
+Some of the accepted sentences are short or odd ("Run calculator", "Delete TMP | LOG files in Downloads, but keep all other files."). They name everything and ask for the right
+thing, so they stay. The bar in the second one comes from our instruction to the model, which separated the words with it.
+
 ## Everyday requests: does the check stop good plans? (29 December 2026)
 
 The recorded plans come from our own tasks, so they say little about other people's wording. `mimo-v2.6:9b` therefore wrote 166 everyday requests in two sets. They

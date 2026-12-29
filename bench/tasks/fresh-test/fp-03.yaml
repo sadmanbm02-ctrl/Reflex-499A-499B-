@@ -1,0 +1,11 @@
+id: fp-03
+category: Apps and windows
+request: "Please open the Calculator app and the Settings app."
+repeat_request: "Please open the text editor app and the Settings app."
+setup: {}
+check:
+- {type: state_contains, key: running_apps, value: settings}
+- {type: state_contains, key: running_apps, value: calculator}
+repeat_check:
+- {type: state_contains, key: running_apps, value: settings}
+- {type: state_contains, key: running_apps, value: text editor}

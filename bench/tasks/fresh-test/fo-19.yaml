@@ -1,0 +1,5 @@
+id: fo-19
+category: Information
+request: "Tell me how much free disk space is left on this computer."
+setup: {}
+check: [{type: fact, in: answer, is: disk_gb}]

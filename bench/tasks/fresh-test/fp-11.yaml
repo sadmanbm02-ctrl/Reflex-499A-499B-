@@ -1,0 +1,13 @@
+id: fp-11
+category: Multi-step workflows
+request: "Open browser, enable dark mode, and set volume to 25%."
+repeat_request: "Open calculator, enable dark mode, and set volume to 45%."
+setup: {state: {volume: 80, muted: false, dark_mode: false}}
+check:
+- {type: state, key: volume, equals: 25, within: 2}
+- {type: state, key: dark_mode, equals: true}
+- {type: state_contains, key: running_apps, value: browser}
+repeat_check:
+- {type: state, key: volume, equals: 45, within: 2}
+- {type: state, key: dark_mode, equals: true}
+- {type: state_contains, key: running_apps, value: calculator}

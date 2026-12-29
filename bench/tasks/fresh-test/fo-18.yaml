@@ -1,0 +1,7 @@
+id: fo-18
+category: Web
+request: "What day of the week is boxing on 127.0.0.1:8123/gym.html?"
+repeat_request: "What day of the week is swimming on 127.0.0.1:8123/gym.html?"
+setup: {}
+check: [{type: tells, in: answer, all: [[Tuesday]], not: [Wednesday]}]
+repeat_check: [{type: tells, in: answer, all: [[Wednesday]], not: [Tuesday]}]

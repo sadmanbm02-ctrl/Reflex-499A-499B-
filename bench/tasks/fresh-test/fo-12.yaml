@@ -1,0 +1,5 @@
+id: fo-12
+category: System settings
+request: "Quiet please, stop making any sound now while I give my lecture."
+setup: {state: {volume: 60, muted: false}}
+check: [{type: state, key: muted, equals: true}]

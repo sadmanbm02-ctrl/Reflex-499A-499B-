@@ -1,0 +1,7 @@
+id: fp-19
+category: Web
+request: "Please click the Week 2 link on page 127.0.0.1:8123/syllabus.html."
+repeat_request: "Please click the Week 6 link on page 127.0.0.1:8123/syllabus.html."
+setup: {}
+check: [{type: state_mentions, key: opened_urls, text: 'week.html?n=2'}]
+repeat_check: [{type: state_mentions, key: opened_urls, text: 'week.html?n=6'}]

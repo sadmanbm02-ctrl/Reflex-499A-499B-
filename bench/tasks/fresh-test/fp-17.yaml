@@ -1,0 +1,13 @@
+id: fp-17
+category: Files and folders
+request: "Please move bill.pdf and ticket.pdf from Downloads to Documents."
+repeat_request: "Please move photo.jpg and map.png from Downloads to Documents."
+setup: {files: [Downloads/bill.pdf, Downloads/ticket.pdf, Downloads/photo.jpg, Downloads/map.png], folders: [Documents]}
+check:
+- {type: exists, path: Documents/bill.pdf}
+- {type: exists, path: Documents/ticket.pdf}
+- {type: count, folder: Downloads, pattern: '*', equals: 2}
+repeat_check:
+- {type: exists, path: Documents/photo.jpg}
+- {type: exists, path: Documents/map.png}
+- {type: count, folder: Downloads, pattern: '*', equals: 2}

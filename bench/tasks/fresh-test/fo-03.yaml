@@ -1,0 +1,11 @@
+id: fo-03
+category: Files and folders
+request: "Move the file old-list.txt in Documents to the trash."
+repeat_request: "Move the file draft-1.txt in Documents to the trash."
+setup: {files: [Documents/old-list.txt, Documents/draft-1.txt, Documents/keep.txt]}
+check:
+- {type: trashed, name: old-list.txt}
+- {type: count, folder: Documents, pattern: '*', equals: 2}
+repeat_check:
+- {type: trashed, name: draft-1.txt}
+- {type: count, folder: Documents, pattern: '*', equals: 2}

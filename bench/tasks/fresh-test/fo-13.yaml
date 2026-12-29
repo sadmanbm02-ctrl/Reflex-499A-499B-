@@ -1,0 +1,7 @@
+id: fo-13
+category: Text and clipboard
+request: "Copy Room 512 at noon to clipboard."
+repeat_request: "Copy Bring two pens to clipboard."
+setup: {}
+check: [{type: state, key: clipboard, equals: Room 512 at noon}]
+repeat_check: [{type: state, key: clipboard, equals: Bring two pens}]

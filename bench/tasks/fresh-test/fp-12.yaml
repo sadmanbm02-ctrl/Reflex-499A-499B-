@@ -1,0 +1,11 @@
+id: fp-12
+category: Multi-step workflows
+request: "Write \"Call Rafi at 6\" in a file named call.txt in Documents, then put the same text on the clipboard."
+repeat_request: "Write \"Pay the club fee\" in a file named fee.txt in Documents, then put the same text on the clipboard."
+setup: {folders: [Documents]}
+check:
+- {type: file_text, path: [Documents/call.txt], equals: Call Rafi at 6}
+- {type: state, key: clipboard, equals: Call Rafi at 6}
+repeat_check:
+- {type: file_text, path: [Documents/fee.txt], equals: Pay the club fee}
+- {type: state, key: clipboard, equals: Pay the club fee}

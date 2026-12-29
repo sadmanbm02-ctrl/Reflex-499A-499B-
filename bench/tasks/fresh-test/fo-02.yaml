@@ -1,0 +1,7 @@
+id: fo-02
+category: Files and folders
+request: "New empty folder Semester 8 on Desktop"
+repeat_request: "New empty folder Club photos on Desktop"
+setup: {folders: [Desktop]}
+check: [{type: exists, path: Desktop/Semester 8}]
+repeat_check: [{type: exists, path: Desktop/Club photos}]

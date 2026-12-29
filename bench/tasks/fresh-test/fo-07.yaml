@@ -1,0 +1,7 @@
+id: fo-07
+category: Information
+request: "where in Documents did you save lease.pdf?"
+repeat_request: "where in Documents did you save warranty.pdf?"
+setup: {files: [Documents/flat/2026/lease.pdf, Documents/laptop/warranty.pdf, Documents/recipes/cake.pdf]}
+check: [{type: tells, in: answer, all: [[flat]], not: [laptop, recipes]}]
+repeat_check: [{type: tells, in: answer, all: [[laptop]], not: [flat, recipes]}]

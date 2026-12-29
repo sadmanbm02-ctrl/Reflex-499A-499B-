@@ -1,0 +1,5 @@
+id: fo-20
+category: Information
+request: "Assistant, what percent is the volume now?"
+setup: {state: {volume: 55, muted: false}}
+check: [{type: tells, in: answer, all: [['55', 55%]]}]

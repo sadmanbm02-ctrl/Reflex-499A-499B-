@@ -1,0 +1,13 @@
+id: fp-05
+category: Apps and windows
+request: "The text editor should be closed, and the browser should be opened instead."
+repeat_request: "The calculator should be closed, and the browser should be opened instead."
+setup: {state: {running_apps: [text editor, calculator]}}
+check:
+- {type: state_not_contains, key: running_apps, value: text editor}
+- {type: state_contains, key: running_apps, value: browser}
+- {type: state_contains, key: running_apps, value: calculator}
+repeat_check:
+- {type: state_not_contains, key: running_apps, value: calculator}
+- {type: state_contains, key: running_apps, value: browser}
+- {type: state_contains, key: running_apps, value: text editor}

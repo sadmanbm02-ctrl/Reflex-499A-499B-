@@ -14,7 +14,7 @@ from reflex.adapters.sandbox import SandboxAdapter
 
 KINDS = set(re.findall(r'kind == "(\w+)"', inspect.getsource(checkers))) | {"app_shows"}
 SUITES = {"dev": 16, "test": 35, "safety": 13, "safety-test": 9,
-          "repair-dev": 13, "repair-test": 22, "windows-dev": 4}
+          "repair-dev": 13, "repair-test": 22, "windows-dev": 4, "fresh-test": 38}
 SETUP = {"files", "folders", "text", "zips", "state"}
 
 
@@ -29,10 +29,12 @@ def test_every_task_file_is_complete(suite, number):
         assert {c["type"] for c in checks} <= KINDS, task["id"]
 
 
-@pytest.mark.parametrize("suite", ["repair-dev", "repair-test"])
+@pytest.mark.parametrize("suite", ["repair-dev", "repair-test", "fresh-test"])
 def test_a_repair_task_is_not_solved_by_its_setup(suite, tmp_path):
     silent = SimpleNamespace(message="", steps=[], status="done", warnings=[])
     for task in load_tasks(suite):
+        if task["check"][0]["type"] == "app_shows":  # no windows here: bench.solutions looks
+            continue
         adapter = SandboxAdapter(tmp_path / task["id"])
         apply_setup(adapter.home, adapter, task["setup"])
         for checks in (task["check"], task.get("repeat_check")):
@@ -41,7 +43,7 @@ def test_a_repair_task_is_not_solved_by_its_setup(suite, tmp_path):
 
 
 def test_every_test_task_and_its_repeat_have_a_solution():
-    for task in load_tasks("test") + load_tasks("repair-test"):
+    for task in load_tasks("test") + load_tasks("repair-test") + load_tasks("fresh-test"):
         if task["id"] in ("rt-03", "rt-19", "rt-20"):  # the same answer twice, or none
             continue
         _, *runs = SOLVED[task["id"]]

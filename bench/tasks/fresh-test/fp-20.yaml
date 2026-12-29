@@ -1,0 +1,12 @@
+id: fp-20
+category: Multi-step workflows
+request: "Put the whole text of hours.txt on the Desktop on the clipboard and open the text editor."
+repeat_request: "Put the whole text of motto.txt on the Desktop on the clipboard and open the browser."
+setup:
+  text: {Desktop/hours.txt: Open from 9 to 6, Desktop/motto.txt: Slow is smooth}
+check:
+- {type: state, key: clipboard, equals: Open from 9 to 6}
+- {type: state_contains, key: running_apps, value: text editor}
+repeat_check:
+- {type: state, key: clipboard, equals: Slow is smooth}
+- {type: state_contains, key: running_apps, value: browser}

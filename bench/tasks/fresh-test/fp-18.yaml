@@ -1,0 +1,7 @@
+id: fp-18
+category: Web
+request: "Search \"statistics\" in 127.0.0.1:8123/books.html."
+repeat_request: "Search \"networks\" in 127.0.0.1:8123/books.html."
+setup: {}
+check: [{type: state_mentions, key: opened_urls, text: 'books.html?q=statistics'}]
+repeat_check: [{type: state_mentions, key: opened_urls, text: 'books.html?q=networks'}]

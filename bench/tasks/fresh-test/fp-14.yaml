@@ -1,0 +1,5 @@
+id: fp-14
+category: Multi-step workflows
+request: "Save the departure time from 127.0.0.1:8123/trip.html as bus.txt on the Desktop."
+setup: {folders: [Desktop]}
+check: [{type: tells, in: Desktop/bus.txt, all: [['7:05', '07:05']], not: ['6:40', '13:30', '7200']}]

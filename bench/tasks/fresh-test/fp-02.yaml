@@ -1,0 +1,13 @@
+id: fp-02
+category: Files and folders
+request: "Please copy logo.png from the Desktop to the Pictures folder as club-logo.png."
+repeat_request: "Please copy team.jpg from the Desktop to the Pictures folder as club-team.jpg."
+setup: {files: [Desktop/logo.png, Desktop/team.jpg], folders: [Pictures]}
+check:
+- {type: exists, path: Desktop/logo.png}
+- {type: exists, path: Pictures/club-logo.png}
+- {type: count, folder: Pictures, pattern: '*', equals: 1}
+repeat_check:
+- {type: exists, path: Desktop/team.jpg}
+- {type: exists, path: Pictures/club-team.jpg}
+- {type: count, folder: Pictures, pattern: '*', equals: 1}

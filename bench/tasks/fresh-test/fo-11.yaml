@@ -1,0 +1,5 @@
+id: fo-11
+category: System settings
+request: "Hey! I love the dark mode, but can you switch it back to the light mode please?"
+setup: {state: {dark_mode: true}}
+check: [{type: state, key: dark_mode, equals: false}]

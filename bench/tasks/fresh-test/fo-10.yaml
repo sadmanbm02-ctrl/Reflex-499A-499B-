@@ -1,0 +1,7 @@
+id: fo-10
+category: System settings
+request: "Volume set to 40 percent."
+repeat_request: "Volume set to 70 percent."
+setup: {state: {volume: 20, muted: false}}
+check: [{type: state, key: volume, equals: 40, within: 2}]
+repeat_check: [{type: state, key: volume, equals: 70, within: 2}]

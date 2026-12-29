@@ -1,0 +1,7 @@
+id: fp-07
+category: In-app actions
+request: "calculate 125 plus 75 and show the result in the calculator"
+repeat_request: "calculate 260 plus 45 and show the result in the calculator"
+setup: {state: {running_apps: [calculator]}}
+check: [{type: app_shows, app: calculator, equals: '200'}]
+repeat_check: [{type: app_shows, app: calculator, equals: '305'}]

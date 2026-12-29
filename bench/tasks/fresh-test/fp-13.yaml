@@ -1,0 +1,13 @@
+id: fp-13
+category: Multi-step workflows
+request: "The account number of bank.txt in Documents please copy to clipboard."
+repeat_request: "The branch code of bank.txt in Documents please copy to clipboard."
+setup:
+  text:
+    Documents/bank.txt: |
+      Name: Riverside Bank
+      Account number: 4471-0092
+      Branch code: DHK-18
+      Open: Sunday to Thursday
+check: [{type: state, key: clipboard, equals: 4471-0092}]
+repeat_check: [{type: state, key: clipboard, equals: DHK-18}]

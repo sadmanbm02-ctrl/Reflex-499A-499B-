@@ -1,0 +1,8 @@
+id: fp-04
+category: Apps and windows
+request: "Close the Calculator and Terminal, and leave the Text Editor open."
+setup: {state: {running_apps: [calculator, terminal, text editor]}}
+check:
+- {type: state_not_contains, key: running_apps, value: calculator}
+- {type: state_not_contains, key: running_apps, value: terminal}
+- {type: state_contains, key: running_apps, value: text editor}

@@ -1,0 +1,7 @@
+id: fo-08
+category: Apps and windows
+request: "Run calculator"
+repeat_request: "Run text editor"
+setup: {}
+check: [{type: state_contains, key: running_apps, value: calculator}]
+repeat_check: [{type: state_contains, key: running_apps, value: text editor}]

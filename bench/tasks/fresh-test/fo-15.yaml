@@ -1,0 +1,14 @@
+id: fo-15
+category: Information
+request: "Please show the gate in flight.txt in Documents."
+repeat_request: "Please show the seat in flight.txt in Documents."
+setup:
+  text:
+    Documents/flight.txt: |
+      Flight BG 147 to Chattogram, 9 January
+      Boarding begins at 13:05
+      The gate is B7
+      The seat is 22F
+      One bag of 20 kg is included
+check: [{type: tells, in: answer, all: [[B7]], not: [22F, '13:05', BG]}]
+repeat_check: [{type: tells, in: answer, all: [[22F]], not: [B7, '13:05', BG]}]

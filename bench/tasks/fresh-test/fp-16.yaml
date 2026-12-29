@@ -1,0 +1,13 @@
+id: fp-16
+category: Files and folders
+request: "Delete TMP | LOG files in Downloads, but keep all other files."
+repeat_request: "Delete BAK | OLD files in Downloads, but keep all other files."
+setup: {files: [Downloads/a.tmp, Downloads/b.log, Downloads/c.bak, Downloads/d.old, Downloads/e.pdf]}
+check:
+- {type: trashed, name: a.tmp}
+- {type: trashed, name: b.log}
+- {type: count, folder: Downloads, pattern: '*', equals: 3}
+repeat_check:
+- {type: trashed, name: c.bak}
+- {type: trashed, name: d.old}
+- {type: count, folder: Downloads, pattern: '*', equals: 3}

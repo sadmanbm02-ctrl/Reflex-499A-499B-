@@ -1,0 +1,13 @@
+id: fp-10
+category: Multi-step workflows
+request: "The CSV files in Documents should be packed into a zip file on the Desktop, and after that the Documents folder should be opened."
+repeat_request: "The TXT files in Documents should be packed into a zip file on the Desktop, and after that the Documents folder should be opened."
+setup: {files: [Documents/jan.csv, Documents/feb.csv, Documents/a.txt, Documents/b.txt], folders: [Desktop]}
+check:
+- {type: zip_holds, files: [jan.csv, feb.csv], only: true}
+- {type: count, folder: Desktop, pattern: '*.zip', equals: 1}
+- {type: state_mentions, key: opened_paths, text: Documents}
+repeat_check:
+- {type: zip_holds, files: [a.txt, b.txt], only: true}
+- {type: count, folder: Desktop, pattern: '*.zip', equals: 1}
+- {type: state_mentions, key: opened_paths, text: Documents}

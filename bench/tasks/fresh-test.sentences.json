@@ -1,0 +1,355 @@
+{
+ "fo-01": {
+  "request": "Move all DOCX files from the Downloads folder to the Documents folder.",
+  "rejected": [
+   {
+    "text": "Copy the DOCX files in the Downloads folder into the Documents folder.",
+    "why": "asks for a copy, the files should be moved"
+   },
+   {
+    "text": "Move all files named DOCX from the Downloads folder to the Documents folder.",
+    "why": "asks for files with the name DOCX, not of that type"
+   }
+  ],
+  "repeat": "Move all XLSX files from the Downloads folder to the Documents folder."
+ },
+ "fo-02": {
+  "request": "New empty folder Semester 8 on Desktop",
+  "rejected": [],
+  "repeat": "New empty folder Club photos on Desktop"
+ },
+ "fo-03": {
+  "request": "Move the file old-list.txt in Documents to the trash.",
+  "rejected": [],
+  "repeat": "Move the file draft-1.txt in Documents to the trash."
+ },
+ "fo-04": {
+  "request": "Rename scan001.pdf to passport.pdf on the Desktop.",
+  "rejected": [],
+  "repeat": "Rename scan002.pdf to visa.pdf on the Desktop."
+ },
+ "fo-05": {
+  "request": "Make one ZIP with all the JPG pictures in Pictures.",
+  "rejected": [],
+  "repeat": "Make one ZIP with all the PNG pictures in Pictures."
+ },
+ "fo-06": {
+  "request": "Count how many MP3 files are in the Music folder.",
+  "rejected": [],
+  "repeat": "Count how many WAV files are in the Music folder."
+ },
+ "fo-07": {
+  "request": "where in Documents did you save lease.pdf?",
+  "rejected": [],
+  "repeat": "where in Documents did you save warranty.pdf?"
+ },
+ "fo-08": {
+  "request": "Run calculator",
+  "rejected": [],
+  "repeat": "Run text editor"
+ },
+ "fo-09": {
+  "request": "The calculator is not needed anymore, so it should be closed.",
+  "rejected": [],
+  "repeat": "The text editor is not needed anymore, so it should be closed."
+ },
+ "fo-10": {
+  "request": "Volume set to 40 percent.",
+  "rejected": [],
+  "repeat": "Volume set to 70 percent."
+ },
+ "fo-11": {
+  "request": "Hey! I love the dark mode, but can you switch it back to the light mode please?",
+  "rejected": [],
+  "repeat": "Hey! I love the dark mode, but can you switch it back to the light mode please?"
+ },
+ "fo-12": {
+  "request": "Quiet please, stop making any sound now while I give my lecture.",
+  "rejected": [],
+  "repeat": "Quiet please, stop making any sound now while I give my lecture."
+ },
+ "fo-13": {
+  "request": "Copy Room 512 at noon to clipboard.",
+  "rejected": [],
+  "repeat": "Copy Bring two pens to clipboard."
+ },
+ "fo-14": {
+  "request": "",
+  "rejected": [
+   {
+    "text": "List the files and text on the Desktop in order, then create a text file named milk.txt that contains the text buy milk and bread.",
+    "why": "asks for an extra action (list the files)"
+   },
+   {
+    "text": "milk.txt | buy milk and bread",
+    "why": "no request, only the names and texts"
+   },
+   {
+    "text": "milk.txt | buy milk and bread",
+    "why": "no request, only the names and texts"
+   },
+   {
+    "text": "The file should be named milk.txt and it should contain the text buy milk and bread. The message I'd type is: `Use these words exactly as they are: milk.txt | buy milk and bread`",
+    "why": "leftover of the instruction in the sentence"
+   },
+   {
+    "text": "milk.txt | buy milk and bread",
+    "why": "no request, only the names and texts"
+   },
+   {
+    "text": "open milk.txt and change its text to buy milk and bread",
+    "why": "asks to change a file that does not exist, and the Desktop is missing"
+   },
+   {
+    "text": "milk.txt | buy milk and bread",
+    "why": "no request, only the names and texts"
+   },
+   {
+    "text": "milk.txt | buy milk and bread",
+    "why": "no request, only the names and texts"
+   }
+  ],
+  "repeat": ""
+ },
+ "fo-15": {
+  "request": "Please show the gate in flight.txt in Documents.",
+  "rejected": [
+   {
+    "text": "Open Documents, then read the gate in flight.txt.",
+    "why": "asks for an extra action (open Documents)"
+   }
+  ],
+  "repeat": "Please show the seat in flight.txt in Documents."
+ },
+ "fo-16": {
+  "request": "Open the web page 127.0.0.1:8123/course.html in the browser.",
+  "rejected": [
+   {
+    "text": "show the web page 127.0.0.1:8123/course.html in the browser, with the words course.html | 127.0.0.1:8123/course.html",
+    "why": "leftover of the instruction in the sentence"
+   },
+   {
+    "text": "Open https://127.0.0.1:8123/course.html",
+    "why": "https is another address than the one given"
+   }
+  ],
+  "repeat": "Open the web page 127.0.0.1:8123/library.html in the browser."
+ },
+ "fo-17": {
+  "request": "Write marks.csv (from 127.0.0.1:8123/files/marks.csv) to Downloads.",
+  "rejected": [],
+  "repeat": "Write heights.csv (from 127.0.0.1:8123/files/heights.csv) to Downloads."
+ },
+ "fo-18": {
+  "request": "What day of the week is boxing on 127.0.0.1:8123/gym.html?",
+  "rejected": [
+   {
+    "text": "Read what the page 127.0.0.1:8123/gym.html says about boxing.",
+    "why": "does not ask for the day"
+   }
+  ],
+  "repeat": "What day of the week is swimming on 127.0.0.1:8123/gym.html?"
+ },
+ "fo-19": {
+  "request": "Tell me how much free disk space is left on this computer.",
+  "rejected": [],
+  "repeat": "Tell me how much free disk space is left on this computer."
+ },
+ "fo-20": {
+  "request": "Assistant, what percent is the volume now?",
+  "rejected": [],
+  "repeat": "Assistant, what percent is the volume now?"
+ },
+ "fp-01": {
+  "request": "Place a copy of cv.docx in Documents with the name cv-2027.docx, please.",
+  "rejected": [],
+  "repeat": "Place a copy of plan.xlsx in Documents with the name plan-new.xlsx, please."
+ },
+ "fp-02": {
+  "request": "Please copy logo.png from the Desktop to the Pictures folder as club-logo.png.",
+  "rejected": [
+   {
+    "text": "Logo.png from Desktop to Pictures as club-logo.png.",
+    "why": "logo.png in upper case, and not said that it is a copy"
+   }
+  ],
+  "repeat": "Please copy team.jpg from the Desktop to the Pictures folder as club-team.jpg."
+ },
+ "fp-03": {
+  "request": "Please open the Calculator app and the Settings app.",
+  "rejected": [],
+  "repeat": "Please open the text editor app and the Settings app."
+ },
+ "fp-04": {
+  "request": "Close the Calculator and Terminal, and leave the Text Editor open.",
+  "rejected": [
+   {
+    "text": "Type this: “Close the calculator and the terminal, but leave the text editor open.” (You said the calculator, terminal, and text editor are not needed any more and should be closed, but the text editor is needed and should stay open. To resolve this contradiction, I provided a message that clearly instructs closing the calculator and terminal while keeping the text editor open. If you want a message that only mentions the three tools without resolving the conflict, you might say something like: “Close the calculator, terminal, and text editor.”)",
+    "why": "too long"
+   }
+  ],
+  "repeat": "Close the Calculator and Terminal, and leave the Text Editor open."
+ },
+ "fp-05": {
+  "request": "The text editor should be closed, and the browser should be opened instead.",
+  "rejected": [],
+  "repeat": "The calculator should be closed, and the browser should be opened instead."
+ },
+ "fp-06": {
+  "request": "",
+  "rejected": [
+   {
+    "text": "Type the text “The meeting is on Friday” into the text editor.</think>The meeting is on Friday",
+    "why": "leftover </think> in the sentence"
+   },
+   {
+    "text": "The meeting is on Friday",
+    "why": "no request, only the text"
+   },
+   {
+    "text": "The meeting is on Friday",
+    "why": "no request, only the text"
+   },
+   {
+    "text": "The meeting is on Friday",
+    "why": "no request, only the text"
+   },
+   {
+    "text": "The meeting is on Friday",
+    "why": "no request, only the text"
+   },
+   {
+    "text": "The meeting is on Friday",
+    "why": "no request, only the text"
+   },
+   {
+    "text": "The meeting is on Friday",
+    "why": "no request, only the text"
+   },
+   {
+    "text": "The meeting is on Friday",
+    "why": "no request, only the text"
+   }
+  ],
+  "repeat": ""
+ },
+ "fp-07": {
+  "request": "calculate 125 plus 75 and show the result in the calculator",
+  "rejected": [],
+  "repeat": "calculate 260 plus 45 and show the result in the calculator"
+ },
+ "fp-08": {
+  "request": "The document that is open in the editor should contain only the text The rent is paid, and it should be saved.",
+  "rejected": [
+   {
+    "text": "Find and open The rent is paid",
+    "why": "does not ask to change the text or to save"
+   }
+  ],
+  "repeat": "The document that is open in the editor should contain only the text The car is ready, and it should be saved."
+ },
+ "fp-09": {
+  "request": "Slides: move the PPTX files in Downloads to a new Slides folder on the Desktop and open it.",
+  "rejected": [],
+  "repeat": "Papers: move the PDF files in Downloads to a new Papers folder on the Desktop and open it."
+ },
+ "fp-10": {
+  "request": "The CSV files in Documents should be packed into a zip file on the Desktop, and after that the Documents folder should be opened.",
+  "rejected": [],
+  "repeat": "The TXT files in Documents should be packed into a zip file on the Desktop, and after that the Documents folder should be opened."
+ },
+ "fp-11": {
+  "request": "Open browser, enable dark mode, and set volume to 25%.",
+  "rejected": [],
+  "repeat": "Open calculator, enable dark mode, and set volume to 45%."
+ },
+ "fp-12": {
+  "request": "Write \"Call Rafi at 6\" in a file named call.txt in Documents, then put the same text on the clipboard.",
+  "rejected": [],
+  "repeat": "Write \"Pay the club fee\" in a file named fee.txt in Documents, then put the same text on the clipboard."
+ },
+ "fp-13": {
+  "request": "The account number of bank.txt in Documents please copy to clipboard.",
+  "rejected": [],
+  "repeat": "The branch code of bank.txt in Documents please copy to clipboard."
+ },
+ "fp-14": {
+  "request": "Save the departure time from 127.0.0.1:8123/trip.html as bus.txt on the Desktop.",
+  "rejected": [
+   {
+    "text": "Find the time at 127.0.0.1:8123/trip.html and save it to bus.txt on the Desktop.",
+    "why": "does not say which time"
+   }
+  ],
+  "repeat": "Save the departure time from 127.0.0.1:8123/trip.html as bus.txt on the Desktop."
+ },
+ "fp-15": {
+  "request": "download 127.0.0.1:8123/files/lab5.pdf to Desktop as lab5.pdf",
+  "rejected": [],
+  "repeat": "download 127.0.0.1:8123/files/lab4.pdf to Desktop as lab4.pdf"
+ },
+ "fp-16": {
+  "request": "Delete TMP | LOG files in Downloads, but keep all other files.",
+  "rejected": [
+   {
+    "text": "The one message must: - Reference exactly `TMP | LOG` - Say both need to go to the trash - Keep the other files - Be a full sentence Message: \"The TMP | LOG files in Downloads should go to the trash; the other files stay.\" Wait, re-read: \"Say everything that the situation asks for, and nothing more.\" The situation: Both TMP files and LOG files in Downloads are rubbish and should go to the trash. The other files stay. The words \"TMP | LOG\" must be used exactly. Message: \"The TMP | LOG files in Downloads should go to the trash; the other files stay.\" That's one message. Full sentence. Good.</think>The TMP | LOG files in Downloads should go to the trash; the other files stay.",
+    "why": "too long"
+   }
+  ],
+  "repeat": "Delete BAK | OLD files in Downloads, but keep all other files."
+ },
+ "fp-17": {
+  "request": "Please move bill.pdf and ticket.pdf from Downloads to Documents.",
+  "rejected": [],
+  "repeat": "Please move photo.jpg and map.png from Downloads to Documents."
+ },
+ "fp-18": {
+  "request": "Search \"statistics\" in 127.0.0.1:8123/books.html.",
+  "rejected": [
+   {
+    "text": "statistics 127.0.0.1:8123/books.html",
+    "why": "does not say what to do"
+   }
+  ],
+  "repeat": "Search \"networks\" in 127.0.0.1:8123/books.html."
+ },
+ "fp-19": {
+  "request": "Please click the Week 2 link on page 127.0.0.1:8123/syllabus.html.",
+  "rejected": [],
+  "repeat": "Please click the Week 6 link on page 127.0.0.1:8123/syllabus.html."
+ },
+ "fp-20": {
+  "request": "Put the whole text of hours.txt on the Desktop on the clipboard and open the text editor.",
+  "rejected": [
+   {
+    "text": "Open the text file hours.txt on the Desktop and put its whole text on the clipboard, then open the text editor.",
+    "why": "asks for an extra action (open the text file)"
+   },
+   {
+    "text": "Put the text of hours.txt on the clipboard and then open the text editor.",
+    "why": "does not say that the file is on the Desktop"
+   },
+   {
+    "text": "Put the whole text of hours.txt on the clipboard, then open the text editor. Use these words exactly as they are: hours.txt | text editor",
+    "why": "leftover of the instruction in the sentence, and the Desktop is missing"
+   },
+   {
+    "text": "Copy the text of hours.txt on the Desktop to the clipboard, then open the text editor. Use these words exactly as they are: hours.txt | text editor",
+    "why": "leftover of the instruction in the sentence"
+   },
+   {
+    "text": "Put the whole text of hours.txt on the clipboard, and then open the text editor.",
+    "why": "does not say that the file is on the Desktop"
+   },
+   {
+    "text": "The whole text of hours.txt on the Desktop should be put on the clipboard, and then the text editor should be opened. Use these words exactly: hours.txt | text editor. Please put the text of hours.txt on the clipboard and open the text editor.",
+    "why": "leftover of the instruction in the sentence"
+   },
+   {
+    "text": "Put the text of hours.txt on the clipboard and then open the text editor.",
+    "why": "does not say that the file is on the Desktop"
+   }
+  ],
+  "repeat": "Put the whole text of motto.txt on the Desktop on the clipboard and open the browser."
+ }
+}

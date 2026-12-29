@@ -1,0 +1,15 @@
+id: fp-09
+category: Multi-step workflows
+request: "Slides: move the PPTX files in Downloads to a new Slides folder on the Desktop and open it."
+repeat_request: "Papers: move the PDF files in Downloads to a new Papers folder on the Desktop and open it."
+setup: {files: [Downloads/w1.pptx, Downloads/w2.pptx, Downloads/p1.pdf, Downloads/p2.pdf], folders: [Desktop]}
+check:
+- {type: exists, path: Desktop/Slides/w1.pptx}
+- {type: exists, path: Desktop/Slides/w2.pptx}
+- {type: count, folder: Downloads, pattern: '*', equals: 2}
+- {type: state_mentions, key: opened_paths, text: Slides}
+repeat_check:
+- {type: exists, path: Desktop/Papers/p1.pdf}
+- {type: exists, path: Desktop/Papers/p2.pdf}
+- {type: count, folder: Downloads, pattern: '*', equals: 2}
+- {type: state_mentions, key: opened_paths, text: Papers}

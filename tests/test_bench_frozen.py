@@ -12,6 +12,9 @@ FROZEN = {
     # the repair tasks, frozen on 27 December 2026 before the first repair
     ("tasks/repair-test", "site/repair"):
         "0cc70a5778f6492acfae5afa3a8fc7407c29dabce834bae30cfce7ca42141ba4",
+    # 38 new situations, worded by another model after the last change of the code, 29 December 2026
+    ("tasks/fresh-test",):
+        "e7116a454ffb1665cfc3f2c5e9bd6de083c2f80188474c154d5bba7a9ba0bb14",
 }
 
 

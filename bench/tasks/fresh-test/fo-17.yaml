@@ -1,0 +1,7 @@
+id: fo-17
+category: Web
+request: "Write marks.csv (from 127.0.0.1:8123/files/marks.csv) to Downloads."
+repeat_request: "Write heights.csv (from 127.0.0.1:8123/files/heights.csv) to Downloads."
+setup: {folders: [Downloads]}
+check: [{type: exists, path: Downloads/marks.csv}]
+repeat_check: [{type: exists, path: Downloads/heights.csv}]

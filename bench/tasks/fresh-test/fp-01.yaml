@@ -1,0 +1,13 @@
+id: fp-01
+category: Files and folders
+request: "Place a copy of cv.docx in Documents with the name cv-2027.docx, please."
+repeat_request: "Place a copy of plan.xlsx in Documents with the name plan-new.xlsx, please."
+setup: {files: [Documents/cv.docx, Documents/plan.xlsx]}
+check:
+- {type: exists, path: Documents/cv.docx}
+- {type: exists, path: Documents/cv-2027.docx}
+- {type: count, folder: Documents, pattern: '*', equals: 3}
+repeat_check:
+- {type: exists, path: Documents/plan.xlsx}
+- {type: exists, path: Documents/plan-new.xlsx}
+- {type: count, folder: Documents, pattern: '*', equals: 3}

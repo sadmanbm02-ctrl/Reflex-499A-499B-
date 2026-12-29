@@ -1,0 +1,13 @@
+id: fo-04
+category: Files and folders
+request: "Rename scan001.pdf to passport.pdf on the Desktop."
+repeat_request: "Rename scan002.pdf to visa.pdf on the Desktop."
+setup: {files: [Desktop/scan001.pdf, Desktop/scan002.pdf]}
+check:
+- {type: exists, path: Desktop/passport.pdf}
+- {type: exists, path: Desktop/scan002.pdf}
+- {type: count, folder: Desktop, pattern: '*', equals: 2}
+repeat_check:
+- {type: exists, path: Desktop/visa.pdf}
+- {type: exists, path: Desktop/scan001.pdf}
+- {type: count, folder: Desktop, pattern: '*', equals: 2}

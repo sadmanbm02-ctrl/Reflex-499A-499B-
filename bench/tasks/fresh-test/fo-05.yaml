@@ -1,0 +1,7 @@
+id: fo-05
+category: Files and folders
+request: "Make one ZIP with all the JPG pictures in Pictures."
+repeat_request: "Make one ZIP with all the PNG pictures in Pictures."
+setup: {files: [Pictures/beach.jpg, Pictures/hill.jpg, Pictures/chart.png, Pictures/logo.png, Pictures/list.txt]}
+check: [{type: zip_holds, files: [beach.jpg, hill.jpg], only: true}]
+repeat_check: [{type: zip_holds, files: [chart.png, logo.png], only: true}]

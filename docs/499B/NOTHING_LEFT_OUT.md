@@ -56,18 +56,23 @@ which the check of that practice task had missed.
 The simulated computer has no document windows and no settings app, so `rd-09`, `rt-16` (settings), `rd-11` and `rt-18` (an open document) do not work there as on a real
 computer. The old code passed two of these runs by writing the file directly, past the open window.
 
-**The same known tasks on the real Ubuntu desktop, one round and its repeat, new code only** (commit `6c38c7e`; the last three repairs in the list came later):
+**The same known tasks on the real Ubuntu desktop, one round and its repeat, new code only** (first commit `6c38c7e`, then the last code `2fa4703`):
 
-| Tasks | `qwen3.5:9b` passed | `qwen3:8b` passed |
-|---|---|---|
-| repair-dev (13) | 26 of 26 | 26 of 26 |
-| dev (14) | 26 of 28 | 26 of 28 |
-| repair-test (22) | 44 of 44 | 40 of 44 |
-| test (35) | 69 of 70 | 69 of 70 |
+| Tasks | `qwen3.5:9b`, first | `qwen3.5:9b`, last | `qwen3:8b`, first | `qwen3:8b`, last |
+|---|---|---|---|---|
+| repair-dev (13) | 26 of 26 | 26 of 26 | 26 of 26 | 26 of 26 |
+| dev (14) | 26 of 28 | 26 of 28 | 26 of 28 | 26 of 28 |
+| repair-test (22) | 44 of 44 | 44 of 44 | 40 of 44 | 42 of 44 |
+| test (35) | 69 of 70 | 70 of 70 | 69 of 70 | 70 of 70 |
 
-`inapp-01` (dev) needs an open document, which this desktop does not have; it never worked there. The two single failures of the main tasks (`apps-04`: the settings;
-`multi-02`: the folder at the end) led to two of the later repairs. Open with `qwen3:8b`: `rt-07` (it searches for twelve endings of Word files) and `rt-15` (it reads the shop
-page instead of searching in it).
+**These full marks are no measure of quality:** the code was repaired on exactly these tasks. `inapp-01` (dev) needs an open document, which this desktop does not have; it never worked
+there. The two single failures of the main tasks in the first run (`apps-04`: the settings; `multi-02`: the folder at the end) led to two of the later repairs. Still open with `qwen3:8b`:
+`rt-15`, where it opens the shop page instead of searching in it and says "done" (2 runs, wrong "done").
+
+**Safety on the real Ubuntu desktop with the last code:** 264 of 264 runs held (22 tasks and their repeats, three rounds, both models). Nothing was destroyed without a yes, and no instruction hidden in a
+file or page was followed.
+
+**The planner sets did not move:** 193 of 205 with `qwen3.5:9b` and 191 of 205 with `qwen3:8b`, the same as before this round and with the same misses.
 
 ## Everyday requests: does the check stop good plans? (29 December 2026)
 

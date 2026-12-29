@@ -52,8 +52,9 @@ from reflex.memory.db import Database, dumps
 # Templates: "{slot}" and "{slot|lower}" inside trigger phrases and step args
 # --------------------------------------------------------------------------- #
 # Optional filters keep the original spelling: {ext|lower} -> "pdf", {location|cap} -> "Desktop"
-SLOT_RE = re.compile(r"\{([a-z][a-z0-9_]*)(?:\|(lower|upper|cap))?\}")
-FILTERS = {"lower": str.lower, "upper": str.upper, "cap": str.capitalize}
+SLOT_RE = re.compile(r"\{([a-z][a-z0-9_]*)(?:\|(lower|upper|cap|snake))?\}")
+FILTERS = {"lower": str.lower, "upper": str.upper, "cap": str.capitalize,
+           "snake": lambda name: re.sub(r"[-.]", "_", name).lower()}  # credit-g -> credit_g
 
 
 def normalize_request(text: str) -> str:

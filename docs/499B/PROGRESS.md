@@ -1490,3 +1490,13 @@ Microsoft account, no personal data, nothing from other browsers). `bench.soluti
 * Whole suite with the new number: Windows 1,187 passed, 22 skipped; Ubuntu 1,155 passed, 40 skipped; none failed.
 * The shares of responsibility are in the report and in the READMEs: about 60% Sadman, 40% Naeem, as Sadman decided; Naeem still has to read and agree.
 * **Left:** record the video ([VIDEO.md](VIDEO.md)); compare the report with the format the CSE499B course asks for, once it is known; both authors read the report.
+
+### 29 Dec, 14:40: check of the whole project, version 1.0.1
+
+* **Checked:** both test suites, ruff with stricter rules, secrets in the whole Git history (none), a fresh clone installed from zero (`reflex demo` 14/14, all tests), about 50 hostile commands against
+  the command guard (all refused), and a new reading of the file, data, web, learning, undo and window code.
+* **Found and repaired** (details in `CHANGELOG.md`): undo could overwrite or delete newer work of the user; a zip of missing files was "done"; a move into the same folder renamed the file; a learned
+  dataset request kept the first dataset's name in the split folder and could take the verb "split" for a value; a rename of only the case failed on Windows. Eleven tests, ten of them fail on 1.0.0.
+* The verb fault was looked for in all 252 different learned plans of the saved runs: only the task multi-03 had it, and no published result is touched.
+* **Not measured again:** planner, prompts and models are unchanged. The report names 1.0.0 as the measured version.
+* Whole suite: Windows 1,198 passed, 22 skipped; Ubuntu 1,166 passed, 40 skipped; none failed.

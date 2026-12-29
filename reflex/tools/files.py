@@ -9,6 +9,9 @@ can put things back exactly:
     files.make_dir inverse = the folder, removed only if it is empty again
     files.trash    inverse = where each item was parked in Reflex's trash
 
+Undo itself destroys nothing either: a put-back never overwrites a newer file, and what
+undo takes away goes to the trash, because the user may have changed it since.
+
 Deletion: ``files.trash`` moves items to Reflex's own recoverable trash
 (``~/.reflex/trash``) so that "undo that" can always restore them.
 ``files.delete`` (permanent deletion) is in the BLOCKED tier and refuses to
@@ -33,6 +36,7 @@ from pydantic.json_schema import SkipJsonSchema
 
 from reflex.core.schemas import Risk, ToolResult
 from reflex.tools.registry import register
+from reflex.tools.web import park
 
 MB = 1024 * 1024
 
@@ -73,6 +77,13 @@ def _move(src: Path, target: Path) -> None:
         if src.is_file() and target.is_file():
             target.unlink()
         raise
+
+
+def _put_back(now: str, before: str) -> None:
+    """Undo of a move. If the old name is taken by a newer file, both are kept."""
+    if Path(now).exists():
+        Path(before).parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(now, _unique(Path(before)))
 
 
 # --------------------------------------------------------------------------- #
@@ -207,9 +218,7 @@ def _verify_move(args: MoveArgs, result: ToolResult, ctx) -> bool:
 def _undo_move(inverse: dict, ctx) -> None:
     # Move every file back to where it came from (newest first).
     for old, new in reversed(inverse["moved"]):
-        if Path(new).exists():
-            Path(old).parent.mkdir(parents=True, exist_ok=True)
-            shutil.move(new, old)
+        _put_back(new, old)
 
 
 @register("files.move", "Move files or folders into a folder.", MoveArgs,
@@ -218,10 +227,14 @@ def move(args: MoveArgs, ctx) -> ToolResult:
     sources = [ctx.resolve(s) for s in _as_list(args.sources)]
     dest = ctx.resolve(args.dest)
     moved: list[list[str]] = []
+    there: list[str] = []
     for src in sources:
         if not src.exists():
             return ToolResult(ok=False, message=f"Not found: {ctx.pretty(src)}",
                               inverse={"moved": moved} if moved else None)
+        if src.parent == dest:  # already there: moving it would only rename it to "name (1)"
+            there.append(str(src))
+            continue
         target = _destination(src, dest, many=len(sources) > 1)
         try:
             _move(src, target)
@@ -230,9 +243,10 @@ def move(args: MoveArgs, ctx) -> ToolResult:
                               inverse={"moved": moved} if moved else None)
         moved.append([str(src), str(target)])
     return ToolResult(
-        output={"moved": moved, "paths": [n for _, n in moved], "count": len(moved)},
+        output={"moved": moved, "paths": there + [n for _, n in moved], "count": len(moved)},
         inverse={"moved": moved},
-        message=f"moved {len(moved)} item(s) to {ctx.pretty(dest)}",
+        message=f"moved {len(moved)} item(s) to {ctx.pretty(dest)}"
+                + (f" ({len(there)} already there)" if there else ""),
     )
 
 
@@ -242,11 +256,7 @@ def _verify_copy(args: MoveArgs, result: ToolResult, ctx) -> bool:
 
 def _undo_copy(inverse: dict, ctx) -> None:
     for new in inverse["created"]:
-        p = Path(new)
-        if p.is_dir():
-            shutil.rmtree(p)
-        elif p.exists():
-            p.unlink()
+        park(Path(new), ctx)
 
 
 @register("files.copy", "Copy files or folders into a folder, or one file to a new "
@@ -286,14 +296,24 @@ class RenameArgs(BaseModel):
     new_name: str = Field(description="New name only (no folder part)")
 
 
+def _only_case(a: Path, b: Path) -> bool:
+    """"readme.txt" and "README.txt" are one file on Windows, so both names exist."""
+    return a.name.lower() == b.name.lower() and a.exists() and b.exists() and a.samefile(b)
+
+
 def _verify_rename(args: RenameArgs, result: ToolResult, ctx) -> bool:
     # Post-condition: the new name exists and the old name is gone.
-    return Path(result.inverse["new"]).exists() and not Path(result.inverse["old"]).exists()
+    old, new = Path(result.inverse["old"]), Path(result.inverse["new"])
+    names = os.listdir(new.parent)
+    return new.name in names and (old.name not in names or old == new)
 
 
 def _undo_rename(inverse: dict, ctx) -> None:
-    if Path(inverse["new"]).exists() and not Path(inverse["old"]).exists():
-        Path(inverse["new"]).rename(inverse["old"])
+    old, new = Path(inverse["old"]), Path(inverse["new"])
+    if _only_case(old, new):
+        new.rename(old)
+    else:
+        _put_back(str(new), str(old))
 
 
 @register("files.rename", "Rename a file or folder.", RenameArgs,
@@ -305,7 +325,7 @@ def rename(args: RenameArgs, ctx) -> ToolResult:
     if "/" in args.new_name or "\\" in args.new_name:
         return ToolResult(ok=False, message="new_name must not contain a folder")
     target = src.with_name(args.new_name)
-    if target.exists():
+    if target.exists() and not _only_case(src, target):
         return ToolResult(ok=False, message=f"{ctx.pretty(target)} already exists")
     src.rename(target)
     return ToolResult(output={"path": str(target)}, inverse={"old": str(src), "new": str(target)},
@@ -325,9 +345,7 @@ def _verify_trash(args: PathsArgs, result: ToolResult, ctx) -> bool:
 
 def _undo_trash(inverse: dict, ctx) -> None:
     for original, parked in reversed(inverse["trashed"]):
-        if Path(parked).exists() and not Path(original).exists():
-            Path(original).parent.mkdir(parents=True, exist_ok=True)
-            shutil.move(parked, original)
+        _put_back(parked, original)
 
 
 @register("files.trash", "Move files to the (recoverable) trash.", PathsArgs,
@@ -383,9 +401,7 @@ def _verify_zip(args: ZipArgs, result: ToolResult, ctx) -> bool:
 
 
 def _undo_created_file(inverse: dict, ctx) -> None:
-    p = Path(inverse["path"])
-    if p.is_file():
-        p.unlink()
+    park(Path(inverse["path"]), ctx)
 
 
 @register("files.zip", "Create a .zip archive from files or folders.", ZipArgs,
@@ -395,21 +411,20 @@ def make_zip(args: ZipArgs, ctx) -> ToolResult:
     if dest.suffix.lower() != ".zip":
         dest = dest.with_suffix(".zip")
     dest = _unique(dest)
+    files: list[tuple[Path, str]] = []
+    for raw in _as_list(args.sources):
+        src = ctx.resolve(raw)
+        if not src.exists():  # "done" with a file missing from the zip would be a lie
+            return ToolResult(ok=False, message=f"Not found: {ctx.pretty(src)}")
+        files += ([(f, f.relative_to(src.parent).as_posix()) for f in sorted(src.rglob("*"))
+                   if f.is_file()] if src.is_dir() else [(src, src.name)])
+    if not files:
+        return ToolResult(ok=False, message="There are no files to put in the zip")
     dest.parent.mkdir(parents=True, exist_ok=True)
-    entries = 0
     with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED) as zf:
-        for raw in _as_list(args.sources):
-            src = ctx.resolve(raw)
-            if not src.exists():
-                continue
-            if src.is_dir():
-                for f in sorted(src.rglob("*")):
-                    if f.is_file() and f != dest:
-                        zf.write(f, f.relative_to(src.parent).as_posix())
-                        entries += 1
-            else:
-                zf.write(src, src.name)
-                entries += 1
+        for file, name in files:
+            zf.write(file, name)
+    entries = len(files)
     return ToolResult(output={"path": str(dest), "entries": entries},
                       inverse={"path": str(dest)},
                       message=f"created {ctx.pretty(dest)} ({entries} file(s))")
@@ -429,7 +444,7 @@ def _undo_unzip(inverse: dict, ctx) -> None:
     for p in sorted(inverse["created"], key=len, reverse=True):
         path = Path(p)
         if path.is_file():
-            path.unlink()
+            park(path, ctx)
         elif path.is_dir() and not any(path.iterdir()):
             path.rmdir()
 
@@ -498,12 +513,12 @@ def _verify_write(args: WriteArgs, result: ToolResult, ctx) -> bool:
 
 def _undo_write(inverse: dict, ctx) -> None:
     path = Path(inverse["path"])
+    new = inverse.get("previous_b64") is None and inverse.get("previous") is None
+    park(path, ctx, copy=not new)  # the text may have been edited since
     if inverse.get("previous_b64") is not None:
         path.write_bytes(base64.b64decode(inverse["previous_b64"]))
     elif inverse.get("previous") is not None:  # journal rows written before v0.2.2
         path.write_text(inverse["previous"], encoding="utf-8")
-    elif path.exists():
-        path.unlink()
 
 
 @register("files.write_text", "Write text to a file (new file, or overwrite=true).", WriteArgs,

@@ -86,7 +86,6 @@ download the credit-g dataset, split it into train, validation and test sets and
 ```
 
 **6. Another dataset.** Wait two seconds again. The skill from step 5 does it, with no model call. It still asks before the download: type `y`.
-The folder with the new split may be called `split_credit_g (1)`, after the first dataset. The files in it are from titanic.
 
 ```text
 download the titanic dataset, split it into train, validation and test sets and train a random forest on it

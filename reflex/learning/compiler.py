@@ -25,12 +25,20 @@ Only verified successes are compiled (design principle 3).
 
 from __future__ import annotations
 
+import json
 import re
 from typing import Any
 
 from reflex.core.schemas import Plan, StepRecord
 from reflex.core.validate import INNER_RE, REF_RE, use_results
-from reflex.memory.skills import Skill, SkillStore, normalize_request, render, trigger_regex
+from reflex.memory.skills import (
+    FILTERS,
+    Skill,
+    SkillStore,
+    normalize_request,
+    render,
+    trigger_regex,
+)
 from reflex.tools.registry import REGISTRY
 
 KNOWN_LOCATIONS = {"desktop", "downloads", "documents", "pictures", "music", "videos"}
@@ -42,6 +50,7 @@ STOPWORDS = {
     "make", "create", "move", "copy", "open", "close", "called", "named", "new", "show", "read",
     "what", "is", "using", "mode", "dark", "light", "volume", "brightness", "then", "this",
     "that", "there", "up", "off", "by", "type", "zip", "search", "web", "at", "be",
+    "split", "train", "download",
 }
 
 # Arguments that hold paths, and which slot name fits them.
@@ -66,7 +75,8 @@ def _filter_for(token: str, found: str) -> str | None:
     """How the request's spelling maps to the plan's spelling ("PDF" -> "pdf" = lower)."""
     if found == token:
         return ""
-    for name, fn in (("lower", str.lower), ("upper", str.upper), ("cap", str.capitalize)):
+    for name, fn in (("lower", str.lower), ("upper", str.upper), ("cap", str.capitalize),
+                     ("snake", FILTERS["snake"])):
         if found == fn(token):
             return "|" + name
     return None
@@ -135,6 +145,9 @@ class _Generalizer:
                     continue  # numbers inside strings are too ambiguous to generalize
                 rx = _word_re(tok)
                 m = rx.search(out)
+                if not m:  # "credit-g" can be "split_credit_g" in a file name
+                    rx = _word_re(FILTERS["snake"](tok))
+                    m = rx.search(out)
                 if not m:
                     continue
                 flt = _filter_for(tok, m.group(0))
@@ -235,11 +248,19 @@ def _fixed_numbers(value: Any, trigger: str) -> bool:
 
 
 def learned_wrong(skill: Skill, plan: Plan) -> bool:
-    """Was it learned before two repairs of version 1.0, so that ``plan``, its replay, would give
-    an old sum or read an old file? A skill learned now is never like that."""
+    """Was it learned before a repair, so that ``plan``, its replay, would give an old sum, read
+    an old file, use the name of an old dataset or take the verb "split" for a value? A skill
+    learned now is never like that."""
     linked = plan.model_copy(deep=True)
     use_results(linked.steps)
-    return linked != plan or bool(skill.slots) and _fixed_numbers(skill.steps, skill.triggers[0])
+    if linked != plan or bool(skill.slots) and _fixed_numbers(skill.steps, skill.triggers[0]):
+        return True
+    first = trigger_regex(skill.triggers[0], skill.slots).match(skill.source_request or "")
+    steps = json.dumps(skill.steps).lower()
+    return any(word.lower() in STOPWORDS
+               or (name := FILTERS["snake"](word)) != word.lower() and name in steps
+               for word in map(str, (first.groupdict() if first else {}).values())
+               if TOKEN_RE.fullmatch(word))
 
 
 # Slot shapes from narrow to wide: a wider shape accepts every value of a narrower one.

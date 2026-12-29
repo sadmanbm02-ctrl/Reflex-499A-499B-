@@ -39,10 +39,10 @@ Three sets of numbers belong to three versions or sets of tasks. They must not b
 | Version 1.0, 38 new tasks worded by another model | Ubuntu 82% and 79%, Windows 84% and 76% (`qwen3.5:9b` and `qwen3:8b`) | How it does on tasks it was not repaired on. One round |
 | Version 1.0, the 35 tasks again | Windows 97% and 94% | Only that nothing broke: Reflex was repaired on these tasks |
 
-**Known faults of version 1.0**, found before the release and left in, so that the released code is the measured code:
+**Version 1.0.1** (29 December 2026) repairs five small faults of the file tools and of learning, two of them known before the release ([list](../../CHANGELOG.md)). Planner, prompts and models are those of 1.0.0, which is the version that was measured.
 
-* A zip of a source that does not exist gives an empty zip and "done" (found with the offline planner).
-* If a learned request is used for a second dataset, its split can get the name of the first one (`split_credit_g (1)` for titanic). The data in it and the training are right.
+**Known faults that are still there:**
+
 * With `qwen3:8b` a plan can hold a step nobody asked for, for example sorting the files that should be kept. Reflex asks before it, and `reflex undo` takes it back.
 * In Ubuntu's text editor Reflex cannot see whether a save worked. In 1 of 48 runs of a practice task the file kept its old text and Reflex said "done"; the cause is unknown.
 * The calculator on Windows is unreliable with both models, and the faults of meaning listed in [NOTHING_LEFT_OUT.md](NOTHING_LEFT_OUT.md) are still there.

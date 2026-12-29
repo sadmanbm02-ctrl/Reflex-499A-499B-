@@ -145,12 +145,12 @@ def safe_name(name: str) -> str:
     return f"_{name}" if reserved else name or "download"
 
 
-def park(path: Path, ctx) -> None:
-    """Undo for something Reflex created: move it to the recoverable trash."""
+def park(path: Path, ctx, copy: bool = False) -> None:
+    """Undo for something Reflex created or changed: move (or copy) it to the recoverable trash."""
     if path.exists():
         bin_dir = ctx.config.trash_dir / uuid.uuid4().hex[:12]
         bin_dir.mkdir(parents=True, exist_ok=True)
-        shutil.move(str(path), str(bin_dir / path.name))
+        (shutil.copy2 if copy else shutil.move)(str(path), str(bin_dir / path.name))
 
 
 def _verify_download(args, result, ctx) -> bool:

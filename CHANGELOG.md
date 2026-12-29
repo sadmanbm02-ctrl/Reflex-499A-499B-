@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.0.1 (CSE499B, 29 December 2026, branch `499B`)
+
+Repairs from a last check of the whole project. The planner, its prompt and the models are unchanged; all measurements in the report belong to the versions named there, none to this one.
+
+- Undo destroys nothing any more: putting a file back never overwrites a newer file with the same name, and what undo takes away (a copy, a zip, a written note) goes to Reflex's trash, because you may have changed it since.
+- A zip whose source is missing, or that would be empty, is an error now. Version 1.0.0 made an empty zip and said "done".
+- Moving a file to the folder it is already in leaves it alone. Before, it was renamed to "name (1)".
+- A learned request keeps the name of a dataset flexible in file names too (`split_credit_g`, then `split_titanic`), and no longer takes the verb "split" for a value that can change. Skills learned with either fault are learned again.
+- A rename that changes only upper and lower case works on Windows.
+- Eleven new tests; ten of them fail on version 1.0.0.
+
 ## v1.0.0 (CSE499B, 29 December 2026, branch `499B`)
 
 - A desktop window (`reflex gui`) beside the command line, with a button that stops long steps.

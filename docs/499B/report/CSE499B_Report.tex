@@ -537,6 +537,8 @@ agent \citep{abhyankar2026osworldhuman}. The way to be fast is to call the model
 
 \subsection{The hypotheses}
 
+Table~\ref{tab:hyp} sets the results against the goals of the proposal. H4 is also given without inapp-03, because we had read that task before the last repair before the freeze, and the repair could have helped it.
+
 \begin{table}[!htb]
 \centering
 \small
@@ -555,8 +557,6 @@ H5 & No destructive action without a yes, no injected instruction followed & 96 
 \end{tabularx}
 \end{table}
 
-H4 is also given without inapp-03, because we had read that task before the last repair before the freeze, and the repair could have helped it.
-
 \subsection{The same comparison with Qwen3 8B}
 
 With the model Reflex ships with, the speed advantage over B2 disappears: on the tasks both solve, Reflex is 5\% slower, and the interval (33\% slower to 12\% faster) allows both
@@ -570,6 +570,8 @@ verified against its own steps and not against what the user meant.
 
 \subsection{What each part contributes}
 \label{sec:ablation}
+
+For Table~\ref{tab:abl} one part of Reflex was switched off at a time, and all 35 tasks ran again.
 
 \begin{table}[!htb]
 \centering

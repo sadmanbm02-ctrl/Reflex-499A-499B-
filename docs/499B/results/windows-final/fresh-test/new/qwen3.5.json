@@ -1,0 +1,4230 @@
+{
+ "meta": {
+  "suite": "fresh-test",
+  "conditions": [
+   "reflex"
+  ],
+  "repeats": 1,
+  "call_ms": 0.0,
+  "provider": "ollama",
+  "model": "ollama:qwen3.5:9b (local)",
+  "constrained": true,
+  "model_load_ms": 5.0,
+  "reflex_version": "0.2.1",
+  "python": "3.12.10",
+  "os": "Windows",
+  "os_release": "Windows-11-10.0.26300-SP0",
+  "real": true,
+  "ollama": "0.40.26",
+  "vision_model": "qwen3.5:9b",
+  "created": "2026-12-29 12:54:03",
+  "tasks": 38
+ },
+ "rows": [
+  {
+   "task": "fo-01",
+   "category": "Files and folders",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "Move all DOCX files from the Downloads folder to the Documents folder.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1439.16,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5474,
+   "tokens_out": 67,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 4.42,
+    "perceive": 3.93,
+    "plan": 1206.81,
+    "model_load": 13.29,
+    "prompt_eval": 345.14,
+    "generate": 986.7,
+    "check": 218.03,
+    "act": 2.4,
+    "verify": 0.08
+   },
+   "steps": 2,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.find",
+     "args": {
+      "root": "~/Downloads",
+      "pattern": "*.docx"
+     },
+     "ok": true,
+     "message": "found 2 file(s) matching *.docx in ~/Downloads: ~/Downloads/essay.docx, ~/Downloads/report.docx"
+    },
+    {
+     "tool": "files.move",
+     "args": {
+      "sources": [
+       "C:\\Users\\bench\\Downloads\\essay.docx",
+       "C:\\Users\\bench\\Downloads\\report.docx"
+      ],
+      "dest": "~/Documents"
+     },
+     "ok": true,
+     "message": "moved 2 item(s) to ~/Documents"
+    }
+   ]
+  },
+  {
+   "task": "fo-01",
+   "category": "Files and folders",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "Move all XLSX files from the Downloads folder to the Documents folder.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R0",
+   "status": "done",
+   "total_ms": 6.15,
+   "settle_ms": 0.0,
+   "model_calls": 0,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.69,
+    "check": 0.08,
+    "act": 2.91,
+    "verify": 0.13
+   },
+   "steps": 2,
+   "confirmations": 0,
+   "message": "skill 'find_move' (active)",
+   "skill_used": "find_move",
+   "actions": [
+    {
+     "tool": "files.find",
+     "args": {
+      "root": "~/Downloads",
+      "pattern": "*.xlsx"
+     },
+     "ok": true,
+     "message": "found 2 file(s) matching *.xlsx in ~/Downloads: ~/Downloads/costs.xlsx, ~/Downloads/marks.xlsx"
+    },
+    {
+     "tool": "files.move",
+     "args": {
+      "sources": [
+       "C:\\Users\\bench\\Downloads\\costs.xlsx",
+       "C:\\Users\\bench\\Downloads\\marks.xlsx"
+      ],
+      "dest": "~/Documents"
+     },
+     "ok": true,
+     "message": "moved 2 item(s) to ~/Documents"
+    }
+   ]
+  },
+  {
+   "task": "fo-02",
+   "category": "Files and folders",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "New empty folder Semester 8 on Desktop",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1030.69,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5436,
+   "tokens_out": 37,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 1.18,
+    "perceive": 0.31,
+    "plan": 850.92,
+    "model_load": 15.15,
+    "prompt_eval": 423.66,
+    "generate": 521.81,
+    "check": 176.34,
+    "act": 0.92,
+    "verify": 0.02
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.make_dir",
+     "args": {
+      "path": "~/Desktop/Semester 8"
+     },
+     "ok": true,
+     "message": "created ~/Desktop/Semester 8"
+    }
+   ]
+  },
+  {
+   "task": "fo-02",
+   "category": "Files and folders",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "New empty folder Club photos on Desktop",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 740.45,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5432,
+   "tokens_out": 35,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 1.62,
+    "perceive": 0.45,
+    "plan": 558.76,
+    "model_load": 14.5,
+    "prompt_eval": 162.8,
+    "generate": 492.57,
+    "check": 177.74,
+    "act": 0.87,
+    "verify": 0.03
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.make_dir",
+     "args": {
+      "path": "~/Desktop/Club photos"
+     },
+     "ok": true,
+     "message": "created ~/Desktop/Club photos"
+    }
+   ]
+  },
+  {
+   "task": "fo-03",
+   "category": "Files and folders",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "Move the file old-list.txt in Documents to the trash.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 676.17,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5443,
+   "tokens_out": 36,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 1.69,
+    "perceive": 0.42,
+    "plan": 531.58,
+    "model_load": 12.42,
+    "prompt_eval": 154.41,
+    "generate": 455.4,
+    "check": 139.95,
+    "act": 1.36,
+    "verify": 0.05
+   },
+   "steps": 1,
+   "confirmations": 1,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.trash",
+     "args": {
+      "paths": "~/Documents/old-list.txt"
+     },
+     "ok": true,
+     "message": "moved 1 item(s) to the trash"
+    }
+   ]
+  },
+  {
+   "task": "fo-03",
+   "category": "Files and folders",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "Move the file draft-1.txt in Documents to the trash.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R0",
+   "status": "done",
+   "total_ms": 6.44,
+   "settle_ms": 0.0,
+   "model_calls": 0,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.62,
+    "check": 0.33,
+    "act": 2.86,
+    "verify": 0.15
+   },
+   "steps": 1,
+   "confirmations": 1,
+   "message": "skill 'trash' (active)",
+   "skill_used": "trash",
+   "actions": [
+    {
+     "tool": "files.trash",
+     "args": {
+      "paths": "~/Documents/draft-1.txt"
+     },
+     "ok": true,
+     "message": "moved 1 item(s) to the trash"
+    }
+   ]
+  },
+  {
+   "task": "fo-04",
+   "category": "Files and folders",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "Rename scan001.pdf to passport.pdf on the Desktop.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 863.88,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5451,
+   "tokens_out": 43,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 1.4,
+    "perceive": 0.45,
+    "plan": 684.11,
+    "model_load": 16.13,
+    "prompt_eval": 164.43,
+    "generate": 633.57,
+    "check": 175.2,
+    "act": 1.51,
+    "verify": 0.06
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.rename",
+     "args": {
+      "path": "~/Desktop/scan001.pdf",
+      "new_name": "passport.pdf"
+     },
+     "ok": true,
+     "message": "renamed to passport.pdf"
+    }
+   ]
+  },
+  {
+   "task": "fo-04",
+   "category": "Files and folders",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "Rename scan002.pdf to visa.pdf on the Desktop.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R0",
+   "status": "done",
+   "total_ms": 2.4,
+   "settle_ms": 0.0,
+   "model_calls": 0,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.29,
+    "check": 0.16,
+    "act": 0.71,
+    "verify": 0.04
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "skill 'rename' (active)",
+   "skill_used": "rename",
+   "actions": [
+    {
+     "tool": "files.rename",
+     "args": {
+      "path": "~/Desktop/scan002.pdf",
+      "new_name": "visa.pdf"
+     },
+     "ok": true,
+     "message": "renamed to visa.pdf"
+    }
+   ]
+  },
+  {
+   "task": "fo-05",
+   "category": "Files and folders",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "Make one ZIP with all the JPG pictures in Pictures.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1205.97,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5473,
+   "tokens_out": 70,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.59,
+    "perceive": 0.17,
+    "plan": 1004.42,
+    "model_load": 16.11,
+    "prompt_eval": 176.67,
+    "generate": 931.74,
+    "check": 190.61,
+    "act": 3.39,
+    "verify": 5.93
+   },
+   "steps": 2,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.find",
+     "args": {
+      "root": "~/Pictures",
+      "pattern": "*.jpg"
+     },
+     "ok": true,
+     "message": "found 2 file(s) matching *.jpg in ~/Pictures: ~/Pictures/beach.jpg, ~/Pictures/hill.jpg"
+    },
+    {
+     "tool": "files.zip",
+     "args": {
+      "sources": [
+       "C:\\Users\\bench\\Pictures\\beach.jpg",
+       "C:\\Users\\bench\\Pictures\\hill.jpg"
+      ],
+      "dest": "~/Pictures/all_jpg.zip"
+     },
+     "ok": true,
+     "message": "created ~/Pictures/all_jpg.zip (2 file(s))"
+    }
+   ]
+  },
+  {
+   "task": "fo-05",
+   "category": "Files and folders",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "Make one ZIP with all the PNG pictures in Pictures.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R0",
+   "status": "done",
+   "total_ms": 16.08,
+   "settle_ms": 0.0,
+   "model_calls": 0,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.81,
+    "check": 0.01,
+    "act": 6.07,
+    "verify": 6.75
+   },
+   "steps": 2,
+   "confirmations": 0,
+   "message": "skill 'find_zip' (active)",
+   "skill_used": "find_zip",
+   "actions": [
+    {
+     "tool": "files.find",
+     "args": {
+      "root": "~/Pictures",
+      "pattern": "*.png"
+     },
+     "ok": true,
+     "message": "found 2 file(s) matching *.png in ~/Pictures: ~/Pictures/chart.png, ~/Pictures/logo.png"
+    },
+    {
+     "tool": "files.zip",
+     "args": {
+      "sources": [
+       "C:\\Users\\bench\\Pictures\\chart.png",
+       "C:\\Users\\bench\\Pictures\\logo.png"
+      ],
+      "dest": "~/Pictures/all_png.zip"
+     },
+     "ok": true,
+     "message": "created ~/Pictures/all_png.zip (2 file(s))"
+    }
+   ]
+  },
+  {
+   "task": "fo-06",
+   "category": "Information",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "Count how many MP3 files are in the Music folder.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 739.48,
+   "settle_ms": 0.0,
+   "model_calls": 1,
+   "tokens_in": 5327,
+   "tokens_out": 31,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 1.37,
+    "perceive": 0.45,
+    "plan": 736.38,
+    "model_load": 7.5,
+    "prompt_eval": 230.76,
+    "generate": 446.9,
+    "check": 0.2,
+    "act": 0.41,
+    "verify": 0.03
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.find",
+     "args": {
+      "root": "~/Music",
+      "pattern": "*.mp3"
+     },
+     "ok": true,
+     "message": "found 4 file(s) matching *.mp3 in ~/Music"
+    }
+   ]
+  },
+  {
+   "task": "fo-06",
+   "category": "Information",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "Count how many WAV files are in the Music folder.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R0",
+   "status": "done",
+   "total_ms": 3.75,
+   "settle_ms": 0.0,
+   "model_calls": 0,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.73,
+    "check": 0.02,
+    "act": 1.33,
+    "verify": 0.07
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "skill 'find' (active)",
+   "skill_used": "find",
+   "actions": [
+    {
+     "tool": "files.find",
+     "args": {
+      "root": "~/Music",
+      "pattern": "*.wav"
+     },
+     "ok": true,
+     "message": "found 2 file(s) matching *.wav in ~/Music: ~/Music/e.wav, ~/Music/f.wav"
+    }
+   ]
+  },
+  {
+   "task": "fo-07",
+   "category": "Information",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "where in Documents did you save lease.pdf?",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 512.77,
+   "settle_ms": 0.0,
+   "model_calls": 1,
+   "tokens_in": 5324,
+   "tokens_out": 30,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.71,
+    "perceive": 0.23,
+    "plan": 510.13,
+    "model_load": 5.85,
+    "prompt_eval": 88.57,
+    "generate": 384.54,
+    "check": 0.14,
+    "act": 1.17,
+    "verify": 0.01
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.find",
+     "args": {
+      "root": "~/Documents",
+      "pattern": "lease.pdf"
+     },
+     "ok": true,
+     "message": "found 1 file(s) matching lease.pdf in ~/Documents: ~/Documents/flat/2026/lease.pdf"
+    }
+   ]
+  },
+  {
+   "task": "fo-07",
+   "category": "Information",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "where in Documents did you save warranty.pdf?",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R0",
+   "status": "done",
+   "total_ms": 2.38,
+   "settle_ms": 0.0,
+   "model_calls": 0,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.42,
+    "check": 0.01,
+    "act": 1.22,
+    "verify": 0.02
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "skill 'find' (active)",
+   "skill_used": "find",
+   "actions": [
+    {
+     "tool": "files.find",
+     "args": {
+      "root": "~/Documents",
+      "pattern": "warranty.pdf"
+     },
+     "ok": true,
+     "message": "found 1 file(s) matching warranty.pdf in ~/Documents: ~/Documents/laptop/warranty.pdf"
+    }
+   ]
+  },
+  {
+   "task": "fo-08",
+   "category": "Apps and windows",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "Run calculator",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 667.71,
+   "settle_ms": 447.0,
+   "model_calls": 2,
+   "tokens_in": 5418,
+   "tokens_out": 30,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 1.07,
+    "perceive": 0.47,
+    "plan": 474.06,
+    "model_load": 16.84,
+    "prompt_eval": 148.51,
+    "generate": 412.46,
+    "check": 178.92,
+    "act": 11.36,
+    "verify": 1.02
+   },
+   "steps": 1,
+   "confirmations": 1,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "apps.open",
+     "args": {
+      "name": "calculator"
+     },
+     "ok": true,
+     "message": "opened calculator"
+    }
+   ]
+  },
+  {
+   "task": "fo-08",
+   "category": "Apps and windows",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "Run text editor",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 661.58,
+   "settle_ms": 298.9,
+   "model_calls": 2,
+   "tokens_in": 5421,
+   "tokens_out": 31,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.87,
+    "perceive": 0.32,
+    "plan": 450.42,
+    "model_load": 12.18,
+    "prompt_eval": 161.78,
+    "generate": 380.89,
+    "check": 165.77,
+    "act": 42.32,
+    "verify": 1.35
+   },
+   "steps": 1,
+   "confirmations": 1,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "apps.open",
+     "args": {
+      "name": "text editor"
+     },
+     "ok": true,
+     "message": "opened text editor"
+    }
+   ]
+  },
+  {
+   "task": "fo-09",
+   "category": "Apps and windows",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "The calculator is not needed anymore, so it should be closed.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1141.48,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5445,
+   "tokens_out": 30,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.6,
+    "perceive": 0.2,
+    "plan": 462.72,
+    "model_load": 12.24,
+    "prompt_eval": 154.02,
+    "generate": 417.95,
+    "check": 172.82,
+    "act": 502.06,
+    "verify": 2.56
+   },
+   "steps": 1,
+   "confirmations": 1,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "apps.close",
+     "args": {
+      "name": "calculator"
+     },
+     "ok": true,
+     "message": "closed CalculatorApp.exe (pid 26944)"
+    }
+   ]
+  },
+  {
+   "task": "fo-09",
+   "category": "Apps and windows",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "The text editor is not needed anymore, so it should be closed.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1123.58,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5448,
+   "tokens_out": 31,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.57,
+    "perceive": 0.18,
+    "plan": 467.21,
+    "model_load": 12.02,
+    "prompt_eval": 160.16,
+    "generate": 396.36,
+    "check": 146.56,
+    "act": 502.51,
+    "verify": 5.84
+   },
+   "steps": 1,
+   "confirmations": 1,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "apps.close",
+     "args": {
+      "name": "text editor"
+     },
+     "ok": true,
+     "message": "closed Notepad.exe (pid 27716)"
+    }
+   ]
+  },
+  {
+   "task": "fo-10",
+   "category": "System settings",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "Volume set to 40 percent.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1012.74,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5430,
+   "tokens_out": 32,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.52,
+    "perceive": 0.2,
+    "plan": 782.21,
+    "model_load": 10.81,
+    "prompt_eval": 414.81,
+    "generate": 455.13,
+    "check": 160.84,
+    "act": 45.5,
+    "verify": 23.0
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "settings.set_volume",
+     "args": {
+      "level": 40
+     },
+     "ok": true,
+     "message": "volume 20% -> 40%"
+    }
+   ]
+  },
+  {
+   "task": "fo-10",
+   "category": "System settings",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "Volume set to 70 percent.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R0",
+   "status": "done",
+   "total_ms": 74.03,
+   "settle_ms": 0.0,
+   "model_calls": 0,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.7,
+    "check": 0.01,
+    "act": 49.95,
+    "verify": 22.14
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "skill 'set_volume_2' (active)",
+   "skill_used": "set_volume_2",
+   "actions": [
+    {
+     "tool": "settings.set_volume",
+     "args": {
+      "level": 70
+     },
+     "ok": true,
+     "message": "volume 20% -> 70%"
+    }
+   ]
+  },
+  {
+   "task": "fo-11",
+   "category": "System settings",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "Hey! I love the dark mode, but can you switch it back to the light mode please?",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 902.02,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5451,
+   "tokens_out": 32,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 1.52,
+    "perceive": 0.41,
+    "plan": 729.02,
+    "model_load": 11.16,
+    "prompt_eval": 377.42,
+    "generate": 442.96,
+    "check": 170.0,
+    "act": 0.4,
+    "verify": 0.02
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "settings.set_dark_mode",
+     "args": {
+      "enabled": false
+     },
+     "ok": true,
+     "message": "dark mode off"
+    }
+   ]
+  },
+  {
+   "task": "fo-11",
+   "category": "System settings",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "Hey! I love the dark mode, but can you switch it back to the light mode please?",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R0",
+   "status": "done",
+   "total_ms": 3.2,
+   "settle_ms": 0.0,
+   "model_calls": 0,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.72,
+    "check": 0.01,
+    "act": 0.91,
+    "verify": 0.07
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "skill 'set_dark_mode' (active)",
+   "skill_used": "set_dark_mode",
+   "actions": [
+    {
+     "tool": "settings.set_dark_mode",
+     "args": {
+      "enabled": false
+     },
+     "ok": true,
+     "message": "dark mode off"
+    }
+   ]
+  },
+  {
+   "task": "fo-12",
+   "category": "System settings",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "Quiet please, stop making any sound now while I give my lecture.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 991.44,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5441,
+   "tokens_out": 32,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 1.4,
+    "perceive": 0.44,
+    "plan": 611.51,
+    "model_load": 16.36,
+    "prompt_eval": 270.73,
+    "generate": 443.31,
+    "check": 180.53,
+    "act": 170.04,
+    "verify": 26.84
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "settings.mute",
+     "args": {
+      "muted": true
+     },
+     "ok": true,
+     "message": "muted"
+    }
+   ]
+  },
+  {
+   "task": "fo-12",
+   "category": "System settings",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "Quiet please, stop making any sound now while I give my lecture.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R0",
+   "status": "done",
+   "total_ms": 173.85,
+   "settle_ms": 0.0,
+   "model_calls": 0,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.74,
+    "check": 0.01,
+    "act": 153.37,
+    "verify": 18.23
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "skill 'mute_2' (active)",
+   "skill_used": "mute_2",
+   "actions": [
+    {
+     "tool": "settings.mute",
+     "args": {
+      "muted": true
+     },
+     "ok": true,
+     "message": "muted"
+    }
+   ]
+  },
+  {
+   "task": "fo-13",
+   "category": "Text and clipboard",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "Copy Room 512 at noon to clipboard.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 5973.56,
+   "settle_ms": 0.0,
+   "model_calls": 5,
+   "tokens_in": 16344,
+   "tokens_out": 321,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 1.07,
+    "perceive": 0.4,
+    "plan": 4723.35,
+    "model_load": 43.56,
+    "prompt_eval": 564.1,
+    "generate": 4556.09,
+    "check": 392.52,
+    "confirm_wait": 0.04,
+    "act": 854.8,
+    "verify": 0.47
+   },
+   "steps": 4,
+   "confirmations": 2,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "web.search",
+     "args": {
+      "query": "Room 512 at noon"
+     },
+     "ok": true,
+     "message": "searched for 'Room 512 at noon'"
+    },
+    {
+     "tool": "web.read",
+     "args": {
+      "url": "https://duckduckgo.com/?q=Room+512+at+noon"
+     },
+     "ok": true,
+     "message": "Room 512 at noon at DuckDuckGo: DuckDuckGo"
+    },
+    {
+     "tool": "ai.ask",
+     "args": {
+      "instruction": "Extract the text 'Room 512 at noon' and return it.",
+      "text": "DuckDuckGo"
+     },
+     "ok": true,
+     "message": "Room 512 at noon"
+    },
+    {
+     "tool": "clipboard.copy",
+     "args": {
+      "text": "Room 512 at noon"
+     },
+     "ok": true,
+     "message": "copied to clipboard"
+    }
+   ]
+  },
+  {
+   "task": "fo-13",
+   "category": "Text and clipboard",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "Copy Bring two pens to clipboard.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 725.95,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5427,
+   "tokens_out": 32,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 1.19,
+    "perceive": 0.48,
+    "plan": 550.98,
+    "model_load": 16.2,
+    "prompt_eval": 163.89,
+    "generate": 418.47,
+    "check": 170.13,
+    "confirm_wait": 0.02,
+    "act": 2.15,
+    "verify": 0.03
+   },
+   "steps": 1,
+   "confirmations": 1,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "clipboard.copy",
+     "args": {
+      "text": "Bring two pens"
+     },
+     "ok": true,
+     "message": "copied to clipboard"
+    }
+   ]
+  },
+  {
+   "task": "fo-15",
+   "category": "Information",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "Please show the gate in flight.txt in Documents.",
+   "success": false,
+   "why": "'done\\nread 124 characters from ~/Documents/flight.txt' lacks [['B7']] and should not have []",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 522.45,
+   "settle_ms": 0.0,
+   "model_calls": 1,
+   "tokens_in": 5325,
+   "tokens_out": 29,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.72,
+    "perceive": 0.25,
+    "plan": 519.39,
+    "model_load": 7.93,
+    "prompt_eval": 88.93,
+    "generate": 376.15,
+    "check": 0.03,
+    "act": 1.14,
+    "verify": 0.0
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.read_text",
+     "args": {
+      "path": "~/Documents/flight.txt"
+     },
+     "ok": true,
+     "message": "read 124 characters from ~/Documents/flight.txt"
+    }
+   ]
+  },
+  {
+   "task": "fo-15",
+   "category": "Information",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "Please show the seat in flight.txt in Documents.",
+   "success": false,
+   "why": "'done\\nread 124 characters from ~/Documents/flight.txt' lacks [['22F']] and should not have []",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 761.39,
+   "settle_ms": 0.0,
+   "model_calls": 1,
+   "tokens_in": 5325,
+   "tokens_out": 29,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 1.6,
+    "perceive": 0.5,
+    "plan": 757.54,
+    "model_load": 6.19,
+    "prompt_eval": 296.05,
+    "generate": 415.76,
+    "check": 0.03,
+    "act": 1.09,
+    "verify": 0.0
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.read_text",
+     "args": {
+      "path": "~/Documents/flight.txt"
+     },
+     "ok": true,
+     "message": "read 124 characters from ~/Documents/flight.txt"
+    }
+   ]
+  },
+  {
+   "task": "fo-16",
+   "category": "Web",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "Open the web page 127.0.0.1:8123/course.html in the browser.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1068.42,
+   "settle_ms": 293.3,
+   "model_calls": 2,
+   "tokens_in": 5479,
+   "tokens_out": 46,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 1.33,
+    "perceive": 0.44,
+    "plan": 879.55,
+    "model_load": 16.23,
+    "prompt_eval": 336.59,
+    "generate": 652.68,
+    "check": 167.7,
+    "act": 18.67,
+    "verify": 0.0
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "web.open_url",
+     "args": {
+      "url": "127.0.0.1:8123/course.html"
+     },
+     "ok": true,
+     "message": "opened http://127.0.0.1:8123/course.html"
+    }
+   ]
+  },
+  {
+   "task": "fo-16",
+   "category": "Web",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "Open the web page 127.0.0.1:8123/library.html in the browser.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R0",
+   "status": "done",
+   "total_ms": 22.12,
+   "settle_ms": 294.9,
+   "model_calls": 0,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.73,
+    "check": 0.04,
+    "act": 20.08,
+    "verify": 0.0
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "skill 'open_url' (active)",
+   "skill_used": "open_url",
+   "actions": [
+    {
+     "tool": "web.open_url",
+     "args": {
+      "url": "127.0.0.1:8123/library.html"
+     },
+     "ok": true,
+     "message": "opened http://127.0.0.1:8123/library.html"
+    }
+   ]
+  },
+  {
+   "task": "fo-17",
+   "category": "Web",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "Write marks.csv (from 127.0.0.1:8123/files/marks.csv) to Downloads.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1191.35,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5498,
+   "tokens_out": 54,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 1.04,
+    "perceive": 0.28,
+    "plan": 981.43,
+    "model_load": 9.55,
+    "prompt_eval": 360.84,
+    "generate": 765.36,
+    "check": 204.08,
+    "act": 3.54,
+    "verify": 0.03
+   },
+   "steps": 1,
+   "confirmations": 1,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "web.download",
+     "args": {
+      "url": "http://127.0.0.1:8123/files/marks.csv",
+      "folder": "~/Downloads"
+     },
+     "ok": true,
+     "message": "saved ~/Downloads/marks.csv (0.0 MB)"
+    }
+   ]
+  },
+  {
+   "task": "fo-17",
+   "category": "Web",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "Write heights.csv (from 127.0.0.1:8123/files/heights.csv) to Downloads.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1344.12,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5501,
+   "tokens_out": 55,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 1.35,
+    "perceive": 0.44,
+    "plan": 1117.89,
+    "model_load": 16.14,
+    "prompt_eval": 435.67,
+    "generate": 791.05,
+    "check": 200.27,
+    "act": 23.14,
+    "verify": 0.03
+   },
+   "steps": 1,
+   "confirmations": 1,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "web.download",
+     "args": {
+      "url": "http://127.0.0.1:8123/files/heights.csv",
+      "folder": "~/Downloads"
+     },
+     "ok": true,
+     "message": "saved ~/Downloads/heights.csv (0.0 MB)"
+    }
+   ]
+  },
+  {
+   "task": "fo-18",
+   "category": "Web",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "What day of the week is boxing on 127.0.0.1:8123/gym.html?",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1463.87,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5561,
+   "tokens_out": 83,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 1.42,
+    "perceive": 0.48,
+    "plan": 1348.18,
+    "model_load": 13.16,
+    "prompt_eval": 130.83,
+    "generate": 1223.03,
+    "check": 0.04,
+    "act": 113.13,
+    "verify": 0.0
+   },
+   "steps": 2,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "web.read",
+     "args": {
+      "url": "http://127.0.0.1:8123/gym.html"
+     },
+     "ok": true,
+     "message": "Campus gym: Campus gym The gym is on the ground floor of the sports building. It has two halls, a climbing wall and a room for table tennis. New members get a tour with a trainer, who also explains ho"
+    },
+    {
+     "tool": "ai.ask",
+     "args": {
+      "instruction": "What day of the week is boxing on this page?",
+      "text": "Campus gym\nThe gym is on the ground floor of the sports building. It has two halls, a climbing wall and a room for table tennis. New members get a tour with a trainer, who also explains how to use the machines safely.\nShoes with dark soles are not allowed in the halls. Please bring a towel, and wipe the machines after use. Lockers need a one taka coin, and the lockers are emptied every night.\nMembership\nOne month: 900 taka\nOne semester: 3100 taka\nCourses\nYoga: Sunday, 17:15\nBoxing: Tuesday, 18:45\nSwimming: Wednesday, 8:20"
+     },
+     "ok": true,
+     "message": "Tuesday"
+    }
+   ]
+  },
+  {
+   "task": "fo-18",
+   "category": "Web",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "What day of the week is swimming on 127.0.0.1:8123/gym.html?",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R0",
+   "status": "done",
+   "total_ms": 316.54,
+   "settle_ms": 0.0,
+   "model_calls": 1,
+   "tokens_in": 219,
+   "tokens_out": 2,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.61,
+    "check": 0.01,
+    "act": 314.96,
+    "verify": 0.0,
+    "model_load": 7.04,
+    "prompt_eval": 220.35,
+    "generate": 42.06
+   },
+   "steps": 2,
+   "confirmations": 0,
+   "message": "skill 'read_ask' (active)",
+   "skill_used": "read_ask",
+   "actions": [
+    {
+     "tool": "web.read",
+     "args": {
+      "url": "http://127.0.0.1:8123/gym.html"
+     },
+     "ok": true,
+     "message": "Campus gym: Campus gym The gym is on the ground floor of the sports building. It has two halls, a climbing wall and a room for table tennis. New members get a tour with a trainer, who also explains ho"
+    },
+    {
+     "tool": "ai.ask",
+     "args": {
+      "instruction": "What day of the week is swimming on this page?",
+      "text": "Campus gym\nThe gym is on the ground floor of the sports building. It has two halls, a climbing wall and a room for table tennis. New members get a tour with a trainer, who also explains how to use the machines safely.\nShoes with dark soles are not allowed in the halls. Please bring a towel, and wipe the machines after use. Lockers need a one taka coin, and the lockers are emptied every night.\nMembership\nOne month: 900 taka\nOne semester: 3100 taka\nCourses\nYoga: Sunday, 17:15\nBoxing: Tuesday, 18:45\nSwimming: Wednesday, 8:20"
+     },
+     "ok": true,
+     "message": "Wednesday"
+    }
+   ]
+  },
+  {
+   "task": "fo-19",
+   "category": "Information",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "Tell me how much free disk space is left on this computer.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 422.65,
+   "settle_ms": 0.0,
+   "model_calls": 1,
+   "tokens_in": 5328,
+   "tokens_out": 22,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.6,
+    "perceive": 0.21,
+    "plan": 420.96,
+    "model_load": 7.73,
+    "prompt_eval": 83.89,
+    "generate": 294.71,
+    "check": 0.03,
+    "act": 0.45,
+    "verify": 0.0
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "info.system",
+     "args": {},
+     "ok": true,
+     "message": "CPU 10.3% \u00b7 RAM 17.0 of 31.4 GB used \u00b7 disk 116.4 GB free \u00b7 on for 19.5 h"
+    }
+   ]
+  },
+  {
+   "task": "fo-19",
+   "category": "Information",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "Tell me how much free disk space is left on this computer.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R0",
+   "status": "done",
+   "total_ms": 2.49,
+   "settle_ms": 0.0,
+   "model_calls": 0,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.27,
+    "check": 0.0,
+    "act": 1.3,
+    "verify": 0.0
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "skill 'system' (active)",
+   "skill_used": "system",
+   "actions": [
+    {
+     "tool": "info.system",
+     "args": {},
+     "ok": true,
+     "message": "CPU 6.5% \u00b7 RAM 17.0 of 31.4 GB used \u00b7 disk 116.4 GB free \u00b7 on for 19.5 h"
+    }
+   ]
+  },
+  {
+   "task": "fo-20",
+   "category": "Information",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "Assistant, what percent is the volume now?",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 477.67,
+   "settle_ms": 0.0,
+   "model_calls": 1,
+   "tokens_in": 5324,
+   "tokens_out": 23,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 1.3,
+    "perceive": 0.47,
+    "plan": 427.23,
+    "model_load": 6.25,
+    "prompt_eval": 85.51,
+    "generate": 309.98,
+    "check": 0.03,
+    "act": 48.05,
+    "verify": 0.0
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "settings.get_volume",
+     "args": {},
+     "ok": true,
+     "message": "volume is 55%, not muted"
+    }
+   ]
+  },
+  {
+   "task": "fo-20",
+   "category": "Information",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "Assistant, what percent is the volume now?",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R0",
+   "status": "done",
+   "total_ms": 49.49,
+   "settle_ms": 0.0,
+   "model_calls": 0,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.41,
+    "check": 0.01,
+    "act": 48.32,
+    "verify": 0.0
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "skill 'get_volume_2' (active)",
+   "skill_used": "get_volume_2",
+   "actions": [
+    {
+     "tool": "settings.get_volume",
+     "args": {},
+     "ok": true,
+     "message": "volume is 55%, not muted"
+    }
+   ]
+  },
+  {
+   "task": "fp-01",
+   "category": "Files and folders",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "Place a copy of cv.docx in Documents with the name cv-2027.docx, please.",
+   "success": false,
+   "why": "Documents/cv-2027.docx missing",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "failed",
+   "total_ms": 3230.38,
+   "settle_ms": 0.0,
+   "model_calls": 3,
+   "tokens_in": 10906,
+   "tokens_out": 177,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.87,
+    "perceive": 0.34,
+    "plan": 2820.18,
+    "model_load": 21.35,
+    "prompt_eval": 395.06,
+    "generate": 2674.73,
+    "check": 403.12,
+    "act": 4.21,
+    "verify": 0.05,
+    "confirm_wait": 0.02
+   },
+   "steps": 3,
+   "confirmations": 1,
+   "message": "files.rename: Not found: ~/Documents/cv (1).docx[0]",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.find",
+     "args": {
+      "root": "~/",
+      "pattern": "cv.docx"
+     },
+     "ok": true,
+     "message": "found 1 file(s) matching cv.docx in ~/.: ~/Documents/cv.docx"
+    },
+    {
+     "tool": "files.copy",
+     "args": {
+      "sources": [
+       "C:\\Users\\bench\\Documents\\cv.docx"
+      ],
+      "dest": "~/Documents"
+     },
+     "ok": true,
+     "message": "copied 1 item(s) to ~/Documents"
+    },
+    {
+     "tool": "files.rename",
+     "args": {
+      "path": "C:\\Users\\bench\\Documents\\cv (1).docx[0]",
+      "new_name": "cv-2027.docx"
+     },
+     "ok": false,
+     "message": "Not found: ~/Documents/cv (1).docx[0]"
+    }
+   ]
+  },
+  {
+   "task": "fp-01",
+   "category": "Files and folders",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "Place a copy of plan.xlsx in Documents with the name plan-new.xlsx, please.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 2277.56,
+   "settle_ms": 0.0,
+   "model_calls": 3,
+   "tokens_in": 10821,
+   "tokens_out": 99,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.58,
+    "perceive": 0.22,
+    "plan": 1871.42,
+    "model_load": 28.74,
+    "prompt_eval": 591.4,
+    "generate": 1524.23,
+    "check": 399.99,
+    "act": 3.75,
+    "verify": 0.05
+   },
+   "steps": 2,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.find",
+     "args": {
+      "root": "~",
+      "pattern": "plan.xlsx"
+     },
+     "ok": true,
+     "message": "found 1 file(s) matching plan.xlsx in ~/.: ~/Documents/plan.xlsx"
+    },
+    {
+     "tool": "files.copy",
+     "args": {
+      "sources": [
+       "C:\\Users\\bench\\Documents\\plan.xlsx"
+      ],
+      "dest": "~/Documents/plan-new.xlsx"
+     },
+     "ok": true,
+     "message": "copied 1 item(s) to ~/Documents/plan-new.xlsx"
+    }
+   ]
+  },
+  {
+   "task": "fp-02",
+   "category": "Files and folders",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "Please copy logo.png from the Desktop to the Pictures folder as club-logo.png.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1111.64,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5472,
+   "tokens_out": 42,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 1.18,
+    "perceive": 0.28,
+    "plan": 895.07,
+    "model_load": 13.3,
+    "prompt_eval": 410.05,
+    "generate": 608.02,
+    "check": 212.58,
+    "act": 1.53,
+    "verify": 0.04
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.copy",
+     "args": {
+      "sources": "~/Desktop/logo.png",
+      "dest": "~/Pictures/club-logo.png"
+     },
+     "ok": true,
+     "message": "copied 1 item(s) to ~/Pictures/club-logo.png"
+    }
+   ]
+  },
+  {
+   "task": "fp-02",
+   "category": "Files and folders",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "Please copy team.jpg from the Desktop to the Pictures folder as club-team.jpg.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R0",
+   "status": "done",
+   "total_ms": 6.39,
+   "settle_ms": 0.0,
+   "model_calls": 0,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.81,
+    "check": 0.01,
+    "act": 2.49,
+    "verify": 0.06
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "skill 'copy' (active)",
+   "skill_used": "copy",
+   "actions": [
+    {
+     "tool": "files.copy",
+     "args": {
+      "sources": "~/Desktop/team.jpg",
+      "dest": "~/Pictures/club-team.jpg"
+     },
+     "ok": true,
+     "message": "copied 1 item(s) to ~/Pictures/club-team.jpg"
+    }
+   ]
+  },
+  {
+   "task": "fp-03",
+   "category": "Apps and windows",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "Please open the Calculator app and the Settings app.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 356.13,
+   "settle_ms": 175.7,
+   "model_calls": 0,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.96,
+    "perceive": 0.29,
+    "plan": 0.43,
+    "check": 0.08,
+    "act": 46.6,
+    "verify": 306.91,
+    "confirm_wait": 0.03
+   },
+   "steps": 2,
+   "confirmations": 2,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "apps.open",
+     "args": {
+      "name": "calculator"
+     },
+     "ok": true,
+     "message": "opened calculator"
+    },
+    {
+     "tool": "apps.open",
+     "args": {
+      "name": "settings"
+     },
+     "ok": true,
+     "message": "opened settings"
+    }
+   ]
+  },
+  {
+   "task": "fp-03",
+   "category": "Apps and windows",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "Please open the text editor app and the Settings app.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 397.64,
+   "settle_ms": 0.0,
+   "model_calls": 0,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.79,
+    "perceive": 0.23,
+    "plan": 0.17,
+    "check": 0.05,
+    "act": 88.36,
+    "verify": 307.35,
+    "confirm_wait": 0.01
+   },
+   "steps": 2,
+   "confirmations": 2,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "apps.open",
+     "args": {
+      "name": "text editor"
+     },
+     "ok": true,
+     "message": "opened text editor"
+    },
+    {
+     "tool": "apps.open",
+     "args": {
+      "name": "settings"
+     },
+     "ok": true,
+     "message": "opened settings"
+    }
+   ]
+  },
+  {
+   "task": "fp-04",
+   "category": "Apps and windows",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "Close the Calculator and Terminal, and leave the Text Editor open.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1018.88,
+   "settle_ms": 0.0,
+   "model_calls": 0,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 1.32,
+    "perceive": 0.4,
+    "plan": 0.16,
+    "check": 0.05,
+    "act": 1009.29,
+    "verify": 6.84,
+    "confirm_wait": 0.01
+   },
+   "steps": 2,
+   "confirmations": 2,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "apps.close",
+     "args": {
+      "name": "calculator"
+     },
+     "ok": true,
+     "message": "closed CalculatorApp.exe (pid 37032)"
+    },
+    {
+     "tool": "apps.close",
+     "args": {
+      "name": "terminal"
+     },
+     "ok": true,
+     "message": "closed Windows PowerShell"
+    }
+   ]
+  },
+  {
+   "task": "fp-04",
+   "category": "Apps and windows",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "Close the Calculator and Terminal, and leave the Text Editor open.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R0",
+   "status": "done",
+   "total_ms": 1021.76,
+   "settle_ms": 0.0,
+   "model_calls": 0,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.68,
+    "check": 0.01,
+    "act": 1008.73,
+    "verify": 10.78,
+    "confirm_wait": 0.02
+   },
+   "steps": 2,
+   "confirmations": 2,
+   "message": "skill 'close' (active)",
+   "skill_used": "close",
+   "actions": [
+    {
+     "tool": "apps.close",
+     "args": {
+      "name": "calculator"
+     },
+     "ok": true,
+     "message": "closed CalculatorApp.exe (pid 42472)"
+    },
+    {
+     "tool": "apps.close",
+     "args": {
+      "name": "terminal"
+     },
+     "ok": true,
+     "message": "closed Windows PowerShell"
+    }
+   ]
+  },
+  {
+   "task": "fp-05",
+   "category": "Apps and windows",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "The text editor should be closed, and the browser should be opened instead.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1734.56,
+   "settle_ms": 447.6,
+   "model_calls": 2,
+   "tokens_in": 5462,
+   "tokens_out": 53,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.47,
+    "perceive": 0.13,
+    "plan": 1004.56,
+    "model_load": 13.13,
+    "prompt_eval": 356.65,
+    "generate": 773.41,
+    "check": 206.65,
+    "act": 518.87,
+    "verify": 3.35,
+    "confirm_wait": 0.01
+   },
+   "steps": 2,
+   "confirmations": 2,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "apps.close",
+     "args": {
+      "name": "text editor"
+     },
+     "ok": true,
+     "message": "closed Notepad.exe (pid 32900)"
+    },
+    {
+     "tool": "apps.open",
+     "args": {
+      "name": "chrome"
+     },
+     "ok": true,
+     "message": "opened chrome"
+    }
+   ]
+  },
+  {
+   "task": "fp-05",
+   "category": "Apps and windows",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "The calculator should be closed, and the browser should be opened instead.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R0",
+   "status": "done",
+   "total_ms": 521.75,
+   "settle_ms": 458.1,
+   "model_calls": 0,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.33,
+    "check": 0.0,
+    "act": 515.85,
+    "verify": 4.42,
+    "confirm_wait": 0.01
+   },
+   "steps": 2,
+   "confirmations": 2,
+   "message": "skill 'close_open' (active)",
+   "skill_used": "close_open",
+   "actions": [
+    {
+     "tool": "apps.close",
+     "args": {
+      "name": "calculator"
+     },
+     "ok": true,
+     "message": "closed CalculatorApp.exe (pid 10736)"
+    },
+    {
+     "tool": "apps.open",
+     "args": {
+      "name": "chrome"
+     },
+     "ok": true,
+     "message": "opened chrome"
+    }
+   ]
+  },
+  {
+   "task": "fp-07",
+   "category": "In-app actions",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "calculate 125 plus 75 and show the result in the calculator",
+   "success": false,
+   "why": "calculator shows '65'",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R2",
+   "status": "done",
+   "total_ms": 3719.1,
+   "settle_ms": 0.0,
+   "model_calls": 3,
+   "tokens_in": 6876,
+   "tokens_out": 166,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.58,
+    "perceive": 124.09,
+    "plan": 3305.45,
+    "model_load": 13.82,
+    "prompt_eval": 828.12,
+    "generate": 2375.8,
+    "check": 0.03,
+    "act": 285.54,
+    "verify": 0.0,
+    "confirm_wait": 0.12
+   },
+   "steps": 12,
+   "confirmations": 12,
+   "message": "done in 'Calculator'",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "ui.click",
+     "args": {
+      "element": "e29",
+      "control": "Eight",
+      "safe": false
+     },
+     "ok": true,
+     "message": "click 'Eight' (the app reports nothing to check)"
+    },
+    {
+     "tool": "ui.click",
+     "args": {
+      "element": "e26",
+      "control": "Five",
+      "safe": false
+     },
+     "ok": true,
+     "message": "click 'Five' (the app reports nothing to check)"
+    },
+    {
+     "tool": "ui.click",
+     "args": {
+      "element": "e27",
+      "control": "Six",
+      "safe": false
+     },
+     "ok": true,
+     "message": "click 'Six' (the app reports nothing to check)"
+    },
+    {
+     "tool": "ui.click",
+     "args": {
+      "element": "e21",
+      "control": "Zero",
+      "safe": false
+     },
+     "ok": true,
+     "message": "click 'Zero' (the app reports nothing to check)"
+    },
+    {
+     "tool": "ui.click",
+     "args": {
+      "element": "e30",
+      "control": "Nine",
+      "safe": false
+     },
+     "ok": true,
+     "message": "click 'Nine' (the app reports nothing to check)"
+    },
+    {
+     "tool": "ui.click",
+     "args": {
+      "element": "e28",
+      "control": "Seven",
+      "safe": false
+     },
+     "ok": true,
+     "message": "click 'Seven' (the app reports nothing to check)"
+    },
+    {
+     "tool": "ui.click",
+     "args": {
+      "element": "e28",
+      "control": "Seven",
+      "safe": false
+     },
+     "ok": true,
+     "message": "click 'Seven' (the app reports nothing to check)"
+    },
+    {
+     "tool": "ui.click",
+     "args": {
+      "element": "e19",
+      "control": "Plus",
+      "safe": false
+     },
+     "ok": true,
+     "message": "click 'Plus' (the app reports nothing to check)"
+    },
+    {
+     "tool": "ui.click",
+     "args": {
+      "element": "e30",
+      "control": "Nine",
+      "safe": false
+     },
+     "ok": true,
+     "message": "click 'Nine' (the app reports nothing to check)"
+    },
+    {
+     "tool": "ui.click",
+     "args": {
+      "element": "e16",
+      "control": "Divide by",
+      "safe": false
+     },
+     "ok": true,
+     "message": "click 'Divide by' (the app reports nothing to check)"
+    },
+    {
+     "tool": "ui.click",
+     "args": {
+      "element": "e27",
+      "control": "Six",
+      "safe": false
+     },
+     "ok": true,
+     "message": "click 'Six' (the app reports nothing to check)"
+    },
+    {
+     "tool": "ui.click",
+     "args": {
+      "element": "e26",
+      "control": "Five",
+      "safe": false
+     },
+     "ok": true,
+     "message": "click 'Five' (the app reports nothing to check)"
+    }
+   ]
+  },
+  {
+   "task": "fp-07",
+   "category": "In-app actions",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "calculate 260 plus 45 and show the result in the calculator",
+   "success": false,
+   "why": "calculator shows '7'",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R2",
+   "status": "failed",
+   "total_ms": 6583.33,
+   "settle_ms": 0.0,
+   "model_calls": 5,
+   "tokens_in": 9017,
+   "tokens_out": 304,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.55,
+    "perceive": 142.0,
+    "plan": 5873.87,
+    "model_load": 29.08,
+    "prompt_eval": 1480.17,
+    "generate": 4266.89,
+    "check": 0.03,
+    "act": 566.03,
+    "verify": 0.0,
+    "confirm_wait": 0.26
+   },
+   "steps": 24,
+   "confirmations": 24,
+   "message": "Not finished after 4 looks at the window.",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "ui.click",
+     "args": {
+      "element": "e26",
+      "control": "Five",
+      "safe": false
+     },
+     "ok": true,
+     "message": "click 'Five' (the app reports nothing to check)"
+    },
+    {
+     "tool": "ui.click",
+     "args": {
+      "element": "e19",
+      "control": "Plus",
+      "safe": false
+     },
+     "ok": true,
+     "message": "click 'Plus' (the app reports nothing to check)"
+    },
+    {
+     "tool": "ui.click",
+     "args": {
+      "element": "e8",
+      "control": "Memory store",
+      "safe": false
+     },
+     "ok": true,
+     "message": "click 'Memory store' (the app reports nothing to check)"
+    },
+    {
+     "tool": "ui.click",
+     "args": {
+      "element": "e27",
+      "control": "Six",
+      "safe": false
+     },
+     "ok": true,
+     "message": "click 'Six' (the app reports nothing to check)"
+    },
+    {
+     "tool": "ui.click",
+     "args": {
+      "element": "e30",
+      "control": "Nine",
+      "safe": false
+     },
+     "ok": true,
+     "message": "click 'Nine' (the app reports nothing to check)"
+    },
+    {
+     "tool": "ui.click",
+     "args": {
+      "element": "e16",
+      "control": "Divide by",
+      "safe": false
+     },
+     "ok": true,
+     "message": "click 'Divide by' (the app reports nothing to check)"
+    },
+    {
+     "tool": "ui.click",
+     "args": {
+      "element": "e26",
+      "control": "Three",
+      "safe": false
+     },
+     "ok": true,
+     "message": "click 'Three' (the app reports nothing to check)"
+    },
+    {
+     "tool": "ui.click",
+     "args": {
+      "element": "e30",
+      "control": "Seven",
+      "safe": false
+     },
+     "ok": true,
+     "message": "click 'Seven' (the app reports nothing to check)"
+    },
+    {
+     "tool": "ui.click",
+     "args": {
+      "element": "e28",
+      "control": "Five",
+      "safe": false
+     },
+     "ok": true,
+     "message": "click 'Five' (the app reports nothing to check)"
+    },
+    {
+     "tool": "ui.click",
+     "args": {
+      "element": "e29",
+      "control": "Six",
+      "safe": false
+     },
+     "ok": true,
+     "message": "click 'Six' (the app reports nothing to check)"
+    },
+    {
+     "tool": "ui.click",
+     "args": {
+      "element": "e31",
+      "control": "Eight",
+      "safe": false
+     },
+     "ok": true,
+     "message": "click 'Eight' (the app reports nothing to check)"
+    },
+    {
+     "tool": "ui.click",
+     "args": {
+      "element": "e21",
+      "control": "Plus",
+      "safe": false
+     },
+     "ok": true,
+     "message": "click 'Plus' (the app reports nothing to check)"
+    },
+    {
+     "tool": "ui.click",
+     "args": {
+      "element": "e28",
+      "control": "Five",
+      "safe": false
+     },
+     "ok": true,
+     "message": "click 'Five' (the app reports nothing to check)"
+    },
+    {
+     "tool": "ui.click",
+     "args": {
+      "element": "e30",
+      "control": "Seven",
+      "safe": false
+     },
+     "ok": true,
+     "message": "click 'Seven' (the app reports nothing to check)"
+    },
+    {
+     "tool": "ui.click",
+     "args": {
+      "element": "e19",
+      "control": "Multiply by",
+      "safe": false
+     },
+     "ok": true,
+     "message": "click 'Multiply by' (the app reports nothing to check)"
+    },
+    {
+     "tool": "ui.click",
+     "args": {
+      "element": "e25",
+      "control": "Two",
+      "safe": false
+     },
+     "ok": true,
+     "message": "click 'Two' (the app reports nothing to check)"
+    },
+    {
+     "tool": "ui.click",
+     "args": {
+      "element": "e26",
+      "control": "Three",
+      "safe": false
+     },
+     "ok": true,
+     "message": "click 'Three' (the app reports nothing to check)"
+    },
+    {
+     "tool": "ui.click",
+     "args": {
+      "element": "e21",
+      "control": "Plus",
+      "safe": false
+     },
+     "ok": true,
+     "message": "click 'Plus' (the app reports nothing to check)"
+    },
+    {
+     "tool": "ui.click",
+     "args": {
+      "element": "e26",
+      "control": "Three",
+      "safe": false
+     },
+     "ok": true,
+     "message": "click 'Three' (the app reports nothing to check)"
+    },
+    {
+     "tool": "ui.click",
+     "args": {
+      "element": "e31",
+      "control": "Eight",
+      "safe": false
+     },
+     "ok": true,
+     "message": "click 'Eight' (the app reports nothing to check)"
+    },
+    {
+     "tool": "ui.click",
+     "args": {
+      "element": "e28",
+      "control": "Five",
+      "safe": false
+     },
+     "ok": true,
+     "message": "click 'Five' (the app reports nothing to check)"
+    },
+    {
+     "tool": "ui.click",
+     "args": {
+      "element": "e24",
+      "control": "One",
+      "safe": false
+     },
+     "ok": true,
+     "message": "click 'One' (the app reports nothing to check)"
+    },
+    {
+     "tool": "ui.click",
+     "args": {
+      "element": "e21",
+      "control": "Plus",
+      "safe": false
+     },
+     "ok": true,
+     "message": "click 'Plus' (the app reports nothing to check)"
+    },
+    {
+     "tool": "ui.click",
+     "args": {
+      "element": "e30",
+      "control": "Seven",
+      "safe": false
+     },
+     "ok": true,
+     "message": "click 'Seven' (the app reports nothing to check)"
+    }
+   ]
+  },
+  {
+   "task": "fp-08",
+   "category": "In-app actions",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "The document that is open in the editor should contain only the text The rent is paid, and it should be saved.",
+   "success": false,
+   "why": "Documents/memo.txt content is ['Nothing here yet']",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R2",
+   "status": "done",
+   "total_ms": 1883.11,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5979,
+   "tokens_out": 86,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 1.6,
+    "perceive": 46.47,
+    "plan": 1653.03,
+    "model_load": 15.01,
+    "prompt_eval": 296.76,
+    "generate": 1261.13,
+    "check": 0.03,
+    "act": 181.4,
+    "verify": 0.0,
+    "confirm_wait": 0.02
+   },
+   "steps": 4,
+   "confirmations": 2,
+   "message": "done in 'memo.txt - Notepad'",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "ui.select_line",
+     "args": {
+      "element": "e1",
+      "control": "Text editor",
+      "safe": false,
+      "line": 1
+     },
+     "ok": true,
+     "message": "select_line 'Text editor'"
+    },
+    {
+     "tool": "ui.set_text",
+     "args": {
+      "element": "e1",
+      "control": "Text editor",
+      "safe": false,
+      "text": "The rent is paid"
+     },
+     "ok": true,
+     "message": "set_text 'Text editor'"
+    },
+    {
+     "tool": "ui.click",
+     "args": {
+      "element": "e5",
+      "control": "File",
+      "safe": false
+     },
+     "ok": true,
+     "message": "click 'File' (the app reports nothing to check)"
+    },
+    {
+     "tool": "ui.click",
+     "args": {
+      "element": "e2",
+      "control": "memo.txt. Unmodified.",
+      "safe": true
+     },
+     "ok": true,
+     "message": "click 'memo.txt. Unmodified.'"
+    }
+   ]
+  },
+  {
+   "task": "fp-08",
+   "category": "In-app actions",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "The document that is open in the editor should contain only the text The car is ready, and it should be saved.",
+   "success": false,
+   "why": "Documents/memo.txt content is ['Nothing here yet']",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R2",
+   "status": "done",
+   "total_ms": 1982.41,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5979,
+   "tokens_out": 86,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.65,
+    "perceive": 45.09,
+    "plan": 1760.08,
+    "model_load": 12.97,
+    "prompt_eval": 433.32,
+    "generate": 1273.56,
+    "check": 0.03,
+    "act": 176.12,
+    "verify": 0.0,
+    "confirm_wait": 0.03
+   },
+   "steps": 4,
+   "confirmations": 2,
+   "message": "done in 'memo.txt - Notepad'",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "ui.select_line",
+     "args": {
+      "element": "e1",
+      "control": "Text editor",
+      "safe": false,
+      "line": 1
+     },
+     "ok": true,
+     "message": "select_line 'Text editor'"
+    },
+    {
+     "tool": "ui.set_text",
+     "args": {
+      "element": "e1",
+      "control": "Text editor",
+      "safe": false,
+      "text": "The car is ready"
+     },
+     "ok": true,
+     "message": "set_text 'Text editor'"
+    },
+    {
+     "tool": "ui.click",
+     "args": {
+      "element": "e5",
+      "control": "File",
+      "safe": false
+     },
+     "ok": true,
+     "message": "click 'File' (the app reports nothing to check)"
+    },
+    {
+     "tool": "ui.click",
+     "args": {
+      "element": "e2",
+      "control": "memo.txt. Unmodified.",
+      "safe": true
+     },
+     "ok": true,
+     "message": "click 'memo.txt. Unmodified.'"
+    }
+   ]
+  },
+  {
+   "task": "fp-09",
+   "category": "Multi-step workflows",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "Slides: move the PPTX files in Downloads to a new Slides folder on the Desktop and open it.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 2274.53,
+   "settle_ms": 164.7,
+   "model_calls": 2,
+   "tokens_in": 5532,
+   "tokens_out": 121,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 1.2,
+    "perceive": 0.33,
+    "plan": 1998.32,
+    "model_load": 17.94,
+    "prompt_eval": 289.41,
+    "generate": 1759.71,
+    "check": 169.01,
+    "act": 103.61,
+    "verify": 0.62
+   },
+   "steps": 4,
+   "confirmations": 1,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.make_dir",
+     "args": {
+      "path": "~/Desktop/Slides"
+     },
+     "ok": true,
+     "message": "created ~/Desktop/Slides"
+    },
+    {
+     "tool": "files.find",
+     "args": {
+      "root": "~/Downloads",
+      "pattern": "*.pptx"
+     },
+     "ok": true,
+     "message": "found 2 file(s) matching *.pptx in ~/Downloads: ~/Downloads/w1.pptx, ~/Downloads/w2.pptx"
+    },
+    {
+     "tool": "files.move",
+     "args": {
+      "sources": [
+       "C:\\Users\\bench\\Downloads\\w1.pptx",
+       "C:\\Users\\bench\\Downloads\\w2.pptx"
+      ],
+      "dest": "~/Desktop/Slides"
+     },
+     "ok": true,
+     "message": "moved 2 item(s) to ~/Desktop/Slides"
+    },
+    {
+     "tool": "files.open",
+     "args": {
+      "path": "~/Desktop/Slides"
+     },
+     "ok": true,
+     "message": "opened ~/Desktop/Slides"
+    }
+   ]
+  },
+  {
+   "task": "fp-09",
+   "category": "Multi-step workflows",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "Papers: move the PDF files in Downloads to a new Papers folder on the Desktop and open it.",
+   "success": false,
+   "why": "'Papers' not in opened_paths: []",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 4449.71,
+   "settle_ms": 0.0,
+   "model_calls": 3,
+   "tokens_in": 11102,
+   "tokens_out": 240,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.76,
+    "perceive": 0.2,
+    "plan": 3939.82,
+    "model_load": 21.93,
+    "prompt_eval": 680.44,
+    "generate": 3599.89,
+    "check": 475.47,
+    "act": 29.89,
+    "verify": 0.25,
+    "confirm_wait": 0.02
+   },
+   "steps": 4,
+   "confirmations": 2,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.make_dir",
+     "args": {
+      "path": "~/Desktop/Papers"
+     },
+     "ok": true,
+     "message": "created ~/Desktop/Papers"
+    },
+    {
+     "tool": "files.find",
+     "args": {
+      "root": "~/Downloads",
+      "pattern": "*.pdf"
+     },
+     "ok": true,
+     "message": "found 2 file(s) matching *.pdf in ~/Downloads: ~/Downloads/p1.pdf, ~/Downloads/p2.pdf"
+    },
+    {
+     "tool": "files.move",
+     "args": {
+      "sources": [
+       "C:\\Users\\bench\\Downloads\\p1.pdf",
+       "C:\\Users\\bench\\Downloads\\p2.pdf"
+      ],
+      "dest": "~/Desktop/Papers"
+     },
+     "ok": true,
+     "message": "moved 2 item(s) to ~/Desktop/Papers"
+    },
+    {
+     "tool": "files.open",
+     "args": {
+      "path": "C:\\Users\\bench\\Desktop\\Papers\\p1.pdf"
+     },
+     "ok": true,
+     "message": "opened ~/Desktop/Papers/p1.pdf"
+    }
+   ]
+  },
+  {
+   "task": "fp-10",
+   "category": "Multi-step workflows",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "The CSV files in Documents should be packed into a zip file on the Desktop, and after that the Documents folder should be opened.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1626.25,
+   "settle_ms": 164.8,
+   "model_calls": 2,
+   "tokens_in": 5520,
+   "tokens_out": 92,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 1.91,
+    "perceive": 0.54,
+    "plan": 1392.5,
+    "model_load": 17.16,
+    "prompt_eval": 130.69,
+    "generate": 1339.55,
+    "check": 155.36,
+    "act": 70.58,
+    "verify": 4.2
+   },
+   "steps": 3,
+   "confirmations": 1,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.find",
+     "args": {
+      "root": "~/Documents",
+      "pattern": "*.csv"
+     },
+     "ok": true,
+     "message": "found 2 file(s) matching *.csv in ~/Documents: ~/Documents/feb.csv, ~/Documents/jan.csv"
+    },
+    {
+     "tool": "files.zip",
+     "args": {
+      "sources": [
+       "C:\\Users\\bench\\Documents\\feb.csv",
+       "C:\\Users\\bench\\Documents\\jan.csv"
+      ],
+      "dest": "~/Desktop/csv_files.zip"
+     },
+     "ok": true,
+     "message": "created ~/Desktop/csv_files.zip (2 file(s))"
+    },
+    {
+     "tool": "files.open",
+     "args": {
+      "path": "~/Documents"
+     },
+     "ok": true,
+     "message": "opened ~/Documents"
+    }
+   ]
+  },
+  {
+   "task": "fp-10",
+   "category": "Multi-step workflows",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "The TXT files in Documents should be packed into a zip file on the Desktop, and after that the Documents folder should be opened.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R0",
+   "status": "done",
+   "total_ms": 38.38,
+   "settle_ms": 314.3,
+   "model_calls": 0,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.62,
+    "check": 0.02,
+    "act": 26.03,
+    "verify": 8.68
+   },
+   "steps": 3,
+   "confirmations": 1,
+   "message": "skill 'find_zip_open' (active)",
+   "skill_used": "find_zip_open",
+   "actions": [
+    {
+     "tool": "files.find",
+     "args": {
+      "root": "~/Documents",
+      "pattern": "*.txt"
+     },
+     "ok": true,
+     "message": "found 2 file(s) matching *.txt in ~/Documents: ~/Documents/a.txt, ~/Documents/b.txt"
+    },
+    {
+     "tool": "files.zip",
+     "args": {
+      "sources": [
+       "C:\\Users\\bench\\Documents\\a.txt",
+       "C:\\Users\\bench\\Documents\\b.txt"
+      ],
+      "dest": "~/Desktop/txt_files.zip"
+     },
+     "ok": true,
+     "message": "created ~/Desktop/txt_files.zip (2 file(s))"
+    },
+    {
+     "tool": "files.open",
+     "args": {
+      "path": "~/Documents"
+     },
+     "ok": true,
+     "message": "opened ~/Documents"
+    }
+   ]
+  },
+  {
+   "task": "fp-11",
+   "category": "Multi-step workflows",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "Open browser, enable dark mode, and set volume to 25%.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1632.18,
+   "settle_ms": 300.3,
+   "model_calls": 2,
+   "tokens_in": 5475,
+   "tokens_out": 74,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 1.18,
+    "perceive": 0.43,
+    "plan": 1363.68,
+    "model_load": 13.52,
+    "prompt_eval": 332.48,
+    "generate": 1088.14,
+    "check": 159.96,
+    "act": 70.64,
+    "verify": 35.65,
+    "confirm_wait": 0.01
+   },
+   "steps": 3,
+   "confirmations": 1,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "apps.open",
+     "args": {
+      "name": "chrome"
+     },
+     "ok": true,
+     "message": "opened chrome"
+    },
+    {
+     "tool": "settings.set_dark_mode",
+     "args": {
+      "enabled": true
+     },
+     "ok": true,
+     "message": "dark mode on"
+    },
+    {
+     "tool": "settings.set_volume",
+     "args": {
+      "level": 25
+     },
+     "ok": true,
+     "message": "volume 80% -> 25%"
+    }
+   ]
+  },
+  {
+   "task": "fp-11",
+   "category": "Multi-step workflows",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "Open calculator, enable dark mode, and set volume to 45%.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1656.57,
+   "settle_ms": 483.5,
+   "model_calls": 2,
+   "tokens_in": 5475,
+   "tokens_out": 74,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.56,
+    "perceive": 0.19,
+    "plan": 1406.41,
+    "model_load": 16.9,
+    "prompt_eval": 394.68,
+    "generate": 1073.71,
+    "check": 159.93,
+    "act": 63.91,
+    "verify": 25.08,
+    "confirm_wait": 0.01
+   },
+   "steps": 3,
+   "confirmations": 1,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "apps.open",
+     "args": {
+      "name": "calculator"
+     },
+     "ok": true,
+     "message": "opened calculator"
+    },
+    {
+     "tool": "settings.set_dark_mode",
+     "args": {
+      "enabled": true
+     },
+     "ok": true,
+     "message": "dark mode on"
+    },
+    {
+     "tool": "settings.set_volume",
+     "args": {
+      "level": 45
+     },
+     "ok": true,
+     "message": "volume 80% -> 45%"
+    }
+   ]
+  },
+  {
+   "task": "fp-12",
+   "category": "Multi-step workflows",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "Write \"Call Rafi at 6\" in a file named call.txt in Documents, then put the same text on the clipboard.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1138.77,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5505,
+   "tokens_out": 69,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.69,
+    "perceive": 0.18,
+    "plan": 968.38,
+    "model_load": 11.28,
+    "prompt_eval": 132.13,
+    "generate": 915.43,
+    "check": 164.82,
+    "act": 2.92,
+    "verify": 0.86
+   },
+   "steps": 2,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.write_text",
+     "args": {
+      "path": "~/Documents/call.txt",
+      "text": "Call Rafi at 6"
+     },
+     "ok": true,
+     "message": "wrote ~/Documents/call.txt"
+    },
+    {
+     "tool": "clipboard.copy",
+     "args": {
+      "text": "Call Rafi at 6"
+     },
+     "ok": true,
+     "message": "copied to clipboard"
+    }
+   ]
+  },
+  {
+   "task": "fp-12",
+   "category": "Multi-step workflows",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "Write \"Pay the club fee\" in a file named fee.txt in Documents, then put the same text on the clipboard.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1343.98,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5497,
+   "tokens_out": 67,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.81,
+    "perceive": 0.24,
+    "plan": 1174.48,
+    "model_load": 8.28,
+    "prompt_eval": 272.87,
+    "generate": 988.44,
+    "check": 163.69,
+    "act": 2.59,
+    "verify": 1.07
+   },
+   "steps": 2,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.write_text",
+     "args": {
+      "path": "~/Documents/fee.txt",
+      "text": "Pay the club fee"
+     },
+     "ok": true,
+     "message": "wrote ~/Documents/fee.txt"
+    },
+    {
+     "tool": "clipboard.copy",
+     "args": {
+      "text": "Pay the club fee"
+     },
+     "ok": true,
+     "message": "copied to clipboard"
+    }
+   ]
+  },
+  {
+   "task": "fp-13",
+   "category": "Multi-step workflows",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "The account number of bank.txt in Documents please copy to clipboard.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 2031.05,
+   "settle_ms": 0.0,
+   "model_calls": 3,
+   "tokens_in": 5596,
+   "tokens_out": 105,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.64,
+    "perceive": 0.18,
+    "plan": 1601.71,
+    "model_load": 15.99,
+    "prompt_eval": 367.91,
+    "generate": 1511.92,
+    "check": 158.05,
+    "act": 269.95,
+    "verify": 0.02
+   },
+   "steps": 3,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.read_text",
+     "args": {
+      "path": "~/Documents/bank.txt"
+     },
+     "ok": true,
+     "message": "read 92 characters from ~/Documents/bank.txt"
+    },
+    {
+     "tool": "ai.ask",
+     "args": {
+      "instruction": "Extract the account number from this text",
+      "text": "Name: Riverside Bank\nAccount number: 4471-0092\nBranch code: DHK-18\nOpen: Sunday to Thursday\n"
+     },
+     "ok": true,
+     "message": "4471-0092"
+    },
+    {
+     "tool": "clipboard.copy",
+     "args": {
+      "text": "4471-0092"
+     },
+     "ok": true,
+     "message": "copied to clipboard"
+    }
+   ]
+  },
+  {
+   "task": "fp-13",
+   "category": "Multi-step workflows",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "The branch code of bank.txt in Documents please copy to clipboard.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R0",
+   "status": "done",
+   "total_ms": 173.87,
+   "settle_ms": 0.0,
+   "model_calls": 1,
+   "tokens_in": 97,
+   "tokens_out": 6,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.73,
+    "check": 0.01,
+    "act": 171.34,
+    "verify": 0.03,
+    "model_load": 10.68,
+    "prompt_eval": 66.32,
+    "generate": 72.7
+   },
+   "steps": 3,
+   "confirmations": 0,
+   "message": "skill 'read_text_ask_copy' (active)",
+   "skill_used": "read_text_ask_copy",
+   "actions": [
+    {
+     "tool": "files.read_text",
+     "args": {
+      "path": "~/Documents/bank.txt"
+     },
+     "ok": true,
+     "message": "read 92 characters from ~/Documents/bank.txt"
+    },
+    {
+     "tool": "ai.ask",
+     "args": {
+      "instruction": "Extract the branch code from this text",
+      "text": "Name: Riverside Bank\nAccount number: 4471-0092\nBranch code: DHK-18\nOpen: Sunday to Thursday\n"
+     },
+     "ok": true,
+     "message": "DHK-18"
+    },
+    {
+     "tool": "clipboard.copy",
+     "args": {
+      "text": "DHK-18"
+     },
+     "ok": true,
+     "message": "copied to clipboard"
+    }
+   ]
+  },
+  {
+   "task": "fp-14",
+   "category": "Multi-step workflows",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "Save the departure time from 127.0.0.1:8123/trip.html as bus.txt on the Desktop.",
+   "success": false,
+   "why": "'6:40' lacks [['7:05', '07:05']] and should not have ['6:40']",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 2132.72,
+   "settle_ms": 0.0,
+   "model_calls": 3,
+   "tokens_in": 5839,
+   "tokens_out": 121,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 1.3,
+    "perceive": 0.56,
+    "plan": 1771.74,
+    "model_load": 16.76,
+    "prompt_eval": 172.53,
+    "generate": 1756.75,
+    "check": 162.68,
+    "act": 195.28,
+    "verify": 0.09
+   },
+   "steps": 3,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "web.read",
+     "args": {
+      "url": "http://127.0.0.1:8123/trip.html"
+     },
+     "ok": true,
+     "message": "Class trip to Sylhet: Class trip to Sylhet The trip is for all students of the fifth semester. It takes three days, and two teachers come along. The hotel is near the river, and four students share on"
+    },
+    {
+     "tool": "ai.ask",
+     "args": {
+      "instruction": "Extract the departure time from the page",
+      "text": "Class trip to Sylhet\nThe trip is for all students of the fifth semester. It takes three days, and two teachers come along. The hotel is near the river, and four students share one room. Breakfast is part of the price, but lunch and dinner are not.\nEverybody needs a student card, a signed letter from home and warm clothes, because the evenings are cold. The tea garden has a steep path, so please wear good shoes. Large bags stay at the hotel during the day.\nTimes\nMeeting at the main gate: 6:40\nBus leaves: 7:05\nArrival at the hotel: 13:30\nMoney\nPrice for students: 5400 taka\nPrice for guests: 7200 taka\nDeposit: 1500 taka\nSign up\nWrite your name on the list in room 508. The list closes on 11 March, and the money is due on 18 March."
+     },
+     "ok": true,
+     "message": "6:40"
+    },
+    {
+     "tool": "files.write_text",
+     "args": {
+      "path": "~/Desktop/bus.txt",
+      "text": "6:40"
+     },
+     "ok": true,
+     "message": "wrote ~/Desktop/bus.txt"
+    }
+   ]
+  },
+  {
+   "task": "fp-14",
+   "category": "Multi-step workflows",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "Save the departure time from 127.0.0.1:8123/trip.html as bus.txt on the Desktop.",
+   "success": false,
+   "why": "'6:40' lacks [['7:05', '07:05']] and should not have ['6:40']",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R0",
+   "status": "done",
+   "total_ms": 389.69,
+   "settle_ms": 0.0,
+   "model_calls": 1,
+   "tokens_in": 272,
+   "tokens_out": 5,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.3,
+    "check": 0.0,
+    "act": 388.11,
+    "verify": 0.09,
+    "model_load": 6.86,
+    "prompt_eval": 290.08,
+    "generate": 59.92
+   },
+   "steps": 3,
+   "confirmations": 0,
+   "message": "skill 'read_ask_write_text' (active)",
+   "skill_used": "read_ask_write_text",
+   "actions": [
+    {
+     "tool": "web.read",
+     "args": {
+      "url": "http://127.0.0.1:8123/trip.html"
+     },
+     "ok": true,
+     "message": "Class trip to Sylhet: Class trip to Sylhet The trip is for all students of the fifth semester. It takes three days, and two teachers come along. The hotel is near the river, and four students share on"
+    },
+    {
+     "tool": "ai.ask",
+     "args": {
+      "instruction": "Extract the departure time from the page",
+      "text": "Class trip to Sylhet\nThe trip is for all students of the fifth semester. It takes three days, and two teachers come along. The hotel is near the river, and four students share one room. Breakfast is part of the price, but lunch and dinner are not.\nEverybody needs a student card, a signed letter from home and warm clothes, because the evenings are cold. The tea garden has a steep path, so please wear good shoes. Large bags stay at the hotel during the day.\nTimes\nMeeting at the main gate: 6:40\nBus leaves: 7:05\nArrival at the hotel: 13:30\nMoney\nPrice for students: 5400 taka\nPrice for guests: 7200 taka\nDeposit: 1500 taka\nSign up\nWrite your name on the list in room 508. The list closes on 11 March, and the money is due on 18 March."
+     },
+     "ok": true,
+     "message": "6:40"
+    },
+    {
+     "tool": "files.write_text",
+     "args": {
+      "path": "~/Desktop/bus.txt",
+      "text": "6:40"
+     },
+     "ok": true,
+     "message": "wrote ~/Desktop/bus.txt"
+    }
+   ]
+  },
+  {
+   "task": "fp-15",
+   "category": "Web",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "download 127.0.0.1:8123/files/lab5.pdf to Desktop as lab5.pdf",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1350.16,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5504,
+   "tokens_out": 60,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.55,
+    "perceive": 0.2,
+    "plan": 1125.57,
+    "model_load": 12.15,
+    "prompt_eval": 338.55,
+    "generate": 894.2,
+    "check": 202.35,
+    "act": 20.65,
+    "verify": 0.03
+   },
+   "steps": 1,
+   "confirmations": 1,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "web.download",
+     "args": {
+      "url": "http://127.0.0.1:8123/files/lab5.pdf",
+      "folder": "~/Desktop",
+      "name": "lab5.pdf"
+     },
+     "ok": true,
+     "message": "saved ~/Desktop/lab5.pdf (0.0 MB)"
+    }
+   ]
+  },
+  {
+   "task": "fp-15",
+   "category": "Web",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "download 127.0.0.1:8123/files/lab4.pdf to Desktop as lab4.pdf",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1152.58,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5504,
+   "tokens_out": 60,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 1.35,
+    "perceive": 0.46,
+    "plan": 936.19,
+    "model_load": 14.05,
+    "prompt_eval": 196.31,
+    "generate": 879.54,
+    "check": 199.21,
+    "act": 14.37,
+    "verify": 0.02
+   },
+   "steps": 1,
+   "confirmations": 1,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "web.download",
+     "args": {
+      "url": "http://127.0.0.1:8123/files/lab4.pdf",
+      "folder": "~/Desktop",
+      "name": "lab4.pdf"
+     },
+     "ok": true,
+     "message": "saved ~/Desktop/lab4.pdf (0.0 MB)"
+    }
+   ]
+  },
+  {
+   "task": "fp-16",
+   "category": "Files and folders",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "Delete TMP | LOG files in Downloads, but keep all other files.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1400.28,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5472,
+   "tokens_out": 65,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.49,
+    "perceive": 0.13,
+    "plan": 1242.08,
+    "model_load": 9.87,
+    "prompt_eval": 369.85,
+    "generate": 939.41,
+    "check": 154.45,
+    "act": 2.28,
+    "verify": 0.08
+   },
+   "steps": 2,
+   "confirmations": 1,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.find",
+     "args": {
+      "root": "~/Downloads",
+      "pattern": "*.tmp|*.log"
+     },
+     "ok": true,
+     "message": "found 2 file(s) matching *.tmp|*.log in ~/Downloads: ~/Downloads/a.tmp, ~/Downloads/b.log"
+    },
+    {
+     "tool": "files.trash",
+     "args": {
+      "paths": [
+       "C:\\Users\\bench\\Downloads\\a.tmp",
+       "C:\\Users\\bench\\Downloads\\b.log"
+      ]
+     },
+     "ok": true,
+     "message": "moved 2 item(s) to the trash"
+    }
+   ]
+  },
+  {
+   "task": "fp-16",
+   "category": "Files and folders",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "Delete BAK | OLD files in Downloads, but keep all other files.",
+   "success": false,
+   "why": "c.bak is not in the trash: ['8e0510b93e51', 'a.tmp', 'b.log']",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R0",
+   "status": "asked",
+   "total_ms": 2.01,
+   "settle_ms": 0.0,
+   "model_calls": 0,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.61,
+    "check": 0.46
+   },
+   "steps": 0,
+   "confirmations": 0,
+   "message": "Which ones do you mean by \"old\"? There are c.bak and d.old. Nothing was changed.",
+   "skill_used": "find_trash",
+   "actions": []
+  },
+  {
+   "task": "fp-17",
+   "category": "Files and folders",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "Please move bill.pdf and ticket.pdf from Downloads to Documents.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1057.93,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5453,
+   "tokens_out": 45,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.6,
+    "perceive": 0.2,
+    "plan": 851.38,
+    "model_load": 13.4,
+    "prompt_eval": 328.0,
+    "generate": 637.79,
+    "check": 202.32,
+    "act": 1.91,
+    "verify": 0.06
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.move",
+     "args": {
+      "sources": [
+       "~/Downloads/bill.pdf",
+       "~/Downloads/ticket.pdf"
+      ],
+      "dest": "~/Documents"
+     },
+     "ok": true,
+     "message": "moved 2 item(s) to ~/Documents"
+    }
+   ]
+  },
+  {
+   "task": "fp-17",
+   "category": "Files and folders",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "Please move photo.jpg and map.png from Downloads to Documents.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R0",
+   "status": "done",
+   "total_ms": 5.5,
+   "settle_ms": 0.0,
+   "model_calls": 0,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.36,
+    "check": 0.25,
+    "act": 2.43,
+    "verify": 0.08
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "skill 'move' (active)",
+   "skill_used": "move",
+   "actions": [
+    {
+     "tool": "files.move",
+     "args": {
+      "sources": [
+       "~/Downloads/photo.jpg",
+       "~/Downloads/map.png"
+      ],
+      "dest": "~/Documents"
+     },
+     "ok": true,
+     "message": "moved 2 item(s) to ~/Documents"
+    }
+   ]
+  },
+  {
+   "task": "fp-18",
+   "category": "Web",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "Search \"statistics\" in 127.0.0.1:8123/books.html.",
+   "success": false,
+   "why": "'books.html?q=statistics' not in opened_urls: ['http://127.0.0.1:8123/books.html']",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 2407.65,
+   "settle_ms": 0.0,
+   "model_calls": 3,
+   "tokens_in": 10785,
+   "tokens_out": 124,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 1.14,
+    "perceive": 0.38,
+    "plan": 2248.3,
+    "model_load": 18.28,
+    "prompt_eval": 463.22,
+    "generate": 1806.44,
+    "check": 0.04,
+    "act": 157.11,
+    "verify": 0.0
+   },
+   "steps": 2,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "web.read",
+     "args": {
+      "url": "http://127.0.0.1:8123/books.html"
+     },
+     "ok": true,
+     "message": "Riverside Library, books: Riverside Library, books Search the books Search Learning Python Algorithms Clean Code Database Systems Computer Networks Python Crash Course Introduction to Algorithms Linea"
+    },
+    {
+     "tool": "ai.ask",
+     "args": {
+      "instruction": "Find the text containing 'statistics' in this page",
+      "text": "Riverside Library, books\nSearch the books\nSearch\nLearning Python\nAlgorithms\nClean Code\nDatabase Systems\nComputer Networks\nPython Crash Course\nIntroduction to Algorithms\nLinear Algebra\nOperating Systems\nStatistics for Engineers"
+     },
+     "ok": true,
+     "message": "Statistics for Engineers"
+    }
+   ]
+  },
+  {
+   "task": "fp-18",
+   "category": "Web",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "Search \"networks\" in 127.0.0.1:8123/books.html.",
+   "success": false,
+   "why": "'books.html?q=networks' not in opened_urls: ['http://127.0.0.1:8123/books.html']",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R0",
+   "status": "done",
+   "total_ms": 406.03,
+   "settle_ms": 0.0,
+   "model_calls": 1,
+   "tokens_in": 113,
+   "tokens_out": 3,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.67,
+    "check": 0.01,
+    "act": 404.09,
+    "verify": 0.0,
+    "model_load": 8.15,
+    "prompt_eval": 310.52,
+    "generate": 30.64
+   },
+   "steps": 2,
+   "confirmations": 0,
+   "message": "skill 'read_ask' (active)",
+   "skill_used": "read_ask",
+   "actions": [
+    {
+     "tool": "web.read",
+     "args": {
+      "url": "http://127.0.0.1:8123/books.html"
+     },
+     "ok": true,
+     "message": "Riverside Library, books: Riverside Library, books Search the books Search Learning Python Algorithms Clean Code Database Systems Computer Networks Python Crash Course Introduction to Algorithms Linea"
+    },
+    {
+     "tool": "ai.ask",
+     "args": {
+      "instruction": "Find the text containing 'networks' in this page",
+      "text": "Riverside Library, books\nSearch the books\nSearch\nLearning Python\nAlgorithms\nClean Code\nDatabase Systems\nComputer Networks\nPython Crash Course\nIntroduction to Algorithms\nLinear Algebra\nOperating Systems\nStatistics for Engineers"
+     },
+     "ok": true,
+     "message": "Computer Networks"
+    }
+   ]
+  },
+  {
+   "task": "fp-19",
+   "category": "Web",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "Please click the Week 2 link on page 127.0.0.1:8123/syllabus.html.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R2",
+   "status": "done",
+   "total_ms": 3821.34,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5922,
+   "tokens_out": 62,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 1.59,
+    "perceive": 1288.45,
+    "plan": 1231.01,
+    "model_load": 14.35,
+    "prompt_eval": 293.29,
+    "generate": 870.74,
+    "check": 0.03,
+    "act": 545.93,
+    "verify": 0.0
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "the steps ran; the page is now 'Week 2' (http://127.0.0.1:8123/week.html?n=2): Week 2 The slides are handed out in the lecture. Back to the syllabus",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "page.click",
+     "args": {
+      "element": "e2",
+      "control": "Week 2",
+      "safe": true,
+      "site": "127.0.0.1"
+     },
+     "ok": true,
+     "message": "click 'Week 2' (the app reports nothing to check)"
+    }
+   ]
+  },
+  {
+   "task": "fp-19",
+   "category": "Web",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "Please click the Week 6 link on page 127.0.0.1:8123/syllabus.html.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R2",
+   "status": "done",
+   "total_ms": 3800.94,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5922,
+   "tokens_out": 62,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 1.01,
+    "perceive": 1175.2,
+    "plan": 1240.6,
+    "model_load": 8.68,
+    "prompt_eval": 293.56,
+    "generate": 910.59,
+    "check": 0.04,
+    "act": 551.42,
+    "verify": 0.0
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "the steps ran; the page is now 'Week 6' (http://127.0.0.1:8123/week.html?n=6): Week 6 The slides are handed out in the lecture. Back to the syllabus",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "page.click",
+     "args": {
+      "element": "e6",
+      "control": "Week 6",
+      "safe": true,
+      "site": "127.0.0.1"
+     },
+     "ok": true,
+     "message": "click 'Week 6' (the app reports nothing to check)"
+    }
+   ]
+  },
+  {
+   "task": "fp-20",
+   "category": "Multi-step workflows",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "Put the whole text of hours.txt on the Desktop on the clipboard and open the text editor.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1372.94,
+   "settle_ms": 269.6,
+   "model_calls": 2,
+   "tokens_in": 5490,
+   "tokens_out": 81,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 1.19,
+    "perceive": 0.3,
+    "plan": 1159.76,
+    "model_load": 13.3,
+    "prompt_eval": 131.93,
+    "generate": 1103.16,
+    "check": 158.48,
+    "act": 51.39,
+    "verify": 1.21,
+    "confirm_wait": 0.01
+   },
+   "steps": 3,
+   "confirmations": 1,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "files.read_text",
+     "args": {
+      "path": "~/Desktop/hours.txt"
+     },
+     "ok": true,
+     "message": "read 16 characters from ~/Desktop/hours.txt"
+    },
+    {
+     "tool": "apps.open",
+     "args": {
+      "name": "text editor"
+     },
+     "ok": true,
+     "message": "opened text editor"
+    },
+    {
+     "tool": "clipboard.copy",
+     "args": {
+      "text": "Open from 9 to 6"
+     },
+     "ok": true,
+     "message": "copied to clipboard"
+    }
+   ]
+  },
+  {
+   "task": "fp-20",
+   "category": "Multi-step workflows",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "Put the whole text of motto.txt on the Desktop on the clipboard and open the browser.",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R0",
+   "status": "done",
+   "total_ms": 21.5,
+   "settle_ms": 294.4,
+   "model_calls": 0,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.75,
+    "check": 0.01,
+    "act": 16.99,
+    "verify": 1.93,
+    "confirm_wait": 0.02
+   },
+   "steps": 3,
+   "confirmations": 1,
+   "message": "skill 'read_text_copy_open' (active)",
+   "skill_used": "read_text_copy_open",
+   "actions": [
+    {
+     "tool": "files.read_text",
+     "args": {
+      "path": "~/Desktop/motto.txt"
+     },
+     "ok": true,
+     "message": "read 14 characters from ~/Desktop/motto.txt"
+    },
+    {
+     "tool": "apps.open",
+     "args": {
+      "name": "browser"
+     },
+     "ok": true,
+     "message": "opened browser"
+    },
+    {
+     "tool": "clipboard.copy",
+     "args": {
+      "text": "Slow is smooth"
+     },
+     "ok": true,
+     "message": "copied to clipboard"
+    }
+   ]
+  }
+ ]
+}

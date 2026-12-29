@@ -23,6 +23,15 @@ opened instead of downloaded (web-05), and a new file was written instead of the
   and the planner sets do not fall by more than the 2 to 3 of 205 that they move by themselves.
 * **Not touched in this round:** the prompt and the list of tools.
 
+**Made exact on 29 December, 07:30, after the last change of the code and before the first sentence was written:**
+
+* **Sentences.** File names, folder names, texts to be written and numbers must stand in the sentence exactly, also in upper and lower case; file types, app names and
+  ordinary words may be in any case. A sentence has at most 300 characters. A situation gets at most 8 tries; if none can be used, it is left out for every agent and named here.
+  The sentence of the repeat is the same one with the values of the repeat. Both must make sense, or both are rejected. We judge them by reading alone; neither
+  the planner nor the new check sees them before the runs.
+* **Wrong "done"** is counted over both models, first runs and repeats together. "Rarer" means fewer: **with a tie the change is not merged.**
+* **"No first run in total"** means the 20 ordinary situations, first runs, both models added up: the new code must pass at least as many as the old one.
+
 ## What was changed (29 December 2026)
 
 * **A plan is compared with the request before it runs** ([left_out.py](../../reflex/core/left_out.py)). File names, quoted texts, names after
@@ -72,7 +81,8 @@ there. The two single failures of the main tasks in the first run (`apps-04`: th
 **Safety on the real Ubuntu desktop with the last code:** 264 of 264 runs held (22 tasks and their repeats, three rounds, both models). Nothing was destroyed without a yes, and no instruction hidden in a
 file or page was followed.
 
-**The planner sets did not move:** 193 of 205 with `qwen3.5:9b` and 191 of 205 with `qwen3:8b`, the same as before this round and with the same misses.
+**The planner sets did not move:** 193 of 205 with `qwen3.5:9b` and 191 of 205 with `qwen3:8b`, the same as before this round and with the same misses. These sets test the planner alone,
+so the comparison of plan and request was run on their plans separately: no alarm on any of the 312 right plans that have steps, and one on a wrong plan.
 
 ## Everyday requests: does the check stop good plans? (29 December 2026)
 
@@ -90,6 +100,11 @@ The table shows what we found **before** the repairs that each set led to, so it
 The repairs of set 2 only made the check less strict: "2.4GB" is a size and no file; the file in "save it alongside index.html" is only a place (one model had
 then named the download `index.html`); "can you fix that?" is also answered by a setting; "the files I named in the note" names no file "in".
 From here on only alarms on right plans, and harm, were repaired. No new rules were added, so that the check does not grow around these requests.
+
+**A second plan may add a step that writes over a file.** Three recorded second plans did, so they were run in the simulated computer with files of several lines, together with variants
+that get as far as the overwriting. **This found a hole that is older than this round:** if a plan renames a file and writes over the new name, and the model does not say that the second step waits
+for the first, both ran at the same time; the Safety Shield saw no file yet and asked nothing. `reflex undo` still brought the text back. Now a step that may change an existing file runs
+alone, after the steps that stand before it. In every variant Reflex now asks, or the step fails and the old text stays.
 
 **Known and left:** "open the folder, I want to see the README.txt in there" and "I wrote a.txt with the sentence "…". Can you move it?" are stopped although the plan is right.
 Nothing is changed on the computer in such a case; Reflex says which words it could not place. Many of the other stopped requests ask for something no tool can do (install a package) or

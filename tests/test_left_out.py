@@ -429,3 +429,18 @@ def test_everyday_words_that_are_no_names(request_, steps):
 ])
 def test_what_looks_like_them_is_still_missed(request_, steps, missing):
     assert missing in left_out(request_, _steps(*steps))
+
+
+def test_a_file_named_during_the_run_is_not_overwritten_without_a_question(
+        make_agent, monkeypatch):
+    """The plan does not say that the second step waits for the first."""
+    asked = []
+    agent = make_agent(confirm=lambda step, decision: asked.append(decision.effect))
+    _put(agent.ctx, "Downloads/a.csv")
+    plan = [("files.rename", {"path": "~/Downloads/a.csv", "new_name": "b.csv"}),
+            ("files.write_text", {"path": "~/Downloads/b.csv", "text": "y",
+                                  "overwrite": True})]
+    _planned(monkeypatch, agent, plan, plan)
+    agent.handle('Rename a.csv in Downloads to b.csv, the first line should read "y"')
+    assert asked == ["overwrite ~/Downloads/b.csv"]
+    assert (agent.ctx.home / "Downloads/b.csv").read_text(encoding="utf-8") == "x"

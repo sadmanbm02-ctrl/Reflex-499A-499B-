@@ -133,9 +133,20 @@ class Executor:
                 break
             outputs[record.step_id] = record.output
         else:
-            rest = [s for s in wave if s.id not in done]
-            ran = self._pool.map(run, rest) if len(rest) > 1 else map(run, rest)
-            done.update(zip((s.id for s in rest), ran, strict=True))
+            # What may change a file runs alone, after the steps before it: next to a rename of
+            # that file the Shield saw no file yet, and nobody was asked.
+            groups: list[list[Step]] = [[]]
+            for step in [s for s in wave if s.id not in done]:
+                if step.args.get("overwrite") or step.args.get("keep"):
+                    groups += [[step], []]
+                else:
+                    groups[-1].append(step)
+            for steps in groups:
+                ran = list(self._pool.map(run, steps) if len(steps) > 1 else map(run, steps))
+                done.update(zip((s.id for s in steps), ran, strict=True))
+                if any(failure for _, failure in ran):
+                    break
+                outputs.update((record.step_id, record.output) for record, _ in ran)
         return [done[s.id] for s in wave if s.id in done]  # in plan order
 
     def _asks(self, step: Step, request: str, outputs: dict[str, dict[str, Any]]) -> bool:

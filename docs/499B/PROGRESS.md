@@ -1541,3 +1541,10 @@ Microsoft account, no personal data, nothing from other browsers). `bench.soluti
 * The style check leaves `docs/499B/results` alone now, because the scripts there are records and stay as they ran. No program code changed.
 * Every step of the GitHub job was then run in a fresh copy with Python 3.12: Windows 1,198 passed, 22 skipped; Ubuntu 24.04 1,166 passed, 40 skipped; demo, live check and both benchmark sets passed. Python 3.11 is tested on GitHub only.
 * All web links in the report open, and so do the links between the README files.
+* The next push (`ba426eb`) passed on GitHub: Windows and Ubuntu with Python 3.11 and 3.12, and the test with a real window.
+
+## 29 Dec, 19:25: the slides in Microsoft PowerPoint
+
+* All 23 slides were viewed in PowerPoint for the web. The file opens without a repair message, and charts, fonts and notes are there.
+* One fault that LibreOffice had not shown: on slide 19 the table of tools was taller and ran into the boxes below it. Its texts are shorter now. Slides 5 and 8 got better line breaks. The three slides were viewed again after the change.
+* Canvas has no page for CSE499B yet, so the report can only follow the objectives in the syllabus of CSE499A for now.

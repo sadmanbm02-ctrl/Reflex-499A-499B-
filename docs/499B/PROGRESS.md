@@ -1534,3 +1534,10 @@ Microsoft account, no personal data, nothing from other browsers). `bench.soluti
 * The slides passed the checks of the file format and were viewed in LibreOffice. They have not been opened in Microsoft PowerPoint yet.
 * Once the video exists, change: slide 1 ("draft"), slides 20 and 21, and in the report the schedule and the conclusion.
 * **Left:** the video; both authors read report and slides; compare the report with the page of the CSE499B course once it is known.
+
+## 29 Dec, 18:35: the tests on GitHub
+
+* The first push of version 1.0.1 (`3eac4b5`) failed on GitHub at the style check. It complained only about `results/windows-final/demo/demo.py`, the saved script of the Windows demo, so the tests after it did not start.
+* The style check leaves `docs/499B/results` alone now, because the scripts there are records and stay as they ran. No program code changed.
+* Every step of the GitHub job was then run in a fresh copy with Python 3.12: Windows 1,198 passed, 22 skipped; Ubuntu 24.04 1,166 passed, 40 skipped; demo, live check and both benchmark sets passed. Python 3.11 is tested on GitHub only.
+* All web links in the report open, and so do the links between the README files.

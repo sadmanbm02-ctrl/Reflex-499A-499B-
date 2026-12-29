@@ -1524,7 +1524,7 @@ Microsoft account, no personal data, nothing from other browsers). `bench.soluti
 * Back in the text: the 22 tasks on Windows (77% and 73%, later code) and the repeats there on 28 December (89% and 86%).
 * Success against B1 on Windows is given with its interval (-1 to +42); the table of versions names the benchmark code of each set.
 
-## 29 Dec, 18:30: IEEE version, Overleaf projects and presentation
+## 29 Dec, 18:05: IEEE version, Overleaf projects and presentation
 
 * `make_ieee.py` writes the single-column IEEE report (26 pages) from the TMLR report (33 pages), so both say the same. Both compile without a warning.
 * `make_overleaf.sh` packs both as Overleaf projects and compiles each one alone, as a test; the words on every page are those of the PDFs.

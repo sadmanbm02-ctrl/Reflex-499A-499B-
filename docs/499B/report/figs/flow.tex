@@ -1,0 +1,45 @@
+\begin{tikzpicture}[font=\footnotesize,x=1cm,y=1cm]
+  \node[box,rounded corners=4.2mm,minimum width=34mm] (req) at (0,0) {Request in plain English};
+  \node[test] (guard) at (0,-1.45) {Forbidden kind\\of request?};
+  \node[stopbox,minimum width=33mm] (g) at (-5.5,-1.45) {Blocked\\no model call};
+  \node[test] (match) at (0,-3.4) {Skill matches and\\all values found?};
+  \node[box,minimum width=38mm] (r0s) at (5.6,-3.4) {\textbf{R0}: fill in the values,\\Shield checks the steps};
+  \node[box,minimum width=38mm] (r0a) at (5.6,-4.95) {Act and verify each step};
+  \node[okbox,minimum width=38mm] (r0ok) at (5.6,-6.55) {Done at R0\\no model call};
+  \node[box,minimum width=44mm] (plan) at (0,-5.45) {\textbf{R1}: one model call returns\\the whole plan as a graph};
+  \node[test] (clear) at (0,-7.35) {File and app clear,\\plan fits the request?};
+  \node[askbox,minimum width=33mm] (ask) at (-5.5,-7.35) {Ask the user\\nothing is changed};
+  \node[test] (blk) at (0,-9.35) {Any step\\blocked?};
+  \node[stopbox,minimum width=33mm] (b) at (-5.5,-9.35) {Refuse the whole plan\\before anything runs};
+  \node[box,minimum width=52mm] (act) at (0,-11.05)
+    {Act in parallel waves: confirm, run,\\journal for undo, verify};
+  \node[test] (need) at (0,-12.95) {Work left inside an\\app or web page?};
+  \node[okbox,minimum width=38mm] (done) at (0,-14.8) {Done at R1};
+  \node[grey,minimum width=33mm] (comp) at (-5.5,-14.8) {Compile the verified\\run into a skill};
+  \node[box,minimum width=38mm] (r2) at (5.6,-12.95) {\textbf{R2}: read the controls,\\one model call, act, read back};
+  \node[box,minimum width=38mm] (r3) at (5.6,-10.75) {\textbf{R3}: find one click in a\\picture, click after a yes};
+  \node[okbox,minimum width=38mm] (up) at (5.6,-14.8) {Done at R2 or R3\\not learned};
+  \draw[arr] (req) -- (guard);
+  \draw[arr] (guard) -- node[tag,above]{yes} (g);
+  \draw[arr] (guard) -- node[tag,right]{no} (match);
+  \draw[arr] (match) -- node[tag,above]{yes} (r0s);
+  \draw[arr] (match) -- node[tag,right]{no} (plan);
+  \draw[arr] (r0s) -- (r0a);
+  \draw[arr] (r0a) -- (r0ok);
+  \draw[arr] (r0a.west) -- ++(-0.55,0) |- (plan.east);
+  \node[tag,anchor=north] at (3.05,-5.5) {fails: undo};
+  \draw[arr] (plan) -- (clear);
+  \draw[arr] (clear) -- node[tag,above]{no} (ask);
+  \draw[arr] (clear) -- node[tag,right]{yes} (blk);
+  \draw[arr] (blk) -- node[tag,above]{yes} (b);
+  \draw[arr] (blk) -- node[tag,right]{no} (act);
+  \draw[arr] (act) -- (need);
+  \draw[arr] (need) -- node[tag,above]{yes} (r2);
+  \draw[arr] (need) -- node[tag,right]{no} (done);
+  \draw[arr] (r2) -- node[tag,right]{no controls} (r3);
+  \draw[arr] (r2) -- (up);
+  \draw[arr] (r3.east) -- ++(0.45,0) |- (up.east);
+  \draw[arr] (done) -- (comp);
+  \draw[back] (comp.west) -- ++(-0.55,0) |- node[tag,pos=0.25,rotate=90,above]
+    {next time this task starts at R0} (-2.2,-2.45) -- ([xshift=-4mm,yshift=-1mm]match.north);
+\end{tikzpicture}

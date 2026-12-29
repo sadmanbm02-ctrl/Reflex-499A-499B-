@@ -1505,6 +1505,14 @@ Microsoft account, no personal data, nothing from other browsers). `bench.soluti
 
 * 17 pictures of real runs with version 1.0.1 and `qwen3:8b` in `docs/499B/report/screenshots/v101-*.png`, for the report and the slides. A script typed the requests into a real console
   and answered the questions; the model was loaded before. The practice folder was `C:\reflex-499b`; web page, Tool Forge and live check ran on the real computer (all settings back as they were).
-* The dataset request works with the real model: credit-g is planned (R1), titanic is replayed (R0) and lies in its own folder `titanic_split`.
+* The dataset request works with the real model: credit-g is planned (R1), titanic is replayed (R0) and lies in its own folder `split_titanic`.
 * A download from openml.org left a folder `.openml` in Downloads. The raw copy now goes to the system's temporary folder.
 * Two tests assumed that they never run in the account `bench`. They set the user name themselves now. Whole suite in one run: Windows 1,198 passed, 22 skipped; Ubuntu 26.04 in the test account 1,176 passed, 26 skipped.
+
+## 29 Dec, 16:20: the report in the 499A format
+
+* `docs/499B/report/CSE499B_Report.tex` has 33 pages now and the same parts as the CSE499A report: constraints, design decisions, architecture and request flow, "Reflex in operation" with
+  screenshots of version 1.0.1, levels of testing, time line, engineering tools, course objectives, status of C1 to C6, author contributions and test evidence.
+* The section on repairs opens with one table that keeps the versions and their numbers apart. The fault of undo in all versions up to 1.0.0 is stated under "Limits".
+* All numbers of the old and the new text were compared by a script: no measured value changed. New are counts of tests, 82% and 97% (31 of 38 and 34 of 35) and values read from the screenshots.
+* The objectives come from the syllabus of CSE499A, because the page of CSE499B has not been seen yet.

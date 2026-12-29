@@ -1,0 +1,29 @@
+% Day 0 is 1 November 2026. Planned bars follow Figure 5 and Table 9 of the proposal;
+% the filled bars follow the commit history of the repository.
+\begin{tikzpicture}[font=\footnotesize,x=0.071cm,y=0.62cm]
+  \tikzset{plan/.style={draw=ink!55,line width=0.6pt,fill=white},
+    did/.style={draw=rflx,fill=rflx},mile/.style={diamond,draw=base,fill=base,inner sep=1.5pt}}
+  \foreach \d/\m in {0/Nov,30/Dec,61/Jan 2027,92/Feb,120/Mar,151/}{
+    \draw[gray!35] (\d,0.6) -- (\d,-9.6);
+    \node[anchor=south west,tag] at (\d,0.6) {\m};
+  }
+  \draw[bad,dashed,line width=0.6pt] (59,0.6) -- (59,-9.6);
+  \node[tag,text=bad,anchor=north] at (59,-9.65) {this draft: 29 Dec};
+  \foreach \r/\name in {0/CSE499A: R0 and R1,1/CSE499A: report and slides,2/R2 in-app control,
+      3/R3 vision and Tool Forge,4/{Test tasks, baselines},5/Runs on Ubuntu,6/Runs on Windows,
+      7/Repairs and version 1.0,8/{Report, video, slides}}
+    \node[anchor=east,text=ink] at (-2,-\r) {\name};
+  \draw[plan] (0,0.05) rectangle (39,0.35);    \draw[did] (29,-0.35) rectangle (44,-0.05);
+  \draw[plan] (39,-0.95) rectangle (47,-0.65); \draw[did] (43,-1.35) rectangle (51,-1.05);
+  \draw[plan] (64,-1.95) rectangle (84,-1.65); \draw[did] (51,-2.35) rectangle (55,-2.05);
+  \draw[plan] (85,-2.95) rectangle (112,-2.65); \draw[did] (51,-3.35) rectangle (55,-3.05);
+  \draw[plan] (99,-3.95) rectangle (126,-3.65); \draw[did] (52,-4.35) rectangle (55,-4.05);
+  \draw[plan] (113,-4.95) rectangle (126,-4.65); \draw[did] (54,-5.35) rectangle (57,-5.05);
+  \draw[plan] (113,-5.95) rectangle (126,-5.65); \draw[did] (57,-6.35) rectangle (58,-6.05);
+  \draw[plan] (127,-6.95) rectangle (140,-6.65); \draw[did] (56,-7.35) rectangle (59,-7.05);
+  \draw[plan] (127,-7.95) rectangle (140,-7.65); \draw[did] (57,-8.35) rectangle (59,-8.05);
+  \node[mile] at (50,-1.2) {}; \node[mile] at (140,-8.0) {};
+  \draw[plan] (0,-9.25) rectangle (5,-8.95);  \node[tag,anchor=west] at (6,-9.1) {planned};
+  \draw[did] (22,-9.25) rectangle (27,-8.95); \node[tag,anchor=west] at (28,-9.1) {done};
+  \node[mile] at (68,-9.1) {};                \node[tag,anchor=west] at (70,-9.1) {submission};
+\end{tikzpicture}

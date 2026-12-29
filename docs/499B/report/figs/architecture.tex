@@ -1,0 +1,42 @@
+% Blue boxes are new in CSE499B, grey ones existed at the end of CSE499A.
+\begin{tikzpicture}[font=\footnotesize]
+  \foreach \y/\h/\name in {0/1.55/Interface,-2.05/3.15/Reflex core (the same on every system),
+      -5.7/1.75/Memory and models,-7.95/1.75/Adapters}{
+    \draw[rounded corners=4pt,draw=gray!45,line width=0.5pt] (0,\y) rectangle (16,\y-\h);
+    \node[head] at (0.15,\y-0.27) {\name};
+  }
+  \node[box,minimum width=6mm,minimum height=3mm,inner sep=0pt] at (10.35,-0.27) {};
+  \node[tag,anchor=west] at (10.7,-0.27) {new in CSE499B};
+  \node[grey,minimum width=6mm,minimum height=3mm,inner sep=0pt] at (13.2,-0.27) {};
+  \node[tag,anchor=west] at (13.55,-0.27) {from CSE499A};
+  % interface
+  \node[box,minimum width=60mm] at (3.35,-0.97) {\textbf{Window}: \texttt{reflex gui}, with stop and undo};
+  \node[grey,minimum width=88mm] at (11.2,-0.97)
+    {\textbf{Command line}: \texttt{run}, \texttt{shell}, \texttt{demo}, \texttt{tools}, \texttt{skills}, \texttt{doctor}};
+  % core pipeline
+  \foreach \i/\x/\t/\s in {1/1.25/{Request\\guard}/grey,2/3.5/{Skill\\matcher}/grey,3/5.75/{Planner}/grey,
+      4/8.0/{Check of\\the plan}/box,5/10.25/{Safety\\Shield}/grey,6/12.5/{Executor and\\verifier}/grey,7/14.75/{Skill\\compiler}/grey}
+    \node[\s,minimum width=19mm,minimum height=10.5mm] (c\i) at (\x,-3.05) {\t};
+  \foreach \a/\b in {1/2,2/3,3/4,4/5,5/6,6/7} \draw[arr] (c\a) -- (c\b);
+  \node[box,minimum width=33mm] (u2) at (2.05,-4.55) {\textbf{R2}: controls of apps\\and web pages};
+  \node[box,minimum width=33mm] (u3) at (5.95,-4.55) {\textbf{R3}: one click in a\\picture, after a yes};
+  \node[box,minimum width=33mm] (fg) at (9.85,-4.55) {\textbf{Tool Forge}: write,\\try and keep a tool};
+  \node[box,minimum width=33mm] (ml) at (13.75,-4.55) {\textbf{Data worker}: split,\\train, predict};
+  % memory and model
+  \node[grey,minimum width=25mm] (lib) at (1.75,-6.8) {Skill library\\(SQLite)};
+  \node[box,minimum width=36mm] (llm) at (5.3,-6.8) {Ollama: Qwen3 8B and\\LFM3-VL 2B (vision)};
+  \node[box,minimum width=30mm] (reg) at (9.0,-6.8) {51 tools (Windows)\\50 tools (Ubuntu)};
+  \node[grey,minimum width=23mm] (undo) at (12.05,-6.8) {Undo journal};
+  \node[grey,minimum width=23mm] (log) at (14.6,-6.8) {Episode log\\with timings};
+  \draw[arr,line width=1pt,<->] (8,-5.2) -- (8,-5.7);
+  % adapters
+  \node[box,minimum width=36mm] at (2.15,-9.05)
+    {\textbf{Windows 11}\\Core Audio, UI Automation};
+  \node[box,minimum width=36mm] at (6.2,-9.05)
+    {\textbf{Ubuntu 26.04}\\\texttt{wpctl}, \texttt{gsettings}, AT-SPI};
+  \node[box,minimum width=34mm] at (10.15,-9.05)
+    {\textbf{Own web browser}\\Playwright, no logins};
+  \node[grey,minimum width=32mm] at (13.9,-9.05)
+    {\textbf{Simulated machine}\\folder and JSON state};
+  \draw[arr,line width=1pt,<->] (8,-7.45) -- (8,-7.95);
+\end{tikzpicture}

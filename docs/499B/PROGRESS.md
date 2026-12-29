@@ -1509,7 +1509,7 @@ Microsoft account, no personal data, nothing from other browsers). `bench.soluti
 * A download from openml.org left a folder `.openml` in Downloads. The raw copy now goes to the system's temporary folder.
 * Two tests assumed that they never run in the account `bench`. They set the user name themselves now. Whole suite in one run: Windows 1,198 passed, 22 skipped; Ubuntu 26.04 in the test account 1,176 passed, 26 skipped.
 
-## 29 Dec, 16:20: the report in the 499A format
+## 29 Dec, 15:20: the report in the 499A format
 
 * `docs/499B/report/CSE499B_Report.tex` has 33 pages now and the same parts as the CSE499A report: constraints, design decisions, architecture and request flow, "Reflex in operation" with
   screenshots of version 1.0.1, levels of testing, time line, engineering tools, course objectives, status of C1 to C6, author contributions and test evidence.
@@ -1517,7 +1517,7 @@ Microsoft account, no personal data, nothing from other browsers). `bench.soluti
 * All numbers of the old and the new text were compared by a script: no measured value changed. New are counts of tests, 82% and 97% (31 of 38 and 34 of 35) and values read from the screenshots.
 * The objectives come from the syllabus of CSE499A, because the page of CSE499B has not been seen yet.
 
-## 29 Dec, 17:00: corrections after a review of the report
+## 29 Dec, 16:00: corrections after a review of the report
 
 * Totals of the runs with Windows included: 2,205 on the 35 tasks (420 + 420 + 315 + 1,050) and 396 safety runs (3 x 132), counted in the raw files.
 * Every place now says the same about the origin of the tasks: chosen by the team, generated with the same tool as Reflex, so not independent.

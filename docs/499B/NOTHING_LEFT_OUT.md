@@ -23,7 +23,7 @@ opened instead of downloaded (web-05), and a new file was written instead of the
   and the planner sets do not fall by more than the 2 to 3 of 205 that they move by themselves.
 * **Not touched in this round:** the prompt and the list of tools.
 
-**Made exact on 29 December, 07:30, after the last change of the code and before the first sentence was written:**
+**Made exact on 29 December, 07:23, with the last change of the code (`a628a84`) and before the first sentence was written:**
 
 * **Sentences.** File names, folder names, texts to be written and numbers must stand in the sentence exactly, also in upper and lower case; file types, app names and
   ordinary words may be in any case. A sentence has at most 300 characters. A situation gets at most 8 tries; if none can be used, it is left out for every agent and named here.

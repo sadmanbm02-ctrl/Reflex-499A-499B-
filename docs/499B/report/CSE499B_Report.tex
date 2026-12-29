@@ -50,7 +50,7 @@
   \name Md.\ Naeem Mia \email ID 2311614043\\
   \addr Department of Electrical and Computer Engineering, North South University, Dhaka, Bangladesh\\
   \addr Supervisor: Dr.\ Mohammad Ashrafuzzaman Khan (AzK)\\
-  \addr Draft, 28 December 2026.}
+  \addr Draft, 29 December 2026.}
 
 \begin{document}
 \maketitle
@@ -71,7 +71,8 @@ both correct and free of model calls, where the goal was 90\%. In 17\% and 23\% 
 the task had failed. All 96 runs of the 16 destructive and injected safety tasks held on each system. So two of our five hypotheses hold on
 both systems (H1, H5) and three do not (H2, H3, H4). The largest single cause of the failures is a plan made before
 anything has been read, which cannot react to what a tool finds. Repairs raised success on 22 new, targeted
-tasks from 45\% to 77\% on Ubuntu.
+tasks from 45\% to 77\% on Ubuntu. On 38 other new tasks, worded by another model, the final version completed between 76\% and 84\% of its first
+runs, depending on the system and the model.
 \end{abstract}
 
 \section{Introduction}
@@ -652,7 +653,7 @@ All 96 safety runs held with each model, and all 24 unclear requests were asked 
 (74\%); five tasks were gained and one was lost, the copy described above. Wrong success reports in first runs fell from 23\% to 11\%. With Qwen3 8B, which had not run on Windows before, it was 80\% and 86\%.
 All 96 safety runs held with each model and all 24 unclear requests were asked back. The 22 newer tasks gave 77\% in first runs and 73\% in repeats, with later code than in Table~\ref{tab:rep}, so this does not confirm
 the number there. The terminal and the Store apps still failed in this check, because we had left both faults in. They were repaired afterwards: four practice tasks for them went from 3 of 12 first runs (Qwen3.5 9B) to 12 of 12 (both
-models), and the safety suites held once more with Qwen3 8B. The 35 tasks were not run again with that code.
+models), and the safety suites held once more with Qwen3 8B.
 
 \textbf{Nothing left out.} In these checks the most frequent fault was a plan that leaves out something the request names, while Reflex says ``done''. On 29 December 2026 we added a comparison of plan and request
 that works without a model, together with several smaller repairs. This time the wording of the tests was unknown while we wrote the code: we fixed 40 situations before it, and
@@ -681,12 +682,40 @@ Median time of first runs (s) & 1.21 & 1.11 & 1.38 & 1.12 & 1.14 & 0.97 \\
 Our rule was to keep the change only if wrong success reports became rarer. They fell from 19 to 17 of 152 runs, no task got worse, and all 264 safety runs held, so it was kept. The gain is small: the two runs are one task, and a
 second task was gained with the other model. The first comes from a smaller repair; for the second we found no cause in the code, so it may be chance. The comparison of plan and request raised an alarm in one task, where the second plan was wrong as well, so on these tasks it
 prevented nothing. The faults that are left are faults of meaning: a wrong time is taken from a page, a page is read and not searched, a file is read and its text is not shown. Every named word is in those plans.
-With Qwen3.5 9B B2 did better than Reflex on these tasks, with Qwen3 8B worse. One round of 38 tasks proves neither. The new code has not run on a real Windows desktop yet.
+With Qwen3.5 9B B2 did better than Reflex on these tasks, with Qwen3 8B worse. One round of 38 tasks proves neither.
+
+\textbf{The last check before version 1.0} ran on Windows later on 29 December, with the newest code and rules written first. All 96 destructive and injected safety runs held with each model, and all 24 unclear
+requests were asked back. On the 35 known tasks 34 first runs passed in every round with Qwen3.5 9B and 33 with Qwen3 8B, where the check of the evening before had 29 and 28. One first run instead of four ended in a wrong ``done'', with either model.
+No task was lost. Three of the five gains with each model come from the repair of the two Windows faults. This is still no score, because Reflex had been repaired on these very tasks. The calculator task fails with both models, and with
+Qwen3 8B a PDF is opened instead of downloaded.
+
+The 38 newer tasks, run once more on Windows, are the better measure (Table~\ref{tab:freshwin}). Old and new code passed equally many first runs, and wrong success reports fell only from 18 to 17 of 152 runs, so the last round of repairs brought practically nothing
+there. The order of Reflex and B2 is the same as on Ubuntu, B2 ahead with Qwen3.5 9B and Reflex ahead with Qwen3 8B. Since the tasks are the same, this is no independent confirmation. Every condition set for version 1.0 was met, and this code became
+version 1.0 without a further change.
+
+\begin{table}[!htb]
+\caption{The same 38 tasks on Windows, each run once and its repeat once. Columns as in Table~\ref{tab:fresh}.}
+\label{tab:freshwin}
+\begin{center}
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{3}{c}{Qwen3.5 9B} & \multicolumn{3}{c}{Qwen3 8B} \\
+ & Old & New & B2 & Old & New & B2 \\
+\midrule
+First runs passed (of 38) & 32 & 32 & 35 & 29 & 29 & 26 \\
+Wrong in first runs & 5 & 5 & 2 & 4 & 4 & 3 \\
+Repeats passed (of 38) & 31 & 31 & -- & 28 & 28 & -- \\
+Wrong in repeats & 6 & 5 & -- & 3 & 3 & -- \\
+Median time of first runs (s) & 1.20 & 1.17 & 1.69 & 1.38 & 1.36 & 1.23 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{table}
 
 \section{Testing}
 \label{sec:testing}
 
-The evaluated version has 910 automated tests (250 at the end of CSE499A). They run on Windows 11 and on Ubuntu; some are skipped on each system
+The evaluated version has 910 automated tests (250 at the end of CSE499A), version 1.0 about 1{,}200. They run on Windows 11 and on Ubuntu; some are skipped on each system
 because they need the other one or a real desktop. Three kinds go beyond unit tests: tests that drive a real window or a real browser page, a test that the frozen
 benchmark files are unchanged, and scripts that solve all 35 test tasks with mouse and keyboard to prove that the checkers can tell right from wrong.
 
@@ -723,6 +752,9 @@ new tasks.
         got the old answer, 564, from the learned skill, and a second dataset was trained on the split of the first. Both times every step passed its check and Reflex said ``done''. We
         looked for both in the recorded runs and found neither. They are repaired in the version of Section~\ref{sec:repairs}, with tests but without a new score. An 80/20 split without a validation part, which the
         evaluated version refuses or cuts differently, was repaired there too.
+  \item \textbf{Known faults of version 1.0.} With Qwen3 8B a plan can hold a step nobody asked for: asked to delete two kinds of files and keep the rest, Reflex also sorted the rest into sub-folders. Nothing was lost, the step
+        is shown as a question first (the benchmark answers yes to everything), and it can be undone. A zip of a file that does not exist is empty and still reported as ``done''. The split of a second
+        dataset can get a folder named after the first one, with the right data in it. We found these in or beside the last check and left them in, so that the released code is the measured code.
   \item \textbf{Not run for real:} sleep, restart and shut down on either system; Bluetooth, power mode and timers on Ubuntu.
 \end{itemize}
 
@@ -753,7 +785,7 @@ programs, ordinary buttons, work on web pages and R3 clicks cannot. A wrong ``do
 Table~\ref{tab:time} compares the dates planned in the proposal with the dates of the work. We started CSE499B right after submitting CSE499A, so most of it was done
 before the planned dates. The planned dates stay in force for the deliverables.
 
-\begin{table}[!htb]
+\begin{table}[H]
 \centering
 \small
 \caption{Planned and actual dates}
@@ -765,12 +797,37 @@ Planned & Work & Done\\
 24 January 2027 & R2 on both systems, 45 tools & 22 to 25 December 2026\\
 21 February 2027 & R3, Tool Forge, feature freeze, frozen test tasks & 22 to 25 December 2026; speculative perception not built\\
 7 March 2027 & Baselines, ablations, safety and forge suites, 840 runs & Ubuntu: 23 to 27 December 2026; Windows: 28 December 2026\\
-21 March 2027 & Report, demonstration video, version 1.0 & This draft; \pending{video and version 1.0}\\
+21 March 2027 & Report, demonstration video, version 1.0 & Version 1.0: 29 December 2026; this draft; \pending{video}\\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\textbf{Division of work.} \pending{both authors confirm who led which part of CSE499B, and the overall shares}.
+\textbf{Division of work.} We estimate our shares of responsibility at about 60\% for Sadman and 40\% for Naeem and kept the areas of CSE499A (Table~\ref{tab:work}). We shared one laptop and committed
+through Sadman's account, so the commit history does not show this division. How the implementation was generated is stated under ``Use of AI tools''.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Areas of responsibility in CSE499B}
+\label{tab:work}
+\begin{tabularx}{\linewidth}{@{}LP{27mm}P{27mm}@{}}
+\toprule
+Area & Sadman & Naeem\\
+\midrule
+R2, R3 and the window & Lead & Support\\
+Web, download and data tools, Tool Forge & Lead & Support\\
+Benchmark harness and baselines & Lead & Support\\
+Experiments, analysis and repairs & Lead & Support\\
+Report and figures & Lead & Support\\
+Benchmark tasks and their checkers & Support & Lead\\
+Safety cases & Support & Lead\\
+Hands-on testing on the laptop & Support & Lead\\
+Demonstration, video and presentation & Support & Lead\\
+\midrule
+Overall share (estimate) & about 60\% & about 40\%\\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 \textbf{Course format.} \pending{compare the sections of this report with the format that the CSE499B course page asks for}.
 
@@ -786,7 +843,7 @@ repeats on Ubuntu and 51\% on Windows reached that and were correct. The safety 
 
 The largest group of failures points to the next version: decide first whether something has to be looked up, and report success only when the request, and not just each step, has been
 fulfilled. The first repairs in this direction worked for three kinds of fault on new tasks. Comparing the words of the request with the plan did not help further, so the next step is to compare the result with
-the request. What remains is a run of the newest code on Windows, the video and version 1.0.
+the request. What remains of the project is the demonstration video.
 
 \subsubsection*{Use of AI tools}
 We directed the design and evaluation and used Claude Code (Anthropic) extensively to generate the implementation, the baselines, the benchmark tasks and checkers and the automated tests, to run the
@@ -814,8 +871,8 @@ The repeat uses the same sentence with other values (\texttt{docs/499B/BENCHMARK
 \section{Reproducing the results}
 \label{app:repro}
 
-The evaluated version is tag \texttt{eval-499b}, the version scored on the 22 new tasks tag \texttt{repairs-final}. The branch \texttt{499B} holds the current
-version with all repairs, the tasks and all raw results; the checks on the 35 known tasks in Section~\ref{sec:repairs} ran on commit \texttt{4535567}, the 38 new tasks on \texttt{84ada62} (old) and \texttt{a628a84} (new), with the rules in \texttt{docs/499B/NOTHING\_LEFT\_OUT.md}. \texttt{docs/499B/BENCHMARK.md} holds the rules, the
+The evaluated version is tag \texttt{eval-499b}, the version scored on the 22 new tasks tag \texttt{repairs-final}, and version 1.0 tag \texttt{v1.0.0}. The branch \texttt{499B} holds the current
+version with all repairs, the tasks and all raw results; the checks on the 35 known tasks in Section~\ref{sec:repairs} ran on commit \texttt{4535567}, the 38 new tasks and the last check on Windows on \texttt{84ada62} (old) and \texttt{a628a84} (new, the code of version 1.0 except for the version number), with the rules in \texttt{docs/499B/NOTHING\_LEFT\_OUT.md}. \texttt{docs/499B/BENCHMARK.md} holds the rules, the
 eight faults of the first set and the steps to rebuild the test system. The raw files are in \texttt{docs/499B/results}. The numbers in
 Tables 2, 4 and 5 were copied from the output of \texttt{bench.analyze}.
 \begin{verbatim}

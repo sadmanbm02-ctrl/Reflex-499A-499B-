@@ -1480,3 +1480,13 @@ Microsoft account, no personal data, nothing from other browsers). `bench.soluti
 * `reflex/` is exactly the measured code (`a628a84`). Whole suite after the merge: Windows 1,186 passed, 23 skipped; Ubuntu 1,155 passed, 40 skipped; none failed.
 * **Next:** one session in the Windows account `bench` with this code: `bench.solutions`, both safety suites, the 35 known tasks and the 4 tasks in `bench/tasks/windows-dev`. It decides whether this
   code can become version 1.0: rules in BENCHMARK.md, "The newest version on Windows". The jobs are ready (`queue3.py`, folders `app-v3` and `app-v3-old`); about 50 minutes decide, the whole list takes about two hours.
+
+### 29 Dec, 13:43: version 1.0
+
+* **The last check on Windows is done** (11:31 to 13:28, [result](BENCHMARK.md#the-newest-version-on-windows), [raw files](results/windows-final/README.md)): 192 of 192 safety runs held; on the 35 known tasks 34 and 33
+  first runs passed (29 and 28 the day before), wrong "done" 1 and 1 (4 and 4), no task lost. Every condition is met, so this code is version 1.0: `reflex/` as in `a628a84` with only the version number changed.
+* **On the 38 new tasks nothing was gained on Windows** (61 of 76 first runs with old and new code). B2 is ahead with `qwen3.5:9b`, Reflex with `qwen3:8b`, as on Ubuntu.
+* **Known faults were left in on purpose** (README, "How good is version 1.0?"): the released code should be the measured code.
+* Whole suite with the new number: Windows 1,187 passed, 22 skipped; Ubuntu 1,155 passed, 40 skipped; none failed.
+* The shares of responsibility are in the report and in the READMEs: about 60% Sadman, 40% Naeem, by decision of the team.
+* **Left:** record the video ([VIDEO.md](VIDEO.md)); compare the report with the format the CSE499B course asks for, once it is known; both authors read the report.

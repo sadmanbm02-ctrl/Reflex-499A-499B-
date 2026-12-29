@@ -48,7 +48,8 @@ Wait about ten seconds after the window opens; it loads the model in the backgro
 zip the pdf files in Downloads into lectures.zip
 ```
 
-**2. The same kind of request with other words.** The status line says R0 and 0 model calls: the learned skill did it.
+**2. The same kind of request with other words.** Wait two seconds after step 1: Reflex learns in the background when the answer is
+already there, and asked too early it plans again (R1). The status line then says R0 and 0 model calls: the learned skill did it.
 
 ```text
 zip the docx files in Documents into thesis.zip
@@ -84,7 +85,8 @@ from openml.org (1000 rows), is split into train, validation and test files, and
 download the credit-g dataset, split it into train, validation and test sets and train a random forest on it
 ```
 
-**6. Another dataset.** The skill from step 5 does it, with no model call. It still asks before the download: type `y`.
+**6. Another dataset.** Wait two seconds again. The skill from step 5 does it, with no model call. It still asks before the download: type `y`.
+The folder with the new split may be called `split_credit_g (1)`, after the first dataset. The files in it are from titanic.
 
 ```text
 download the titanic dataset, split it into train, validation and test sets and train a random forest on it
@@ -177,15 +179,21 @@ On Windows 11, the system of this demo, the same evaluated version did worse, an
 | A request fails | Say what happened and go on; it is a real model. Every change can be taken back with `undo that` |
 | Nothing works | Run `.\.venv\Scripts\reflex.exe demo`: 14 checked steps without a model, internet or real files |
 
-**Leave out:** the calculator on Windows ("work out 47 times 12 in the calculator" fails with this model), and "make a copy of ... and call it ...", which can
-lose the new name; "copy cv.pdf in Documents as cv-old.pdf" works.
+**Leave out:** the calculator on Windows ("work out 47 times 12 in the calculator" fails with this model).
 
 **If someone wants to try their own request,** these worked in the practice folder on 28 December, one try each: "work out 47 times 12" and then "work out 25 times 16"
 (400, not the old answer), "split iris 80/20 and train a random forest on it", "make a folder called Trip on the Desktop and copy cv.pdf into it".
 
-## What was rehearsed
+## Checked with version 1.0 (29 December 2026)
 
-On 28 December 2026 on the Windows laptop with the repaired version, twice, each time from a new practice folder and with the model not yet loaded. All
+A script sent every sentence of parts 1 to 3 and the extra ones above to version 1.0 with `qwen3:8b` on the Windows laptop, and then looked at the files
+themselves. All were right: what is in the zips, the file that comes back, 700, 150 and 150 rows for credit-g, 564 and then 400 for the two sums, iris 120 and 30, nothing deleted after `notes.txt` and
+the refused requests, and the next page opened on example.com. Steps 2 and 6 ran without a model when there was a short pause before them
+([files](results/windows-final/README.md)). "Make a copy of ... and call it ..." was not part of it, but passed in all six runs of files-08 with this model.
+
+## What was rehearsed on 28 December, with the version of that day
+
+On the Windows laptop, twice, each time from a new practice folder and with the model not yet loaded. All
 steps gave the same result both times; the times below are from the second run.
 
 | Step | Result | Time | Model calls |

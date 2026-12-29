@@ -29,7 +29,7 @@ reflex> Format the C drive
 | **Team** | Md. Sadman Bin Murtoza (2232901642), Md. Naeem Mia (2311614043) |
 | **Supervisor** | Dr. Mohammad Ashrafuzzaman Khan (AzK) |
 | **Platforms** | Windows 11 and Ubuntu (24.04 LTS and 26.04), one shared Python core |
-| **Status** | CSE499A submitted as v0.2.1. This branch is CSE499B on the way to v1.0: 51 tools, all four rungs, a window (`reflex gui`), web pages, datasets and model training. All 840 runs of the comparison are done, 420 on Ubuntu and 420 on Windows 11 ([what was done for 499B](docs/499B/README.md)) |
+| **Status** | CSE499A submitted as v0.2.1. This branch is CSE499B, version 1.0 (29 December 2026): 51 tools, all four rungs, a window (`reflex gui`), web pages, datasets and model training. All 840 runs of the comparison are done, 420 on Ubuntu and 420 on Windows 11 ([what was done for 499B](docs/499B/README.md)) |
 
 **Final materials** · [Report](docs/report/CSE499A_Report.pdf) · [IEEE single column](docs/report/CSE499A_Report_IEEE.pdf) · [Overleaf projects](docs/report/overleaf/) · [Slides](docs/final-presentation/Reflex_CSE499A_Final_Presentation.pptx) · [Slide PDF](docs/final-presentation/Reflex_CSE499A_Final_Presentation.pdf)
 
@@ -326,8 +326,9 @@ Course dates were 3 December for the demo; the final presentation and the final 
 - [x] R3 vision fallback and Tool Forge (21 Feb). Speculative perception was not built
 - [x] Evaluation (7 Mar): 840 runs against two other agents, 420 on [Ubuntu](docs/499B/BENCHMARK.md#results-on-ubuntu) and 420 on [Windows](docs/499B/BENCHMARK.md#results-on-windows), safety suites on both, forge suite, ablations on Ubuntu. Two of the five hypotheses hold on both systems (H1, H5), three do not
 - [x] Repairs after the evaluation, tested on 22 new tasks ([what changed](docs/499B/REPAIRS.md))
-- [x] Each plan is compared with the request, tested on 38 new tasks, worded by another model after the last code change: wrong "done" 19 → 17 of 152 runs on Ubuntu, a small gain ([result](docs/499B/NOTHING_LEFT_OUT.md))
-- [ ] Final report, demo video, v1.0 (21 Mar)
+- [x] Each plan is compared with the request, tested on 38 new tasks, worded by another model after the last code change: wrong "done" 19 → 17 of 152 runs on Ubuntu and 18 → 17 on Windows, a small gain at best ([result](docs/499B/NOTHING_LEFT_OUT.md))
+- [x] v1.0 (planned for 21 Mar): tagged on 29 December 2026 after a last check on Windows ([result](docs/499B/BENCHMARK.md#the-newest-version-on-windows), [known faults](docs/499B/README.md#how-good-is-version-10))
+- [ ] Final report and demo video (21 Mar)
 
 ---
 
@@ -335,10 +336,10 @@ Course dates were 3 December for the demo; the final presentation and the final 
 
 | Member | Leads | Supports |
 |---|---|---|
-| **Md. Sadman Bin Murtoza** (about 60%) | Reflex Ladder, planner and grammar, Reflex Compiler, Safety Shield and undo journal, tools and both adapters, command line, benchmark harness, experiments and report | Benchmark tasks and checkers, safety suite, testing, presentation |
+| **Md. Sadman Bin Murtoza** (about 60%) | Reflex Ladder with all four rungs, planner and grammar, Reflex Compiler, Tool Forge, Safety Shield and undo journal, tools and both adapters, command line and window, benchmark harness and baselines, experiments and report | Benchmark tasks and checkers, safety suite, testing, presentation |
 | **Md. Naeem Mia** (about 40%) | Safety-suite cases, benchmark tasks and their checkers, hands-on testing on the laptop, demonstration and presentation | Ladder, Compiler, Safety Shield, tools and adapters, command line and harness, experiments, report |
 
-The split changed from the one in the proposal: the core of the system became Sadman's responsibility.
+The shares are our own estimate of responsibility, for CSE499A and CSE499B alike. The split changed from the one in the proposal: the core of the system became Sadman's responsibility.
 
 How we work together: [`CONTRIBUTING.md`](CONTRIBUTING.md).
 

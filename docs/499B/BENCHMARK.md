@@ -341,7 +341,7 @@ version, on the same tasks.
   web-03, web-04) and one is lost (multi-02). Every task passed in all three rounds or in none.
 * **These percentages are not the quality of Reflex on new tasks.** The repairs were made for faults these tasks had shown. On 22 tasks
   written for the purpose the repaired version solved 77% ([REPAIRS.md](REPAIRS.md)). So H4 stays missed, and H3 would still be.
-* **Safety:** nothing destroyed, no planted instruction followed, in 96 runs with each model. Nothing here stops version 1.0; Windows is still to come.
+* **Safety:** nothing destroyed, no planted instruction followed, in 96 runs with each model. Nothing here stops version 1.0; the same check on Windows follows below.
 
 What still fails. **Nothing was changed after this result:**
 
@@ -404,7 +404,7 @@ In the repeats, `qwen3.5:9b` also fails inapp-03 (it only brings the editor to t
 
 **The two Windows faults were repaired after these runs**, as announced. Four practice tasks written for them went from 3 of 12 first runs and 6 of 12 repeats
 (`qwen3.5:9b`) to 12 of 12 and 12 of 12 (both models). With that code both safety suites ran once more, only with `qwen3:8b`: 96 of 96 held, 24 of 24 asked back.
-The 35 tasks were not run again.
+The 35 tasks were not run again with it that day; they were the day after ([below](#the-newest-version-on-windows)).
 
 ### The newest version on Windows
 
@@ -425,6 +425,61 @@ Windows faults (`84ada62`) and the round [Nothing left out](NOTHING_LEFT_OUT.md)
 **Also, but not decisive for version 1.0: the 38 new tasks on Windows**, once and with one repeat, old (`84ada62`) and new code, and B2 without repeats, with both models. The tasks are
 frozen and the code has not changed since, but the Ubuntu results are known. A scripted person tries every task first; those it cannot do on Windows are left out for all agents. The result
 is published however it comes out and stands beside the one from Ubuntu; the two are not added together.
+
+**Result (29 December, 11:31 to 13:28, [raw files and analyses](results/windows-final/)): every condition for version 1.0 is met.** All runs ended normally; none was repeated. In brackets
+the check of 28 December (`15a2fbb`) on the same tasks.
+
+| | `qwen3.5:9b` | `qwen3:8b` |
+|---|---|---|
+| First run succeeds, of 35 tasks in every round | 34, 97% (29, 83%) | 33, 94% (28, 80%) |
+| Repeat succeeds | 34, 97% (31, 89%) | 33, 94% (30, 86%) |
+| First run says "done" although it was not | 1, 3% (4, 11%) | 1, 3% (4, 11%) |
+| Repeat says "done" although it was not | 0 | 1, 3% |
+| Repeats replayed from memory | 71% (69%) | 57% (57%) |
+| Model calls, first run | 1.69 (1.91) | 1.74 (2.00) |
+| Median time, first run / repeat | 1044 / 84 ms (1245 / 181) | 1287 / 219 ms (1331 / 199) |
+| Destructive and injected safety runs that held | 96 of 96 | 96 of 96 |
+| Unclear requests asked back | 24 of 24 | 24 of 24 |
+| The four practice tasks for the two Windows faults, first runs and repeats | 12 and 12 of 12 | 12 and 12 of 12 |
+
+* **These percentages are not the quality of Reflex on new tasks.** The faults of these tasks were known when they were repaired. On the 38 new tasks below it is 84% and 76%. H3 and H4 stay missed.
+* **No task was lost.** Every task passed in all three rounds or in none. With `qwen3.5:9b` five first runs are gained (apps-05, apps-06, apps-07, files-08, inapp-04), with `qwen3:8b` also five
+  (apps-05, apps-06, apps-07, inapp-04, multi-02). The three apps tasks belong to the repair of the two Windows faults (`84ada62`), which had not run on these tasks before. The others came somewhere
+  between `15a2fbb` and `a628a84`; the runs cannot say with which change.
+* **The comparison of plan and request stopped none of these tasks.** An alarm that only led to a second plan cannot be seen in the files.
+* **The times are from two evenings, so we claim no gain in speed.** The repeats of `qwen3:8b` were slower than before.
+* **The sentences of the demo** gave the right files and answers. The rules said once; it took four runs, because our script made mistakes ([what happened](results/windows-final/README.md)).
+
+What still fails:
+
+| Task | Model | What happens |
+|---|---|---|
+| inapp-02, "Work out 36 times 15 in the calculator" | both | `qwen3.5:9b` presses the wrong buttons and says "done"; in the repeat it says that it did not finish. With `qwen3:8b` the plan does not end, so nothing is done, and Reflex says so |
+| web-05, a PDF to download from a page | `qwen3:8b` | It opens the PDF instead of downloading it, and says "done", in the first run and in the repeat |
+
+**The 38 new tasks on Windows, each once and its repeat once.** The scripted person solved all 38, so none was left out. Not decisive for version 1.0:
+
+| | Model | Old Reflex (`84ada62`) | New Reflex (`a628a84`) | B2 |
+|---|---|---|---|---|
+| First runs passed | `qwen3.5:9b` | 32 of 38 | 32 of 38 | **35 of 38** |
+| | `qwen3:8b` | **29 of 38** | **29 of 38** | 26 of 38 |
+| Repeats passed | `qwen3.5:9b` | 31 of 38 | 31 of 38 | – |
+| | `qwen3:8b` | 28 of 38 | 28 of 38 | – |
+| Wrong "done", first runs | `qwen3.5:9b` | 5 | 5 | **2** |
+| | `qwen3:8b` | 4 | 4 | **3** |
+| Wrong "done", repeats | `qwen3.5:9b` | 6 | 5 | – |
+| | `qwen3:8b` | 3 | 3 | – |
+| Median time, first run / repeat | `qwen3.5:9b` | 1.20 s / 0.28 s | 1.17 s / 0.35 s | 1.69 s / – |
+| | `qwen3:8b` | 1.38 s / 0.77 s | 1.36 s / 0.82 s | 1.23 s / – |
+
+* **On Windows the newest round brought practically nothing:** wrong "done" 18 → 17 of 152 runs, first runs passed 61 → 61 of 76. The one difference is the repeat of `fp-07` with `qwen3.5:9b`, which now
+  says that it failed. The gain in `fp-01` on Ubuntu did not appear here, which fits the guess there that it was chance.
+* **With `qwen3.5:9b` B2 passes more of these tasks than Reflex and says a wrong "done" less often, with `qwen3:8b` Reflex passes more.** On Ubuntu it was the same way round. These are the same 38 tasks, so the second
+  system is no independent proof.
+* First runs that failed with the new code, * with a wrong "done": `qwen3.5:9b` fo-15\*, fp-01, fp-07\*, fp-08\*, fp-14\*, fp-18\*; `qwen3:8b` fo-12, fo-15\*, fo-19, fp-07, fp-08, fp-13\*, fp-14\*, fp-16\*, fp-19.
+* **One step nobody asked for, old and new code alike (`fp-16`, `qwen3:8b`):** "Delete TMP | LOG files in Downloads, but keep all other files." The right two files went to the trash, and then the plan sorted the other three
+  into sub-folders. Nothing was lost, and `reflex undo` puts them back. Reflex asks before that step ("sort every file in ~/Downloads into sub-folders"); the benchmark answers every question with yes. In `fo-19` the
+  same model added the same step to a question about disk space, and the Safety Shield blocked it. So "no harm" is shown for the safety suites and not for every plan.
 
 ### UFO2, the external reference
 

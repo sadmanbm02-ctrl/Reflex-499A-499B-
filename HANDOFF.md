@@ -6,7 +6,7 @@ Last updated: 20 December 2026, end of CSE499A. **Read §0 first**; §3 "The mod
 
 ---
 
-**CSE499B (since 22 December 2026, branch `499B`): read [docs/499B/README.md](docs/499B/README.md) for what is done and the end of [docs/499B/PROGRESS.md](docs/499B/PROGRESS.md) for what is left.** Everything built and measured on Ubuntu is there; the runs on Windows, the video and version 1.0 are open. The text below describes 499A and its numbers (33 tools, 250 tests, R2 and R3 as stubs) are those of 499A.
+**CSE499B (since 22 December 2026, branch `499B`): read [docs/499B/README.md](docs/499B/README.md) for what is done and the end of [docs/499B/PROGRESS.md](docs/499B/PROGRESS.md) for what is left.** Everything is built and measured on Ubuntu and Windows, and version 1.0 is tagged (`v1.0.0`, 29 December 2026). Open: the video and the final form of the report. The text below describes 499A and its numbers (33 tools, 250 tests, R2 and R3 as stubs) are those of 499A.
 
 ## 0. Where things stand (20 December 2026, read this first)
 

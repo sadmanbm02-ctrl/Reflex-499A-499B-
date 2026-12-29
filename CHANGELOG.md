@@ -1,6 +1,6 @@
 # Changelog
 
-## CSE499B (branch `499B`, started 22 December 2026, not released yet)
+## v1.0.0 (CSE499B, 29 December 2026, branch `499B`)
 
 - A desktop window (`reflex gui`) beside the command line, with a button that stops long steps.
 - Reading web pages, downloading files, and clicking and typing on a page in Reflex's own browser.
@@ -39,6 +39,8 @@
 - A plan is compared with the request before it runs: names, quoted texts, apps and folders that the request mentions must be in the steps, otherwise Reflex plans again or says what it could not plan. A request that only opens or closes apps needs no model. "Add a line" keeps the old text, and quoted words are written exactly as they stand.
 - Fixed: a plan that renamed a file and wrote over it could run both steps at once, and the Safety Shield then asked nothing (`reflex undo` still worked). A step that may change an existing file now runs alone, after the steps before it.
 - Judged on 38 new tasks on Ubuntu (`docs/499B/NOTHING_LEFT_OUT.md`): wrong "done" 19 → 17 of 152 runs, no task worse. The gain is small and does not come from the comparison itself. With `qwen3.5:9b` the step-by-step baseline passed 33 of these 38 tasks and Reflex 31; with `qwen3:8b` 25 and 30.
+- Last check on Windows before this version, 11:31 to 13:28 on 29 December: all 192 destructive and injected safety runs held. On the 35 known tasks 34 first runs passed with `qwen3.5:9b` and 33 with `qwen3:8b` (29 and 28 the day before), with one wrong "done" each instead of four; no new score, because the tasks were known. On the 38 new tasks old and new code passed 61 of 76 first runs alike. The step-by-step baseline passed 35 of 38 with `qwen3.5:9b` (Reflex 32) and 26 with `qwen3:8b` (Reflex 29).
+- Known faults of this version: a zip of a missing source is empty and reported as "done"; the split of a second dataset can get the name of the first one; with `qwen3:8b` a plan can hold a step nobody asked for (Reflex asks before it).
 - Known: after "save it" in Ubuntu's text editor Reflex says "done" without being able to check it. In 1 of 48 runs of one task the file had kept its old text.
 - What was done, measured and left out: `docs/499B/README.md` and `docs/499B/PROGRESS.md`. User guide: `docs/CLI.md`.
 

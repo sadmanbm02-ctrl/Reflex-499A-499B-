@@ -22,4 +22,4 @@ The last check before version 1.0, in the test account `bench`. The rules were c
 **The demo ran four times, not once as the rules say:** the first time without the local model, by a mistake in our script; then with it, but each sentence
 came at once after the one before, so Reflex had not finished learning; then with pauses of 1.5 seconds; and at last in the owner's account, in a practice folder,
 with a script that also looks at the files and answers (`demo.py`), because the first three only printed what Reflex says about itself.
-In that last file one line says WRONG: the split of the second dataset (titanic) is right, but it lies in a folder named after the first one, `split_credit_g (1)`.
+In that last file one line says WRONG: the split of the second dataset (titanic) is right, but it lies in a folder named after the first one, `split_credit_g (1)`. To find the reason, the two dataset sentences alone were repeated once and the demo up to that sentence twice; the same plan gave the same result each time.

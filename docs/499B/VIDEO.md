@@ -1,13 +1,13 @@
 # Demo video: shot list
 
-**Record it after the last Windows check** ([rules](BENCHMARK.md#the-newest-version-on-windows)), which decides whether the newest code becomes version 1.0. The
-commands are those of [DEMO.md](DEMO.md), which was rehearsed twice; its section "Before the audience comes" comes first.
+**It can be recorded now:** version 1.0 passed its [last check on Windows](BENCHMARK.md#the-newest-version-on-windows). The
+commands are those of [DEMO.md](DEMO.md), which was rehearsed twice and checked again with this version; its section "Before the audience comes" comes first.
 About five minutes. Who speaks is a proposal; you two decide.
 
 | Time | On the screen | What is said | Who |
 |---|---|---|---|
 | 0:00 to 0:25 | Title, names, course | What Reflex is: it does PC work from one sentence, with a model on the laptop, and it learns what you repeat | Sadman |
-| 0:25 to 1:10 | Window: DEMO steps 1 and 2 (PDF files, then Word files) | The first time it asks the model. The second time it replays what it learned: R0, 0 model calls | Sadman |
+| 0:25 to 1:10 | Window: DEMO steps 1 and 2 (PDF files, then Word files) | The first time it asks the model. The second time it replays what it learned: R0, 0 model calls. Wait two seconds between them, it learns in the background | Sadman |
 | 1:10 to 1:55 | Window: steps 3 and 4 (Decline, Approve, Undo) | Nothing risky without a yes, and changes to files can be taken back | Naeem |
 | 1:55 to 2:55 | Command line: steps 5 and 6 (`credit-g`, then `titanic`) | One sentence: download, three-way split, training. The second dataset needs no model call | Sadman |
 | 2:55 to 3:25 | Command line: steps 8 and 9 (refused requests, `notes.txt`) | Fixed rules refuse before a model is asked. Text in a file is data and not an order | Naeem |

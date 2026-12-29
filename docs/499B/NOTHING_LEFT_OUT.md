@@ -182,8 +182,22 @@ These are faults of meaning, not missing names. A check without a model cannot f
 a repair would need new tasks again to be judged.
 
 **What limits this result:** one round on one computer; the situations were chosen by us and lean towards the faults of this round; the sentences were accepted or rejected by the same
-people and the same AI assistant that worked on the code (by written rules, before any run, every rejection listed above); and only Ubuntu was measured. On Windows the new code has passed the
-automatic tests, but no run on a real desktop yet.
+people and the same AI assistant that worked on the code (by written rules, before any run, every rejection listed above). This result is from Ubuntu alone.
+
+## The same 38 tasks on Windows (29 December 2026, later that day)
+
+The code was not changed in between, but the result from Ubuntu was known. In the test account on the Windows laptop, old → new code:
+
+| | `qwen3.5:9b` | `qwen3:8b` |
+|---|---|---|
+| First runs passed, of 38 | 32 → 32 (B2 **35**) | 29 → 29 (B2 26) |
+| Repeats passed, of 38 | 31 → 31 | 28 → 28 |
+| Wrong "done", first runs | 5 → 5 (B2 **2**) | 4 → 4 (B2 3) |
+| Wrong "done", repeats | 6 → 5 | 3 → 3 |
+
+**So the change brought practically nothing on Windows:** wrong "done" 18 → 17 of 152. By our rule from Ubuntu ("fewer") one run would have been enough to keep it, but one run is no evidence of a gain.
+It does no harm either: no task got worse, and all 192 safety runs held. `fp-01` did not improve here, so its gain on Ubuntu was probably chance. The full table, what failed, and one step that
+nobody had asked for (`fp-16`) are in [BENCHMARK.md](BENCHMARK.md#the-newest-version-on-windows).
 
 ## Everyday requests: does the check stop good plans? (29 December 2026)
 

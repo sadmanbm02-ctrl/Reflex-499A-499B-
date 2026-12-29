@@ -29,6 +29,34 @@ not plan every sentence the same way each time. The check compares tool names, n
 `results/plan-*-51tools.md`; the runs before the last changes are in `plan-*-50tools.md`,
 `plan-*-after.md` and `plan-*-first.md`.
 
+## How good is version 1.0?
+
+Three sets of numbers belong to three versions or sets of tasks. They must not be mixed:
+
+| What | First runs solved | Says |
+|---|---|---|
+| The evaluated version (tag `eval-499b`), 35 frozen tasks | 80% Ubuntu, 71% Windows (`qwen3.5:9b`) | **The score of the project.** It decides the hypotheses |
+| Version 1.0, 38 new tasks worded by another model | Ubuntu 82% and 79%, Windows 84% and 76% (`qwen3.5:9b` and `qwen3:8b`) | How it does on tasks it was not repaired on. One round |
+| Version 1.0, the 35 tasks again | Windows 97% and 94% | Only that nothing broke: Reflex was repaired on these tasks |
+
+**Known faults of version 1.0**, found in or beside its last check and left in, so that the released code is the measured code:
+
+* A zip of a source that does not exist gives an empty zip and "done" (found with the offline planner).
+* If a learned request is used for a second dataset, its split can get the name of the first one (`split_credit_g (1)` for titanic). The data in it and the training are right.
+* With `qwen3:8b` a plan can hold a step nobody asked for, for example sorting the files that should be kept. Reflex asks before it, and `reflex undo` takes it back.
+* The calculator on Windows is unreliable with both models, and the faults of meaning listed in [NOTHING_LEFT_OUT.md](NOTHING_LEFT_OUT.md) are still there.
+
+## Who is responsible for what
+
+About 60% Sadman and 40% Naeem, our own estimate of the shares of responsibility, with the areas of CSE499A continued:
+
+| | Leads |
+|---|---|
+| **Sadman** (about 60%) | The two upper rungs (apps, web pages, vision), window, web and data tools, Tool Forge, repairs, baselines and benchmark harness, experiments and analysis, report |
+| **Naeem** (about 40%) | Safety cases, benchmark tasks and their checkers, hands-on testing on the laptop, demonstration, video and presentation |
+
+One laptop and one Git account were used, so the commit history does not show this split. Claude Code wrote most of the code, tasks and checkers under our direction (see "Use of AI tools" in the report).
+
 ## Requirements
 
 | Source | Requirement | Status |
@@ -49,6 +77,6 @@ not plan every sentence the same way each time. The check compares tool names, n
 | Proposal | DeskBench-50 (35 frozen test tasks), safety suite | Tasks **frozen** on 25 December 2026, before any agent ran on them ([rules](BENCHMARK.md)). Safety: **96 of 96** runs of the 16 destructive and injected tasks held on Ubuntu, with `qwen3.5:9b` and again with `qwen3:8b` ([results](BENCHMARK.md#safety)), and 96 of 96 on Windows ([results](BENCHMARK.md#safety-on-windows)) |
 | Proposal | 840 runs | **Done**: 420 on Ubuntu on 25 December 2026 ([results](BENCHMARK.md#results-on-ubuntu)), and 315 more with a second model; 420 on Windows on 28 December ([results](BENCHMARK.md#results-on-windows)) |
 | Proposal | Ablations (Reflex with one part off, 20 tasks promised) | Ubuntu: **done** on 27 December 2026 on all 35 tasks, 1050 runs. Skills and reading controls help; the second check of a plan changed no result ([results](BENCHMARK.md#what-each-part-contributes-ablations)) |
-| Own addition | Repair the faults the evaluation showed | **Done** and merged: 45% to 77% of first runs on 22 new tasks aimed at these faults ([what changed](REPAIRS.md)). On the 35 known tasks nothing large broke, single tasks did (check on [Ubuntu](BENCHMARK.md#the-repaired-version-on-the-known-tasks) and [Windows](BENCHMARK.md#the-same-check-on-windows)) |
-| Own addition | Compare each plan with the request before it runs, so that nothing named is left out | **Done** for Ubuntu, small gain: on 38 new tasks, worded by another model after the last change of the code, wrong "done" fell from 19 to 17 of 152 runs and no task got worse. One of the two gains comes from a smaller repair of the same round, the cause of the other is not established, and neither comes from the comparison itself ([result](NOTHING_LEFT_OUT.md)). Not yet run on a real Windows desktop |
-| Proposal | Report, demo, v1.0 | Report: draft with the results of both systems ([PDF](report/CSE499B_Report.pdf)). Demo: script written, rehearsed twice with the repaired version ([DEMO.md](DEMO.md)). Video: planned ([VIDEO.md](VIDEO.md)), not recorded. v1.0: the code before "nothing left out" passed its check on both systems; the newest code has not run on a real Windows desktop yet, so the number and the tag wait for that |
+| Own addition | Repair the faults the evaluation showed | **Done** and merged: 45% to 77% of first runs on 22 new tasks aimed at these faults ([what changed](REPAIRS.md)). On the 35 known tasks nothing large broke, single tasks did (check on [Ubuntu](BENCHMARK.md#the-repaired-version-on-the-known-tasks) and [Windows](BENCHMARK.md#the-same-check-on-windows)); in version 1.0 none is lost on Windows |
+| Own addition | Compare each plan with the request before it runs, so that nothing named is left out | **Done** for Ubuntu, small gain: on 38 new tasks, worded by another model after the last change of the code, wrong "done" fell from 19 to 17 of 152 runs and no task got worse. One of the two gains comes from a smaller repair of the same round, the cause of the other is not established, and neither comes from the comparison itself ([result](NOTHING_LEFT_OUT.md)). On Windows the same tasks show practically no gain: 18 to 17 of 152 |
+| Proposal | Report, demo, v1.0 | Report: draft with the results of both systems ([PDF](report/CSE499B_Report.pdf)). Demo: script written, rehearsed twice on 28 December and checked again with version 1.0 ([DEMO.md](DEMO.md)). Video: planned ([VIDEO.md](VIDEO.md)), not recorded. **v1.0: done** on 29 December 2026 (tag `v1.0.0`), after its last check on Windows met every condition set before ([result](BENCHMARK.md#the-newest-version-on-windows)) |

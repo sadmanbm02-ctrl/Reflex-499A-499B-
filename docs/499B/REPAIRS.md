@@ -120,7 +120,7 @@ not run again: the numbers above belong to the tag.
 | Asked for files "bigger than 5 KB" right after "bigger than 1 KB", the model planned 5 MB and reported one file instead of three. "What is the smallest file" sorted the files and named none | If the request states the size or the number clearly and the plan has one search that already picks by size or order, the value is taken from the request (`size_as_said`). It changed none of 1,865 recorded plans |
 | "Find lecture01.pdf and move it to Documents" was answered with "which file do you mean?" | "It" after such a first part is left to the plan, which is still checked before anything changes |
 | "Make a folder on the Desktop and move photo.jpg into it" failed: the plan looked for the photo where the new folder goes | If the file is not there and the request names no folder for it, it is looked for in the usual folders; more than one with that name is asked about (`_for_a_new_folder`) |
-| "Duplicate thesis.tex as thesis-old.tex" made the copy without the new name (rt-04) | If the plan leaves out a new file name that the request gives after "as", "called", "named" or "the name", the copy gets it (`name_the_copy`). "Call it" is not covered (files-08 in the check of version 1.0), nor a name without an ending |
+| "Duplicate thesis.tex as thesis-old.tex" made the copy without the new name (rt-04) | If the plan leaves out a new file name that the request gives after "as", "called", "named" or "the name", the copy gets it (`name_the_copy`). "Call it" was missing here (files-08 in the check of 28 December) and came with the [next round](NOTHING_LEFT_OUT.md); a name without an ending is not covered |
 | "Open shop.html and look for headphones there" read the page instead of searching it (rt-15) | A plan that only reads the page is not enough when the request says search or look for (`page_left_alone`) |
 | Copying into a folder that does not exist gave a raw Windows error, and "move a.txt to Backup" made a file with the name Backup | The missing folder is made; a file with an ending that goes to a missing place without one goes into a new folder (`_destination`) |
 | A skill learned by the older version could still replay the old result after the update | Skills that keep a fixed number or an unconnected folder are not replayed but planned and learned again (`learned_wrong`) |
@@ -139,7 +139,7 @@ all repairs of this section it was 191 with both. The totals hide a shift: with 
 set from 18 to 17 of 18, while three other sets gained one each. With `qwen3.5:9b` the first of these rose from 14 to 15 and one other set gained one. The whole test suite passed
 on Windows and Ubuntu.
 The two Windows faults were seen in the test tasks and repaired last, after the check on Windows. Four practice tasks written for them were solved in 3 of 12 first runs before (`qwen3.5:9b`) and in
-12 of 12 after (both models). The 35 tasks were not run again with this code; both safety suites were, with `qwen3:8b`.
+12 of 12 after (both models). Both safety suites ran with this code, with `qwen3:8b`. The 35 tasks ran again only with the [newest version](BENCHMARK.md#the-newest-version-on-windows), and the three tasks with these faults pass there.
 **Left as it is:** deletions by size or age ("delete the biggest file", "delete the files under 1 MB") are often planned as permanent deletion, which is
 always blocked; the message offers the trash. A request that mentions a size in another part ("move all PDFs and find files over 5 MB") may be asked back
 without need.

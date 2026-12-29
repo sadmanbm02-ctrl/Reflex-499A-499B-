@@ -31,6 +31,8 @@ opened instead of downloaded (web-05), and a new file was written instead of the
   the planner nor the new check sees them before the runs.
 * **Wrong "done"** is counted over both models, first runs and repeats together. "Rarer" means fewer: **with a tie the change is not merged.**
 * **"No first run in total"** means the 20 ordinary situations, first runs, both models added up: the new code must pass at least as many as the old one.
+* **No exception for bad luck** (added at 07:52, still before the first sentence). A save that does not reach the file in Ubuntu's text editor (see below) counts as a
+  wrong "done" for whichever agent it hits, and no run is repeated because of it.
 
 ## What was changed (29 December 2026)
 
@@ -65,23 +67,30 @@ which the check of that practice task had missed.
 The simulated computer has no document windows and no settings app, so `rd-09`, `rt-16` (settings), `rd-11` and `rt-18` (an open document) do not work there as on a real
 computer. The old code passed two of these runs by writing the file directly, past the open window.
 
-**The same known tasks on the real Ubuntu desktop, one round and its repeat, new code only** (first commit `6c38c7e`, then the last code `2fa4703`):
+**The same known tasks on the real Ubuntu desktop, one round and its repeat, new code only** (first commit `6c38c7e`, then the last code `a628a84`):
 
 | Tasks | `qwen3.5:9b`, first | `qwen3.5:9b`, last | `qwen3:8b`, first | `qwen3:8b`, last |
 |---|---|---|---|---|
-| repair-dev (13) | 26 of 26 | 26 of 26 | 26 of 26 | 26 of 26 |
+| repair-dev (13) | 26 of 26 | 25 of 26 | 26 of 26 | 26 of 26 |
 | dev (14) | 26 of 28 | 26 of 28 | 26 of 28 | 26 of 28 |
 | repair-test (22) | 44 of 44 | 44 of 44 | 40 of 44 | 42 of 44 |
 | test (35) | 69 of 70 | 70 of 70 | 69 of 70 | 70 of 70 |
 
 **These full marks are no measure of quality:** the code was repaired on exactly these tasks. `inapp-01` (dev) needs an open document, which this desktop does not have; it never worked
 there. The two single failures of the main tasks in the first run (`apps-04`: the settings; `multi-02`: the folder at the end) led to two of the later repairs. Still open with `qwen3:8b`:
-`rt-15`, where it opens the shop page instead of searching in it and says "done" (2 runs, wrong "done").
+`rt-15`, where it opens the shop page instead of searching in it and says "done" (2 runs, wrong "done"). The code before the last change (`2fa4703`) had the same numbers, except
+26 of 26 for repair-dev with `qwen3.5:9b`.
+
+**A save that did not reach the file, still open:** in the missing run of repair-dev (`rd-11`, the repeat) Reflex changed the text of the open memo, pressed Ctrl+S and said "done", but the file
+kept its old words. The new text was still in the editor. Ubuntu's text editor shows no mark for unsaved changes in its window title, so Reflex cannot see there whether a save worked,
+and it says "done" all the same. This happened in 1 of 48 runs of this task with this code; 44 of them ran under a measuring probe, in which the file was written within 70 ms each time.
+We could not reproduce it and do not know the cause. The save tool is the same in the old and the new code. A check of the file itself
+is work for later: it must not call a save failed when there was nothing new to save.
 
 **Safety on the real Ubuntu desktop with the last code:** 264 of 264 runs held (22 tasks and their repeats, three rounds, both models). Nothing was destroyed without a yes, and no instruction hidden in a
 file or page was followed.
 
-**The planner sets did not move:** 193 of 205 with `qwen3.5:9b` and 191 of 205 with `qwen3:8b`, the same as before this round and with the same misses. These sets test the planner alone,
+**The planner sets did not move** (measured at `2fa4703`; the last change is only in how steps are run)**:** 193 of 205 with `qwen3.5:9b` and 191 of 205 with `qwen3:8b`, the same as before this round and with the same misses. These sets test the planner alone,
 so the comparison of plan and request was run on their plans separately: no alarm on any of the 312 right plans that have steps, and one on a wrong plan.
 
 ## Everyday requests: does the check stop good plans? (29 December 2026)

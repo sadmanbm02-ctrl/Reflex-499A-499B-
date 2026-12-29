@@ -31,7 +31,9 @@ reflex> Format the C drive
 | **Platforms** | Windows 11 and Ubuntu (24.04 LTS and 26.04), one shared Python core |
 | **Status** | CSE499A submitted as v0.2.1. This branch is CSE499B, version 1.0.1 (29 December 2026): 51 tools, all four rungs, a window (`reflex gui`), web pages, datasets and model training. All 840 runs of the comparison are done, 420 on Ubuntu and 420 on Windows 11 ([what was done for 499B](docs/499B/README.md)) |
 
-**Final materials** · [Report](docs/report/CSE499A_Report.pdf) · [IEEE single column](docs/report/CSE499A_Report_IEEE.pdf) · [Overleaf projects](docs/report/overleaf/) · [Slides](docs/final-presentation/Reflex_CSE499A_Final_Presentation.pptx) · [Slide PDF](docs/final-presentation/Reflex_CSE499A_Final_Presentation.pdf)
+**Final materials, CSE499B** · [Report](docs/499B/report/CSE499B_Report.pdf) · [IEEE single column](docs/499B/report/CSE499B_Report_IEEE.pdf) · [Overleaf projects](docs/499B/report/overleaf/) · [Slides with speaker notes](docs/499B/presentation/Reflex_CSE499B_Final_Presentation.pptx) · [Slide PDF](docs/499B/presentation/Reflex_CSE499B_Final_Presentation.pdf)
+
+**Final materials, CSE499A** · [Report](docs/report/CSE499A_Report.pdf) · [IEEE single column](docs/report/CSE499A_Report_IEEE.pdf) · [Overleaf projects](docs/report/overleaf/) · [Slides](docs/final-presentation/Reflex_CSE499A_Final_Presentation.pptx) · [Slide PDF](docs/final-presentation/Reflex_CSE499A_Final_Presentation.pdf)
 
 The full proposal and the update slides are in [`docs/proposal/`](docs/proposal).
 
@@ -318,6 +320,7 @@ The six acceptance tests from Appendix A.5 are in [`tests/test_acceptance.py`](t
 - [x] Real-desktop checks: `reflex live-check` 11/11 on the Windows laptop, 10/10 in an Ubuntu 24.04 VM; every tool checked on both real systems; four real-machine bugs found and fixed
 - [x] Final demo guide and demo commands sheet (PDFs, [`docs/final-demo/`](docs/final-demo)); releases `v0.1.0`, `v0.1.1` (final demo release), `v0.2.0` (local model) and `v0.2.1` (final report, latest)
 - [x] Local model instead of a hosted one (supervisor feedback, December 2026): Qwen3 8B through Ollama, our own output grammar, real-model pilot on Windows and Linux and release `v0.2.0`
+
 Course dates were 3 December for the demo; the final presentation and the final report were both due on 21 December 2026. See the [assignment index](docs/assignments/) for the original deadlines.
 
 **CSE499B (Spring 2027)**
@@ -328,7 +331,8 @@ Course dates were 3 December for the demo; the final presentation and the final 
 - [x] Repairs after the evaluation, tested on 22 new tasks ([what changed](docs/499B/REPAIRS.md))
 - [x] Each plan is compared with the request, tested on 38 new tasks, worded by another model after the last code change: wrong "done" 19 → 17 of 152 runs on Ubuntu and 18 → 17 on Windows, a small gain at best ([result](docs/499B/NOTHING_LEFT_OUT.md))
 - [x] v1.0 (planned for 21 Mar): tagged on 29 December 2026 after a last check on Windows ([result](docs/499B/BENCHMARK.md#the-newest-version-on-windows), [known faults](docs/499B/README.md#how-good-is-version-10))
-- [ ] Final report and demo video (21 Mar)
+- [x] Final report in two formats and the presentation (21 Mar), complete drafts since 29 December
+- [ ] Demo video (21 Mar): [shot list](docs/499B/VIDEO.md)
 
 ---
 

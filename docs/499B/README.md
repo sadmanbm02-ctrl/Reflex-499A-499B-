@@ -4,6 +4,8 @@
   `git log cse499a-final..499B`.
 * 499B work happens on branch `499B`; new measurements go in `docs/499B/results/`
   (`docs/results/` stays as submitted).
+* **Results of the course:** [report](report/CSE499B_Report.pdf), [the same report in the single-column IEEE format](report/CSE499B_Report_IEEE.pdf),
+  [Overleaf projects of both](report/overleaf/) and the [presentation](presentation/Reflex_CSE499B_Final_Presentation.pptx) with speaker notes.
 * **Planned dates are unchanged** from the proposal (Spring 2027, final deliverables by
   March 2027, v1.0). Work logged here carries the date it was really done.
 

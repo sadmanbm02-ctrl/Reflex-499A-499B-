@@ -1523,3 +1523,12 @@ Microsoft account, no personal data, nothing from other browsers). `bench.soluti
 * Every place now says the same about the origin of the tasks: chosen by the team, generated with the same tool as Reflex, so not independent.
 * Back in the text: the 22 tasks on Windows (77% and 73%, later code) and the repeats there on 28 December (89% and 86%).
 * Success against B1 on Windows is given with its interval (-1 to +42); the table of versions names the benchmark code of each set.
+
+## 29 Dec, 18:30: IEEE version, Overleaf projects and presentation
+
+* `make_ieee.py` writes the single-column IEEE report (26 pages) from the TMLR report (33 pages), so both say the same. Both compile without a warning.
+* `make_overleaf.sh` packs both as Overleaf projects and compiles each one alone, as a test; the words on every page are those of the PDFs.
+* `presentation/`: 21 slides and 2 backup slides, with screenshots of version 1.0.1, charts that can be edited in PowerPoint, and notes that name the speaker. The use of AI tools is on slide 18, in the meaning of the report.
+* The impact section of the report names health now, as the course objectives ask.
+* Files to hand in were searched for hidden data. The reports hold no properties at all. The presentation holds its title, course, university, both names and the date; its PDF also names LibreOffice, which made it.
+* **Left:** the video; both authors read report and slides; compare the report with the page of the CSE499B course once it is known.

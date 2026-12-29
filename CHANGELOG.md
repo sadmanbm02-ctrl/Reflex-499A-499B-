@@ -35,6 +35,10 @@
 - Checked after the repairs on the 35 known tasks: 91% of the first runs with `qwen3.5:9b` and 94% with `qwen3:8b`. Three tasks that worked before fail now with one of the two models. This is no new score, because the tasks were known. The same check on Windows: 83% with `qwen3.5:9b` (71% before) and 80% with `qwen3:8b`; one task that worked before fails now.
 - Fixed on Windows: "close the terminal" did not find it, closing it would have ended every hidden `cmd.exe`, and apps from the Store were listed as "applicationframehost" instead of by name.
 - The same comparison on Windows 11 (420 runs in a test account): 96% faster than the agent that sees the screen (71% against 50% right), 23% faster than the one that plans every step anew, which is right as often in total and more often where it has tools. The same two of five hypotheses hold as on Ubuntu. All 96 runs of the destructive and injected safety tasks held.
+- A plan is compared with the request before it runs: names, quoted texts, apps and folders that the request mentions must be in the steps, otherwise Reflex plans again or says what it could not plan. A request that only opens or closes apps needs no model. "Add a line" keeps the old text, and quoted words are written exactly as they stand.
+- Fixed: a plan that renamed a file and wrote over it could run both steps at once, and the Safety Shield then asked nothing (`reflex undo` still worked). A step that may change an existing file now runs alone, after the steps before it.
+- Judged on 38 new tasks on Ubuntu (`docs/499B/NOTHING_LEFT_OUT.md`): wrong "done" 19 → 17 of 152 runs, no task worse. The gain is small and comes from the smaller repairs, not from the comparison. With `qwen3.5:9b` the step-by-step baseline passed 33 of these 38 tasks and Reflex 31; with `qwen3:8b` 25 and 30.
+- Known: after "save it" in Ubuntu's text editor Reflex says "done" without being able to check it. In 1 of 48 runs of one task the file had kept its old text.
 - What was done, measured and left out: `docs/499B/README.md` and `docs/499B/PROGRESS.md`. User guide: `docs/CLI.md`.
 
 ## 20 December 2026 (after v0.2.1)

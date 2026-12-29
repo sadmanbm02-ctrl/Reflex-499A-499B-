@@ -1453,3 +1453,14 @@ Microsoft account, no personal data, nothing from other browsers). `bench.soluti
   the terminal would have ended every `cmd.exe`, also programs without a window. The four tasks in `bench/tasks/windows-dev` run before (`app-v1`) and after (`app-v2`) that repair, and
   both safety suites once more with it (`qwen3:8b`). They are practice tasks, written after the faults were known.
 * **Left:** write up those runs (BENCHMARK, REPAIRS, report), commit the repairs, whole test suite on both systems, UFO2 (download needs the user's yes), video, version 1.0.
+
+### 29 Dec, 08:27: "nothing left out", measured on Ubuntu
+
+* The branch `499B` before this round (`bec8911`, 00:49): 1,077 tests passed on Windows and 1,045 on Ubuntu, none failed.
+* One question for this round: can Reflex notice, without a model, that a plan leaves out something the request names? Rules and 40 situations were written first (00:18), then the
+  code, then another model wrote the sentences. 38 could be used. Details and every rejected sentence: `NOTHING_LEFT_OUT.md`.
+* Last code: `a628a84`. Safety 264 of 264, planner sets as before (193 and 191 of 205), known tasks as before except one save that did not reach the file (`rd-11`, cause unknown).
+* **Result (07:59 to 08:25, once):** wrong "done" 19 → 17 of 152, first runs passed 59 → 61 of 76, ordinary tasks 33 → 33 of 38, no task worse. By the rules the change is merged. It is a narrow result:
+  one task made the difference, and the comparison of plan and request itself prevented nothing. B2 passed 58 of 76.
+* **Left:** the new code on a real Windows desktop (needs one more sign-in to `bench`), the video, version 1.0. The faults that are left are faults of meaning (a wrong time taken from a page, a page
+  read and not searched); the next step would be to compare the *result* with the request.

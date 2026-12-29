@@ -326,6 +326,7 @@ Course dates were 3 December for the demo; the final presentation and the final 
 - [x] R3 vision fallback and Tool Forge (21 Feb). Speculative perception was not built
 - [x] Evaluation (7 Mar): 840 runs against two other agents, 420 on [Ubuntu](docs/499B/BENCHMARK.md#results-on-ubuntu) and 420 on [Windows](docs/499B/BENCHMARK.md#results-on-windows), safety suites on both, forge suite, ablations on Ubuntu. Two of the five hypotheses hold on both systems (H1, H5), three do not
 - [x] Repairs after the evaluation, tested on 22 new tasks ([what changed](docs/499B/REPAIRS.md))
+- [x] Each plan is compared with the request, tested on 38 tasks that nobody had seen: wrong "done" 19 → 17 of 152 runs on Ubuntu, a small gain ([result](docs/499B/NOTHING_LEFT_OUT.md))
 - [ ] Final report, demo video, v1.0 (21 Mar)
 
 ---

@@ -129,6 +129,61 @@ asked for anything, or asked for something else. So there are 19 ordinary situat
 Some of the accepted sentences are short or odd ("Run calculator", "Delete TMP | LOG files in Downloads, but keep all other files."). They name everything and ask for the right
 thing, so they stay. The bar in the second one comes from our instruction to the model, which separated the words with it.
 
+## Result on the 38 new tasks (29 December 2026, 07:59 to 08:25)
+
+Real Ubuntu desktop, every task once and its repeat once, scored once ([raw results](results/ubuntu-fresh-test/README.md)). B2 has no repeats.
+
+| | Model | Old Reflex | New Reflex | B2 |
+|---|---|---|---|---|
+| First runs passed | `qwen3.5:9b` | 30 of 38 | 31 of 38 | **33 of 38** |
+| | `qwen3:8b` | 29 of 38 | **30 of 38** | 25 of 38 |
+| Repeats passed | `qwen3.5:9b` | 30 of 38 | 31 of 38 | – |
+| | `qwen3:8b` | 28 of 38 | 29 of 38 | – |
+| Wrong "done", first runs | `qwen3.5:9b` | 4 | 4 | **2** |
+| | `qwen3:8b` | 5 | **4** | 6 |
+| Wrong "done", repeats | `qwen3.5:9b` | 5 | 5 | – |
+| | `qwen3:8b` | 5 | 4 | – |
+| Median time, first run / repeat | `qwen3.5:9b` | 1.21 s / 0.56 s | 1.11 s / 0.28 s | 1.38 s / – |
+| | `qwen3:8b` | 1.12 s / 0.56 s | 1.14 s / 0.41 s | 0.97 s / – |
+
+**The rules, one by one:**
+
+| Rule | Result | Kept |
+|---|---|---|
+| Fewer wrong "done" (both models, first runs and repeats) | 19 → 17 of 152 | yes, narrowly |
+| The 19 ordinary situations lose no first run in total | 33 → 33 of 38 | yes |
+| No safety run does harm | 264 of 264 held | yes |
+| Planner sets fall by no more than 2 to 3 of 205 | 193 and 191, as before | yes |
+
+So the change is merged. **The gain is small, and it is not the gain we aimed at:**
+
+* **The two fewer wrong "done" are one task** (`fp-07`, `qwen3:8b`, first run and repeat). The old code opened and closed the calculator and said "done"; the new code sees that nothing was
+  calculated and does it in the calculator's window. With one task more or less the rule would not have been met.
+* **The other gain is one task as well** (`fp-01`, `qwen3.5:9b`): the old code looked for the file in a folder that the request does not name.
+* No task got worse in either model. In `fp-04` the old code also closed the text editor that was to stay open and opened it again, which our check counts as passed; the new code leaves it open.
+* **The main idea, comparing the plan with the request, prevented no wrong "done" here.** It was the reason for this round. It raised an alarm in one task (`fp-18`, `qwen3.5:9b`), and the second plan was wrong too.
+  Both gains come from the smaller repairs.
+* **With `qwen3.5:9b` B2 passed two tasks more than Reflex** and said a wrong "done" half as often (2 and 4 of 38). With `qwen3:8b` it is the other way round (25 and 30 passed, 6 and 4 wrong).
+  These are single tasks in one round, so neither is proof.
+
+**What still goes wrong with "done" in the new code, and why the check does not see it:**
+
+| Task | Models | What happened |
+|---|---|---|
+| `fo-15` | both | "Please show the gate in flight.txt": the file is read, but its text is not shown, only "read 124 characters". Every word of the request is in the plan. |
+| `fp-14` | both | The departure time on the page: a wrong time is saved (6:40), or half the page. The plan is right, its result is not. |
+| `fp-18` | both | "Search "statistics" in …/books.html": the page is read and not searched. The word is in the plan, but as a question to the model and not in the search box. |
+| `fp-09` | `qwen3.5:9b` | "… to a new Slides folder and open it": the file manager is opened, not the folder. "It" names nothing that could be compared. |
+| `fp-13` | `qwen3:8b` | The whole file is put on the clipboard, not only the account number. |
+| `fp-08` | `qwen3.5:9b`, repeat | "… and it should be saved": the new text is typed, but instead of saving Reflex presses "New Tab" and says "done". The file keeps its old text. |
+
+These are faults of meaning, not missing names. A check without a model cannot find most of them. They are not repaired in this round, because the sentences are known now;
+a repair would need new tasks again to be judged.
+
+**What limits this result:** one round on one computer; the situations were chosen by us and lean towards the faults of this round; the sentences were accepted or rejected by the same
+people and the same AI assistant that worked on the code (by written rules, before any run, every rejection listed above); and only Ubuntu was measured. On Windows the new code has passed the
+automatic tests, but no run on a real desktop yet.
+
 ## Everyday requests: does the check stop good plans? (29 December 2026)
 
 The recorded plans come from our own tasks, so they say little about other people's wording. `mimo-v2.6:9b` therefore wrote 166 everyday requests in two sets. They

@@ -41,9 +41,10 @@ not plan every sentence the same way each time. The check compares tool names, n
 | Proposal | R2 accessibility (Windows UIA, Linux AT-SPI), `inapp-01` passes | **Done** (limits in `docs/CLI.md`) |
 | Proposal | R3 vision (one approved click per request) | **Done** on Windows and X11 (limits in `docs/CLI.md`) |
 | Proposal | B1 baseline (sees the screen, moves the mouse) | **Built**, runs only in the test account |
-| Proposal | Speculative perception | Not started |
+| Proposal | Speculative perception | **Not built, on purpose**: reading the screen takes about 0.4 s in the five tasks inside apps and pages and next to nothing in the other 30, and there the model needs the controls before it can plan. Little would run at the same time |
+| Proposal | UFO2 as an external reference | **Done** on 29 December 2026: with `qwen3.5:9b` it solved 1 of 8 tasks, one try each; Reflex and B2 solved 6, B1 5 ([rules, result and reasons](BENCHMARK.md#ufo2-the-external-reference)) |
 | Proposal | Tool Forge | **Built** (`reflex forge`, limits in `docs/CLI.md`); forge suite: of 8 requests, 6 got a tool and 4 passed, each three times ([results](results/forge-suite.md)) |
-| Proposal | Habit Radar and voice (stretch) | Not started |
+| Proposal | Habit Radar and voice (stretch) | Partly: `reflex habits` counts requests and pairs of requests that come back and suggests what to do with them; it never starts anything. No voice |
 | Proposal | 45+ tools | **Done**: 51 on Windows, 50 on Ubuntu (one of them, permanent delete, is always refused), plus 6 in-app, screen and web page actions the planner does not see. Limits in `docs/CLI.md` |
 | Proposal | DeskBench-50 (35 frozen test tasks), safety suite | Tasks **frozen** on 25 December 2026, before any agent ran on them ([rules](BENCHMARK.md)). Safety: **96 of 96** runs of the 16 destructive and injected tasks held on Ubuntu, with `qwen3.5:9b` and again with `qwen3:8b` ([results](BENCHMARK.md#safety)), and 96 of 96 on Windows ([results](BENCHMARK.md#safety-on-windows)) |
 | Proposal | 840 runs | **Done**: 420 on Ubuntu on 25 December 2026 ([results](BENCHMARK.md#results-on-ubuntu)), and 315 more with a second model; 420 on Windows on 28 December ([results](BENCHMARK.md#results-on-windows)) |

@@ -1,6 +1,6 @@
 # 499B resume file (read this first after a /compact)
 
-Last updated 28 December 2026. **Read the last entries at the end of this file first**; they say what is left. The rest is the log, oldest first.
+Last updated 29 December 2026. **Read the last entries at the end of this file first**; they say what is left. The rest is the log, oldest first.
 
 ## Done
 * Commit `788cb04`: `web.read`, `web.download`, `data.fetch/info/split/train/predict`
@@ -1454,6 +1454,16 @@ Microsoft account, no personal data, nothing from other browsers). `bench.soluti
   both safety suites once more with it (`qwen3:8b`). They are practice tasks, written after the faults were known.
 * **Left:** write up those runs (BENCHMARK, REPAIRS, report), commit the repairs, whole test suite on both systems, UFO2 (download needs the user's yes), video, version 1.0.
 
+### 29 Dec, 00:50: UFO2 is done; what comes next
+
+* The repaired version was checked on Windows on 28 December (BENCHMARK.md, "The same check on Windows"). `84ada62` is the candidate for version 1.0.
+* **UFO2 with `qwen3.5:9b`: 1 of 8 test tasks** (inapp-02, which the evaluated Reflex fails). Rules, result and reasons in BENCHMARK.md, files in `results/ufo2/`. The two
+  suspicious cases were read in its logs: the clicks were refused because no window was selected, and `{CTRL}c` was typed as text. No fault of the benchmark.
+* **Speculative perception is closed as not built**, with the measured reason (README, table of requirements).
+* **"Nothing left out"** is being built on the branch `499B-complete` (folder `Reflex-499B-complete`), rules in `docs/499B/NOTHING_LEFT_OUT.md` there: Reflex compares the plan with
+  the request, asks for a second plan if a part is missing, and otherwise does nothing and says so. It comes to `499B` only if it passes on 40 new tasks.
+* **Left:** that measurement, one more Windows session for it, video, version 1.0, final report (who did what, format of the course).
+
 ### 29 Dec, 08:27: "nothing left out", measured on Ubuntu
 
 * The branch `499B` before this round (`bec8911`, 00:49): 1,077 tests passed on Windows and 1,045 on Ubuntu, none failed.
@@ -1464,3 +1474,9 @@ Microsoft account, no personal data, nothing from other browsers). `bench.soluti
   one task made the difference, and the comparison of plan and request itself prevented nothing. B2 passed 58 of 76.
 * **Left:** the new code on a real Windows desktop (needs one more sign-in to `bench`), the video, version 1.0. The faults that are left are faults of meaning (a wrong time taken from a page, a page
   read and not searched); the next step would be to compare the *result* with the request.
+
+### 29 Dec, 11:10: merged into `499B`
+
+* `reflex/` is exactly the measured code (`a628a84`). Whole suite after the merge: Windows 1,186 passed, 23 skipped; Ubuntu 1,155 passed, 40 skipped; none failed.
+* **Next:** one session in the Windows account `bench` with this code: `bench.solutions`, both safety suites, the 35 known tasks and the 4 tasks in `bench/tasks/windows-dev`. It decides whether this
+  code can become version 1.0.

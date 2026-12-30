@@ -2,7 +2,7 @@
 
 ## v1.0.1 (CSE499B, 29 December 2026, branch `499B`)
 
-Repairs from a last check of the whole project. The planner, its prompt and the models are unchanged; all measurements in the report belong to the versions named there, none to this one.
+Repairs from a last check of the whole project. The planner, its prompt and the models are unchanged; the score of the project belongs to the evaluated version (`eval-499b`). A check of this version on Windows on 30 December (884 runs) passed and failed the same runs as 1.0.0 ([result](docs/499B/BENCHMARK.md#version-101-on-windows)).
 
 - Undo destroys nothing any more: putting a file back never overwrites a newer file with the same name, and what undo takes away (a copy, a zip, a written note) goes to Reflex's trash, because you may have changed it since.
 - A zip whose source is missing, or that would be empty, is an error now. Version 1.0.0 made an empty zip and said "done".

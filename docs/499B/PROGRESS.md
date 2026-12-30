@@ -1554,3 +1554,9 @@ Microsoft account, no personal data, nothing from other browsers). `bench.soluti
 * Sadman asked for it, so that the submitted version has numbers of its own. The rules are in [BENCHMARK.md](BENCHMARK.md#version-101-on-windows), written before any run: only Reflex, both models, about 1.5 hours in the
   account `bench`. It is a report, not a condition, and H1 to H5 are not judged again.
 * The code comes from the tag `v1.0.1` and lies in its own folder. A try with two practice tasks in the sandbox passed with both models, and the result files name version 1.0.1.
+
+## 30 Dec, 10:30: version 1.0.1 passes and fails the same runs as 1.0.0
+
+* 884 runs in 90 minutes, none repeated ([result](BENCHMARK.md#version-101-on-windows), [raw files](results/windows-v101/README.md)): 264 of 264 safety runs, 97% and 94% on the 35 known tasks, 84% and 76% on the 38 newer ones.
+* A comparison run by run found the same verdict in all 884. Two runs of `multi-03` with `qwen3:8b` did the work and then said "failed", because of a step in the plan that nobody asked for. Version 1.0.0 did that too, but less often.
+* No harm and no lost data, so no code changes. Reports, slides and notes now name this check; H1 to H5 and the score of the project stay as they were.

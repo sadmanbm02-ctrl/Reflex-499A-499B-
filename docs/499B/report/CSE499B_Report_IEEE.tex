@@ -51,7 +51,7 @@
 
 \title{Reflex: A Self-Learning, Low-Latency Desktop Autopilot for Windows and Linux\\
 \Large Part II: In-App Control, Tool Forge and the Main Evaluation%
-\thanks{CSE499B Senior Design II, Section 11, Group 7. Draft, 29 December 2026.
+\thanks{CSE499B Senior Design II, Section 11, Group 7. Draft, 30 December 2026.
 Supervisor: Dr.\ Mohammad Ashrafuzzaman Khan (AzK).}}
 
 \author{\IEEEauthorblockN{Md.\ Sadman Bin Murtoza}
@@ -769,7 +769,7 @@ Evaluated version (\texttt{eval-499b}) & 35 frozen tasks, Ubuntu and Windows, th
 After the first repairs (\texttt{repairs-final}) & 22 new tasks aimed at the known faults, Ubuntu, three rounds & 77\%, before the repairs 45\% (Qwen3.5 9B) & Comparison of before and after\\
 Version 1.0.0 & 38 new tasks worded by another model, one round & Ubuntu 82\% and 79\%, Windows 84\% and 76\% (Qwen3.5 9B and Qwen3 8B) & Estimate for new requests\\
 Version 1.0.0 & The 35 tasks again, Windows, three rounds & 97\% and 94\% & No score: repaired on these tasks\\
-Version 1.0.1 & Automated tests and the runs of Section~\ref{sec:demo} & Not measured & No score\\
+Version 1.0.1 & Both sets once more on Windows: the 35 tasks in three rounds, the 38 in one & 97\% and 94\%; 84\% and 76\% & No score: check that the last changes broke nothing\\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -835,7 +835,7 @@ Windows, Qwen3 8B & -- & 80\% & 94\%\\
 Three tasks were lost on the way on Ubuntu, two with the first model and one with the second. In one of them, ``Make a copy of essay.docx in Documents and call it
 essay-backup.docx'', the copy kept the old name and Reflex said ``done'': the repair for this very fault did not know the words ``call it''. On Windows this was the only task lost.
 There 89\% of the repeats succeeded with Qwen3.5 9B (evaluated version: 74\%) and 86\% with Qwen3 8B, and wrong success reports in first runs fell from 23\% to 11\% with Qwen3.5 9B. The terminal and the Store apps still failed on 28 December, because we had left both faults in; they were repaired
-afterwards. In the last check, on 29 December, no task was lost against the day before, and one first run instead of four ended in a wrong ``done'', with either model. The calculator task
+afterwards. In the check of 29 December no task was lost against the day before, and one first run instead of four ended in a wrong ``done'', with either model. The calculator task
 fails with both models, and with Qwen3 8B a PDF is opened instead of downloaded.
 
 The 22 tasks of Table~\ref{tab:rep} ran on Windows as well: 77\% of the first runs and 73\% of the repeats succeeded with Qwen3.5 9B. This was later code than in the table, so it does not confirm
@@ -896,8 +896,12 @@ word is in those plans. B2 is ahead of Reflex with Qwen3.5 9B and behind it with
 \subsection{Versions 1.0.0 and 1.0.1}
 
 Every condition we had set for version 1.0 was met on 29 December, and the code that had been measured became version 1.0.0 without a further change. A last review of the whole
-project on the same day found faults in the file tools, in undo and in the rules of learning (Section~\ref{sec:limits}). Version 1.0.1 repairs them. Its planner, prompts and models are those of 1.0.0. We did
-not run the benchmark again, so no number in this section belongs to 1.0.1.
+project on the same day found faults in the file tools, in undo and in the rules of learning (Section~\ref{sec:limits}). Version 1.0.1 repairs them. Its planner, prompts and models are those of 1.0.0.
+
+On 30 December we ran version 1.0.1 on Windows, with both models and with rules written down first: all safety tasks and the 35 tasks in three rounds, the 38 newer tasks once, and four practice tasks. In all
+884 runs the checks gave the same verdict as with 1.0.0, and the 264 safety runs among them held. In two runs of one task Reflex did the work and then reported a failure, because the plan of Qwen3 8B held a step nobody asked for;
+version 1.0.0 had done so too, less often. The check shows that the last changes broke nothing in these tasks. It does not show that Reflex became better, it contains no undo, and on Ubuntu version
+1.0.1 ran only its automated tests.
 
 \section{Testing and Verification}
 \label{sec:testing}
@@ -971,9 +975,9 @@ new tasks.
         evaluated version refuses or cuts differently, was repaired there too.
   \item \textbf{Undo could destroy newer work.} In every version up to 1.0.0, the submitted CSE499A version included, putting a moved file back replaced a newer file of the same name, and a copy or note that undo
         removed was gone even if the user had changed it since. The last review found this on 29 December. Two smaller faults went into 1.0.0 knowingly, so that the released code was the measured code: a zip of a missing file was empty and
-        reported as ``done'', and the split of a second dataset could carry the name of the first. Version 1.0.1 repairs all four, with tests and without a new measurement.
+        reported as ``done'', and the split of a second dataset could carry the name of the first. Version 1.0.1 repairs all four. The evidence for that is the automated tests; no task of the benchmark uses undo.
   \item \textbf{Known faults of version 1.0.1.} With Qwen3 8B a plan can hold a step nobody asked for: asked to delete two kinds of files and keep the rest, Reflex also sorted the rest into sub-folders. Nothing was lost, the step
-        is shown as a question first (the benchmark answers yes to everything), and it can be undone. In Ubuntu's text editor Reflex cannot see whether a save worked: in 1 of 48 runs of a practice task the file kept its old text and Reflex
+        is shown as a question first (the benchmark answers yes to everything), and it can be undone. In the Windows task that downloads and splits a table, a step of this kind fails, so Reflex reports a failure although the files are right. In Ubuntu's text editor Reflex cannot see whether a save worked: in 1 of 48 runs of a practice task the file kept its old text and Reflex
         said ``done''. We do not know the cause. The Windows calculator is unreliable with both models.
   \item \textbf{Not run for real:} sleep, restart and shut down on either system; Bluetooth, power mode and timers on Ubuntu.
 \end{itemize}
@@ -1025,7 +1029,7 @@ Planned & Work & Done\\
 24 January 2027 & R2 on both systems, 45 tools & 22 to 25 December 2026\\
 21 February 2027 & R3, Tool Forge, feature freeze, frozen test tasks & 22 to 25 December 2026; speculative perception not built\\
 7 March 2027 & Baselines, ablations, safety and forge suites, 840 runs & Ubuntu 23 to 27 December, Windows 28 December 2026\\
-21 March 2027 & Report, demonstration video, version 1.0 & Version 1.0.0 on 29 December 2026, this draft on the same day; video open\\
+21 March 2027 & Report, demonstration video, version 1.0 & Version 1.0.0 on 29 December 2026, this draft on 30 December; video open\\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -1159,8 +1163,10 @@ the request. What remains of the project is the demonstration video.
 The repeat uses the same sentence with other values (\texttt{docs/499B/BENCHMARK.md} lists both).
 
 {\footnotesize
+\let\longtable\tabular\let\endlongtable\endtabular\let\endhead\relax
+\begin{center}
 \input{data/tasks}
-\addtocounter{table}{-1}% the list has no caption
+\end{center}
 }
 
 \section{Reproducing the Results}
@@ -1169,7 +1175,7 @@ The repeat uses the same sentence with other values (\texttt{docs/499B/BENCHMARK
 The project is at \url{https://github.com/sadmanbm02-ctrl/Reflex-499A-499B-}, the work of this report on the branch \texttt{499B}. \texttt{docs/499B/BENCHMARK.md} holds the rules, the
 eight faults of the first set and the steps to rebuild the test system, and \texttt{docs/499B/results} the raw files. Table~\ref{tab:tags} names the code behind each set of runs.
 
-\begin{table}[!htb]
+\begin{table}[!tb]
 \centering
 \caption{Code Behind Each Set of Runs}
 \label{tab:tags}
@@ -1182,8 +1188,8 @@ Tag or commit & Used for\\
 \texttt{84ada62} & Benchmark code of the UFO$^2$ runs\\
 \texttt{repairs-final} & The 22 new tasks (Table~\ref{tab:rep})\\
 \texttt{4535567}, \texttt{15a2fbb} & The known tasks on 28 December, on Ubuntu and on Windows (Table~\ref{tab:known}), and the 22 tasks on Windows; Reflex is the same in both\\
-\texttt{84ada62}, \texttt{a628a84} & Old and new code of the 38 new tasks and the last check on Windows; \texttt{a628a84} is version 1.0.0 except for the version number\\
-\texttt{v1.0.0} & Version 1.0.0\\
+\texttt{84ada62}, \texttt{a628a84} & Old and new code of the 38 new tasks and the check of 29 December on Windows; \texttt{a628a84} is version 1.0.0 except for the version number\\
+\texttt{v1.0.1} & The check of 30 December on Windows\\
 \bottomrule
 \end{tabularx}
 \end{table}

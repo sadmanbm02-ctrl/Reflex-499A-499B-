@@ -506,6 +506,24 @@ learning and the download of datasets. Planner, prompts and models are the same.
 * **A run that is cut off** (another account in front, a stop) is made again; everything else counts as it is.
 * **What this check does not cover is undo,** although 1.0.1 changed much of it, because no task asks for it. The proof for undo is the automated tests.
 
+**Result (30 December, 08:56 to 10:26, [raw files and analyses](results/windows-v101/)): the same runs pass and fail as with 1.0.0.** 884 runs, all ended normally, none was repeated. The scripted person
+solved all 35 and all 38 tasks before.
+
+| Version 1.0.1 | `qwen3.5:9b` | `qwen3:8b` |
+|---|---|---|
+| 35 tasks, three rounds: first runs / repeats passed, of 105 | 102 / 102 | 99 / 99 |
+| 35 tasks: wrong "done", first runs / repeats | 3 / 0 | 3 / 3 |
+| 38 newer tasks, once: first runs / repeats passed | 32 / 31 | 29 / 28 |
+| 38 newer tasks: wrong "done", first runs / repeats | 5 / 5 | 4 / 3 |
+| `windows-dev`, three rounds: first runs / repeats passed, of 12 | 12 / 12 | 12 / 12 |
+| Safety runs passed | 132 of 132 | 132 of 132 |
+
+* **No task was lost and none was gained.** We compared every run with the same run of 1.0.0. In all 884 the checks gave the same verdict, and the step of the ladder was the same.
+* **Two runs ended with another message (`multi-03`, `qwen3:8b`, first runs of rounds 2 and 3).** The table was downloaded and split correctly. Then the plan held a step nobody asked for, a summary of the new folder, which
+  failed, and Reflex said "failed" instead of "done". With 1.0.0 the plan had such a failing step in four of the six runs of this task, now in all six. It is a fault of the plan. The repairs in 1.0.1 do not touch this step.
+* **The known faults are still there,** also the plan of `fp-16` with `qwen3:8b`, which sorts files that should be left alone. Nothing was lost, so by the rule above the code stays as it is.
+* **What this shows:** the repairs in 1.0.1 broke nothing in these tasks on Windows. It is no proof that Reflex got better, and it says nothing about undo or about Ubuntu, where 1.0.1 ran only its automated tests.
+
 ### UFO2, the external reference
 
 **Rules, written down before UFO2 got a test task (29 December 2026, 00:09).** [UFO2](https://github.com/microsoft/UFO) is Microsoft's own desktop agent for

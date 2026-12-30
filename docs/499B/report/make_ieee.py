@@ -30,7 +30,7 @@ PREAMBLE += r"""% table rows from a file (plain \input breaks before \bottomrule
 
 \title{Reflex: A Self-Learning, Low-Latency Desktop Autopilot for Windows and Linux\\
 \Large Part II: In-App Control, Tool Forge and the Main Evaluation%
-\thanks{CSE499B Senior Design II, Section 11, Group 7. Draft, 29 December 2026.
+\thanks{CSE499B Senior Design II, Section 11, Group 7. Draft, 30 December 2026.
 Supervisor: Dr.\ Mohammad Ashrafuzzaman Khan (AzK).}}
 
 """ + old.PREAMBLE[old.PREAMBLE.index(r"\author{") :]
@@ -135,6 +135,13 @@ def convert_appendix(appendix: str) -> str:
         r"(Appendix~\ref{app:evidence}; the",
     )
     appendix = common(appendix)
+    # one page holds the list; a longtable runs over the page when a float stands above it
+    appendix = swap(
+        appendix,
+        "\\input{data/tasks}\n\\addtocounter{table}{-1}% the list has no caption\n",
+        "\\let\\longtable\\tabular\\let\\endlongtable\\endtabular\\let\\endhead\\relax\n"
+        "\\begin{center}\n\\input{data/tasks}\n\\end{center}\n",
+    )
     appendix = swap(
         appendix, "\\label{app:evidence}\n", "\\label{app:evidence}\n\\suppressfloats[t]\n"
     )
@@ -142,7 +149,7 @@ def convert_appendix(appendix: str) -> str:
     appendix = appendix.replace(r"\begin{figure}[H]", r"\begin{figure}[htb]").replace(
         r"\shot[H]", r"\shot[htb]"
     )
-    return appendix.replace(r"\begin{table}[H]", r"\begin{table}[!htb]")
+    return appendix.replace(r"\begin{table}[H]", r"\begin{table}[!tb]")
 
 
 def acknowledgment(statements: str) -> str:

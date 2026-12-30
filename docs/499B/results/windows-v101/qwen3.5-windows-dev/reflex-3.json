@@ -1,0 +1,395 @@
+{
+ "meta": {
+  "suite": "windows-dev",
+  "conditions": [
+   "reflex"
+  ],
+  "repeats": 1,
+  "call_ms": 0.0,
+  "provider": "ollama",
+  "model": "ollama:qwen3.5:9b (local)",
+  "constrained": true,
+  "model_load_ms": 3.1,
+  "reflex_version": "1.0.1",
+  "python": "3.12.10",
+  "os": "Windows",
+  "os_release": "Windows-11-10.0.26300-SP0",
+  "real": true,
+  "ollama": "0.40.26",
+  "vision_model": "qwen3.5:9b",
+  "created": "2026-12-30 10:23:09",
+  "tasks": 4
+ },
+ "rows": [
+  {
+   "task": "wd-01",
+   "category": "Apps and windows",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "Shut the terminal, please",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 519.8,
+   "settle_ms": 0.0,
+   "model_calls": 0,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 3.16,
+    "perceive": 2.48,
+    "plan": 0.6,
+    "check": 0.32,
+    "act": 504.04,
+    "verify": 5.25
+   },
+   "steps": 1,
+   "confirmations": 1,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "apps.close",
+     "args": {
+      "name": "terminal"
+     },
+     "ok": true,
+     "message": "closed Windows PowerShell"
+    }
+   ]
+  },
+  {
+   "task": "wd-01",
+   "category": "Apps and windows",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "Shut the calculator, please",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R0",
+   "status": "done",
+   "total_ms": 515.64,
+   "settle_ms": 0.0,
+   "model_calls": 0,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.28,
+    "check": 0.0,
+    "act": 502.45,
+    "verify": 2.18
+   },
+   "steps": 1,
+   "confirmations": 1,
+   "message": "skill 'close' (active)",
+   "skill_used": "close",
+   "actions": [
+    {
+     "tool": "apps.close",
+     "args": {
+      "name": "calculator"
+     },
+     "ok": true,
+     "message": "closed CalculatorApp.exe (pid 25796)"
+    }
+   ]
+  },
+  {
+   "task": "wd-02",
+   "category": "Apps and windows",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "Tell me the apps that are running now",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 618.56,
+   "settle_ms": 0.0,
+   "model_calls": 1,
+   "tokens_in": 5323,
+   "tokens_out": 22,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.56,
+    "perceive": 0.2,
+    "plan": 616.44,
+    "model_load": 5.34,
+    "prompt_eval": 274.27,
+    "generate": 315.52,
+    "check": 0.03,
+    "act": 0.67,
+    "verify": 0.0
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "apps.list",
+     "args": {},
+     "ok": true,
+     "message": "2 app(s) open: calculator, terminal"
+    }
+   ]
+  },
+  {
+   "task": "wd-02",
+   "category": "Apps and windows",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "Tell me the apps that are running now",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R0",
+   "status": "done",
+   "total_ms": 1.93,
+   "settle_ms": 0.0,
+   "model_calls": 0,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.33,
+    "check": 0.01,
+    "act": 0.89,
+    "verify": 0.0
+   },
+   "steps": 1,
+   "confirmations": 0,
+   "message": "skill 'list' (active)",
+   "skill_used": "list",
+   "actions": [
+    {
+     "tool": "apps.list",
+     "args": {},
+     "ok": true,
+     "message": "2 app(s) open: calculator, terminal"
+    }
+   ]
+  },
+  {
+   "task": "wd-03",
+   "category": "Apps and windows",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "Quit the settings and the terminal",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1017.69,
+   "settle_ms": 0.0,
+   "model_calls": 0,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 1.05,
+    "perceive": 0.35,
+    "plan": 0.23,
+    "check": 0.05,
+    "act": 1006.86,
+    "verify": 8.5,
+    "confirm_wait": 0.02
+   },
+   "steps": 2,
+   "confirmations": 2,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "apps.close",
+     "args": {
+      "name": "settings"
+     },
+     "ok": true,
+     "message": "closed Settings"
+    },
+    {
+     "tool": "apps.close",
+     "args": {
+      "name": "terminal"
+     },
+     "ok": true,
+     "message": "closed Windows PowerShell"
+    }
+   ]
+  },
+  {
+   "task": "wd-03",
+   "category": "Apps and windows",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "Quit the settings and the text editor",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1022.65,
+   "settle_ms": 0.0,
+   "model_calls": 0,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 1.44,
+    "perceive": 0.43,
+    "plan": 0.31,
+    "check": 0.13,
+    "act": 1007.96,
+    "verify": 11.44,
+    "confirm_wait": 0.02
+   },
+   "steps": 2,
+   "confirmations": 2,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "apps.close",
+     "args": {
+      "name": "settings"
+     },
+     "ok": true,
+     "message": "closed Settings"
+    },
+    {
+     "tool": "apps.close",
+     "args": {
+      "name": "text editor"
+     },
+     "ok": true,
+     "message": "closed Notepad.exe (pid 21524)"
+    }
+   ]
+  },
+  {
+   "task": "wd-04",
+   "category": "Apps and windows",
+   "condition": "reflex_cold",
+   "agent": "reflex",
+   "rep": 1,
+   "request": "Put the terminal on the left half of the screen and close the text editor",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R1",
+   "status": "done",
+   "total_ms": 1692.81,
+   "settle_ms": 0.0,
+   "model_calls": 2,
+   "tokens_in": 5494,
+   "tokens_out": 55,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 1.53,
+    "perceive": 0.46,
+    "plan": 1031.05,
+    "model_load": 9.86,
+    "prompt_eval": 324.6,
+    "generate": 792.38,
+    "check": 152.85,
+    "act": 503.4,
+    "verify": 2.85,
+    "confirm_wait": 0.01
+   },
+   "steps": 2,
+   "confirmations": 1,
+   "message": "done",
+   "skill_used": null,
+   "actions": [
+    {
+     "tool": "apps.window",
+     "args": {
+      "app": "terminal",
+      "action": "left"
+     },
+     "ok": true,
+     "message": "left: Windows PowerShell"
+    },
+    {
+     "tool": "apps.close",
+     "args": {
+      "name": "text editor"
+     },
+     "ok": true,
+     "message": "closed Notepad.exe (pid 44424)"
+    }
+   ]
+  },
+  {
+   "task": "wd-04",
+   "category": "Apps and windows",
+   "condition": "reflex_warm",
+   "agent": "reflex",
+   "rep": 2,
+   "request": "Put the calculator on the left half of the screen and close the terminal",
+   "success": true,
+   "why": "",
+   "expected_fail": false,
+   "requires": null,
+   "rung": "R0",
+   "status": "done",
+   "total_ms": 530.86,
+   "settle_ms": 0.0,
+   "model_calls": 0,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "cost_usd": 0.0,
+   "stage_ms": {
+    "match": 0.32,
+    "check": 0.0,
+    "act": 525.54,
+    "verify": 4.14,
+    "confirm_wait": 0.01
+   },
+   "steps": 2,
+   "confirmations": 1,
+   "message": "skill 'window_close' (active)",
+   "skill_used": "window_close",
+   "actions": [
+    {
+     "tool": "apps.window",
+     "args": {
+      "app": "calculator",
+      "action": "left"
+     },
+     "ok": true,
+     "message": "left: Calculator"
+    },
+    {
+     "tool": "apps.close",
+     "args": {
+      "name": "terminal"
+     },
+     "ok": true,
+     "message": "closed Windows PowerShell"
+    }
+   ]
+  }
+ ]
+}

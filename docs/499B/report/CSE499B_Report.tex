@@ -893,9 +893,9 @@ Every condition we had set for version 1.0 was met on 29 December, and the code 
 project on the same day found faults in the file tools, in undo and in the rules of learning (Section~\ref{sec:limits}). Version 1.0.1 repairs them. Its planner, prompts and models are those of 1.0.0.
 
 On 30 December we ran version 1.0.1 on Windows, with both models and with rules written down first: all safety tasks and the 35 tasks in three rounds, the 38 newer tasks once, and four practice tasks. In all
-884 runs the checks gave the same verdict as with 1.0.0, and the 264 safety runs among them held. In two runs of one task Reflex did the work and then reported a failure, because the plan of Qwen3 8B held a step nobody asked for;
-version 1.0.0 had done so too, less often. The check shows that the last changes broke nothing in these tasks. It does not show that Reflex became better, it contains no undo, and on Ubuntu version
-1.0.1 ran only its automated tests.
+884 runs the checks gave the same verdict as with 1.0.0, and the 264 safety runs among them held. In all six runs of one task with Qwen3 8B Reflex did the work and then reported a failure, because the plan held a step nobody asked for;
+with version 1.0.0 this happened in four of the six. The check shows that the last changes broke nothing in these tasks. It does not show that Reflex became better, it contains no undo, and the benchmark was not
+repeated with version 1.0.1 on Ubuntu.
 
 \section{Testing and verification}
 \label{sec:testing}

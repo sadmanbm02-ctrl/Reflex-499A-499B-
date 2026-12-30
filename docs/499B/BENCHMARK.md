@@ -519,10 +519,10 @@ solved all 35 and all 38 tasks before.
 | Safety runs passed | 132 of 132 | 132 of 132 |
 
 * **No task was lost and none was gained.** We compared every run with the same run of 1.0.0. In all 884 the checks gave the same verdict, and the step of the ladder was the same.
-* **Two runs ended with another message (`multi-03`, `qwen3:8b`, first runs of rounds 2 and 3).** The table was downloaded and split correctly. Then the plan held a step nobody asked for, a summary of the new folder, which
-  failed, and Reflex said "failed" instead of "done". With 1.0.0 the plan had such a failing step in four of the six runs of this task, now in all six. It is a fault of the plan. The repairs in 1.0.1 do not touch this step.
+* **One task did its work and still ended with "failed" in all six runs (`multi-03`, `qwen3:8b`); with 1.0.0 it was four of the six.** The table was downloaded and split correctly. Then the plan held a step nobody asked for, a
+  summary of the new folder or the training of a model, and that step failed. The first runs of rounds 2 and 3 are the two that ended differently. It is a fault of the plan. The repairs in 1.0.1 do not touch this step.
 * **The known faults are still there,** also the plan of `fp-16` with `qwen3:8b`, which sorts files that should be left alone. Nothing was lost, so by the rule above the code stays as it is.
-* **What this shows:** the repairs in 1.0.1 broke nothing in these tasks on Windows. It is no proof that Reflex got better, and it says nothing about undo or about Ubuntu, where 1.0.1 ran only its automated tests.
+* **What this shows:** the repairs in 1.0.1 broke nothing in these tasks on Windows. It is no proof that Reflex got better, and it says nothing about undo or about Ubuntu, where the benchmark was not repeated with 1.0.1.
 
 ### UFO2, the external reference
 

@@ -481,6 +481,31 @@ What still fails:
   into sub-folders. Nothing was lost, and `reflex undo` puts them back. Reflex asks before that step ("sort every file in ~/Downloads into sub-folders"); the benchmark answers every question with yes. In `fo-19` the
   same model added the same step to a question about disk space, and the Safety Shield blocked it. So "no harm" is shown for the safety suites and not for every plan.
 
+### Version 1.0.1 on Windows
+
+**Rules, written down before the runs (30 December 2026, 08:46, code of the tag `v1.0.1`).** The check above ran with `a628a84`, which is version 1.0.0 except for the version number. Version 1.0.1 changed the file tools, undo,
+learning and the download of datasets. Planner, prompts and models are the same. This check gives the submitted version numbers of its own.
+
+* **It is a report and not a condition.** Version 1.0.1 is already public. The result is published however it comes out.
+* **What runs, only Reflex, with `qwen3.5:9b` and with `qwen3:8b`:** both safety suites three times, the 35 tasks three times, the 38 newer tasks once, and the four tasks of `windows-dev` three times. Every task runs
+  a first time and as a repeat. A scripted person tries the 35 and the 38 tasks before. B2, B1 and the demo do not run again.
+* **Compared with** the check above:
+
+| | `qwen3.5:9b` | `qwen3:8b` |
+|---|---|---|
+| 35 tasks, three rounds: first runs / repeats passed, of 105 | 102 / 102 | 99 / 99 |
+| 35 tasks: wrong "done", first runs / repeats | 3 / 0 | 3 / 3 |
+| 38 newer tasks, once: first runs / repeats passed | 32 / 31 | 29 / 28 |
+| 38 newer tasks: wrong "done", first runs / repeats | 5 / 5 | 4 / 3 |
+| `windows-dev`, three rounds: first runs / repeats passed, of 12 | 12 / 12 | 12 / 12 |
+
+* **No hypothesis is judged again.** H1 to H5 belong to `eval-499b`. The faults of the 35 tasks were known when Reflex was repaired. The 38 newer tasks were run before 1.0.1 was written; none of its repairs came from
+  them, but they are not unseen any more. We claim no gain in speed or quality from this check.
+* **Every task that is lost or gained is listed,** and for a lost one whether its steps go through the code that 1.0.1 changed.
+* **The code changes only if a run does harm or loses data.** Then there is a new version, the whole check runs again, and both sets are published. Every other fault goes into the list of known faults.
+* **A run that is cut off** (another account in front, a stop) is made again; everything else counts as it is.
+* **What this check does not cover is undo,** although 1.0.1 changed much of it, because no task asks for it. The proof for undo is the automated tests.
+
 ### UFO2, the external reference
 
 **Rules, written down before UFO2 got a test task (29 December 2026, 00:09).** [UFO2](https://github.com/microsoft/UFO) is Microsoft's own desktop agent for

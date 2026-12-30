@@ -1548,3 +1548,9 @@ Microsoft account, no personal data, nothing from other browsers). `bench.soluti
 * All 23 slides were viewed in PowerPoint for the web. The file opens without a repair message, and charts, fonts and notes are there.
 * One fault that LibreOffice had not shown: on slide 19 the table of tools was taller and ran into the boxes below it. Its texts are shorter now. Slides 5 and 8 got better line breaks. The three slides were viewed again after the change.
 * Canvas has no page for CSE499B yet, so the report can only follow the objectives in the syllabus of CSE499A for now.
+
+## 30 Dec, 08:50: a check of version 1.0.1 on Windows is prepared
+
+* Sadman asked for it, so that the submitted version has numbers of its own. The rules are in [BENCHMARK.md](BENCHMARK.md#version-101-on-windows), written before any run: only Reflex, both models, about 1.5 hours in the
+  account `bench`. It is a report, not a condition, and H1 to H5 are not judged again.
+* The code comes from the tag `v1.0.1` and lies in its own folder. A try with two practice tasks in the sandbox passed with both models, and the result files name version 1.0.1.

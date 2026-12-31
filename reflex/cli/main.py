@@ -5,6 +5,7 @@ Teacher's feedback for CSE499A: "command line instead of GUI". Everything the
 command bar and activity panel did is available here:
 
     reflex run "Set the volume to 30% and turn on dark mode"   one request
+    reflex listen                                              say one request (offline)
     reflex shell                                               interactive prompt
     reflex undo                                                reverse the last task
     reflex history                                             past requests + timings
@@ -68,6 +69,16 @@ def build_parser() -> argparse.ArgumentParser:
 
     shell = sub.add_parser("shell", help="interactive prompt (type requests, :help for commands)")
     shell.add_argument("-y", "--yes", action="store_true", help="auto-approve Confirm-tier steps")
+
+    listen = sub.add_parser("listen", help="say one request, stop talking, and it runs (offline)")
+    listen.add_argument("-y", "--yes", action="store_true", help="auto-approve Confirm-tier steps")
+    listen.add_argument("--json", action="store_true", help="print the result as JSON")
+    listen.add_argument("--text", action="store_true",
+                        help="only print what was heard, run nothing (for pipes)")
+    listen.add_argument("--wav", metavar="FILE", help="take the sound from a 16 kHz mono WAV")
+    listen.add_argument("--setup", action="store_true", help="download the speech model")
+    listen.add_argument("--check", action="store_true",
+                        help="read 20 sentences aloud and see how well you are heard")
 
     sub.add_parser("gui", help="open the window (same agent, one long-lived process)")
     sub.add_parser("undo", help="reverse the last task")
@@ -200,22 +211,34 @@ def main(argv: list[str] | None = None) -> int:
         return run_gui(config, sandbox)
 
     from reflex.app import build_reflex
+    from reflex.voice import model_folder
 
-    auto_yes = getattr(args, "yes", False)
-    agent = build_reflex(config, sandbox=sandbox, confirm=make_confirm(
-        Display(stream=sys.stderr) if getattr(args, "json", False) else ui, auto_yes),
-                         on_event=(lambda m: ui.print("  " + ui.c(m, "dim"))) if args.verbose
-                         else None)
-    agent.killswitch.install_hotkey(config.killswitch_hotkey)
-    if args.command in ("run", "shell"):
-        _start_local_model(ui, agent)
+    voice_model = model_folder(config.data_dir)  # before a sandbox moves the data folder
+
+    def build(ui: Display):
+        agent = build_reflex(
+            config, sandbox=sandbox,
+            confirm=make_confirm(Display(stream=sys.stderr) if getattr(args, "json", False)
+                                 else ui, getattr(args, "yes", False)),
+            on_event=(lambda m: ui.print("  " + ui.c(m, "dim"))) if args.verbose else None)
+        agent.killswitch.install_hotkey(config.killswitch_hotkey)
+        if args.command in ("run", "shell", "listen"):
+            _start_local_model(ui, agent)
+        return agent
+
+    if args.command == "listen":
+        from reflex.cli.listen import run_listen
+
+        return run_listen(ui, args, voice_model, build)
+
+    agent = build(ui)
     try:
         if args.command == "run":
             return _run(ui, agent, " ".join(args.request), args.json)
         if args.command == "shell":
             from reflex.cli.shell import run_shell
 
-            return run_shell(ui, agent)
+            return run_shell(ui, agent, voice_model)
         if args.command == "undo":
             return _run(ui, agent, "undo that", False)
         if args.command == "history":

@@ -10,7 +10,7 @@ build-backend = "setuptools.build_meta"
 # The import package is `reflex`; the distribution has a different name because
 # "reflex" on PyPI is an unrelated web framework.
 name = "reflex-desktop"
-version = "1.0.1"
+version = "1.1.0.dev0"
 description = "Reflex: a self-learning, low-latency desktop autopilot for Windows and Linux (CLI)"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -42,6 +42,7 @@ windows = ["pycaw>=20230407", "comtypes>=1.2", "pywin32>=306; sys_platform == 'w
 linux = ["pyperclip>=1.8"]
 ml = ["scikit-learn>=1.6", "pandas>=2.2"]      # dataset split and model training (data.* tools)
 web = ["playwright>=1.66"]                     # click and type on web pages (then: playwright install chromium)
+voice = ["sherpa-onnx>=2.0", "sounddevice>=0.5", "numpy>=1.26"]  # speech to text on this computer
 dev = ["pytest>=7.4", "ruff>=0.4"]
 
 [project.scripts]

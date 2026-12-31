@@ -1,7 +1,8 @@
 """
 ``reflex shell`` - the interactive command bar, in the terminal.
 
-Type a request and press Enter. Lines starting with ":" are shell commands:
+Type a request and press Enter. Press Enter on an empty line to say it instead.
+Lines starting with ":" are shell commands:
 
     :help      this help
     :undo      reverse the last task (same as typing "undo that")
@@ -22,19 +23,23 @@ from reflex.cli.display import Display
 HELP = __doc__.split("Type a request", 1)[1].split("Ctrl+C", 1)[0]
 
 
-def run_shell(ui: Display, agent) -> int:
+def run_shell(ui: Display, agent, voice_model=None) -> int:
     from reflex.cli.main import _history, _skills, _tools
 
+    speech = None
     where = "sandbox" if agent.ctx.sandbox else agent.ctx.os_name
     ui.print(ui.c("Reflex shell", "bold") + ui.c(f"  ({where} · planner: {agent.llm.describe()})",
                                                  "dim"))
-    ui.print(ui.c("Type a request in plain English. :help for commands, :quit to leave.", "dim"))
+    ui.print(ui.c("Type a request in plain English, or press Enter to say it. "
+                  ":help for commands, :quit to leave.", "dim"))
     while True:
         try:
             line = input(ui.c("reflex> ", "bold", "cyan")).strip()
         except (EOFError, KeyboardInterrupt):
             ui.print()
             return 0
+        if not line and voice_model:
+            line, speech = _say(ui, agent, voice_model, speech)
         if not line:
             continue
         if line in (":q", ":quit", ":exit", "exit", "quit"):
@@ -53,6 +58,23 @@ def run_shell(ui: Display, agent) -> int:
             ui.print(f"Unknown command {line}. Type :help")
         else:
             _run_quiet(ui, agent, line)
+
+
+def _say(ui, agent, voice_model, speech):
+    """Listen for one request. The recogniser is loaded the first time and then kept."""
+    from reflex import voice
+    from reflex.cli.listen import Voice, listen_once, ready
+
+    try:
+        if speech is None:
+            if not ready(ui, voice_model):
+                return "", None
+            speech = Voice(voice_model)
+        names = voice.names_here(agent.ctx, [s.name for s in agent.skills.all()])
+        return listen_once(ui, speech, *names), speech
+    except voice.VoiceError as exc:
+        ui.print(ui.c(f"  {exc}", "red"))
+        return "", None
 
 
 def _run_quiet(ui, agent, request: str) -> None:

@@ -33,10 +33,13 @@ class AddArgs(BaseModel):
 
 
 def _cannot_add(args: AddArgs, ctx) -> str | None:
+    from reflex import moments
     from reflex.rules import Rule, cannot_read, planned  # only here: most requests are no rule
     from reflex.safety.policy import SafetyShield
 
     rule = planned(args.text, ctx)
+    if isinstance(rule, moments.Moment):
+        return moments.cannot(rule, ctx) or _there_already(rule, ctx)
     if not isinstance(rule, Rule):
         return rule or "That is not a rule."
     folder = ctx.resolve(rule.folder)
@@ -50,21 +53,26 @@ def _cannot_add(args: AddArgs, ctx) -> str | None:
     for what, to in rule.do:
         if what != "tell" and ctx.resolve(to) == folder:
             return f"The files are in {ctx.pretty(folder)} already, so there is nothing to {what}."
+    return _there_already(rule, ctx) or ((cannot_read(ctx) or None) if rule.slow else None)
+
+
+def _there_already(rule, ctx) -> str | None:
     for saved in ctx.rules.all():
-        if (saved.rule.when(), saved.rule.do) == (rule.when(), rule.do):
+        if (saved.rule.when(), saved.rule.then()) == (rule.when(), rule.then()):
             return (f"You have this rule already: it is rule {saved.id}"
                     + (f', and it is paused. Say "resume rule {saved.id}".'
                        if saved.state == "paused" else "."))
-    return (cannot_read(ctx) or None) if rule.slow else None
+    return None
 
 
-@register("rules.add", "Set up a rule for new files in a folder.", AddArgs, risk=Risk.CONFIRM,
+@register("rules.add", "Set up a rule: new files, time or battery.", AddArgs, risk=Risk.CONFIRM,
           undo=_undo, hidden=True, cannot=_cannot_add)
 def add(args: AddArgs, ctx) -> ToolResult:
-    from reflex.rules import planned
+    from reflex.rules import Rule, planned
 
     rule = planned(args.text, ctx)
-    number = ctx.rules.add(args.text, rule, ctx.resolve(rule.folder))
+    number = ctx.rules.add(args.text, rule,
+                           ctx.resolve(rule.folder) if isinstance(rule, Rule) else None)
     return ToolResult(
         output={"number": number}, inverse={"states": [(number, "removed")]},
         message=f"rule {number} is on: {rule.when()}, {rule.then()}. It works while the window "
@@ -108,11 +116,15 @@ class ListArgs(BaseModel):
 
 @register("rules.list", "Show the rules.", ListArgs, hidden=True)
 def show(args: ListArgs, ctx) -> ToolResult:
+    from reflex.rules import Rule
+
     lines = []
     for saved in ctx.rules.all():
-        files = ctx.rules.handled(saved.id)
+        of_files = isinstance(saved.rule, Rule)
+        count = ctx.rules.handled(saved.id) if of_files else ctx.rules.runs(saved.id)
+        what = ("file" if of_files else "run") + ("" if count == 1 else "s")
         lines.append(f"rule {saved.id} is {saved.state}: {saved.rule.when()}, "
-                     f"{saved.rule.then()}. {files} file{'' if files == 1 else 's'} so far")
+                     f"{saved.rule.then()}. {count} {what} so far")
     return ToolResult(
         output={"text": "\n".join(lines), "count": len(lines)},
         message="\n".join(lines) or 'you have no rules yet. Say for example: "whenever a PDF '

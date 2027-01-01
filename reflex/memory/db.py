@@ -109,6 +109,11 @@ CREATE TABLE IF NOT EXISTS rule_files (     -- what a rule has had, so that noth
     PRIMARY KEY (rule_id, name)
 );
 
+CREATE TABLE IF NOT EXISTS rule_next (      -- rules by time or battery (reflex/moments.py)
+    rule_id     INTEGER PRIMARY KEY,
+    at          REAL NOT NULL               -- the next time; battery: 1 after it ran, else 0
+);
+
 CREATE TABLE IF NOT EXISTS rule_runs (      -- episodes that no person asked for
     episode_id  INTEGER PRIMARY KEY,
     rule_id     INTEGER NOT NULL

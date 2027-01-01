@@ -187,10 +187,10 @@ def _only_opens(tool_name: str, args: dict[str, Any], request: str, ctx) -> bool
     if tool_name == "files.open":  # a folder opens in the file manager and starts nothing
         path = ctx.resolve(args.get("path", ""))
         return ctx.is_inside_home(path) and path.is_dir()
-    from reflex.everyday import app_to_open  # local import: it needs the skill library
+    from reflex.everyday import apps_to_open  # local import: it needs the skill library
 
     name = str(args.get("name", "")).strip().lower()
-    return bool(name) and name == app_to_open(request, ctx) and not ACTS_AT_ONCE.search(name)
+    return bool(name) and name in apps_to_open(request, ctx) and not ACTS_AT_ONCE.search(name)
 
 
 def _blocked_reason(tool_name: str) -> str:
@@ -212,14 +212,14 @@ def describe_effect(tool_name: str, args: dict[str, Any], ctx) -> str:
         return (f"run the tool you added, '{tool_name}' ({tool.description}), "
                 f"with {str(args)[:200]}")
     if tool_name == "rules.add":
-        from reflex.rules import Rule, planned  # local import: it needs the tools
+        from reflex.rules import planned  # local import: it needs the tools
 
         rule = planned(str(args.get("text")), ctx)
-        if not isinstance(rule, Rule):
+        if rule is None or isinstance(rule, str):
             return "set up a rule"
         return (f"from now on, {rule.when()}: {rule.then()}, without asking each time"
                 + (". The model on this PC looks at every new photo and PDF there"
-                   if rule.reads else ""))
+                   if getattr(rule, "reads", False) else ""))
     if tool_name == "ui.click":
         return f"press '{str(args.get('control') or args.get('element'))[:80]}' in the open window"
     if tool_name == "ui.save":

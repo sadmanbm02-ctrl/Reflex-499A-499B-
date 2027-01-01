@@ -306,10 +306,10 @@ def _together(asked: list[tuple[str, dict[str, Any]]], skills: SkillStore) -> Sk
                  os_tags=[], state="builtin")
 
 
-def app_to_open(request: str, ctx) -> str:
-    """The app, if opening it is all that the sentence asks for ("please open Photos")."""
-    found = _said(normalize_request(request).replace("\u2019", "'"), ctx)
-    return found[1]["app"].lower() if found and found[0] == "start_app" else ""
+def apps_to_open(request: str, ctx) -> set[str]:
+    """The apps an everyday sentence names: "please open Photos", "open Word and Excel"."""
+    return {values["app"].lower() for name, values in parts(
+        normalize_request(request).replace("\u2019", "'"), ctx) if name == "start_app"}
 
 
 def everyday(request: str, ctx, skills: SkillStore) -> SkillMatch | None:

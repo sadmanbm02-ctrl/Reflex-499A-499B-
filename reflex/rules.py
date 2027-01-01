@@ -17,12 +17,15 @@ import sys
 import time
 from collections import Counter
 from dataclasses import asdict, dataclass, field
+from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlsplit
 
 from reflex.core.schemas import EpisodeResult, Plan, Step
 from reflex.core.unclear import KINDS
 from reflex.llm.offline import LOCATIONS, location
+from reflex.moments import Moment, due
+from reflex.moments import understand as at_a_moment
 from reflex.tools.files import CATEGORIES
 
 LOOK_EVERY = 0.25  # seconds between two looks at the folders
@@ -99,7 +102,8 @@ _ORDERS = (r"(?:please |always |automatically )?(?:add|append|back ?up|close|com
            r"move|mute|notify|open|play|print|put|read|record|remind|remove|rename|resize|run|"
            r"save|scan|send|set|share|show|sort|"
            r"start|summari[sz]e|tell|trash|translate|turn|unzip|upload|write|zip)\b")
-_MAYBE = re.compile(r"\b(?:when|every ?time|each time|any ?time|as soon as|rules?\b)", re.I)
+_MAYBE = re.compile(r"\b(?:when|every|each|any ?time|as soon as|once\b|if\b|rules?\b|daily\b|"
+                    r"hourly\b|weekends\b|\w+days\b)", re.I)
 
 
 @dataclass
@@ -196,9 +200,9 @@ def order(request: str) -> Step | str | None:
     """The step for a request about rules, the reason why it cannot be done, or None."""
     if not _MAYBE.search(request):  # nearly every request: no pattern below is even compiled
         return None
-    rule = about(request) or understand(request)
+    rule = about(request) or at_a_moment(request) or understand(request)
     return Step(id="s1", tool="rules.add", args={"text": request}) if isinstance(
-        rule, Rule) else rule
+        rule, (Rule, Moment)) else rule
 
 
 def understand(request: str) -> Rule | str | None:
@@ -244,10 +248,10 @@ def understand(request: str) -> Rule | str | None:
                 name=(said.get("name") or "").strip('"'), columns=columns)
 
 
-def planned(text: str, ctx) -> Rule | str | None:
+def planned(text: str, ctx) -> Rule | Moment | str | None:
     """Like ``understand``, and the rule knows what its table gets: the columns of the table that
     is there, or those of the sentence, or the usual ones."""
-    rule = understand(text)
+    rule = at_a_moment(text) or understand(text)
     if not isinstance(rule, Rule) or not (to := dict(rule.do).get("add")):
         return rule
     if ctx.resolve(to).exists():
@@ -405,7 +409,7 @@ def which(number: str | None) -> int:
 class Saved:
     id: int
     text: str
-    rule: Rule
+    rule: Rule | Moment
     state: str
 
 
@@ -419,12 +423,19 @@ class Rules:
         self.db = db
 
     def all(self, *states: str) -> list[Saved]:
-        return [Saved(r["id"], r["text"], Rule(**json.loads(r["rule"])), r["state"])
+        return [Saved(r["id"], r["text"], (Moment if "tell" in rule else Rule)(**rule), r["state"])
                 for r in self.db.query("SELECT * FROM rules ORDER BY id")
-                if r["state"] in (states or ("on", "paused"))]
+                if r["state"] in (states or ("on", "paused")) and (rule := json.loads(r["rule"]))]
 
-    def add(self, text: str, rule: Rule, folder: Path) -> int:
-        there = _inside(folder, rule)  # a rule is for what comes from now on
+    def for_files(self, *states: str) -> list[Saved]:
+        return [saved for saved in self.all(*states) if isinstance(saved.rule, Rule)]
+
+    def runs(self, number: int) -> int:
+        return self.db.query("SELECT COUNT(*) AS n FROM rule_runs WHERE rule_id=?",
+                             (number,))[0]["n"]
+
+    def add(self, text: str, rule: Rule | Moment, folder: Path | None) -> int:
+        there = _inside(folder, rule) if folder else []  # a rule is for what comes from now on
         # paused until they are noted: a window that is open could else take them
         number = self.db.execute("INSERT INTO rules (text, rule, state) VALUES (?,?,'paused')",
                                  (text, json.dumps(asdict(rule)))).lastrowid
@@ -437,6 +448,7 @@ class Rules:
     def change(self, number: int, state: str) -> None:
         self.db.execute("UPDATE rules SET state=? WHERE id=?", (state, number))
         if state == "on":  # the files that made it pause do not count a second time
+            self.db.execute("DELETE FROM rule_next WHERE rule_id=?", (number,))
             self.db.execute("UPDATE rule_files SET at=at-? WHERE rule_id=? AND at>?",
                             (MINUTES * 60, number, time.time() - MINUTES * 60))
 
@@ -547,8 +559,10 @@ class _Look:
     waiting: dict[str, tuple[int, int, float]] = field(default_factory=dict)
 
 
-def title(saved: Saved, files: list[Path]) -> str:
+def title(saved: Saved, files: list[Path] | None) -> str:
     """What a run of a rule is called in the history and in the windows."""
+    if files is None:
+        return f"rule {saved.id}: {saved.rule.when()}"
     return f"rule {saved.id}: {names(files) or 'paused'}"
 
 
@@ -567,17 +581,23 @@ class Watcher:
         self._looks: dict[int, _Look] = {}
         self._held: dict[int, tuple[float, str]] = {}  # rule -> (look again at, why it waits)
         self._tries: Counter = Counter()
+        self.clock = datetime.now
 
     @property
     def waits(self) -> str:
         """Which rules have new files but cannot go on, and why."""
         return " ".join(f"Rule {n} waits: {why}." for n, (_, why) in self._held.items() if why)
 
-    def look(self) -> tuple[Saved, list[Path]] | None:
-        """A rule and the new files that are ready for it. They are marked as its own."""
+    def look(self) -> tuple[Saved, list[Path] | None] | None:
+        """A rule and the new files that are ready for it, marked as its own; no list for a rule
+        by time or battery whose moment has come."""
+        on = self.rules.all("on")
+        if moments := [saved for saved in on if isinstance(saved.rule, Moment)]:
+            if now := due(moments, self.rules.db, self.router.ctx, self.clock()):
+                return now, None
         # What only copies or tells comes before what takes the file away, and "a receipt" or "a
         # file with invoice in its name" before "a photo".
-        on = sorted(self.rules.all("on"), key=lambda s: (
+        on = sorted((saved for saved in on if isinstance(saved.rule, Rule)), key=lambda s: (
             "move" in dict(s.rule.do), not (s.rule.reads or s.rule.name)))
         self._held = {s.id: self._held[s.id] for s in on if s.id in self._held}
         owed: set[Path] = set()  # what a rule before still has to read must stay where it is
@@ -646,14 +666,19 @@ class Watcher:
         self.rules.turn(saved.id, [n for n, (size, _) in known.items() if size > 0], -1)
         return ready
 
-    def run(self, saved: Saved, files: list[Path]) -> EpisodeResult:
-        """Run a rule on these files; without files, pause it because too many came."""
+    def run(self, saved: Saved, files: list[Path] | None) -> EpisodeResult:
+        """Run a rule on these files; with an empty list, pause it because too many came."""
         return self.router.handle(title(saved, files),
                                   run=lambda *args: self._run(saved, files, *args))
 
-    def _run(self, saved: Saved, files: list[Path], request: str, episode_id: int,
+    def _run(self, saved: Saved, files: list[Path] | None, request: str, episode_id: int,
              timer) -> EpisodeResult:
         self.rules.db.execute("INSERT INTO rule_runs VALUES (?,?)", (episode_id, saved.id))
+        if files is None:  # the shield reads the person's own words: "open Word"
+            plan = Plan(plan_id=f"rule_{saved.id}", rung="R0",
+                        steps=saved.rule.steps(self.router.ctx))
+            return self.router._result(request, "R0", self.router._execute(
+                plan, saved.rule.do, episode_id, timer, self.executor), plan)
         if not files:
             self.rules.change(saved.id, "paused")
             return EpisodeResult(
@@ -685,7 +710,7 @@ class Watcher:
                                             "column says why"] if look else [])]
             out.records[:0] = looked
         # What a rule puts into a folder starts no other rule: two of them could go on forever.
-        for other in self.rules.all():
+        for other in self.rules.for_files():
             folder = self.router.ctx.resolve(other.rule.folder)
             for path in made:
                 if path.parent == folder and path.exists():

@@ -73,8 +73,10 @@ def treat(router, result: EpisodeResult, episode_id: int, timer) -> EpisodeResul
 
         router.on_event(f"repair: {finding.offer}")
         changes = len(journal.entries(episode_id))
+        # the Shield closes only programs that a person named: the offer named it and got a yes
         out = executor.run(Plan(plan_id=f"{result.plan.plan_id}-{step.id}", rung=result.rung,
-                                steps=[step]), result.request, episode_id, approved=True)
+                                steps=[step]), f"{result.request}: {finding.offer}", episode_id,
+                           approved=True)
         timer.add("act", out.act_ms)
         timer.add("verify", out.verify_ms)
         result.steps += out.records

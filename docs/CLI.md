@@ -1,4 +1,15 @@
-# `reflex` command-line reference
+# How to use Reflex: typed, spoken or in the window
+
+One agent, three ways in. They share the skills, the safety rules, the history and the undo, so a request learned in one is known in the others.
+
+| You want to | Use | Section |
+|---|---|---|
+| type one request, or call Reflex from a script | `reflex "Mute the sound"` | [`reflex run`](#reflex-run-request--y---json) |
+| type several | `reflex shell`, or a list from a pipe: `reflex run -` | [`reflex shell`](#reflex-shell--y) |
+| speak | `reflex listen`, or hold `Ctrl+Alt+R` while the window is open | [`reflex listen`](#reflex-listen--y---text---setup---check---wav-file) |
+| see every step, approve with a button | `reflex gui` | [The window](#the-window) |
+
+# Command-line reference
 
 Run `reflex --help` or `reflex <command> --help` for the built-in help. `python -m reflex` is the same as `reflex`.
 
@@ -17,9 +28,27 @@ Run `reflex --help` or `reflex <command> --help` for the built-in help. `python 
 
 ### `reflex run REQUEST [-y] [--json]`
 
-Runs one request. Real desktop launches through `apps.open` or `files.open` require approval, including during skill replay. The sandbox simulates these launches. Confirm-tier steps ask `Proceed? [y/N]`. With `-y` they are approved automatically; Blocked steps are still refused. A saved skill that changes something is replayed only for the same words, in any order; a new wording asks the model once, which takes about a second.
+Runs one request. A request in quotes needs no `run`:
 
-With the local model, a plan that changes something gets a second, short question to the same model: does it do what was asked? If the answer is not a clear yes, Reflex shows the steps and asks `Proceed? [y/N]`. `-y` does not answer this one, a run without a terminal stops, and such a plan is never learned as a skill. The local model also likes to add a notification, a file write, a clipboard copy or an "open" step: if your request has no word for one, nothing else needs it and another step remains, Reflex leaves it out, says so and does not learn a skill from that run. It can be wrong about unusual wording; say "notify", "write", "copy to the clipboard" or "open" and the step stays. The check can be wrong both ways (numbers in `docs/499B/results/plan-*.md`). `--json` prints the full `EpisodeResult`.
+```bash
+reflex "Set the volume to 30% and turn on dark mode"
+```
+
+A single unknown word is never sent to the model: `reflex histroy` stops with "did you mean 'history'?".
+
+`reflex run -` reads requests from a pipe, one per line, and stops at the first that does not succeed. A line of the list never answers a question, so a step that needs approval stops the list unless you add `-y`.
+
+```powershell
+Get-Content requests.txt | reflex run -
+```
+
+```bash
+reflex run - < requests.txt
+```
+
+Real desktop launches through `apps.open` or `files.open` require approval, including during skill replay. The sandbox simulates these launches. Confirm-tier steps ask `Proceed? [y/N]`. With `-y` they are approved automatically; Blocked steps are still refused. A saved skill that changes something is replayed only for the same words, in any order; a new wording asks the model once, which takes about a second.
+
+With the local model, a plan that changes something gets a second, short question to the same model: does it do what was asked? If the answer is not a clear yes, Reflex shows the steps and asks `Proceed? [y/N]`. `-y` does not answer this one, a run without a terminal stops, and such a plan is never learned as a skill. The local model also likes to add a notification, a file write, a clipboard copy or an "open" step: if your request has no word for one, nothing else needs it and another step remains, Reflex leaves it out, says so and does not learn a skill from that run. It can be wrong about unusual wording; say "notify", "write", "copy to the clipboard" or "open" and the step stays. The check can be wrong both ways (numbers in `docs/499B/results/plan-*.md`). `--json` prints the full `EpisodeResult` and nothing else; questions, warnings and progress go to the error stream. With `run -` you get one object per line.
 
 ```bash
 reflex --sandbox run "Move all PDF files from Downloads to the Desktop"
@@ -29,13 +58,32 @@ reflex --sandbox run "Move all PDF files from Downloads to the Desktop"
 reflex run --json "What is using my RAM?"
 ```
 
-Exit codes: `0` done, `1` failed, `2` blocked, declined or asked back.
+Exit codes: `0` done, `1` failed, `2` blocked, declined, asked back or typed wrong.
+
+`undo`, `history`, `skills`, `tools`, `habits`, `doctor`, `config`, `models` and `listen` take `--json` too.
 
 Requests in a Blocked category ("Format the C drive", "Turn off the firewall", ...) are refused before planning, with zero model calls.
 
 ### `reflex shell [-y]`
 
 Interactive prompt (the command bar). Type requests. Commands: `:help`, `:undo`, `:history`, `:skills`, `:tools`, `:quit`. Ctrl+C during a task triggers the kill switch.
+
+An empty line listens: press Enter, speak, stop. It needs the speech model of `reflex listen`.
+
+### `reflex listen [-y] [--text] [--setup] [--check] [--wav FILE]`
+
+Say one request and stop talking; Reflex writes down what it heard and runs it. Enter ends the listening at once.
+
+* **Set it up once:** `pip install -e ".[voice]"`, then `reflex listen --setup`. It downloads the speech model Parakeet TDT 0.6B v3 (488 MB, from github.com/k2-fsa/sherpa-onnx, licence CC BY 4.0) after you say yes. On Ubuntu also `sudo apt install libportaudio2`.
+* **Private.** The sound is turned into text on your computer and is never saved. The microphone is open only while Reflex says "Listening". There is no wake word.
+* **A voice cannot approve.** Steps that need a yes still wait for a key or a click.
+* **Spelling.** Numbers become digits ("thirty percent" is 30%), and folders and apps on this computer keep their own spelling (CSE499, Visual Studio Code).
+* `--text` only prints what was heard, `--wav FILE` takes a 16 kHz mono recording in place of the microphone.
+* `--check` shows 20 sentences to read aloud and counts how many arrive exactly. Do this first: it is the only way to know how well it hears *you* in *your* room.
+
+How well it hears, on recordings that are not ours: on 300 spoken assistant commands from the public SLURP set, 9.4% of the words were wrong and 63% of the sentences arrived exactly; on ten Bengali speakers of the Speech Accent Archive reading a text, 3.0% of the words were wrong. Turning a sentence into text takes about 0.07 s. Requests have to be in English.
+
+A terminal cannot tell when a key is let go, so `reflex listen` waits for a short silence. Holding a key is faster: see the window.
 
 ### `reflex undo`
 
@@ -87,7 +135,7 @@ Runs `bench/run.py` (needs a clone of the repository). Same as `python -m bench.
 
 ### `reflex doctor`
 
-Shows the OS, adapter, home folder, database, planner, whether the local model is ready (Ollama running and the model downloaded), what this machine can do, and which optional packages are installed.
+Shows the OS, adapter, home folder, database, planner, whether the local model and the speech model are ready, what this machine can do, and which optional packages are installed.
 
 ### `reflex models`
 
@@ -97,9 +145,24 @@ Lists the models Ollama has downloaded on this computer and marks the configured
 
 Prints the active configuration as JSON.
 
-## The window (CSE499B)
+## The window
 
-`reflex gui` (add the global options before it, e.g. `reflex --sandbox gui`) opens a window over the same agent: type a request and press Enter, approve or decline Confirm-tier steps in the window, Stop or Esc to cancel, Undo to reverse. The status bar shows the rung, time and model calls. On Ubuntu install Tkinter first: `sudo apt install python3-tk`.
+`reflex gui` opens it (`pip install -e ".[gui]"`; global options go before it, so `reflex --sandbox gui` is the safe way to try). Type a request and press Enter, or hold a key and speak.
+
+| Key | What it does |
+|---|---|
+| Enter | Run the request |
+| `Ctrl+Space`, held | Speak; it runs when you let go. A short press listens until you stop talking |
+| `Ctrl+Alt+R`, held, in any program | The same, without leaving that program. A small strip shows what was heard; the program in front keeps the keyboard, so "make the second line bold" means that one |
+| `Ctrl+Enter` | Approve the step shown. The button does not react in the first 0.4 s, so a key meant for something else cannot approve |
+| Esc | Stop, and "no" to an open question |
+| Up, Down | Earlier requests |
+
+**The line** in the middle is the run as it happens: to the right is time in milliseconds, up is the rung of the ladder (R0 to R3). A learned request is a short flat line; the grey line behind it is how long the same request took the first time. When a step waits for your approval the line stops at an open switch, and undo runs it backwards.
+
+* The small strip and `Ctrl+Alt+R` work on Windows. Change the key with `talk_hotkey` in `reflex.toml`.
+* **Ubuntu:** Wayland gives programs no global keys. Add one yourself: Settings > Keyboard > View and Customise Shortcuts > Custom Shortcuts, command `gnome-terminal -- /full/path/to/.venv/bin/reflex listen` (we have not tried this on a real desktop yet). In the window `Ctrl+Space` works as on Windows. On Ubuntu the window has been tested with its automatic tests, not yet by hand on a desktop.
+* Without PySide6, or with `reflex gui --classic`, you get the plain window of CSE499B (Ubuntu: `sudo apt install python3-tk`).
 
 Web, data and model requests need `pip install -e ".[ml]"`, for example `reflex --sandbox run "Fetch the wine dataset, split it 80/10/10 and train a random forest on it"`.
 

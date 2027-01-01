@@ -1,8 +1,8 @@
 # Reflex
 
-**A self-learning, low-latency desktop autopilot for Windows and Linux, with a command line and a window.**
+**A self-learning, low-latency desktop autopilot for Windows and Linux. Type to it, talk to it, or use its window.**
 
-Type a request in plain English. Reflex does the PC work, checks that it worked, and learns the task, so a matching repeat can skip the model call.
+Ask in plain English. Reflex does the PC work, checks that it worked, and learns the task, so a matching repeat can skip the model call.
 
 ```text
 reflex> Make a folder called CSE499 on the Desktop and move every PDF from Downloads into it
@@ -29,7 +29,7 @@ reflex> Format the C drive
 | **Team** | Md. Sadman Bin Murtoza (2232901642), Md. Naeem Mia (2311614043) |
 | **Supervisor** | Dr. Mohammad Ashrafuzzaman Khan (AzK) |
 | **Platforms** | Windows 11 and Ubuntu (24.04 LTS and 26.04), one shared Python core |
-| **Status** | CSE499A submitted as v0.2.1. This branch is CSE499B, version 1.0.1 (29 December 2026): 51 tools, all four rungs, a window (`reflex gui`), web pages, datasets and model training. All 840 runs of the comparison are done, 420 on Ubuntu and 420 on Windows 11 ([what was done for 499B](docs/499B/README.md)) |
+| **Status** | CSE499A submitted as v0.2.1. This branch is version 1.1.0, still in work: voice, a new window and a faster command line ([what is new](CHANGELOG.md)). The results below belong to CSE499B, version 1.0.1 (29 December 2026): 51 tools, all four rungs, a window (`reflex gui`), web pages, datasets and model training. All 840 runs of the comparison are done, 420 on Ubuntu and 420 on Windows 11 ([what was done for 499B](docs/499B/README.md)) |
 
 **Final materials, CSE499B** · [Report](docs/499B/report/CSE499B_Report.pdf) · [IEEE single column](docs/499B/report/CSE499B_Report_IEEE.pdf) · [Overleaf projects](docs/499B/report/overleaf/) · [Slides with speaker notes](docs/499B/presentation/Reflex_CSE499B_Final_Presentation.pptx) · [Slide PDF](docs/499B/presentation/Reflex_CSE499B_Final_Presentation.pdf)
 
@@ -90,10 +90,22 @@ reflex --sandbox shell
 **Use it on your real desktop.** Confirm-tier actions always ask first:
 
 ```bash
-reflex run "Set the volume to 30% and turn on dark mode"
+reflex "Set the volume to 30% and turn on dark mode"
 ```
 
 `python -m reflex ...` works everywhere that `reflex ...` does.
+
+### Three ways to use it
+
+All three use the same agent, the same skills, the same safety rules and the same undo. Take the one you like.
+
+| | How | A request it has learned | A new request |
+|---|---|---|---|
+| **Command line** | `reflex "Mute the sound"`, `reflex shell`, or a list of requests from a pipe: `reflex run -` | 0.36 s | 1.07 s |
+| **Voice** | `reflex listen`, or hold `Ctrl+Alt+R` in any program while the window is open (Windows) | 0.06 s | 0.74 s |
+| **Window** | `reflex gui`: type, or hold `Ctrl+Space` and speak; Approve, Stop and Undo are buttons | 0.01 s | 0.68 s |
+
+Medians of the same seven requests in the sandbox, five of them new to Reflex, with `qwen3:8b` already loaded on our laptop (RTX 5070 Ti Laptop). The clock runs from Enter, or from letting go of the key, until Reflex has finished. On the command line about 0.3 s of it is the start of the program, which `reflex shell`, the key and the window do not pay each time. Voice needs one download of 488 MB and then works offline.
 
 ---
 
@@ -131,7 +143,7 @@ A request moves up only on a specific signal: no skill matches, a slot is missin
 
 ```text
 ┌────────────────────────────── INTERFACE ───────────────────────────────┐
-│  reflex run · reflex shell · reflex gui · confirm prompts · undo       │
+│  typed (run, shell) · spoken (listen) · window (gui) · confirm · undo  │
 └────────────────────────────────────┬───────────────────────────────────┘
 ┌────────────────────── REFLEX CORE (OS-neutral Python) ─────────────────┐
 │  Router (Reflex Ladder) ─► Planner ─► Safety Shield ─► Executor+Verify │
@@ -170,13 +182,15 @@ reflex/
 │   ├── llm/          client.py (local Qwen via Ollama), grammar.py, offline.py, prompts/
 │   ├── ml/           worker.py (training in a process of its own, so it can be stopped)
 │   ├── baselines/    tool_react.py (B2), vision_react.py (B1), for the evaluation
-│   ├── cli/          main.py, shell.py, display.py, demo.py
-│   ├── gui.py        the window (reflex gui)
+│   ├── cli/          main.py, shell.py, listen.py, display.py, demo.py
+│   ├── voice.py      speech to text on this computer
+│   ├── window.py     the window (reflex gui); strip.py draws its line, session.py runs the work
+│   ├── gui.py        the plain window without extra packages (reflex gui --classic)
 │   ├── app.py        build_reflex(): wires everything together
 │   └── config.py     reflex.toml loading
 ├── bench/            tasks/ (16 development, 35 test, 13 + 9 safety, 13 + 22 repair), setup/,
 │                     checkers/, site/ (local web pages), run.py, rounds.py, analyze.py
-├── tests/            1,093 tests incl. the six acceptance tests from Appendix A.5
+├── tests/            more than 1,200 tests incl. the six acceptance tests from Appendix A.5
 ├── docs/             proposal, setup guide, architecture, CLI reference, demo guide,
 │                     pilot results, final report, presentation slides; 499B/ for CSE499B
 ├── reflex.toml       models, thresholds, hotkeys, budget cap
@@ -192,9 +206,11 @@ New to the project? Start with [`HANDOFF.md`](HANDOFF.md).
 
 | Command | What it does |
 |---|---|
-| `reflex run "<request>"` | Carry out one request. `-y` approves Confirm-tier steps; `--json` prints machine-readable output |
+| `reflex "<request>"` | Carry out one request (short for `reflex run "<request>"`). `-y` approves Confirm-tier steps; `--json` prints machine-readable output |
+| `reflex run -` | Carry out requests from a pipe or a file, one per line; stops at the first that does not succeed |
+| `reflex listen` | Say one request; it runs when you stop talking (`--setup` downloads the speech model, `--check` tests how well it hears you) |
 | `reflex shell` | Interactive prompt. Type requests; `:undo`, `:history`, `:skills`, `:tools`, `:quit` |
-| `reflex gui` | The same agent in a window, with buttons for approve, decline, stop and undo (CSE499B) |
+| `reflex gui` | The same agent in a window: type or hold to talk, with buttons for approve, decline, stop and undo |
 | `reflex undo` | Reverse the last task as one unit (same as typing "undo that") |
 | `reflex history [-n N]` | Recent requests with rung, latency and model calls |
 | `reflex skills [list\|show\|name\|pin\|forget]` | Manage learned skills, e.g. `reflex skills name make_dir_find_move "lab mode"` |
@@ -210,7 +226,7 @@ New to the project? Start with [`HANDOFF.md`](HANDOFF.md).
 
 Global options go **before** the command: `--sandbox [DIR]`, `--provider auto|ollama|offline|openai_compat|anthropic`, `--config FILE`, `--no-color`, `-v`.
 
-Exit codes: `0` success, `1` failed, `2` blocked, declined or asked back. Scripts can rely on these.
+Every command that shows something takes `--json`. Exit codes: `0` success, `1` failed, `2` blocked, declined, asked back or typed wrong. Scripts can rely on these.
 
 Full reference: [`docs/CLI.md`](docs/CLI.md).
 

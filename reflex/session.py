@@ -43,7 +43,7 @@ class Worker:
                 request = self.jobs.get(timeout=LOOK_EVERY)
             except queue.Empty:
                 try:
-                    found, now = self.agent.watcher.look(), ""
+                    found, now = self.agent.watcher.look(), self.agent.watcher.waits
                 except Exception as exc:
                     found, now = None, f"The rules do not work: {type(exc).__name__}: {exc}"
                 if now and now != trouble:  # told once, not twice a second

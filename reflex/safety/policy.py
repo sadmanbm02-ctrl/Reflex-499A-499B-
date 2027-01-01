@@ -212,11 +212,14 @@ def describe_effect(tool_name: str, args: dict[str, Any], ctx) -> str:
         return (f"run the tool you added, '{tool_name}' ({tool.description}), "
                 f"with {str(args)[:200]}")
     if tool_name == "rules.add":
-        from reflex.rules import Rule, understand  # local import: it needs the tools
+        from reflex.rules import Rule, planned  # local import: it needs the tools
 
-        rule = understand(str(args.get("text")))
+        rule = planned(str(args.get("text")), ctx)
+        if not isinstance(rule, Rule):
+            return "set up a rule"
         return (f"from now on, {rule.when()}: {rule.then()}, without asking each time"
-                if isinstance(rule, Rule) else "set up a rule")
+                + (". The model on this PC looks at every new photo and PDF there"
+                   if rule.reads else ""))
     if tool_name == "ui.click":
         return f"press '{str(args.get('control') or args.get('element'))[:80]}' in the open window"
     if tool_name == "ui.save":

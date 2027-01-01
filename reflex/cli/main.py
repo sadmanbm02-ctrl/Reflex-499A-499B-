@@ -482,9 +482,16 @@ def _watch(ui: Display, agent, as_json: bool) -> int:
         return EXIT_FAILED
     if not as_json:
         ui.print(f"{count} rule(s) on. New files are handled while this runs; Ctrl+C ends it.")
+    told = ""
     with contextlib.suppress(KeyboardInterrupt):
         while not agent.killswitch.triggered:
-            if not (found := agent.watcher.look()):
+            found = agent.watcher.look()
+            if (waits := agent.watcher.waits) != told:
+                told = waits
+                if waits:
+                    print(time.strftime("%H:%M:%S  ") + waits, flush=True,
+                          file=sys.stderr if as_json else sys.stdout)
+            if not found:
                 time.sleep(LOOK_EVERY)
                 continue
             result = handle_with_killswitch(agent, "", found)

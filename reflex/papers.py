@@ -99,6 +99,7 @@ class Paper:
     problems: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
     failed: bool = False
+    broken: bool = False  # failed because of the file itself: another try gives the same
     digest: str = ""
 
     @property
@@ -578,7 +579,8 @@ def _one(file: Path, columns: list[str], read: Read) -> Paper:
                 paper.problems += _two_readings(paper, first, closer, columns)
         return paper
     except Exception as exc:  # one bad paper must not cost the others
-        return Paper(file, problems=[f"could not be read: {exc}"], failed=True)
+        return Paper(file, problems=[f"could not be read: {exc}"], failed=True,
+                     broken=isinstance(exc, Unreadable))
 
 
 def _together(papers: list[Paper], columns: list[str]) -> None:

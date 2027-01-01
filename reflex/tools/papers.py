@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field, field_validator
 from pydantic.json_schema import SkipJsonSchema
 
 from reflex.adapters.base import NotSupported
+from reflex.core.context import Cancelled
 from reflex.core.schemas import ToolResult
 from reflex.tools.files import _as_list, _unique
 from reflex.tools.registry import register
@@ -148,7 +149,7 @@ def to_table(args: ToTableArgs, ctx) -> ToolResult:
     add = args.add and dest.exists()
     columns = table_columns(dest) if add else args.columns
     papers = read_papers(files, columns, ctx.reader(), ctx.cancelled, ctx.progress)
-    if all(p.failed for p in papers):
+    if all(p.failed for p in papers) and not (args.add and all(p.broken for p in papers)):
         return ToolResult(ok=False, message=f"{files[0].name}: {papers[0].problems[0]}")
     if add:
         rows = {"added": add_to_table(dest, columns, papers)}
@@ -176,16 +177,21 @@ class FindArgs(BaseModel):
 @register("papers.find", "Which of these files are receipts, invoices or bills.", FindArgs,
           hidden=True, cannot=_cannot_read, outputs=["paths", "unread"])
 def find(args: FindArgs, ctx) -> ToolResult:
-    from reflex.papers import is_money, open_paper
+    from reflex.papers import Unreadable, is_money, open_paper
 
-    read, found, unread = ctx.reader(), [], []
+    read, found, unread, trouble = ctx.reader(), [], [], None
     for file in map(ctx.resolve, args.files):
+        if ctx.cancelled():
+            raise Cancelled()
         try:
-            paper = open_paper(file)
+            if is_money(open_paper(file), read):
+                found.append(str(file))
+        except Cancelled:
+            raise
         except Exception as exc:  # a damaged file is not the end of the others
             unread.append(f"{file.name} could not be read: {exc}")
-            continue
-        if is_money(paper, read):
-            found.append(str(file))
+            trouble = trouble if isinstance(exc, Unreadable) else exc
+    if trouble and len(unread) == len(args.files):  # the model is away, the files may be fine
+        raise trouble
     return ToolResult(output={"paths": found, "unread": unread},
                       message=f"{len(found)} of {len(args.files)} are receipts or invoices")

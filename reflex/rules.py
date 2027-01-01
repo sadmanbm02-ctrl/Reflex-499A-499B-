@@ -4,9 +4,8 @@ Rules: "whenever a PDF lands in Downloads, move it to Documents/PDFs".
 One thing can start a rule, a new file in a folder, and the list of what it may do is closed:
 move it, copy it, add it to a table, tell you, or two of these. The sentence is read by patterns,
 not by a model, so the question before a rule is added says exactly what will happen each time.
-Only a rule about receipts or a table waits for a model: that one reads. Rules work
-while the window or ``reflex watch`` is open;
-nothing stays behind in the background.
+Only a rule about receipts or a table waits for a model: that one reads. Rules work while
+the window or ``reflex watch`` is open; nothing stays behind in the background.
 """
 
 from __future__ import annotations
@@ -16,8 +15,10 @@ import os
 import re
 import sys
 import time
+from collections import Counter
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from reflex.core.schemas import EpisodeResult, Plan, Step
 from reflex.core.unclear import KINDS
@@ -25,6 +26,7 @@ from reflex.llm.offline import LOCATIONS, location
 from reflex.tools.files import CATEGORIES
 
 LOOK_EVERY = 0.25  # seconds between two looks at the folders
+FULL = 60  # seconds between two full looks at a folder that did not change
 QUIET = 0.5  # a file is complete when it stayed the same this long and nobody writes to it
 AT_ONCE = 20  # files in one run, so that a typed request never waits long
 READ_AT_ONCE = 4  # the same for papers, which take about two seconds each
@@ -74,7 +76,7 @@ _ONE = (rf"(?:it|them|that|this|those|(?:the|that|this|those|each|every) (?:new 
 _ADD = r"(?:add|append|put|enter|log|record|write|save|list|collect)(?: down)?"
 _TABLE = (r"(?:(?:the|my|an?|one) )?(?:"
           r"(?:(?:excel |csv )?(?:file|table|sheet|spread ?sheet|list) (?:called |named )?)?"
-          r'(?P<file>"[^"]+\.(?:xlsx|csv)"|(?:[^\s"]+ slash )*(?:[\w&-]+ ){0,2}[^\s"]+\.'
+          r'(?P<file>"[^"]+\.(?:xlsx|csv)"|(?:[^\s"]+ slash )*(?:[\w&./\\~-]+ ){0,2}[^\s"]+\.'
           r"(?:xlsx|csv))|(?:(?P<named>(?!excel\b|csv\b|new\b)[\w&-]+) )?"
           r"(?:excel(?: file| table| sheet| list)?|table|spread ?sheet|sheet|list|csv file))"
           rf"(?: (?:in|inside|on) (?P<in>{_PLACE}))?")
@@ -137,6 +139,12 @@ class Rule:
         it = [names(files), "them" if len(files) > 1 else "it"]
         return " and ".join(text.replace("{}", it[i > 0], 1) for i, text in enumerate(done))
 
+    def _told(self, files: list[Path]) -> str:
+        if not self.slow:
+            return f"New in {self.folder}: {names(files)}"
+        done = self.did(files)
+        return done[0].upper() + done[1:]
+
     def fits(self, name: str) -> bool:
         low = name.lower()
         return (not low.startswith((".", "~$")) and not low.endswith(_UNFINISHED)
@@ -171,7 +179,7 @@ class Rule:
         if ["tell", ""] in self.do:
             steps.append(Step(id=f"s{len(steps) + 1}", tool="notify.send",
                               after=[s.id for s in steps],
-                              args={"message": f"New in {self.folder}: {names(files)}"}))
+                              args={"message": self._told(files)}))
         return steps
 
 
@@ -404,6 +412,9 @@ class Saved:
 class Rules:
     """Kept in the database that all ways of using Reflex share."""
 
+    # claimed long ago and never finished: Reflex was closed meanwhile, or the run failed
+    _FREE = "(at < 0 AND at > ?)"
+
     def __init__(self, db):
         self.db = db
 
@@ -413,46 +424,71 @@ class Rules:
                 if r["state"] in (states or ("on", "paused"))]
 
     def add(self, text: str, rule: Rule, folder: Path) -> int:
-        number = self.db.execute("INSERT INTO rules (text, rule) VALUES (?,?)",
+        there = _inside(folder, rule)  # a rule is for what comes from now on
+        # paused until they are noted: a window that is open could else take them
+        number = self.db.execute("INSERT INTO rules (text, rule, state) VALUES (?,?,'paused')",
                                  (text, json.dumps(asdict(rule)))).lastrowid
-        for name, size, mtime in _inside(folder, rule):  # a rule is for what comes from now on
-            self.seen(number, name, size, mtime)
+        for name, size, mtime in there:
+            if size:  # an empty one can be a download that has just begun
+                self.seen(number, name, size, mtime)
+        self.change(number, "on")
         return number
 
     def change(self, number: int, state: str) -> None:
         self.db.execute("UPDATE rules SET state=? WHERE id=?", (state, number))
+        if state == "on":  # the files that made it pause do not count a second time
+            self.db.execute("UPDATE rule_files SET at=at-? WHERE rule_id=? AND at>?",
+                            (MINUTES * 60, number, time.time() - MINUTES * 60))
 
     def seen(self, number: int, name: str, size: int, mtime: int, at: float = 0) -> bool:
-        """Note a file. False if this rule, also one in another window, has had it already."""
+        """Note a file. False if it is not new for this rule, also when the same rule in another
+        window was faster. ``at``: when it was handled; below zero: claimed then, not done yet."""
         return self.db.execute(
             "INSERT INTO rule_files VALUES (?,?,?,?,?) ON CONFLICT (rule_id, name) DO UPDATE SET "
-            "size=excluded.size, mtime=excluded.mtime, at=excluded.at "
-            "WHERE size != excluded.size OR mtime != excluded.mtime",
-            (number, name, size, mtime, at)).rowcount == 1
+            "size=excluded.size, mtime=excluded.mtime, at=excluded.at WHERE size < 0 AND "
+            f"(-size, mtime) != (excluded.size, excluded.mtime) OR {self._FREE}",
+            (number, name, size, mtime, at, AGAIN - time.time())).rowcount == 1
 
     def known(self, number: int) -> dict[str, tuple[int, int]]:
+        """name -> (size, time) of what is not new; a size below zero: gone from the folder."""
         return {r["name"]: (r["size"], r["mtime"]) for r in self.db.query(
-            "SELECT name, size, mtime FROM rule_files WHERE rule_id=?", (number,))}
+            f"SELECT name, size, mtime FROM rule_files WHERE rule_id=? AND NOT {self._FREE}",
+            (number, AGAIN - time.time()))}
+
+    def turn(self, number: int, names: list[str], sign: int) -> None:
+        """Note that files are gone from the folder (-1) or back in it (1)."""
+        if names:
+            self.db.execute("UPDATE rule_files SET size=?*abs(size) WHERE rule_id=? AND name IN "
+                            "(SELECT value FROM json_each(?))", (sign, number, json.dumps(names)))
+
+    def settle(self, number: int, files: list[Path], at: float) -> None:
+        for path in files:
+            self.db.execute("UPDATE rule_files SET at=? WHERE rule_id=? AND name=?",
+                            (at, number, path.name))
+
+    def owed(self, number: int) -> set[str]:
+        """The files that were begun, or that are tried again later."""
+        return {r["name"] for r in self.db.query(
+            "SELECT name FROM rule_files WHERE rule_id=? AND at<0", (number,))}
 
     def handled(self, number: int, since: float = 0) -> int:
-        return self.db.query("SELECT COUNT(*) AS n FROM rule_files WHERE rule_id=? AND at>?",
+        """How many files it has done; with ``since`` also those that are not finished."""
+        at = "abs(at)" if since else "at"
+        return self.db.query(f"SELECT COUNT(*) AS n FROM rule_files WHERE rule_id=? AND {at}>?",
                              (number, since))[0]["n"]
 
 
 def _inside(folder: Path, rule: Rule) -> list[tuple[str, int, int]]:
     """(name, size, time) of the files of a folder that a rule is for; no links, no folders."""
     found = []
-    try:
-        with os.scandir(folder) as entries:
-            for entry in entries:
-                if rule.fits(entry.name) and entry.is_file(follow_symlinks=False):
-                    try:  # not entry.stat(): Windows keeps old numbers there while it is written
-                        info = os.stat(entry.path, follow_symlinks=False)
-                    except OSError:
-                        continue
+    with os.scandir(folder) as entries:
+        for entry in entries:
+            if rule.fits(entry.name) and entry.is_file(follow_symlinks=False):
+                try:  # not entry.stat(): Windows keeps old numbers there while it is written
+                    info = os.stat(entry.path, follow_symlinks=False)
                     found.append((entry.name, info.st_size, info.st_mtime_ns))
-    except OSError:  # the folder is gone: an unplugged stick, a new name
-        pass
+                except OSError:  # it is there, more is not known
+                    found.append((entry.name, 0, 0))
     return found
 
 
@@ -486,11 +522,28 @@ def _free(path: Path) -> bool:
 # ---------------------------------------------------------------------- #
 # Looking at the folders
 # ---------------------------------------------------------------------- #
+def cannot_read(ctx) -> str:
+    """Why no paper can be read at this moment, or ''."""
+    from reflex.llm.client import is_here
+    from reflex.probes import answers
+    from reflex.tools.registry import REGISTRY
+
+    url = ctx.config.llm.base_url or ctx.config.llm.ollama_host
+    host = urlsplit(url)
+    if is_here(url) and not answers(host.hostname, host.port or 80, 0.3):
+        return "papers are read by a model on this computer, and Ollama does not answer"
+    if why := REGISTRY["papers.find"].cannot(None, ctx):
+        return why
+    return "" if ctx.reader().sees else (
+        "no model here can read pictures, install one with: ollama pull qwen3.5:9b")
+
+
 @dataclass
 class _Look:
     """What the last look at a rule's folder saw."""
 
     changed: int = -1
+    at: float = 0.0
     waiting: dict[str, tuple[int, int, float]] = field(default_factory=dict)
 
 
@@ -512,41 +565,85 @@ class Watcher:
         self.executor = Executor(router.ctx, router.shield, router.journal, router.killswitch,
                                  confirm=lambda step, decision: False)
         self._looks: dict[int, _Look] = {}
+        self._held: dict[int, tuple[float, str]] = {}  # rule -> (look again at, why it waits)
+        self._tries: Counter = Counter()
+
+    @property
+    def waits(self) -> str:
+        """Which rules have new files but cannot go on, and why."""
+        return " ".join(f"Rule {n} waits: {why}." for n, (_, why) in self._held.items() if why)
 
     def look(self) -> tuple[Saved, list[Path]] | None:
-        """A rule and the new files that are ready for it. They are marked as handled."""
-        # a rule that takes the file away comes after those that only copy it or tell about it
-        for saved in sorted(self.rules.all("on"), key=lambda s: "move" in dict(s.rule.do)):
+        """A rule and the new files that are ready for it. They are marked as its own."""
+        # What only copies or tells comes before what takes the file away, and "a receipt" or "a
+        # file with invoice in its name" before "a photo".
+        on = sorted(self.rules.all("on"), key=lambda s: (
+            "move" in dict(s.rule.do), not (s.rule.reads or s.rule.name)))
+        self._held = {s.id: self._held[s.id] for s in on if s.id in self._held}
+        owed: set[Path] = set()  # what a rule before still has to read must stay where it is
+        for saved in on:
             folder = self.router.ctx.resolve(saved.rule.folder)
-            ready = self._ready(saved, folder)[:AT_ONCE]
+            ready = [f for f in self._ready(saved, folder) if folder / f[0] not in owed]
+            at, most = time.time(), AT_ONCE
+            if saved.rule.slow:
+                owed |= {folder / name for name in self.rules.owed(saved.id)}
+                if not ready:
+                    self._held.pop(saved.id, None)
+                elif self._must_wait(saved):
+                    owed |= {folder / name for name, *_ in ready}
+                    continue
+                at, most = -at, READ_AT_ONCE
+            ready = ready[:most]
             if ready and len(ready) + self.rules.handled(
                     saved.id, time.time() - MINUTES * 60) > MOST:
                 return saved, []
             if mine := [folder / name for name, size, mtime in ready
-                        if self.rules.seen(saved.id, name, size, mtime, time.time())]:
+                        if self.rules.seen(saved.id, name, size, mtime, at)]:
                 return saved, mine
         return None
 
+    def _must_wait(self, saved: Saved) -> bool:
+        """Can a rule that reads not start now? Asked again after five seconds."""
+        from reflex.tools.registry import REGISTRY
+
+        again, why = self._held.get(saved.id, (0.0, ""))
+        if time.monotonic() >= again:
+            why = cannot_read(self.router.ctx)
+            for step in saved.rule.steps([]):  # the table: open in Excel, or no longer ours
+                if not why and step.tool == "files.to_table":
+                    tool = REGISTRY[step.tool]
+                    why = tool.cannot(tool.args.model_validate(step.args), self.router.ctx) or ""
+            self._held[saved.id] = (time.monotonic() + 5, why)
+        if not why:
+            self._held.pop(saved.id, None)
+        return bool(why)
+
     def _ready(self, saved: Saved, folder: Path) -> list[tuple[str, int, int]]:
-        look = self._looks.setdefault(saved.id, _Look())
+        look, now = self._looks.setdefault(saved.id, _Look()), time.monotonic()
         try:
             changed = folder.stat().st_mtime_ns
-        except OSError:
+            if (changed == look.changed and not look.waiting and now - look.at < FULL
+                    and time.time() - changed / 1e9 > 2):  # two changes can share one time
+                return []
+            inside = _inside(folder, saved.rule)
+        except OSError:  # the folder is gone: an unplugged stick, a new name
             return []
-        if (changed == look.changed and not look.waiting
-                and time.time() - changed / 1e9 > 2):  # two changes can share one time
-            return []
-        look.changed, now, before = changed, time.monotonic(), look.waiting
-        known, look.waiting, ready = self.rules.known(saved.id), {}, []
-        for name, size, mtime in _inside(folder, saved.rule):
-            if known.get(name) == (size, mtime):
-                continue
+        before, known = look.waiting, self.rules.known(saved.id)
+        look.changed, look.at, look.waiting, ready, back = changed, now, {}, [], []
+        for name, size, mtime in inside:
+            if had := known.pop(name, None):
+                if had == (-size, mtime):
+                    back.append(name)  # undo put it back
+                if had[0] >= 0 or had == (-size, mtime):
+                    continue  # it was there all the time: somebody works on it, it is not new
             first = before.get(name)
             if first is None or first[:2] != (size, mtime):
                 first = (size, mtime, now)
             look.waiting[name] = first
             if size and now - first[2] >= QUIET and _free(folder / name):
                 ready.append((name, size, mtime))
+        self.rules.turn(saved.id, back, 1)
+        self.rules.turn(saved.id, [n for n, (size, _) in known.items() if size > 0], -1)
         return ready
 
     def run(self, saved: Saved, files: list[Path]) -> EpisodeResult:
@@ -563,14 +660,49 @@ class Watcher:
                 request=request, rung="R0", status="stopped",
                 message=f"More than {MOST} files came within {MINUTES} minutes, so I paused rule "
                         f'{saved.id}. If that is right, say "resume rule {saved.id}".')
-        plan = Plan(plan_id=f"rule_{saved.id}", rung="R0", steps=saved.rule.steps(files))
-        out = self.router._execute(plan, request, episode_id, timer, self.executor)
+
+        def go(steps: list[Step]):
+            plan = Plan(plan_id=f"rule_{saved.id}", rung="R0", steps=steps)
+            return plan, self.router._execute(plan, request, episode_id, timer, self.executor)
+
+        rule, mine, looked, notes, made = saved.rule, files, [], [], set()
+        if rule.reads:
+            plan, out = go([Step(id="look", tool="papers.find",
+                                 args={"files": [str(f) for f in files]})])
+            looked, mine = out.records, []
+            if out.ok:
+                found = out.outputs["look"]
+                mine, notes = [Path(p) for p in found["paths"]], list(found["unread"])
+                if others := [f for f in files if f not in mine
+                              and not any(n.startswith(f"{f.name} ") for n in notes)]:
+                    notes.append(f"{names(others)}: no {rule.kind}, so I left it alone")
+        if mine:
+            plan, out = go(rule.steps(mine))
+            made = {Path(p) for r in out.records
+                    for p in (*r.output.get("paths", []), r.output.get("path")) if p}
+            look = [name for r in out.records for name in r.output.get("to_look_at", [])]
+            notes[:0] = [rule.did(mine), *([f"look at {', '.join(look[:3])} in the table, its last "
+                                            "column says why"] if look else [])]
+            out.records[:0] = looked
         # What a rule puts into a folder starts no other rule: two of them could go on forever.
-        made = {Path(p) for r in out.records for p in r.output.get("paths", [])}
         for other in self.rules.all():
             folder = self.router.ctx.resolve(other.rule.folder)
             for path in made:
                 if path.parent == folder and path.exists():
                     info = path.stat()
                     self.rules.seen(other.id, path.name, info.st_size, info.st_mtime_ns)
-        return self.router._result(request, "R0", out, plan, note=saved.rule.did(files))
+        if rule.slow and out.ok:
+            self.rules.settle(saved.id, mine, time.time())
+            self.rules.settle(saved.id, [f for f in files if f not in mine], 0)
+        elif rule.slow:  # all or nothing: a file in its new place without its row is forgotten
+            from reflex.tools.registry import REGISTRY
+
+            self.router.journal.undo_episode(episode_id, self.router.ctx, REGISTRY)
+            self._tries.update((saved.id, f.name) for f in files)
+            if out.status == "stopped" or self._tries[saved.id, files[0].name] >= TRIES:
+                self.rules.settle(saved.id, files, 0)
+                if out.status != "stopped":
+                    out.message += f" I tried {TRIES} times, so I leave it now."
+            else:
+                out.message += f" I will try again in {AGAIN // 60} minutes."
+        return self.router._result(request, "R0", out, plan, note="; ".join(notes))

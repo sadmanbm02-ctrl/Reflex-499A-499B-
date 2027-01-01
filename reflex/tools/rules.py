@@ -33,14 +33,12 @@ class AddArgs(BaseModel):
 
 
 def _cannot_add(args: AddArgs, ctx) -> str | None:
-    from reflex.rules import Rule, understand  # only here: most requests are no rule
+    from reflex.rules import Rule, cannot_read, planned  # only here: most requests are no rule
     from reflex.safety.policy import SafetyShield
 
-    rule = understand(args.text)
+    rule = planned(args.text, ctx)
     if not isinstance(rule, Rule):
         return rule or "That is not a rule."
-    if rule.slow:  # until the watcher looks at each file, "a receipt" would be every picture
-        return "Rules about receipts and tables are not ready yet."
     folder = ctx.resolve(rule.folder)
     if not folder.is_dir():
         return f"There is no folder {ctx.pretty(folder)}, so no file can land there."
@@ -57,15 +55,15 @@ def _cannot_add(args: AddArgs, ctx) -> str | None:
             return (f"You have this rule already: it is rule {saved.id}"
                     + (f', and it is paused. Say "resume rule {saved.id}".'
                        if saved.state == "paused" else "."))
-    return None
+    return (cannot_read(ctx) or None) if rule.slow else None
 
 
 @register("rules.add", "Set up a rule for new files in a folder.", AddArgs, risk=Risk.CONFIRM,
           undo=_undo, hidden=True, cannot=_cannot_add)
 def add(args: AddArgs, ctx) -> ToolResult:
-    from reflex.rules import understand
+    from reflex.rules import planned
 
-    rule = understand(args.text)
+    rule = planned(args.text, ctx)
     number = ctx.rules.add(args.text, rule, ctx.resolve(rule.folder))
     return ToolResult(
         output={"number": number}, inverse={"states": [(number, "removed")]},

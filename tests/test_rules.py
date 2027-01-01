@@ -4,6 +4,7 @@ import os
 import re
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 import yaml
@@ -15,6 +16,7 @@ from reflex.rules import Rule, order, to_undo, understand
 
 ROOT = Path(__file__).resolve().parents[1]
 PDF = "whenever a PDF lands in Downloads, move it to Documents/PDFs"
+RECEIPTS = "whenever a receipt lands in Downloads, add it to receipts.xlsx"
 
 
 @pytest.fixture
@@ -289,6 +291,221 @@ def test_rule_runs_are_no_habit(make_agent, quick):
         os.utime(agent.ctx.resolve("~/Downloads/same.pdf"), (n + 1, n + 1))
         assert len(run_all(agent)) == 1
     assert not [r for r in agent.episodes.requests() if r["request"].startswith("rule 1")]
+
+
+# ---------------------------------------------------------------- what counts as new
+def test_an_old_file_that_somebody_works_on_is_not_new(make_agent, quick):
+    agent = with_rule(make_agent)
+    old = lands(agent, "plan.pdf", "first")
+    assert agent.handle(PDF).success
+    old.write_text("changed by its owner", encoding="utf-8")
+    lands(agent, "other.txt")  # so that the folder itself has changed
+    assert run_all(agent) == [] and old.exists()
+    old.unlink()
+    assert run_all(agent) == []
+    lands(agent, "plan.pdf", "a new one with the same name")
+    assert [r.request for r in run_all(agent)] == ["rule 1: plan.pdf"]
+
+
+def test_resume_after_the_pause_goes_on(make_agent, quick, monkeypatch):
+    monkeypatch.setattr(rules, "MOST", 5)
+    monkeypatch.setattr(rules, "AT_ONCE", 2)
+    agent = with_rule(make_agent, PDF)
+    for n in range(9):
+        lands(agent, f"{n}.pdf")
+    assert len(run_all(agent)) == 3
+    assert agent.handle("resume rule 1").success
+    assert [r.success for r in run_all(agent)] == [True, True, True]  # 2 + 2 + 1
+    assert not list((agent.ctx.home / "Downloads").glob("*.pdf"))
+
+
+# ---------------------------------------------------------------- receipts into a table
+@pytest.mark.parametrize("text, kind, do, columns", [
+    (RECEIPTS, "receipt", "add it to ~/Documents/receipts.xlsx", []),
+    ("Whenever a new receipt lands in downloads add it to receipts dot xlsx", "receipt",
+     "add it to ~/Documents/receipts.xlsx", []),
+    ("when I download an invoice, add its company, date and total to the taxes spreadsheet in "
+     "Documents", "invoice", "add its company, date and total to ~/Documents/taxes.xlsx",
+     ["company", "date", "total"]),
+    ("every time a photo of a receipt lands in Downloads, put it in my receipts table",
+     "receipt", "add it to ~/Documents/receipts.xlsx", []),
+    ("whenever a receipt lands in Downloads, move it to Documents/Receipts and log it in "
+     "Documents/scans 2027.csv", "receipt",
+     "move it to ~/Documents/Receipts and add it to ~/Documents/scans 2027.csv", []),
+])
+def test_a_sentence_can_name_a_table(text, kind, do, columns):
+    rule = understand(text)
+    assert isinstance(rule, Rule), rule
+    assert (rule.kind, rule.then(), rule.columns) == (kind, do, columns) and rule.slow
+
+
+@pytest.mark.parametrize("text, why", [
+    ("whenever a zip file lands in Downloads, add it to files.xlsx", "photos and PDFs"),
+    ("whenever a receipt lands in Downloads, move it to receipts.xlsx", "cannot do this"),
+])
+def test_what_cannot_go_into_a_table(text, why):
+    assert why in understand(text)
+
+
+@pytest.fixture
+def desk(make_agent, quick, monkeypatch):
+    """A practice computer whose model knows papers by their names: r1.png is a receipt."""
+    Image = pytest.importorskip("PIL.Image")
+    for name in ("openpyxl", "pypdfium2"):
+        pytest.importorskip(name)
+    from reflex import papers
+
+    agent = with_rule(make_agent)
+    desk = SimpleNamespace(agent=agent, here=True, trouble=lambda words: False)
+
+    def read(paper, words, schema):
+        if desk.trouble(words):
+            raise OSError("the model stopped")
+        if words == papers.WHAT:
+            return {"this_is": "receipt" if paper.file.name[0] == "r" else "something else"}
+        return {"shop": paper.file.stem, "date": "2027-01-02", papers.LINES: ["8.00 total"]}
+
+    def lands(name):
+        path = agent.ctx.home / "Downloads" / name
+        Image.new("RGB", (60, 90), (sum(name.encode()) % 250, 200, 90)).save(path)
+        return path
+
+    def rows(name="receipts.xlsx"):
+        table = agent.ctx.home / "Documents" / name
+        return papers.files_in_table(table) if table.exists() else None
+
+    read.sees, desk.lands, desk.rows = "pretend", lands, rows
+    agent.ctx.reader = lambda: read
+    monkeypatch.setattr("reflex.probes.answers", lambda *args: desk.here)
+    return desk
+
+
+def test_a_receipt_gets_a_row_and_other_pictures_are_left_alone(desk):
+    agent, asked = desk.agent, []
+    agent.executor.confirm = lambda step, decision: asked.append(decision.effect) or True
+    assert agent.handle(RECEIPTS).success
+    assert asked == ["from now on, whenever a new receipt lands in ~/Downloads: add its shop, "
+                     "date and total to ~/Documents/receipts.xlsx, without asking each time. "
+                     "The model on this PC looks at every new photo and PDF there"]
+    cat = desk.lands("cat.png")
+    desk.lands("r1.png")
+    [result] = run_all(agent)
+    assert result.success and result.message == (
+        "added r1.png to ~/Documents/receipts.xlsx; cat.png: no receipt, so I left it alone")
+    assert desk.rows() == ["r1.png"] and cat.exists()
+    assert agent.ctx.rules.handled(1) == 1  # the cat does not count
+    desk.lands("r2.png")
+    assert len(run_all(agent)) == 1 and desk.rows() == ["r1.png", "r2.png"]
+    assert agent.handle("undo rule 1").status == "undone" and desk.rows() == ["r1.png"]
+    assert run_all(agent) == []
+
+
+def test_receipts_wait_for_the_model_and_no_other_rule_takes_them(desk, monkeypatch, capsys):
+    from reflex.cli import main as cli
+    from reflex.cli.display import Display
+
+    agent = desk.agent
+    for text in ("whenever a photo lands in Downloads, move it to Pictures", RECEIPTS):
+        assert agent.handle(text).success
+    desk.here = False
+    desk.lands("cat.png")
+    desk.lands("r1.png")
+    why = "Rule 2 waits: papers are read by a model on this computer, and Ollama does not answer."
+
+    def stop(seconds):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(cli.time, "sleep", stop)
+    assert cli._watch(Display(color=False), agent, False) == 0
+    assert why in capsys.readouterr().out and agent.watcher.waits == why
+    desk.here = True
+    assert run_all(agent) == []  # asked again after five seconds
+    agent.watcher._held.clear()
+    assert [r.request for r in run_all(agent)] == ["rule 2: cat.png, r1.png",
+                                                   "rule 1: cat.png, r1.png"]
+    assert desk.rows() == ["r1.png"] and agent.watcher.waits == ""
+
+
+def test_a_table_that_is_open_elsewhere_gets_its_row_later(desk, monkeypatch):
+    agent = desk.agent
+    assert agent.handle(RECEIPTS).success
+    desk.lands("r1.png")
+    run_all(agent)
+    with monkeypatch.context() as patch:
+        patch.setattr("reflex.papers.in_use", lambda path: True)
+        desk.lands("r2.png")
+        assert run_all(agent) == [] and "is open in another program" in agent.watcher.waits
+    agent.watcher._held.clear()
+    assert run_all(agent)[0].success and desk.rows() == ["r1.png", "r2.png"]
+
+
+def test_a_run_that_fails_leaves_nothing_half_done_and_is_tried_again(desk, monkeypatch):
+    from reflex.papers import WHAT
+
+    agent = desk.agent
+    assert agent.handle("whenever a receipt lands in Downloads, move it to Documents/Receipts "
+                        "and add it to receipts.xlsx").success
+    one = desk.lands("r1.png")
+    desk.trouble = lambda words: words != WHAT  # after the file was moved
+    [result] = run_all(agent)
+    assert not result.success and "I will try again in 10 minutes" in result.message
+    assert one.exists() and desk.rows() is None and run_all(agent) == []
+    monkeypatch.setattr(rules, "AGAIN", -1)  # the ten minutes are over
+    results = run_all(agent)
+    assert len(results) == 2 and "I tried 3 times" in results[-1].message and one.exists()
+    monkeypatch.setattr(rules, "AGAIN", 600)
+    desk.trouble = lambda words: False
+    two = desk.lands("r2.png")
+    assert [r.request for r in run_all(agent)] == ["rule 1: r2.png"]
+    assert not two.exists() and desk.rows() == ["r2.png"] and one.exists()
+    from openpyxl import load_workbook
+
+    sheet = load_workbook(agent.ctx.home / "Documents" / "receipts.xlsx").active
+    assert "Receipts" in sheet.cell(2, 1).hyperlink.target  # where the file is now
+
+
+def test_a_file_that_was_begun_when_reflex_was_closed_is_read_later(desk, monkeypatch):
+    assert desk.agent.handle(RECEIPTS).success
+    desk.lands("r1.png")
+    assert desk.agent.watcher.look()  # and then the program is closed
+    assert run_all(desk.agent) == []
+    monkeypatch.setattr(rules, "AGAIN", -1)
+    assert len(run_all(desk.agent)) == 1 and desk.rows() == ["r1.png"]
+
+
+def test_stop_while_a_receipt_is_read_is_not_tried_again(desk, monkeypatch):
+    agent = desk.agent
+    assert agent.handle(RECEIPTS).success
+    desk.lands("r1.png")
+    desk.lands("r2.png")
+    desk.trouble = lambda words: agent.killswitch.trigger()
+    assert [r.status for r in run_all(agent)] == ["stopped"]
+    monkeypatch.setattr(rules, "AGAIN", -1)
+    desk.trouble = lambda words: False
+    assert run_all(agent) == [] and desk.rows() is None
+
+
+def test_the_table_decides_about_its_columns(desk):
+    def planned(text):
+        return rules.planned(text, desk.agent.ctx)
+
+    photo = "whenever a photo lands in Downloads, add it to receipts.xlsx"
+    assert "What should I read from each photo?" in planned(photo)
+    assert desk.agent.handle(RECEIPTS).success
+    desk.lands("r1.png")
+    run_all(desk.agent)
+    assert planned(photo).columns == ["shop", "date", "total"]
+    assert "has these columns: shop, date and total" in planned(
+        "when I download an invoice, add its tax to receipts.xlsx")
+
+
+def test_a_damaged_photo_gets_a_row_that_says_so(desk):
+    assert desk.agent.handle("whenever a photo lands in Downloads, add its shop and total to "
+                             "all.xlsx").success
+    (desk.agent.ctx.home / "Downloads" / "bad.png").write_bytes(b"no picture")
+    [result] = run_all(desk.agent)
+    assert result.success and "look at bad.png in the table" in result.message
+    assert desk.rows("all.xlsx") == ["bad.png"]
 
 
 # ---------------------------------------------------------------- the command line

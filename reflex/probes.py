@@ -84,9 +84,9 @@ def page(host: str, path: str, expected: bytes, proxy: str = "") -> str:
     return "refused" if proxy else "none"
 
 
-def answers(host: str, port: int) -> bool:
+def answers(host: str, port: int, limit: float = LIMIT_S) -> bool:
     try:
-        socket.create_connection((host, port), timeout=LIMIT_S).close()
+        socket.create_connection((host, port), timeout=limit).close()
         return True
     except OSError:
         return False

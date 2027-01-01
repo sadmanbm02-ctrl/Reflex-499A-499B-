@@ -356,10 +356,24 @@ def _dispatch(parser: argparse.ArgumentParser, args) -> int:
 # --------------------------------------------------------------------------- #
 # Confirmation prompt (Confirm tier)
 # --------------------------------------------------------------------------- #
-def make_confirm(ui: Display, auto_yes: bool):
-    """Build the callback the executor uses for Confirm-tier steps."""
+def _typed(ui: Display, text: str) -> str | None:
+    """What the person types here. None: this is no terminal."""
+    if not sys.stdin or not sys.stdin.isatty():
+        return None
+    try:  # not input(prompt): that prints on stdout when stdout is a file or a pipe
+        print(text, end="", file=ui.stream, flush=True)
+        return input()
+    except EOFError:
+        return ""
+
+
+def make_confirm(ui: Display, auto_yes: bool, ask=None):
+    """Build the callback the executor uses for Confirm-tier steps. ``ask`` shows a question and
+    returns the answer, None if nobody is there (default: this terminal)."""
 
     from reflex.core.validate import POWERS_OFF
+
+    ask = ask or (lambda text: _typed(ui, text))
 
     def confirm(step, decision) -> bool:
         ui.print("  " + ui.c(f"[confirm] {decision.effect}", "yellow", "bold"))
@@ -371,16 +385,12 @@ def make_confirm(ui: Display, auto_yes: bool):
         if auto_yes and not person:
             ui.print("  " + ui.c("          approved (--yes)", "dim"))
             return True
-        if not sys.stdin or not sys.stdin.isatty():
+        answer = ask("          Proceed? [y/N] ")
+        if answer is None:
             hint = "" if person else "; use --yes"
             ui.print("  " + ui.c(f"          not approved (no terminal to ask{hint})", "dim"))
             return False
-        try:  # not input(prompt): that prints on stdout when stdout is a file or a pipe
-            print("          Proceed? [y/N] ", end="", file=ui.stream, flush=True)
-            answer = input().strip().lower()
-        except EOFError:
-            return False
-        return answer in ("y", "yes")
+        return answer.strip().lower() in ("y", "yes")
 
     return confirm
 
@@ -418,22 +428,24 @@ def handle_with_killswitch(agent, request: str, found: tuple | None = None):
     return box["result"]
 
 
-def _json(data, indent: int | None = 2) -> int:
+def _json(data, indent: int | None = 2, stream=None) -> int:
     """Only ASCII, other letters escaped: no pipe or code page on the way can damage that."""
-    print(json.dumps(data, indent=indent, default=str), flush=True)
+    print(json.dumps(data, indent=indent, default=str), file=stream, flush=True)
     return EXIT_OK
 
 
-def _run(ui: Display, agent, request: str, as_json: bool, indent: int | None = 2) -> int:
+def _run(ui: Display, agent, request: str, as_json: bool, indent: int | None = 2,
+         work=handle_with_killswitch, err=None) -> int:
+    """``work`` and ``err`` are for a request that came through the door (door.py)."""
     if not as_json:
         ui.print(ui.c("reflex> ", "bold", "cyan") + request)
-    result = handle_with_killswitch(agent, request)
+    result = work(agent, request)
     if as_json:
-        _json(result.model_dump(mode="json", exclude={"plan"}), indent)
+        _json(result.model_dump(mode="json", exclude={"plan"}), indent, ui.stream)
     else:
         ui.result(result)
     if result.model_calls and agent.llm.note:  # a learned request does not ask for the model
-        print(f"reflex: {agent.llm.note}", file=sys.stderr)
+        print(f"reflex: {agent.llm.note}", file=err or sys.stderr)
     if result.success:
         return EXIT_OK
     return EXIT_REFUSED if result.status in ("blocked", "declined", "asked") else EXIT_FAILED

@@ -143,8 +143,11 @@ def _find_config_file(explicit: str | None) -> Path | None:
 
 def load_config(explicit_path: str | None = None, data_dir: str | None = None) -> Config:
     """Build a ``Config`` from defaults + the first ``reflex.toml`` we find."""
+    return read_config(_find_config_file(explicit_path), data_dir)
+
+
+def read_config(path: str | Path | None, data_dir: str | None = None) -> Config:
     cfg = Config()
-    path = _find_config_file(explicit_path)
     if path is not None:
         with open(path, "rb") as fh:
             raw: dict[str, Any] = tomllib.load(fh)

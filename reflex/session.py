@@ -54,6 +54,9 @@ class Worker:
                 continue
             if request is None:
                 return
+            if not isinstance(request, str):
+                self._run_call(request)
+                continue
             try:
                 result = self.agent.handle(request)
                 # a copy: the compiler fills skill_compiled later, reported once below
@@ -66,6 +69,19 @@ class Worker:
                 self.ui.put(("error", f"{type(exc).__name__}: {exc}"))
             finally:
                 self.ui.put(("idle",))
+
+    def _run_call(self, call) -> None:
+        """A request from a terminal (door.py), which also gets the answer and the questions."""
+        if not call.begin():
+            return
+        self.ui.put(("rule", f"from a terminal: {call.request}"))
+        trouble = ""
+        try:
+            call.run(self.agent)
+        except Exception as exc:  # a bug, or the terminal was closed in the middle
+            trouble = f"{type(exc).__name__}: {exc}"
+        self.ui.put(("ruled", 0, call.result or EpisodeResult(request=call.request,
+                                                              message=trouble)))
 
     def _run_rule(self, saved, files) -> None:
         name = title(saved, files)

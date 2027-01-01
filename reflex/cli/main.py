@@ -287,7 +287,8 @@ def _dispatch(parser: argparse.ArgumentParser, args) -> int:
             else:
                 from reflex.voice import model_folder
 
-                return run_window(config, sandbox, model_folder(config.data_dir))
+                plain = not (args.sandbox or args.config or args.data_dir or args.provider)
+                return run_window(config, sandbox, model_folder(config.data_dir), door=plain)
         try:
             from reflex.gui import run_gui
         except ImportError as exc:  # Ubuntu ships Tkinter separately

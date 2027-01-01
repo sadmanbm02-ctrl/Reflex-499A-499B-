@@ -11,6 +11,7 @@ A voice can only ask. Approving needs a click or Ctrl+Enter.
 
 from __future__ import annotations
 
+import copy
 import io
 import queue
 import re
@@ -841,9 +842,12 @@ def readable_keys(combo: str) -> str:
     return "+".join(name.strip("<>").capitalize() for name in combo.split("+"))
 
 
-def run_window(config, sandbox, voice_model=None) -> int:
+def run_window(config, sandbox, voice_model=None, door: bool = False) -> int:
+    """``door``: commands typed in a terminal may run in this window (door.py)."""
     from reflex.app import build_reflex
+    from reflex.door import Door, usable
 
+    settings = copy.deepcopy(config)
     app = QApplication.instance() or QApplication(sys.argv[:1])
     app.setStyle("Fusion")  # the same controls on Windows and Ubuntu
     app.setApplicationName("Reflex")
@@ -867,7 +871,10 @@ def run_window(config, sandbox, voice_model=None) -> int:
             window._put(("planner", name))
 
         threading.Thread(target=warm, daemon=True).start()
+    door = Door(window, settings) if door and usable() else None
     app.exec()
+    if door:
+        door.close()
     if not window.busy:
         window.end()
     return 0

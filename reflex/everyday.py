@@ -252,6 +252,10 @@ def _said(text: str, ctx) -> tuple[str, dict[str, Any]] | None:
     if m := _fits(rf"(?:open|go to|visit) (?P<name>[a-z ]+?)(?: website)?{_IN_BROWSER}", text):
         if site := _SITES.get(m["name"].lower()):
             return "go_to_site", {"site": site}
+    if re.match(r"(?:move|copy|put)\b.* (?:from|in|on|inside) ", text, re.IGNORECASE):
+        from reflex.rules import files_to
+
+        return files_to(text, ctx)
     return None
 
 
@@ -260,6 +264,7 @@ _JOIN = re.compile(r",? (?:and then|and also|and|then) |, ", re.IGNORECASE)
 _VERB = re.compile(r"(?:open|start|launch|run|close|quit|exit|minimi[sz]e|maximi[sz]e|mute|visit|"
                    r"go to|show(?: me)?|(?:turn|switch) (?:on|off|up|down))\b ", re.IGNORECASE)
 _MOST = 8  # parts in one sentence
+_MOVES = {"move_files", "copy_files"}
 # Neighbours that have nothing in common run at the same time, all others one after the other:
 # things that open, and settings of different things.
 _OPENS = {"start_app", "go_to_site", "show_folder"}
@@ -284,7 +289,7 @@ def parts(text: str, ctx) -> list[tuple[str, dict[str, Any]]]:
             piece = text[spans[0][0]:spans[n - 1][1]]
             if one := _said(piece, ctx) or (_said(verb + piece, ctx) if verb else None):
                 break
-        if one is None and found and found[-1][0] in MAKE and OPEN_IT.fullmatch(piece):
+        if one is None and found and found[-1][0] in MAKE | _MOVES and OPEN_IT.fullmatch(piece):
             one = "open_made", {}
         spans = spans[n:]
         # "remind me at 5 to mute the sound and lock the screen": both may be meant for 5 o'clock
@@ -311,11 +316,16 @@ def _together(asked: list[tuple[str, dict[str, Any]]], skills: SkillStore) -> Sk
             before, group, names = group, [], set()
         names.add(name)
         for step in skills.get(name).to_plan(values).steps:
+            for key, value in step.args.items():  # "$s1.paths" is now "$p1s1.paths"
+                if str(value).startswith("$s"):
+                    step.args[key] = f"$p{n + 1}{value[1:]}"
             steps.append(step.model_dump() | {"id": f"p{n + 1}{step.id}",
                                               "after": [f"p{n + 1}{a}" for a in step.after]
                                               or before})
             if name == "open_made":
-                steps[-1]["args"] = {"path": f"${before[-1]}.path"}
+                last, of = asked[n - 1]
+                steps[-1]["args"] = {"path": of["dest"] if last in _MOVES
+                                     else f"${before[-1]}.path"}
             group.append(steps[-1]["id"])
     return Skill(name=" + ".join(name for name, _ in asked), triggers=[], slots={}, steps=steps,
                  os_tags=[], state="builtin")

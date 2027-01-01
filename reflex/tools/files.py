@@ -270,6 +270,8 @@ def copy(args: MoveArgs, ctx) -> ToolResult:
         if not src.exists():
             return ToolResult(ok=False, message=f"Not found: {ctx.pretty(src)}",
                               inverse={"created": [n for _, n in copied]} if copied else None)
+        if len(sources) > 1 and src.parent == dest:  # "all PDFs", and it is one of the copies
+            continue
         target = _destination(src, dest, many=len(sources) > 1)
         try:
             if src.is_dir():

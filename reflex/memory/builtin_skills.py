@@ -106,6 +106,13 @@ BUILTIN_SKILLS: list[Skill] = [
           _one("web.search", {"query": "{what}"}), BOTH, "builtin"),
     Skill("remind", ["remind me in {time} to {what}"], {"time": "known", "what": "known"},
           _one("notify.timer", {"when": "{time}", "message": "{what}"}), BOTH, "builtin"),
+    # the many ways to say these two are in reflex/rules.py
+    *(Skill(f"{do}_files", [do + " all {pattern} files from {root} to {dest}"],
+            dict.fromkeys(("root", "pattern", "dest"), "known"),
+            [*_one("files.find", {"root": "{root}", "pattern": "{pattern}"}),
+             {"id": "s2", "tool": f"files.{do}", "after": ["s1"],
+              "args": {"sources": "$s1.paths", "dest": "{dest}"}}], BOTH, "builtin")
+      for do in ("move", "copy")),
     # PDFs and photos: the many ways to say these are in reflex/workshop.py
     Skill("join_pdf", ["put {files} into one pdf"],
           dict.fromkeys(("files", "dest", "under"), "known"),

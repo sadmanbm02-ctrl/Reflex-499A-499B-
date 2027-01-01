@@ -9,6 +9,7 @@ import pytest
 from reflex.core.left_out import (
     apps_to_close,
     as_quoted,
+    beside_the_files,
     keep_the_text,
     left_out,
     only_apps,
@@ -247,6 +248,18 @@ def test_the_settings_are_an_app_unless_a_setting_is_asked_for(request_, tools):
 def test_the_folder_that_the_request_names_is_opened(request_, planned, opened):
     steps = open_the_folder(request_, _steps(*planned))
     assert [s.args["path"] for s in steps if s.tool == "files.open"] == opened
+
+
+@pytest.mark.parametrize("request_, dest", [
+    ("Put the big PDFs of Downloads into a folder called Trip", "~/Downloads/Trip"),
+    ("Put the big PDFs of Downloads into a folder called Trip on my desktop", "~/Desktop/Trip"),
+])
+def test_a_new_folder_without_a_place_is_made_beside_the_files(request_, dest):
+    steps = beside_the_files(request_, _steps(
+        ("files.make_dir", {"path": "~/Desktop/Trip"}),
+        ("files.find", {"root": "~/Downloads", "pattern": "*.pdf", "bigger_than_mb": 5}),
+        ("files.move", {"sources": "$s2.paths", "dest": "~/Desktop/Trip"})))
+    assert [steps[0].args["path"], steps[2].args["dest"]] == [dest, dest]
 
 
 READ = ("files.read_text", {"path": "~/shopping.txt"})

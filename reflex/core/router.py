@@ -71,6 +71,7 @@ from reflex.safety.guard import check_request, orders_in
 from reflex.safety.killswitch import KillSwitch
 from reflex.safety.policy import Decision, SafetyShield, describe_effect
 from reflex.safety.scope import looks_like_injection
+from reflex.tools.files import CATEGORIES
 from reflex.tools.registry import REGISTRY
 
 # "undo", "undo that", "undo the last task" ... handled directly, no model call.
@@ -109,6 +110,19 @@ class StageTimer:
 
     def add(self, name: str, ms: float) -> None:
         self.ms[name] = round(self.ms.get(name, 0.0) + ms, 2)
+
+
+def _nothing_there(out: ExecOutcome) -> str:
+    """ "found 0 file(s) matching *.pdf in ~/Downloads, ...": the folder is there and the kind of
+    file is a real one, so a new plan finds nothing either, and the skill is not to blame."""
+    finds = [r for r in out.records if r.tool == "files.find" and r.ok and not r.output["count"]]
+    if not finds or "nothing matched" not in out.message:
+        return ""
+    known = {s for kinds in CATEGORIES.values() for s in kinds}
+    asked = {p.lower() for r in finds for p in str(r.args.get("pattern", "*")).split("|")}
+    if any(p.startswith("*.") and p[1:] not in known for p in asked):  # "*.word"
+        return ""
+    return f"{finds[-1].message}, so there was nothing to do"
 
 
 class Router:
@@ -309,10 +323,13 @@ class Router:
             # The user or the Shield said no - that is not a reason to re-plan.
             return self._result(request, "R0", out, plan, skill_used=skill.name)
         # Replay failed verification: count it, put things back, then escalate.
-        self.skills.record_run(skill, False, ms, self.ctx.config.demotion_failures)
+        if not (empty := _nothing_there(out)):
+            self.skills.record_run(skill, False, ms, self.ctx.config.demotion_failures)
         self.journal.undo_episode(episode_id, self.ctx, REGISTRY)
-        if skill.state == "builtin" and not any("verify" in r.stage_ms for r in out.records):
+        if empty or (skill.state == "builtin"
+                     and not any("verify" in r.stage_ms for r in out.records)):
             # The tool said why it cannot: a model would pick the same tool and ask again.
+            out.message = empty or out.message
             return self._result(request, "R0", out, plan, skill_used=skill.name)
         return None
 

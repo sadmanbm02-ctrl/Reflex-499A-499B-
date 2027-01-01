@@ -273,6 +273,76 @@ def test_several_everyday_things_in_one_sentence_need_no_model(agent, request_, 
     assert not [s.name for s in agent.skills.all() if " + " in s.name], "nothing new to keep"
 
 
+@pytest.mark.parametrize("request_, there, moved", [
+    ("Move every PDF from Downloads into a folder called Papers", "Downloads/Papers", 4),
+    ("please move all my pdf files from the downloads folder to documents/Study",
+     "Documents/Study", 4),
+    ("copy the photos in Downloads to Pictures", "Pictures", 1),
+    ("put all PDFs and photos from Downloads into a new folder named Term 5 on the Desktop",
+     "Desktop/Term 5", 5),
+    ("move all files from Downloads to the Old stuff folder", "Documents/Old stuff", 5),
+    ("move all pdfs from Downloads to Documents and open the documents folder", "Documents", 5),
+    ("turn on dark mode and move all pdfs from Downloads to Documents/New and open it",
+     "Documents/New", 4),
+])
+def test_files_of_a_kind_go_to_another_folder_without_a_model(agent, home, request_, there, moved):
+    for folder in ("Pictures", "Documents/Old stuff"):
+        (home / folder).mkdir()
+    before = sorted(f.name for f in (home / "Downloads").iterdir())
+    result = agent.handle(request_)
+    assert (result.status, result.rung, result.model_calls) == ("done", "R0", 0), result.message
+    assert len([f for f in (home / there).iterdir() if f.suffix in (".pdf", ".jpg")]) == moved
+    assert (home / "Downloads" / "photo.jpg").exists() == ("photos from" not in request_
+                                                           and "all files" not in request_)
+    if "open it" in request_:
+        assert result.plan.steps[-1].args == {"path": "~/Documents/New"}
+    assert agent.handle("undo").status == "undone"
+    assert sorted(f.name for f in (home / "Downloads").iterdir() if f.is_file()) == before
+
+
+def test_nothing_to_move_is_said_at_once_and_a_learned_skill_keeps_its_place(agent, home):
+    from reflex.memory.skills import Skill
+
+    steps = [{"id": "s1", "tool": "files.make_dir", "args": {"path": "~/Desktop/New"}},
+             {"id": "s2", "tool": "files.find", "args": {"root": "{a}", "pattern": "*.{kind}"}},
+             {"id": "s3", "tool": "files.move", "after": ["s1", "s2"],
+              "args": {"sources": "$s2.paths", "dest": "~/Desktop/New"}}]
+    agent.skills.save(Skill("tidy", ["tidy the {kind} things of {a}"], {"kind": "word", "a": "str"},
+                            steps, ["windows", "linux"], "active"))
+    for request_ in ("move all videos from Downloads to Documents",
+                     "tidy the mp4 things of Downloads"):
+        result = agent.handle(request_)
+        assert (result.status, result.rung, result.model_calls) == ("failed", "R0", 0)
+        assert result.message.startswith("found 0 file(s) matching *.mp4")
+        assert result.message.endswith("so there was nothing to do")
+    assert agent.skills.get("tidy").failures == 0 and not (home / "Desktop/New").exists()
+    assert agent.handle("tidy the word things of Downloads").rung != "R0"  # "*.word" is no kind
+
+
+def test_copying_all_again_does_not_copy_the_copies(agent, home):
+    from reflex.tools.files import MoveArgs, copy
+
+    some = ["~/Downloads/l1.pdf", "~/Downloads/l2.pdf"]
+    copy(MoveArgs(sources=some, dest="~/Downloads/New"), agent.ctx)
+    again = copy(MoveArgs(sources=[*some, "~/Downloads/New/l1.pdf"], dest="~/Downloads/New"),
+                 agent.ctx)
+    assert again.output["count"] == 2
+
+
+@pytest.mark.parametrize("request_", [
+    "move the pdf from Downloads to Documents",  # which one?
+    "move all receipts from Downloads to Documents",  # somebody has to read them
+    "move all PDFs from Downloads to the Papers folder",  # there is none
+    "move all PDFs from Downloads to Documents before 5 pm",
+    "move all PDFs from Downloads into a folder called Papers and then rename them",
+    "put the music in Downloads on pause",
+])
+def test_a_move_that_needs_a_thought_goes_to_the_planner(agent, home, request_):
+    from reflex.everyday import everyday
+
+    assert everyday(request_, agent.ctx, agent.skills) is None
+
+
 def test_one_undo_takes_back_all_parts_and_they_run_in_order(agent):
     state = agent.ctx.adapter.state
     before = state()

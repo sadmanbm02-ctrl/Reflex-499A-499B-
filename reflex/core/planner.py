@@ -24,6 +24,7 @@ from pydantic import ValidationError
 from reflex.core.left_out import (
     apps_to_close,
     as_quoted,
+    beside_the_files,
     keep_the_text,
     only_apps,
     open_the_folder,
@@ -701,7 +702,8 @@ class Planner:
                 if self._schema and len(plan.steps) >= MAX_STEPS:
                     raise PlanError(f"{MAX_STEPS} steps and no end, so it may be wrong or cut "
                                     "off. Ask for fewer things at once")
-                for repair in (close_what_is_named, open_the_folder, keep_the_text, as_quoted):
+                for repair in (close_what_is_named, open_the_folder, beside_the_files,
+                               keep_the_text, as_quoted):
                     plan.steps = repair(request, plan.steps)
                 split_in_two(request, plan.steps)
                 size_as_said(request, plan.steps)

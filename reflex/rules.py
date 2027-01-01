@@ -343,6 +343,44 @@ def _columns(said: str) -> list[str]:
     return list(dict.fromkeys(p for p in parts if p))
 
 
+_SORT = (rf"(?P<do>move|copy|put) (?P<all>all(?: of)? |every |each )?(?:the |my )?(?:new )?"
+         r"(?P<kind>[\w.]+(?: files?| documents?)?"
+         r"(?:(?:, and |, | and | or )[\w.]+(?: files?)?){0,3})(?: (?:that|which) are)?"
+         rf" (?:from|in|on|inside) (?P<root>{_PLACE}) (?:in ?to|to|in|onto|on) (?P<to>.+)")
+_CALLED = (r"an? (?:new )?(?:folder|directory) (?:called|named) "
+           r"(?P<name>\"[^\"\\/]+\"|(?!.*\b(?:and|then)\b)[\w&-]+(?: [\w&-]+){0,3}?)"
+           rf"(?: (?:in|inside|on) (?P<at>{_PLACE}))?")
+
+
+def files_to(text: str, ctx) -> tuple[str, dict[str, str]] | None:
+    """ "Move all PDFs from Downloads to Documents/PDFs" -> the built-in skill and its values.
+    What needs a look into the files ("all receipts") or a guess is left to the planner."""
+    from reflex.workshop import Cannot, _folder
+
+    m = re.fullmatch(_SORT, text, re.I)
+    if not m or not (m["all"] or m["kind"].endswith("s")):
+        return None
+    kinds = [_files(k) for k in re.split(r", and |, | and | or ", m["kind"])]
+    if None in kinds or any(k[0].split()[0] in (*_USUAL, "scan", "paper") for k in kinds):
+        return None
+    try:
+        root = ctx.pretty(_folder(m["root"], ctx))
+        if new := re.fullmatch(_CALLED, m["to"], re.I):
+            inside = ctx.pretty(_folder(new["at"], ctx)) if new["at"] else root
+            dest = f"{inside}/" + new["name"].strip('"')
+        elif not re.fullmatch(_PLACE, m["to"], re.I):
+            return None
+        elif re.search(rf"[\\/]| slash |\b(?:{_KNOWN})\b", m["to"], re.I):  # this may be new
+            dest = _path(m["to"])
+        else:
+            dest = ctx.pretty(_folder(m["to"], ctx))
+    except Cannot:
+        return None
+    suffixes = [s for _, some in kinds for s in some] if all(k[1] for k in kinds) else []
+    return ("copy_files" if m["do"].lower() == "copy" else "move_files"), {
+        "root": root, "pattern": "|".join(f"*{s}" for s in suffixes) or "*", "dest": dest}
+
+
 def _is_place(said: str) -> bool:
     """A folder, or a plain name for one; not the rest of a longer order."""
     return not re.search(r"\.(?:xlsx|csv)\W*$", said, re.I) and bool(

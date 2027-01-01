@@ -211,6 +211,19 @@ def open_the_folder(request: str, steps: list[Step]) -> list[Step]:
                          after=[steps[-1].id])]
 
 
+def beside_the_files(request: str, steps: list[Step]) -> list[Step]:
+    """ "Move every PDF from Downloads into a folder called Papers": a folder without a place was
+    planned on the Desktop, and the second check then doubted the plan."""
+    found = [str(s.args.get("root", "")) for s in steps if s.tool == "files.find"]
+    if len(found) != 1 or not found[0].startswith("~/") or re.search(r"\bdesktop\b", request, re.I):
+        return steps
+    for step in steps:
+        for key, value in step.args.items():
+            if key in ("path", "dest") and str(value).startswith("~/Desktop/"):
+                step.args[key] = found[0].rstrip("/") + value.removeprefix("~/Desktop")
+    return steps
+
+
 def apps_to_close(request: str) -> list[str]:
     """The apps that a part of the request tells to close."""
     return [name for part in _PARTS.split(re.sub(QUOTED, " ", request))

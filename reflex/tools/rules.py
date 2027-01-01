@@ -39,6 +39,8 @@ def _cannot_add(args: AddArgs, ctx) -> str | None:
     rule = understand(args.text)
     if not isinstance(rule, Rule):
         return rule or "That is not a rule."
+    if rule.slow:  # until the watcher looks at each file, "a receipt" would be every picture
+        return "Rules about receipts and tables are not ready yet."
     folder = ctx.resolve(rule.folder)
     if not folder.is_dir():
         return f"There is no folder {ctx.pretty(folder)}, so no file can land there."

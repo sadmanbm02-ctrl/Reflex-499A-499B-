@@ -4,7 +4,8 @@ once and leaves the journal in a consistent state."
 
 The executor checks ``KillSwitch.triggered`` before every step, so a stop
 always happens *between* steps: a step that has started finishes and writes
-its undo entry, and nothing after it runs.
+its undo entry, and nothing after it runs. While the local model thinks, nothing
+has started yet: its connection is closed at once (reflex/llm/client.py).
 
 Triggers:
 * Ctrl+C in the terminal (the CLI calls ``trigger()``)

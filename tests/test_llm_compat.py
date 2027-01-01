@@ -1,7 +1,7 @@
 """
 The local-model provider (Ollama's native API) and other OpenAI-compatible servers.
 
-No network and no model: urllib's urlopen is replaced by a fake server.
+No network and no model: the opener of urllib is replaced by a fake server.
 """
 
 from __future__ import annotations
@@ -9,6 +9,9 @@ from __future__ import annotations
 import http.client
 import io
 import json
+import socket
+import threading
+import time
 import urllib.error
 import urllib.request
 
@@ -36,6 +39,12 @@ class _Resp(io.BytesIO):
         return False
 
 
+def _answer_with(monkeypatch, urlopen):
+    """For servers on this computer and for those elsewhere."""
+    monkeypatch.setattr(urllib.request.OpenerDirector, "open",
+                        lambda self, req, data=None, timeout=None: urlopen(req, timeout))
+
+
 def _server(monkeypatch, answers):
     """Fake urlopen: each item of ``answers`` is a dict (200) or an HTTP status code."""
     sent: list[dict] = []
@@ -52,7 +61,7 @@ def _server(monkeypatch, answers):
             raise answer
         return _Resp(json.dumps(answer).encode())
 
-    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
+    _answer_with(monkeypatch, urlopen)
     monkeypatch.setattr(client_mod.time, "sleep", lambda s: None)
     return sent
 
@@ -232,7 +241,7 @@ def test_retries_give_up(monkeypatch, ollama):
 
 
 def _lines(monkeypatch, *lines):
-    monkeypatch.setattr(urllib.request, "urlopen", lambda req, timeout=None: _Resp(
+    _answer_with(monkeypatch, lambda req, timeout=None: _Resp(
         b"".join(json.dumps(x).encode() + b"\n" for x in lines)))
 
 
@@ -252,6 +261,32 @@ def test_stop_ends_a_long_answer(monkeypatch, ollama):
     ollama.cancelled = lambda: next(pressed)
     with pytest.raises(Cancelled):
         ollama.complete("s", "u", schema=False)
+
+
+def test_stop_does_not_wait_for_the_plan(monkeypatch):
+    """A plan comes in one piece, 1 to 2 s after the question, and Stop used to wait for it.
+    The proxy is a second check: nobody listens there, so the request must not go to it."""
+    monkeypatch.setenv("http_proxy", "http://127.0.0.1:9")
+    hung_up = threading.Event()
+
+    def think():
+        line, _ = server.accept()
+        try:
+            while line.recv(65536):  # the request, then nothing until the client hangs up
+                pass
+        except ConnectionError:
+            pass
+        hung_up.set()
+
+    with socket.create_server(("127.0.0.1", 0)) as server:
+        threading.Thread(target=think, daemon=True).start()
+        client = LLMClient(LLMConfig(
+            provider="ollama", ollama_host=f"http://127.0.0.1:{server.getsockname()[1]}"))
+        stop = time.perf_counter() + 0.3
+        client.cancelled = lambda: time.perf_counter() > stop
+        with pytest.raises(Cancelled):
+            client.complete("s", "u")
+        assert 0 < time.perf_counter() - stop < 2 and hung_up.wait(2)
 
 
 def test_an_answer_is_stopped_when_it_is_enough(monkeypatch, ollama):
@@ -299,7 +334,7 @@ def test_timeout_is_retried(monkeypatch, ollama):
             raise TimeoutError("The read operation timed out")
         return _Resp(json.dumps(OLLAMA_OK).encode())
 
-    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
+    _answer_with(monkeypatch, urlopen)
     assert ollama.complete("s", "u").text == '{"steps": []}' and calls["n"] == 2
 
 

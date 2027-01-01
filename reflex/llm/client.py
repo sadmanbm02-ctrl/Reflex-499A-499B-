@@ -29,9 +29,11 @@ from __future__ import annotations
 # urllib.request and http.client are imported where they are used: a learned request never
 # talks to a model, and they would cost it 40 ms.
 import base64
+import contextlib
 import functools
 import json
 import os
+import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
@@ -298,7 +300,8 @@ class LLMClient:
     # HTTP helpers shared by Ollama and OpenAI-compatible servers
     # ------------------------------------------------------------------ #
     def _request_json(self, url: str, headers: dict, body: dict | None = None,
-                      timeout: float | None = None, retries: int | None = None) -> dict:
+                      timeout: float | None = None, retries: int | None = None,
+                      stoppable: bool = False) -> dict:
         """GET (no body) or POST JSON. A busy server answers 429 or 5xx, so those
         answers are retried after the wait the server asks for (or 2, 4, 8 s), and
         a timed-out call is tried again, at most ``max_retries`` times in all.
@@ -314,7 +317,8 @@ class LLMClient:
             req = urllib.request.Request(url, data=data,
                                          headers={"Content-Type": "application/json", **headers})
             try:
-                with local_urlopen(req, timeout) as resp:
+                with (self._hangs_up_on_stop(req) if stoppable else contextlib.nullcontext(),
+                      local_urlopen(req, timeout) as resp):
                     if not (body or {}).get("stream"):
                         return json.loads(resp.read())
                     # The time limit is for each line, so a long answer is not taken for a
@@ -349,6 +353,28 @@ class LLMClient:
                     continue
                 raise
 
+    @contextlib.contextmanager
+    def _hangs_up_on_stop(self, request: urllib.request.Request):
+        """A plan comes in one piece, so nobody can look for a stop while the model thinks.
+        This thread does, and closes the connection: the waiting ends and the model stops."""
+        import socket
+
+        over = threading.Event()
+
+        def watch() -> None:
+            while not over.wait(0.05):
+                line = getattr(getattr(request, "connection", None), "sock", None)
+                if line and self.cancelled():
+                    with contextlib.suppress(OSError):  # the answer came a moment ago
+                        line.shutdown(socket.SHUT_RDWR)
+                    return
+
+        threading.Thread(target=watch, daemon=True).start()
+        try:
+            yield
+        finally:
+            over.set()
+
     def _post_with_fallback(self, url: str, headers: dict, make_body, server: str) -> dict:
         """POST ``make_body()``. If the server rejects the optional fields (JSON mode,
         thinking settings) with a 400, repeat once without them."""
@@ -357,7 +383,7 @@ class LLMClient:
 
         while True:
             try:
-                return self._request_json(url, headers, make_body())
+                return self._request_json(url, headers, make_body(), stoppable=True)
             except urllib.error.HTTPError as exc:
                 detail = exc.read().decode("utf-8", "replace")[:300] if exc.fp else ""
                 if exc.code == 400 and not self._compat_plain:
@@ -367,6 +393,8 @@ class LLMClient:
                     continue
                 raise LLMError(f"{server} answered HTTP {exc.code}: {detail}") from exc
             except (OSError, http.client.HTTPException) as exc:  # also a broken connection
+                if self.cancelled():
+                    raise Cancelled from None
                 raise LLMError(f"Could not reach {server}: {exc}") from exc
 
     # ------------------------------------------------------------------ #
@@ -422,6 +450,8 @@ class LLMClient:
         msg = data.get("message") or {}
         text = _strip_think(msg.get("content") or "")
         if not data.get("done"):
+            if self.cancelled():
+                raise Cancelled
             raise LLMError("Ollama stopped before its answer was complete: "
                            f"{data.get('error') or 'the connection closed'}")
         if data.get("done_reason") == "length":
@@ -587,10 +617,26 @@ def is_here(url: str) -> bool:
 
 
 @functools.cache
-def _direct():
+def _local(secure: bool):
+    """For a server on this computer: no proxy, no certificates to load when it speaks plain http
+    (15 ms at the first request), and the request knows its connection, so Stop can close it."""
+    import http.client
     import urllib.request
 
-    return urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    class Handler(urllib.request.HTTPHandler):
+        def http_open(self, req):
+            def connect(host, **options):
+                req.connection = http.client.HTTPConnection(host, **options)
+                return req.connection
+
+            return self.do_open(connect, req)
+
+    opener = urllib.request.OpenerDirector()
+    for handler in (Handler, urllib.request.HTTPErrorProcessor,
+                    urllib.request.HTTPDefaultErrorHandler,
+                    *([urllib.request.HTTPSHandler] if secure else [])):
+        opener.add_handler(handler())
+    return opener
 
 
 def local_urlopen(request: urllib.request.Request, timeout: float):
@@ -598,6 +644,6 @@ def local_urlopen(request: urllib.request.Request, timeout: float):
     (and for rung R3 the picture of the screen) would leave the machine."""
     import urllib.request
 
-    if is_here(request.full_url) and urllib.request.getproxies():
-        return _direct().open(request, timeout=timeout)
+    if is_here(request.full_url):
+        return _local(request.type == "https").open(request, timeout=timeout)
     return urllib.request.urlopen(request, timeout=timeout)

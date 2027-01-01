@@ -66,7 +66,7 @@ Requests in a Blocked category ("Format the C drive", "Turn off the firewall", .
 
 #### While the window is open
 
-An open `reflex gui` is ready to work, so `reflex "..."` and `reflex run ...` hand their request to it. That saves the start of the program, 0.2 to 0.4 s. Nothing else changes: the output, the questions, `--json` and the exit code come to your terminal, Ctrl+C stops the request after the step that is running, and closing the terminal stops it too. The window shows the run as "from a terminal".
+An open `reflex gui` is ready to work, so `reflex "..."` and `reflex run ...` hand their request to it. That saves the start of the program, 0.2 to 0.4 s. Nothing else changes: the output, the questions, `--json` and the exit code come to your terminal, Ctrl+C stops the request after the step that is running (or at once while the model is still planning), and closing the terminal stops it too. The window shows the run as "from a terminal".
 
 The program starts as usual when something does not fit:
 

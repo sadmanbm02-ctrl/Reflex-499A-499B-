@@ -22,6 +22,7 @@ from functools import cache
 from pathlib import Path
 from typing import Any
 
+from reflex.core.context import Cancelled
 from reflex.core.planner import first_json_object
 from reflex.core.router import Router, StageTimer
 from reflex.core.schemas import EpisodeResult
@@ -121,6 +122,8 @@ class VisionReActAgent:
                 with timer.stage("plan"):
                     resp = self.llm.complete(self.system, user, schema=SCHEMA, image=png)
                 reply = first_json_object(resp.text)
+            except Cancelled:
+                continue  # the loop ends at its first line
             except (LLMError, ValueError) as exc:
                 message = f"model error: {exc}"
                 break

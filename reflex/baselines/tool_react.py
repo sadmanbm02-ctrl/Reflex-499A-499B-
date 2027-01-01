@@ -30,6 +30,7 @@ import json
 import time
 from typing import Any
 
+from reflex.core.context import Cancelled
 from reflex.core.planner import build_system_prompt, first_json_object
 from reflex.core.router import Router, StageTimer
 from reflex.core.schemas import EpisodeResult, Plan, Step
@@ -87,6 +88,10 @@ class ToolReActAgent:
                                              schema=self.schema)
                 except LLMError as exc:
                     status, message = "failed", f"model error: {exc}"
+                    calls += 1
+                    break
+                except Cancelled:
+                    status, message = "stopped", "stopped by the user"
                     calls += 1
                     break
             calls += 1

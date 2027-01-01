@@ -37,11 +37,11 @@ from collections.abc import Callable
 from reflex import rules
 from reflex.adapters.base import NotAvailableYet, NotSupported
 from reflex.checkup import complaint
-from reflex.core.context import RunContext
+from reflex.core.context import Cancelled, RunContext
 from reflex.core.executor import ConfirmFn, ExecOutcome, Executor
 from reflex.core.left_out import left_out, only_apps, other_order
 from reflex.core.planner import Planner, cannot_do, without_save
-from reflex.core.schemas import EpisodeResult, Plan, Risk, Step
+from reflex.core.schemas import EpisodeResult, Plan, Risk, Step, StepRecord
 from reflex.core.treat import treat
 from reflex.core.unclear import point_at, question
 from reflex.core.validate import INNER_RE, MAKES_COPIES, READ_ONLY
@@ -165,6 +165,8 @@ class Router:
         self.killswitch.reset()
         self._asked.clear()
         self._doubted = False
+        self._ran: list[StepRecord] = []
+        before = self.llm.calls
         request = request.strip()
         episode_id = self.episodes.start(request, self.ctx.os_name)
         timer = StageTimer(self.on_stage)
@@ -175,7 +177,12 @@ class Router:
             with timer.stage("act"):  # undo is pure action: no matching, no planning
                 result = self._undo_last(request, rules.to_undo(request))
         else:
-            result = self._climb_ladder(request, episode_id, timer)
+            try:
+                result = self._climb_ladder(request, episode_id, timer)
+            except Cancelled:  # Stop while the model was thinking
+                result = EpisodeResult(
+                    request=request, rung="R1", status="stopped", steps=self._ran,
+                    message="Stopped by the kill switch.", model_calls=self.llm.calls - before + 1)
 
         if self.stay_ready and any(r.model != self.llm.config.ollama_model for r in self._asked):
             # A second model read papers, and both may not fit into the graphics memory.
@@ -428,6 +435,7 @@ class Router:
                 and not self.llm.is_offline):
             self.on_event(f"step failed ({out.message}); asking the model for one repair")
             self.journal.undo_episode(episode_id, self.ctx, REGISTRY)
+            self._ran = []
             with timer.stage("plan"):
                 repair = self.planner.repair(request, plan, out.message, out.outputs)
             c2, i2, o2, k2 = self._account(repair.response, timer)
@@ -765,6 +773,7 @@ class Router:
                  timer: StageTimer, executor: Executor | None = None) -> ExecOutcome:
         self.on_stage("act")
         out = (executor or self.executor).run(plan, request, episode_id)
+        self._ran.extend(out.records)
         timer.add("act", out.act_ms)
         timer.add("verify", out.verify_ms)
         if out.wait_ms:

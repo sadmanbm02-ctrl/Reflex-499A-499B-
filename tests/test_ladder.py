@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 from conftest import count
 
 from reflex.cli.display import Display
 from reflex.cli.main import make_confirm
-from reflex.core.schemas import Risk, Step
+from reflex.core.context import Cancelled
+from reflex.core.schemas import Plan, Risk, Step
 from reflex.llm.client import LLMError, LLMResponse
 from reflex.safety.policy import Decision
 
@@ -124,6 +127,33 @@ def test_closing_an_app_asks_the_user_but_no_model(make_agent):
     res = agent.handle("Shut the terminal, please")
     assert res.success and res.model_calls == 0 and asked == ["apps.close"]
     assert "terminal" not in agent.ctx.adapter.state()["running_apps"]
+
+
+def test_stop_while_the_model_thinks(make_agent, monkeypatch):
+    agent = make_agent()
+    _scripted(agent, Cancelled())
+    res = agent.handle("make my computer ready for the lecture")
+    assert res.status == "stopped" and not res.steps and res.model_calls == 1
+
+    # one step worked, the next failed: the first is taken back before the model looks for
+    # another way, and Stop comes then
+    was = agent.ctx.adapter.get_volume()
+    steps = [{"tool": "settings.set_volume", "args": {"level": 20}},
+             {"tool": "apps.open", "args": {"name": "no such app"}}]
+    _scripted(agent, json.dumps({"steps": steps}), '{"same":true}', Cancelled())
+    res = agent.handle("make my computer quiet for the lecture and open no such app")
+    assert res.status == "stopped" and not res.steps and agent.ctx.adapter.get_volume() == was
+
+    # between two looks at a window: what the first look did stays in the list, and undo knows it
+    def two_looks(request, episode_id, timer):
+        step = Step(id="s1", tool="settings.set_volume", args={"level": 20})
+        agent._execute(Plan(plan_id="p", steps=[step], rung="R2"), request, episode_id, timer)
+        raise Cancelled
+
+    with monkeypatch.context() as patched:
+        patched.setattr(agent, "_climb_ladder", two_looks)
+        assert [r.ok for r in agent.handle("click something twice").steps] == [True]
+    assert agent.handle("undo").success and agent.ctx.adapter.get_volume() == was
 
 
 _LOCK = '{"steps":[{"tool":"power.lock","args":{}}]}'

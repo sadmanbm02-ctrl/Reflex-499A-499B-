@@ -243,6 +243,8 @@ You get one row per paper: a link to the file, your columns, and a last column t
 | Dates, names of shops or sellers | 366 and 344 of 373 |
 | Time | 1.3 to 2.0 s per paper, on a laptop with an RTX 5070 Ti |
 
+Readings like the four worst ones get a warning since then (`26.250: thousands or cents?`, `5.900.000: too many digits`). The numbers above are from before that.
+
 ## Questions about the computer (CSE499B)
 
 | Ask about | For example | What the answer shows |

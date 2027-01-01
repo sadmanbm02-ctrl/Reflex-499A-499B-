@@ -324,6 +324,29 @@ def test_a_zero_alone_does_not_decide_between_thousands_and_cents():
     assert paper.cells["total"] == 2 and not paper.problems
 
 
+def test_an_amount_with_digits_that_are_not_on_the_paper_is_not_called_checked():
+    """ "5.90 SR" became 5.900.000, and with every other amount a million times larger the sum
+    still fitted."""
+    sure = papers._sure(tokens(
+        '["', "5", ".", "9", "0", ("0", .01, " SR", .9), ".", "0", "0", "0", " total", '", "',
+        "1", "6", ",", "5", "0", ("0", .94, " item", .05), " item", '"]'))
+    assert sure == {"5.900.000 total": 0, "16,500 item": 1}
+
+    def check(sure=None, **values):
+        paper = Paper(Path("a.jpg"), sure=sure or {})
+        judge(paper, ["total"], got(**values))
+        return paper.check
+
+    grown = dict(item=["5.900.000"], total="5.900.000")
+    assert check(**grown) == "checked: total adds up (1 item)", "this can be real money"
+    for line in ("total", "item"):
+        assert "5.900.000: too many digits" in check({f"5.900.000 {line}": 0}, **grown)
+    assert "0.450.000: too many digits" in check(subtotal="7.500.000", tax="0.450.000",
+                                                 total="7.950.000")
+    assert "65.100.000.000.000: too many digits" in check(total="65.100.000.000.000")
+    assert "digits" not in check(total="157 929,37", other="0.123.456")
+
+
 def test_two_looks_that_read_different_things_say_so(photo):
     """On a real bill the first look read the right date and the closer look another one."""
     looks = []

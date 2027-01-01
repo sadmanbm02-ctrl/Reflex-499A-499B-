@@ -413,6 +413,11 @@ def judge(paper: Paper, columns: list[str], got: dict) -> None:
             and (m := re.search(rf"{re.escape(mark)}(\d+)$", d["digits"]))}
     if 3 in ends and len(ends) > 1:
         paper.problems.append(f"amounts written in two ways: {', '.join(ends.values())}")
+    wild = [a for what, a in rows if what != "other" and (
+        paper.sure.get(f"{a} {what}") == 0 or re.match(r"-?0([.,' ]\d{3}){2}", a)
+        or abs(number(a, mark) or 0) >= 10**12)]
+    if wild:  # all amounts of a paper grow together, so the sum still fits
+        paper.problems.append(f"{wild[0]}: too many digits")
     real = [a for a in written if re.search("[1-9]", a or "")]
     if ends.keys() == {3} and real and not decimal_mark(real):
         # only a zero shows the mark; "-" was once read as "0.000", and 26.250 became 26.25
@@ -508,7 +513,9 @@ def _sure(tokens: list[dict]) -> dict[str, float]:
     """How sure the model was of each text in its answer, by the digit it doubted most.
 
     A digit is compared with the other digits the model thought of there. The first digit does
-    not count: there the model also chooses between the lines of the paper.
+    not count: there the model also chooses between the lines of the paper. An amount that got
+    more digits after its cents against the will of the model has 0: there is no place for the
+    tax code in "5.90 SR", and so it once became 5.900.000.
     """
     answer, odds = "", []
     for token in tokens:
@@ -517,7 +524,8 @@ def _sure(tokens: list[dict]) -> dict[str, float]:
             chance = math.exp(token["logprob"])
             others = sum(math.exp(t["logprob"]) for t in token.get("top_logprobs") or []
                          if re.match(r"\W*\d", t["token"]))
-            chance /= max(chance, others)
+            on = chance >= SURE["amount"] or not re.search(r"[.,]\d\d$", answer)
+            chance = chance / max(chance, others) if on else 0.0
         answer += piece
         odds += [chance] * len(piece)
     found: dict[str, float] = {}

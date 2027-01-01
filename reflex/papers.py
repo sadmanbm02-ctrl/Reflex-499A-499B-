@@ -512,8 +512,10 @@ def read_papers(files: list[Path], columns: list[str], read: Read,
 class LocalReader:
     """Reads with Ollama on this computer, never elsewhere: papers are private.
 
-    The text of a PDF goes to the planner's model, which is loaded already; a picture goes to
-    the first installed model that can see. ``answered`` gets every reply, for the cost count.
+    The text of a PDF goes to the planner's model, which is loaded already. From the first
+    picture on, everything goes to the first installed model that can see: taking turns, two
+    models pushed each other out of the graphics memory (8 papers: 29 s instead of 13 s).
+    ``answered`` gets every reply, for the cost count.
     """
 
     def __init__(self, llm, answered: Callable) -> None:
@@ -527,6 +529,7 @@ class LocalReader:
         self.sees = next((m for m in dict.fromkeys((cfg.ollama_model, cfg.paper_model,
                                                     cfg.vision_model))
                           if m and self._client(m).can_see()), None)
+        self._model = cfg.ollama_model
 
     def _client(self, model: str) -> LLMClient:
         client = LLMClient(replace(self._config, ollama_model=model))
@@ -534,12 +537,13 @@ class LocalReader:
         return client
 
     def __call__(self, paper: Paper, words: str, schema: dict) -> dict:
-        model = self.sees if paper.pictures else self._config.ollama_model
-        if model is None:
-            raise Unreadable("no model here can read pictures (ollama pull qwen3.5:9b)")
+        if paper.pictures:
+            if self.sees is None:
+                raise Unreadable("no model here can read pictures (ollama pull qwen3.5:9b)")
+            self._model = self.sees
         text = f"\n\nTEXT OF THE PAPER:\n{paper.text}" if paper.text else ""
-        answer = self._client(model).complete(SYSTEM, words + text, schema=schema,
-                                              image=paper.pictures)
+        answer = self._client(self._model).complete(SYSTEM, words + text, schema=schema,
+                                                    image=paper.pictures)
         self._answered(answer)
         text = answer.text.strip()
         if not text.endswith("}"):  # stopped in the list: close it after its last full line

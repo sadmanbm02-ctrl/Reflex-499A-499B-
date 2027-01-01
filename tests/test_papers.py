@@ -449,7 +449,7 @@ def test_papers_never_go_to_another_computer(agent, receipts):
     assert not out.ok and "only by a model on this computer" in out.message
 
 
-def test_a_picture_goes_to_a_model_that_can_see_and_text_to_the_planner(monkeypatch):
+def test_text_goes_to_the_planner_until_a_picture_needs_a_model_that_can_see(monkeypatch):
     used, counted, sees = [], [], set()
     monkeypatch.setattr(LLMClient, "can_see", lambda self: self.config.ollama_model in sees)
 
@@ -466,9 +466,11 @@ def test_a_picture_goes_to_a_model_that_can_see_and_text_to_the_planner(monkeypa
         sees.clear()
         sees.update(installed)
         read = papers.LocalReader(LLMClient(cfg), counted.append)
-        assert read(photo_, "?", {}) == read(text, "?", {}) == {"shop": "Aarong"}
-        assert used[-2:] == [(model, 8192, True), ("planner", 8192, False)], "same context window"
-    assert len(counted) == 6, "every reading is counted as a model call"
+        for paper in (text, photo_, text):
+            assert read(paper, "?", {}) == {"shop": "Aarong"}
+        assert used[-3:] == [("planner", 8192, False), (model, 8192, True), (model, 8192, False)], \
+            "same context window, and the models do not take turns"
+    assert len(counted) == 9, "every reading is counted as a model call"
 
     for text, rows in [('{"Lines": ["9.00 item", "9.00 total"]}\n', ["9.00 item", "9.00 total"]),
                        ('{"Lines": ["9.00 item", "9.00 total", "9.0', ["9.00 item", "9.00 total"])]:

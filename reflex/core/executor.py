@@ -24,6 +24,7 @@ import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
+from pathlib import Path
 from typing import Any
 
 from pydantic import ValidationError
@@ -239,6 +240,12 @@ class Executor:
             record.verified = passed and not result.output.get("unchecked")
             if not passed:
                 raise _StepFailure("failed", f"{step.tool}: {note}")
+            # "report.zip" was taken, so this is "report (1).zip": later steps that name the first
+            # mean the new file. Without this they worked on the old one.
+            asked, made = args.get("dest"), result.output.get("paths", [result.output.get("path")])
+            if asked and len(made) == 1 and made[0] and (old := self.ctx.resolve(asked)).is_file() \
+                    and old != Path(made[0]):
+                record.output |= {"instead_of": asked, "path": made[0]}
             record.ok = True
             return record, None
         except _StepFailure as failure:

@@ -167,11 +167,14 @@ def waves(plan: Plan) -> list[list[Step]]:
 
 
 def resolve_refs(value: Any, outputs: dict[str, dict[str, Any]]) -> Any:
-    """Replace "$s2.paths" with the real value from step s2's output."""
+    """Replace "$s2.paths" with the real value from step s2's output, and a file name that was
+    taken with the name the new file got instead."""
     if isinstance(value, str):
         m = REF_RE.match(value)
         if not m:
-            return INNER_RE.sub(lambda found: _inside_text(found, outputs), value)
+            value = INNER_RE.sub(lambda found: _inside_text(found, outputs), value)
+            return next((o["path"] for o in outputs.values() if o.get("instead_of") == value),
+                        value)
         step_id, path = m.groups()
         if step_id not in outputs:
             raise PlanError(f"no output from step {step_id} yet")

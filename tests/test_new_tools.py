@@ -9,6 +9,7 @@ import json
 import os
 import sys
 import time
+import zipfile
 from types import SimpleNamespace
 
 import pytest
@@ -53,6 +54,32 @@ def step(tool, args=None, sid="s1", after=()):
 def run(agent, *steps, request="test"):
     plan = validate_plan(Plan(plan_id="p", steps=list(steps), rung="R1"), agent.ctx.os_name)
     return agent.executor.run(plan, request, agent.episodes.start(request, "test"))
+
+
+@pytest.mark.parametrize("tool, sources", [("files.copy", "~/Documents/new.txt"),
+                                           ("files.move", ["~/Documents/new.txt"])])
+def test_a_later_step_means_the_new_file_if_the_name_was_taken(home, agent, tool, sources):
+    (home / "Documents/new.txt").write_text("new", encoding="utf-8")
+    (home / "Documents/out.txt").write_text("old", encoding="utf-8")
+    out = run(agent, step(tool, {"sources": sources, "dest": "~/Documents/out.txt"}),
+              step("files.read_text", {"path": "~/Documents/out.txt"}, "s2", ["s1"]),
+              step("files.copy", {"sources": ["~/Documents/out.txt"], "dest": "~/Desktop"},
+                   "s3", ["s1"]), request="name new.txt in my documents out.txt and read it")
+    assert out.ok, out.message
+    assert out.outputs["s2"]["text"] == "new", "it read the old file"
+    assert (home / "Desktop/out (1).txt").read_text(encoding="utf-8") == "new"
+    assert (home / "Documents/out.txt").read_text(encoding="utf-8") == "old"
+
+
+def test_a_folder_or_a_free_name_is_never_swapped_for_the_new_file(home, agent):
+    (home / "Documents/new.txt").write_text("new", encoding="utf-8")
+    out = run(agent, step("files.copy", {"sources": ["~/Documents/new.txt"], "dest": "~/Desktop"}),
+              step("files.zip", {"sources": ["~/Desktop"], "dest": "~/Documents/d.zip"},
+                   "s2", ["s1"]))
+    assert out.ok, out.message
+    with zipfile.ZipFile(out.outputs["s2"]["path"]) as packed:
+        assert packed.namelist() == ["Desktop/new.txt"], "the folder, not only the copied file"
+    assert not any("instead_of" in o for o in out.outputs.values())
 
 
 def test_power_waits_for_every_other_step(home, agent):

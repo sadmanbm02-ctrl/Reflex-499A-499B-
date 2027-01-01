@@ -773,3 +773,26 @@ def test_text_goes_to_the_planner_until_a_picture_needs_a_model_that_can_see(mon
     sees.clear()
     with pytest.raises(papers.Unreadable, match="ollama pull"):
         papers.LocalReader(LLMClient(cfg), counted.append)(photo_, "?", {})
+
+
+def test_rows_that_a_rule_adds_are_never_formulas(tmp_path):
+    """Nobody looks when a rule adds a downloaded file to a table."""
+    from openpyxl import load_workbook
+
+    trap = '=HYPERLINK("http://x.example","click")'
+
+    def paper(name, shop, total):
+        made = papers.Paper(tmp_path / name)
+        made.cells = {"shop": shop, "total": D(total)}
+        return made
+
+    for ending in ("xlsx", "csv"):
+        table = tmp_path / f"t.{ending}"
+        papers.write_table(table, ["shop", "total"], [paper("a.jpg", "Shop", "-3.50")])
+        papers.add_to_table(table, ["shop", "total"], [paper("=1+1.jpg", trap, "-4.20"),
+                                                       paper("b.jpg", "\n@x", "5")])
+    sheet = load_workbook(tmp_path / "t.xlsx").active
+    assert [(sheet.cell(3, c).data_type) for c in (1, 2, 3)] == ["s", "s", "n"]
+    assert (sheet["B3"].value, sheet["C3"].value) == (trap, -4.2)
+    lines = (tmp_path / "t.csv").read_text(encoding="utf-8-sig")
+    assert "\n'=1+1.jpg,\"'=HYPERLINK(" in lines and ",-4.20," in lines and "\"'\n@x\",5" in lines

@@ -709,7 +709,8 @@ def _values(paper: Paper, columns: list[str]) -> list:
 
 def _lines(rows: list[list]) -> str:
     def safe(value):  # a spreadsheet must not run text from a paper as a formula
-        return "'" + value if isinstance(value, str) and value[:1] in "=+-@\t\r" else value
+        danger = isinstance(value, str) and re.match(r"\s*[=+\-@]|[\t\r]", value)
+        return "'" + value if danger else value
 
     out = io.StringIO(newline="")
     csv.writer(out).writerows([safe(v) for v in row] for row in rows)

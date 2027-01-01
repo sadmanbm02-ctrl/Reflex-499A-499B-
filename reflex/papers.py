@@ -12,17 +12,20 @@ import csv
 import datetime as dt
 import hashlib
 import io
+import json
 import os
 import queue
 import re
 import threading
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from itertools import chain, combinations
 from pathlib import Path
 
+from reflex.adapters.base import NotSupported
 from reflex.core.context import Cancelled
+from reflex.llm.client import LLMClient, is_here
 
 PICTURES = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff"}
 KINDS = PICTURES | {".pdf", ".heic", ".heif"}  # HEIC gets a row that says why it is empty
@@ -135,6 +138,8 @@ def _open_pdf(file: Path) -> Paper:
 
 
 def open_paper(file: Path) -> Paper:
+    if file.suffix.lower() not in KINDS:
+        raise Unreadable("it is not a picture or a PDF")
     if file.suffix.lower() in (".heic", ".heif"):
         raise Unreadable("HEIC photos cannot be read yet, save it as JPG")
     try:
@@ -365,6 +370,38 @@ def read_papers(files: list[Path], columns: list[str], read: Read,
     rows = [papers[i] for i in range(len(files))]
     _together(rows, columns)
     return rows
+
+
+class LocalReader:
+    """Reads with Ollama on this computer, never elsewhere: papers are private.
+
+    The text of a PDF goes to the planner's model, which is loaded already; a picture goes to
+    the first installed model that can see. ``answered`` gets every reply, for the cost count.
+    """
+
+    def __init__(self, llm, answered: Callable) -> None:
+        cfg = llm.config
+        if llm.provider != "ollama" or not is_here(cfg.base_url or cfg.ollama_host):
+            raise NotSupported("Papers are read only by a model on this computer, and Ollama is "
+                               "not in use here (see: reflex doctor)")
+        # the same context window as the planner: another one makes Ollama load the model again
+        self._config, self._answered = replace(cfg, provider="ollama", max_tokens=2500), answered
+        self.sees = next((m for m in dict.fromkeys((cfg.ollama_model, cfg.paper_model,
+                                                    cfg.vision_model))
+                          if m and self._client(m).can_see()), None)
+
+    def _client(self, model: str) -> LLMClient:
+        return LLMClient(replace(self._config, ollama_model=model))
+
+    def __call__(self, paper: Paper, words: str, schema: dict) -> dict:
+        model = self.sees if paper.pictures else self._config.ollama_model
+        if model is None:
+            raise Unreadable("no model here can read pictures (ollama pull qwen3.5:9b)")
+        text = f"\n\nTEXT OF THE PAPER:\n{paper.text}" if paper.text else ""
+        answer = self._client(model).complete(SYSTEM, words + text, schema=schema,
+                                              image=paper.pictures)
+        self._answered(answer)
+        return json.loads(answer.text)
 
 
 # ---------------------------------------------------------------------- #

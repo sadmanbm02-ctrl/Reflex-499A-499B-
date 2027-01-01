@@ -66,6 +66,8 @@ class LLMConfig:
     ollama_model: str = "qwen3:8b"
     # rung R3 looks at the screen with this one; it must run on this computer
     vision_model: str = "lfm3-vl:2b"
+    # files.to_table reads photos and scans with this one if ollama_model cannot see
+    paper_model: str = "qwen3.5:9b"
     # Tool Forge writes new tools with this one if it is installed ("" = ollama_model)
     forge_model: str = "nemotron-3.5-bolt:e4b"
     ollama_host: str = "http://127.0.0.1:11434"

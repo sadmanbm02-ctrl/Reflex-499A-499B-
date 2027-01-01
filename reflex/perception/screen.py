@@ -14,11 +14,10 @@ import json
 import re
 import time
 from collections.abc import Callable
-from urllib.parse import urlsplit
 
 from reflex.adapters.base import NotSupported
 from reflex.core.context import Cancelled
-from reflex.llm.client import local_urlopen
+from reflex.llm.client import is_here, local_urlopen
 
 PROMPT = ('Find the "{target}" in this screenshot. If it is not there, set found to false. '
           "Otherwise give the x and y of its centre.")
@@ -29,7 +28,7 @@ Ask = Callable[[bytes, str], dict]
 
 def ollama_asker(host: str, model: str, timeout: float = 60.0) -> Ask:
     """One vision call to a local Ollama. A remote host is refused: it would get the screen."""
-    if urlsplit(host).hostname not in ("127.0.0.1", "localhost", "::1"):
+    if not is_here(host):
         raise NotSupported("Looking at the screen only works with a model on this computer.")
 
     def ask(png: bytes, prompt: str) -> dict:

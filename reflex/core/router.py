@@ -27,11 +27,12 @@ module.
 
 from __future__ import annotations
 
+import contextlib
 import functools
 import re
+import threading
 import time
 from collections.abc import Callable
-from contextlib import contextmanager
 
 from reflex.adapters.base import NotAvailableYet, NotSupported
 from reflex.checkup import complaint
@@ -96,7 +97,7 @@ class StageTimer:
         self.ms: dict[str, float] = {}
         self.on_stage = on_stage  # told when a stage starts (the line in the window)
 
-    @contextmanager
+    @contextlib.contextmanager
     def stage(self, name: str):
         self.on_stage(name)
         start = time.perf_counter()
@@ -132,6 +133,7 @@ class Router:
         ctx.cancelled = llm.cancelled = lambda: self.killswitch.triggered
         ctx.progress = lambda msg: self.on_event(msg)  # late-bound: the GUI swaps on_event
         ctx.ask = self._ask
+        ctx.reader = self._reader
         self._asked: list = []  # model calls made by tools (ai.ask) during one episode
         self._doubted = False  # plan questioned by the check, or trimmed: do not learn it
         self._pending: list = []  # futures of the compiler
@@ -155,6 +157,9 @@ class Router:
         else:
             result = self._climb_ladder(request, episode_id, timer)
 
+        if any(r.model != self.llm.config.ollama_model for r in self._asked):
+            # A second model read papers, and both may not fit into the graphics memory.
+            threading.Thread(target=self._warm_again, daemon=True).start()
         for resp in self._asked:  # so an R0 replay that asks the model does not report 0 calls
             calls, tin, tout, cost = self._account(resp, timer)
             result.model_calls += calls
@@ -180,6 +185,15 @@ class Router:
         resp = self.llm.complete(system, user, schema=False)
         self._asked.append(resp)
         return resp.text
+
+    def _reader(self):
+        from reflex.papers import LocalReader  # only here: most requests never read a paper
+
+        return LocalReader(self.llm, self._asked.append)
+
+    def _warm_again(self) -> None:
+        with contextlib.suppress(Exception):  # only saves time: the next plan loads it otherwise
+            self.warm_up()
 
     def warm_up(self) -> dict:
         """Load the local model and pre-read the planner prompt (no-op for other providers)."""

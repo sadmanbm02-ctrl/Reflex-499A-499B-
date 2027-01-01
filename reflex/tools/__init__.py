@@ -17,6 +17,7 @@ Importing this package registers every tool in ``REGISTRY``. Areas:
     notify.*     send, timer
     screen.*     capture
     pc.*         check                                        (v1.1)
+    files.*      to_table: papers into a checked table, in papers.py (v1.1, needs [papers])
 
 In-app, web page and screen clicks (R2, R3) are registered in ui.py but hidden from the planner.
 """
@@ -30,6 +31,7 @@ from reflex.tools import (  # noqa: F401  (importing registers the tools)
     files,
     info,
     notify,
+    papers,
     power,
     screen,
     settings,

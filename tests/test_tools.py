@@ -74,8 +74,8 @@ SAMPLE_ARGS = {
 NEEDS = {"apps.close": "apps.open", "apps.window": "apps.open", "files.unzip": "files.zip"}
 
 # blocked tool, would kill a real process, or needs the network / a model
-# (the web.* and data.* file tools are covered by test_web_data.py)
-SKIP = {"files.delete", "info.end_process", "web.read", "web.download", "ai.ask",
+# (the web.* and data.* file tools are covered by test_web_data.py, to_table by test_papers.py)
+SKIP = {"files.delete", "info.end_process", "web.read", "web.download", "ai.ask", "files.to_table",
         "data.fetch", "data.info", "data.split", "data.train", "data.predict"}
 
 

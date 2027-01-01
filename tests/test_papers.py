@@ -4,12 +4,16 @@ import csv
 import datetime as dt
 import threading
 import time
+from dataclasses import replace
 from decimal import Decimal as D
 
 import pytest
 
 from reflex import papers
+from reflex.config import LLMConfig
 from reflex.core.context import Cancelled
+from reflex.core.schemas import Plan, Step
+from reflex.llm.client import LLMClient, LLMResponse
 from reflex.papers import (
     Paper,
     date,
@@ -262,3 +266,94 @@ def test_the_table_has_real_numbers_and_never_runs_what_a_paper_says(name, tmp_p
     assert sheet["A2"].hyperlink.target == "a%20%231.jpg", "one click opens the paper"
     assert (sheet["B3"].value, sheet["B3"].data_type) == (trap, "s"), "text, not a formula"
     assert sheet["D3"].value == 45000 and sheet["E3"].value == "look at this: no date found"
+
+
+# ---------------------------------------------------------------------- #
+# The tool, in a sandbox
+# ---------------------------------------------------------------------- #
+@pytest.fixture
+def receipts(agent, photo):
+    """Three photos in ~/Downloads/receipts, and a reader that knows them."""
+    pytest.importorskip("openpyxl")
+    pytest.importorskip("pypdfium2")
+    folder = agent.ctx.home / "Downloads" / "receipts"
+    folder.mkdir(parents=True)
+    for i, name in enumerate(("r10.png", "r2.png", "r1.png")):
+        photo(name, i).rename(folder / name)
+    (folder / "notes.txt").write_text("not a paper", encoding="utf-8")
+    agent.ctx.reader = lambda: answers(
+        r1={"shop": "Aarong", "total": "11.00", "subtotal": "10.00", "tax": "1.00"},
+        r2={"shop": "Agora", "total": "5.00"}, r10={"shop": "Meena", "total": None})
+    return folder
+
+
+def to_table(agent, **args):
+    step = Step(id="s1", tool="files.to_table", args={"columns": ["Shop", "total"], **args})
+    return agent.executor.run(Plan(plan_id="p", steps=[step]), "table",
+                              agent.episodes.start("table", "test"))
+
+
+def test_a_folder_becomes_a_table_that_undo_takes_away(agent, receipts):
+    out = to_table(agent, papers="~/Downloads/receipts", dest="~/Desktop/spending.xlsx")
+    assert out.ok and out.records[0].message == (
+        "created ~/Desktop/spending.xlsx: 3 paper(s), 1 checked, 1 with nothing to compare, "
+        "1 to look at (r10.png)")
+    table = agent.ctx.home / "Desktop" / "spending.xlsx"
+    assert files_in_table(table) == ["r1.png", "r2.png", "r10.png"], "counted like a person"
+    again = to_table(agent, papers=["~/Downloads/receipts/r1.png"], dest="~/Desktop/spending.xlsx")
+    assert again.outputs["s1"]["path"].endswith("spending (1).xlsx"), "nothing is overwritten"
+    assert agent.handle("undo").success
+    assert table.exists() and not table.with_name("spending (1).xlsx").exists()
+
+
+def test_nothing_is_written_if_no_paper_could_be_read(agent, receipts):
+    def down(paper, words, schema):
+        raise OSError("Ollama is not running")
+
+    agent.ctx.reader = lambda: down
+    out = to_table(agent, papers="~/Downloads/receipts", dest="~/Desktop/t.xlsx")
+    assert not out.ok and "Ollama is not running" in out.message
+    assert not (agent.ctx.home / "Desktop" / "t.xlsx").exists()
+    for papers_, why in [("~/Downloads/receipts/gone.png", "Not found"),
+                         ("~/Downloads", "no pictures")]:
+        out = to_table(agent, papers=papers_, dest="~/t.xlsx")
+        assert not out.ok and why in out.message
+
+
+def test_papers_never_go_to_another_computer(agent, receipts):
+    from reflex.adapters.base import NotSupported
+
+    for changes in ({"provider": "anthropic"}, {"provider": "offline"},
+                    {"provider": "ollama", "ollama_host": "http://192.168.0.9:11434"},
+                    {"provider": "ollama", "base_url": "https://example.com"}):
+        agent.llm = LLMClient(replace(agent.ctx.config.llm, **changes))
+        with pytest.raises(NotSupported, match="only by a model on this computer"):
+            agent._reader()
+    agent.ctx.reader = agent._reader
+    out = to_table(agent, papers="~/Downloads/receipts", dest="~/Desktop/t.xlsx")
+    assert not out.ok and "only by a model on this computer" in out.message
+
+
+def test_a_picture_goes_to_a_model_that_can_see_and_text_to_the_planner(monkeypatch):
+    used, counted, sees = [], [], set()
+    monkeypatch.setattr(LLMClient, "can_see", lambda self: self.config.ollama_model in sees)
+
+    def complete(self, system, user, schema=None, image=None):
+        used.append((self.config.ollama_model, self.config.ollama_num_ctx, bool(image)))
+        return LLMResponse('{"shop": "Aarong"}', "ollama", self.config.ollama_model)
+
+    monkeypatch.setattr(LLMClient, "complete", complete)
+    cfg = LLMConfig(provider="ollama", ollama_model="planner", paper_model="eyes",
+                    vision_model="small-eyes")
+    photo_, text = Paper(papers.Path("a.jpg"), [b"x"]), Paper(papers.Path("a.pdf"), text="Aarong")
+    for installed, model in [({"planner", "eyes"}, "planner"), ({"eyes", "small-eyes"}, "eyes"),
+                        ({"small-eyes"}, "small-eyes")]:
+        sees.clear()
+        sees.update(installed)
+        read = papers.LocalReader(LLMClient(cfg), counted.append)
+        assert read(photo_, "?", {}) == read(text, "?", {}) == {"shop": "Aarong"}
+        assert used[-2:] == [(model, 8192, True), ("planner", 8192, False)], "same context window"
+    assert len(counted) == 6, "every reading is counted as a model call"
+    sees.clear()
+    with pytest.raises(papers.Unreadable, match="ollama pull"):
+        papers.LocalReader(LLMClient(cfg), counted.append)(photo_, "?", {})

@@ -145,14 +145,15 @@ class LLMClient:
     # ------------------------------------------------------------------ #
     def complete(self, system: str, user: str,
                  offline: Callable[[str, str], LLMResponse] | None = None,
-                 schema: dict | None = None, image: bytes | None = None) -> LLMResponse:
+                 schema: dict | None = None,
+                 image: bytes | list[bytes] | None = None) -> LLMResponse:
         """One model call. Raises LLMError on failure.
 
         ``offline`` replaces the rule-based planner in offline mode; the B2
         baseline uses it to emulate a step-by-step model. ``schema`` is the JSON
         Schema the reply must follow (schema-constrained decoding); only the
         ollama provider can enforce it. ``schema=False`` asks for plain text.
-        ``image`` is a PNG for a local vision model (ollama only; the B1 baseline).
+        ``image`` is a picture, or several, for a local vision model (ollama only).
         """
         if self.provider == "anthropic" and self.budget_usd is not None:
             if self._spent_usd() >= self.budget_usd:
@@ -388,13 +389,15 @@ class LLMClient:
         return (self.config.base_url or self.config.ollama_host).rstrip("/") + path
 
     def _ollama(self, system: str, user: str, schema: dict | None = None,
-                image: bytes | None = None) -> LLMResponse:
+                image: bytes | list[bytes] | None = None) -> LLMResponse:
         url = self._ollama_url("/api/chat")
 
         def body() -> dict:
             request = self.ollama_request(system, user, schema)
             if image:
-                request["messages"][-1]["images"] = [base64.b64encode(image).decode()]
+                request["messages"][-1]["images"] = [
+                    base64.b64encode(p).decode()
+                    for p in (image if isinstance(image, list) else [image])]
             return request
 
         t0 = time.perf_counter()
@@ -432,6 +435,15 @@ class LLMClient:
         if model in have or f"{model}:latest" in have:
             return True, f"{model} is ready"
         return False, f"Ollama is running but '{model}' is not downloaded: ollama pull {model}"
+
+    def can_see(self) -> bool:
+        """Is the configured model installed in Ollama, and does it read pictures?"""
+        try:
+            about = self._request_json(self._ollama_url("/api/show"), {},
+                                       {"model": self.config.ollama_model}, timeout=1.5, retries=0)
+        except (OSError, ValueError):  # not installed is an HTTP error, an OSError
+            return False
+        return "vision" in (about.get("capabilities") or [])
 
     def warm_up(self, system: str) -> dict:
         """Load the model into GPU memory and pre-read the fixed system prompt.
@@ -549,6 +561,11 @@ def _retry_after(exc: urllib.error.HTTPError) -> float | None:
         return None
 
 
+def is_here(url: str) -> bool:
+    """Is this server on this computer? Pictures and papers go nowhere else."""
+    return urlsplit(url).hostname in ("127.0.0.1", "localhost", "::1")
+
+
 @functools.cache
 def _direct():
     import urllib.request
@@ -561,7 +578,6 @@ def local_urlopen(request: urllib.request.Request, timeout: float):
     (and for rung R3 the picture of the screen) would leave the machine."""
     import urllib.request
 
-    local = urlsplit(request.full_url).hostname in ("127.0.0.1", "localhost", "::1")
-    if local and urllib.request.getproxies():
+    if is_here(request.full_url) and urllib.request.getproxies():
         return _direct().open(request, timeout=timeout)
     return urllib.request.urlopen(request, timeout=timeout)

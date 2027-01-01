@@ -42,6 +42,8 @@ WRITE_PATH_ARGS: dict[str, list[str]] = {
     "files.trash": ["paths"],
     "files.delete": ["paths"],
     "files.zip": ["dest"],
+    "pdf.join": ["dest"],
+    "pdf.pages": ["dest"],
     "files.unzip": ["dest"],
     "files.write_text": ["path"],
     "files.organize_by_type": ["folder"],

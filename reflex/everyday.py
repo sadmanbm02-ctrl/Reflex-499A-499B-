@@ -20,6 +20,7 @@ import re
 from typing import Any
 
 from reflex.memory.skills import Skill, SkillMatch, SkillStore, normalize_request
+from reflex.workshop import _EXT, MAKE, OPEN_IT, ROWS
 
 _THE = r"(?:(?:the|my|your|this) )?"
 _PC = rf"{_THE}(?:pc|computer|laptop|machine|system|device)"
@@ -194,6 +195,7 @@ _ROWS: tuple[tuple[str, str, dict[str, str], str], ...] = (
      rf"search (?:the )?(?:web|internet|net|google) for {_WHAT}"),
     ("search look", "search_web", {},
      rf"(?:search(?: for)?|look up) {_WHAT} (?:online|on (?:the )?(?:web|internet|net|google))"),
+    *ROWS,  # PDFs and photos
 )
 
 # not "my": "open my journal" is a file of the user, also if there is an app called Journal
@@ -271,11 +273,22 @@ def parts(text: str, ctx) -> list[tuple[str, dict[str, Any]]]:
     something else."""
     if one := _said(text, ctx):
         return [one]
-    pieces, found, verb = _JOIN.split(text), [], ""
-    for n, piece in enumerate(pieces if len(pieces) <= _MOST else [], 1):
-        one = _said(piece, ctx) or (_said(verb + piece, ctx) if verb else None)
+    cuts = [0, *(c for m in _JOIN.finditer(text) for c in m.span()), len(text)]
+    spans, found, verb = list(zip(cuts[::2], cuts[1::2], strict=True)), [], ""
+    if len(spans) > _MOST:
+        return []
+    while spans:
+        # the "and" in "merge a.pdf and b.pdf and open Downloads": the longest part that fits
+        most = len(spans) if re.search(_EXT, text[spans[0][0]:], re.I) else 1
+        for n in range(most, 0, -1):
+            piece = text[spans[0][0]:spans[n - 1][1]]
+            if one := _said(piece, ctx) or (_said(verb + piece, ctx) if verb else None):
+                break
+        if one is None and found and found[-1][0] in MAKE and OPEN_IT.fullmatch(piece):
+            one = "open_made", {}
+        spans = spans[n:]
         # "remind me at 5 to mute the sound and lock the screen": both may be meant for 5 o'clock
-        if one is None or n < len(pieces) and one[1].get("what", "\n") in piece:
+        if one is None or spans and one[1].get("what", "\n") in piece:
             return []
         verb = said[0] if (said := _VERB.match(piece)) else verb
         found.append(one)
@@ -301,6 +314,8 @@ def _together(asked: list[tuple[str, dict[str, Any]]], skills: SkillStore) -> Sk
             steps.append(step.model_dump() | {"id": f"p{n + 1}{step.id}",
                                               "after": [f"p{n + 1}{a}" for a in step.after]
                                               or before})
+            if name == "open_made":
+                steps[-1]["args"] = {"path": f"${before[-1]}.path"}
             group.append(steps[-1]["id"])
     return Skill(name=" + ".join(name for name, _ in asked), triggers=[], slots={}, steps=steps,
                  os_tags=[], state="builtin")

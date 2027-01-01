@@ -106,6 +106,23 @@ BUILTIN_SKILLS: list[Skill] = [
           _one("web.search", {"query": "{what}"}), BOTH, "builtin"),
     Skill("remind", ["remind me in {time} to {what}"], {"time": "known", "what": "known"},
           _one("notify.timer", {"when": "{time}", "message": "{what}"}), BOTH, "builtin"),
+    # PDFs and photos: the many ways to say these are in reflex/workshop.py
+    Skill("join_pdf", ["put {files} into one pdf"],
+          dict.fromkeys(("files", "dest", "under"), "known"),
+          _one("pdf.join", {"files": "{files}", "dest": "{dest}", "under": "{under}"}), BOTH,
+          "builtin"),
+    Skill("pdf_pages", ["take {pages} out of {file}"],
+          dict.fromkeys(("file", "pages", "do", "dest", "to"), "known"),
+          _one("pdf.pages", {"file": "{file}", "pages": "{pages}", "do": "{do}", "dest": "{dest}",
+                             "to": "{to}"}), BOTH, "builtin"),
+    Skill("change_photo", ["make {files} {size}"],
+          dict.fromkeys(("files", "size", "under", "to"), "known"),
+          _one("photos.change", {"files": "{files}", "size": "{size}", "under": "{under}",
+                                 "to": "{to}"}), BOTH, "builtin"),
+    Skill("shrink_file", ["make {files} smaller than {under}"],
+          dict.fromkeys(("files", "under"), "known"),
+          _one("files.shrink", {"files": "{files}", "under": "{under}"}), BOTH, "builtin"),
+    Skill("open_made", [], {}, _one("files.open", {"path": "~"}), BOTH, "builtin"),
 ]
 
 

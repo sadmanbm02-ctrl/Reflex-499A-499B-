@@ -315,6 +315,28 @@ def test_a_doubtful_photo_gets_a_closer_look_at_the_paper_alone(photo):
     assert check()[0] == wrong, "the paper was not found: the first look has to do"
 
 
+def test_two_looks_that_read_different_things_say_so(photo):
+    """On a real bill the first look read the right date and the closer look another one."""
+    looks = []
+
+    def read(paper, words, schema):
+        return {"bbox_2d": [0, 0, 500, 500]} if words == papers.WHERE else looks.pop(0)
+
+    def check(first, closer):
+        looks[:] = [first, closer]
+        file = photo("large.png", size=(3000, 4000))
+        return read_papers([file], ["date", "total"], read, workers=1)[0].check
+
+    off = {"item": ["9.99", "9.99"]}
+    assert "date read as 31/03/2017, then as 22/12/2016" in check(
+        got(date="31/03/2017"), got(date="22/12/2016"))
+    assert "read as" not in check(got(date="2020-01-09 13:18"), got(date="2020-01-09"))
+    assert "total read as 19.38, then as 19.36" in check(
+        got(date="2020-01-09", total="19.38", **off), got(date="2020-01-09", total="19.36", **off))
+    assert check(got(date="2020-01-09", total="19.38", **off),
+                 got(date="2020-01-09", total="19.98", **off)) == "checked: total adds up (2 items)"
+
+
 def small_pdf(*lines: str, trailer: str = "") -> bytes:
     page = "BT /F 12 Tf 20 160 Td 14 TL " + " ".join(f"({x}) Tj T*" for x in lines) + " ET"
     parts = ["<</Type/Catalog/Pages 2 0 R>>", "<</Type/Pages/Kids[3 0 R]/Count 1>>",

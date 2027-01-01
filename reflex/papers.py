@@ -524,6 +524,22 @@ def _sure(tokens: list[dict]) -> dict[str, float]:
     return found
 
 
+def _two_readings(paper: Paper, first: Paper, closer: Paper, columns: list[str]) -> list[str]:
+    """Where the two looks at one paper differ. A proven amount is right whatever the other look
+    says, and names are never checked."""
+    told = []
+    for c in columns:
+        a, b = (p.cells.get(c) for p in (first, closer))
+        proven = paper.checked and f"{c} not checked" not in paper.notes
+        if kind(c) == "date" and a and b:
+            a, b = (date(v)[0] or v for v in (a, b))
+        elif proven or not (isinstance(a, Decimal) and isinstance(b, Decimal)):
+            continue
+        if a and b and a != b:
+            told.append(f"{c} read as {first.printed[c]}, then as {closer.printed[c]}")
+    return told
+
+
 def _one(file: Path, columns: list[str], read: Read) -> Paper:
     def look(find: Read | None = None) -> Paper:
         paper = open_paper(file, find)
@@ -535,7 +551,9 @@ def _one(file: Path, columns: list[str], read: Read) -> Paper:
         absent = {f"no {c} found" for c in columns if parts.get(c) != "total"}  # often not on it
         if paper.more and set(paper.problems) - absent:
             with contextlib.suppress(Exception):  # then the first look has to do
-                paper = min(look(read), paper, key=lambda p: len(p.problems))
+                first, closer = paper, look(read)
+                paper = min(closer, first, key=lambda p: len(p.problems))
+                paper.problems += _two_readings(paper, first, closer, columns)
         return paper
     except Exception as exc:  # one bad paper must not cost the others
         return Paper(file, problems=[f"could not be read: {exc}"], failed=True)

@@ -28,8 +28,13 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from reflex.adapters.base import APP_ALIASES, Adapter, NotSupported
+from reflex.adapters.base import ACTS_AT_ONCE, APP_ALIASES, Adapter, NotSupported
 from reflex.adapters.shared import pyperclip_or_none, run_cmd
+
+# Windows looks for a program in the current folder first, and a download could sit there under
+# the name "powershell" or "spotify". This turns it off for commands; _SYSTEM is for os.startfile.
+os.environ.setdefault("NoDefaultCurrentDirectoryInExePath", "1")
+_SYSTEM = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32")
 
 # Registry location of the light/dark theme switches.
 _THEME_KEY = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"
@@ -126,7 +131,8 @@ def start_menu(name: str) -> tuple[str, str]:
     if found := _exact(name, _apps()):
         return found
     apps = _look()  # installed since then, or only a part of the name
-    close = (i for i in apps.items() if set(name.split()) <= set(i[0].split()))
+    close = (i for i in apps.items() if set(name.split()) <= set(i[0].split())
+             and (ACTS_AT_ONCE.search(name) or not ACTS_AT_ONCE.search(i[0])))  # not "uninstall x"
     if found := _exact(name, apps) or next(((i, t) for t, i in close), None):
         return found  # "writer" is "LibreOffice Writer"
     raise NotSupported(f"Could not find an app called '{name}'.")  # errors are not cached
@@ -396,9 +402,10 @@ class WindowsAdapter(Adapter):
         name = name.lower().strip()
         if not name or any(c in '&|<>^%"\r\n' for c in name):  # a command line, not a name
             raise NotSupported(f"'{name}' is not an app name.")
-        for exe in [default_browser()] if name in _BROWSER else APP_ALIASES.get(name, [name]):
-            try:
-                os.startfile(exe)  # type: ignore[attr-defined]  (knows App Paths and PATH)
+        names = APP_ALIASES.get(name, [] if _exact(name, _apps()) else [name])
+        for exe in [default_browser()] if name in _BROWSER else names:
+            try:  # Windows knows App Paths and PATH, but looks in the current folder first
+                os.startfile(exe, cwd=_SYSTEM)  # type: ignore[attr-defined]
                 return {"app": exe}
             except FileNotFoundError:
                 continue

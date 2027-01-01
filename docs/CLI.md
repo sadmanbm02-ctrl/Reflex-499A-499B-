@@ -182,6 +182,8 @@ Polite words change nothing: "hey reflex, could you please ..." is the same requ
 
 Reflex does not guess. The whole sentence has to fit, and an app has to be installed under that name. "Mute Chrome", "turn off the wifi in 10 minutes" and "open my journal" go to the model as before. Shutting down, restarting, sleeping, closing an app and switching the Wi-Fi still ask first.
 
+Opening an app asks nothing if "open Photos" is all you said, and neither does opening one of your own folders. Everything else that starts a program still asks: an app that the model chose, a file, a terminal, and Start menu entries that do something at once, such as "uninstall ..." or "... reset preferences".
+
 Time from the end of the request to the finished step (practice mode, 1 January 2027, `qwen3:8b` already loaded, middle value):
 
 | | Voice | Window | Command line |

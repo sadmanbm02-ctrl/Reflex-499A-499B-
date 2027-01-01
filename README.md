@@ -269,7 +269,7 @@ The offline planner answers in exactly the same JSON plan format as a model, so 
 | Tier | Examples | Behaviour |
 |---|---|---|
 | **Safe** | Read information, change volume or brightness, create files | Runs immediately and is logged |
-| **Confirm** | Open apps, folders or files on a real desktop, move more than 3 files, close apps, end processes, change Wi-Fi, trash files, overwrite a file | Shows the exact effect (file list, process name) and waits for you |
+| **Confirm** | Open files on a real desktop, open an app unless "open X" is all you said, move more than 3 files, close apps, end processes, change Wi-Fi, trash files, overwrite a file | Shows the exact effect (file list, process name) and waits for you |
 | **Blocked** | Permanent deletion, writes outside your home or to system folders, destructive steps outside the scope of your request | Refused with a reason |
 
 * **Request guard.** Requests in a Blocked category (formatting drives, permanent deletion, system files, disabling security software, passwords, payments, sending messages, admin prompts) are refused before planning, with zero model calls.

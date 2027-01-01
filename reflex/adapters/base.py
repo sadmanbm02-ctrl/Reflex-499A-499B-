@@ -13,6 +13,7 @@ message; the executor turns that into a failed step instead of crashing.
 
 from __future__ import annotations
 
+import re
 from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Any
@@ -240,6 +241,12 @@ class Adapter(ABC):
 
 
 # Common aliases so "chrome" finds "chrome.exe" and "text editor" finds gedit, etc.
+#: Start menu entries that act as soon as they are opened, or run what they are given
+ACTS_AT_ONCE = re.compile(
+    r"uninst|remov|delet|reset|repair|restor|recover|clean|instal|setup|updat|restart|shut ?down|"
+    r"\bstop|disabl|enabl|admin|regist|regedit|command|prompt|shell|termin|bash|cmd|script|\brun\b",
+    re.IGNORECASE)
+
 APP_ALIASES: dict[str, list[str]] = {
     "chrome": ["chrome", "google-chrome", "chromium"],
     "firefox": ["firefox"],

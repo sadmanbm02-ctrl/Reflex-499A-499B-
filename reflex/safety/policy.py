@@ -27,6 +27,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from reflex.adapters.base import ACTS_AT_ONCE
 from reflex.core.schemas import Plan, Risk, Step
 from reflex.core.validate import INNER_RE
 from reflex.safety.scope import _words, out_of_scope_reason
@@ -122,7 +123,8 @@ class SafetyShield:
 
         # A desktop file association can launch a program just as apps.open can.
         # A sandbox only records the action. Recheck on replay as well as on a new plan.
-        if not self.ctx.sandbox and tool_name in {"files.open", "apps.open"}:
+        if (not self.ctx.sandbox and tool_name in {"files.open", "apps.open"}
+                and not _only_opens(tool_name, args, request, self.ctx)):
             tier = Risk.max(tier, Risk.CONFIRM)
             reasons.append("opens a file or program on your desktop")
 
@@ -178,6 +180,17 @@ class SafetyShield:
             reasons.append(scope_reason)
 
         return Decision(tier, "; ".join(reasons), describe_effect(tool_name, args, self.ctx))
+
+
+def _only_opens(tool_name: str, args: dict[str, Any], request: str, ctx) -> bool:
+    """A folder of yours, or an app that is all your own sentence asks for ("open Photos")."""
+    if tool_name == "files.open":  # a folder opens in the file manager and starts nothing
+        path = ctx.resolve(args.get("path", ""))
+        return ctx.is_inside_home(path) and path.is_dir()
+    from reflex.everyday import app_to_open  # local import: it needs the skill library
+
+    name = str(args.get("name", "")).strip().lower()
+    return bool(name) and name == app_to_open(request, ctx) and not ACTS_AT_ONCE.search(name)
 
 
 def _blocked_reason(tool_name: str) -> str:

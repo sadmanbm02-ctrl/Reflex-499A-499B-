@@ -250,6 +250,12 @@ def _said(text: str, ctx) -> tuple[str, dict[str, Any]] | None:
     return None
 
 
+def app_to_open(request: str, ctx) -> str:
+    """The app, if opening it is all that the sentence asks for ("please open Photos")."""
+    found = _said(normalize_request(request).replace("\u2019", "'"), ctx)
+    return found[1]["app"].lower() if found and found[0] == "start_app" else ""
+
+
 def everyday(request: str, ctx, skills: SkillStore) -> SkillMatch | None:
     """The built-in skill an everyday sentence asks for, with its slots filled."""
     found = _said(normalize_request(request).replace("\u2019", "'"), ctx)

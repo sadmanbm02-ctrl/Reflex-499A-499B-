@@ -68,6 +68,9 @@ def close_app(args: AppArgs, ctx) -> ToolResult:
     closed = ctx.adapter.close_app(args.name)
     if not closed:
         return ToolResult(ok=False, message=f"{args.name} is not running")
+    if not _becomes(False, args, ctx):  # said here, so that nobody is asked to close it again
+        return ToolResult(ok=False, message=f"{args.name} is still open, it may be asking "
+                                            "whether to save your work")
     return ToolResult(output={"closed": closed}, message=f"closed {', '.join(closed)}")
 
 

@@ -1,6 +1,9 @@
 """Everyday sentences run without a model (reflex/everyday.py), and only those."""
 
+import os
+import shutil
 import sys
+import time
 from types import SimpleNamespace
 
 import pytest
@@ -185,9 +188,9 @@ def test_an_app_that_moved_or_is_gone_since_the_last_look(monkeypatch, tmp_path)
 
     from reflex.adapters import windows
 
-    there, started = {"Photos": "New!App"}, []
+    there, started = {"Photos": "New!App", "Uninstall Chess": "Away!App"}, []
 
-    def start(target):
+    def start(target, cwd=None):
         started.append(target)
         if target.partition("\\")[2] not in there.values():
             raise FileNotFoundError(2, "The system cannot find the file specified")
@@ -208,9 +211,38 @@ def test_an_app_that_moved_or_is_gone_since_the_last_look(monkeypatch, tmp_path)
         with pytest.raises(windows.NotSupported, match="Could not find an app called 'notes'"):
             pc.open_app("notes")
         assert not pc.has_app("notes")
+        with pytest.raises(windows.NotSupported):  # never "uninstall chess" instead
+            pc.open_app("chess")
+        assert pc.open_app("uninstall chess") == {"app": "uninstall chess"}
     finally:
         windows._apps.cache_clear()
         windows.start_menu.cache_clear()
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows starts programs by name")
+def test_a_file_in_the_current_folder_is_not_taken_for_an_app(tmp_path, monkeypatch):
+    from reflex.adapters import windows
+
+    (tmp_path / "zzapp.bat").write_text("@echo x> ran.txt\r\n@exit\r\n", encoding="ascii")
+    shutil.copy(os.path.join(windows._SYSTEM, "whoami.exe"), tmp_path / "powershell.exe")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(windows, "_look", dict)
+    monkeypatch.setattr(windows, "_apps", dict)
+    with pytest.raises(windows.NotSupported):
+        windows.WindowsAdapter().open_app("zzapp")
+    assert windows.run_cmd(["powershell", "-NoProfile", "-Command", "'real'"]).strip() == "real"
+    time.sleep(0.5)  # a started .bat would need a moment
+    assert not (tmp_path / "ran.txt").exists()
+
+
+def test_an_app_that_stays_open_is_not_closed_twice(make_agent, monkeypatch):
+    asked = []
+    app = make_agent(confirm=lambda step, decision: asked.append(step.tool) or True)
+    app.handle("open the calculator")
+    monkeypatch.setattr("reflex.tools.apps._becomes", lambda running, args, ctx: running)
+    result = app.handle("close the calculator")
+    assert (result.status, result.rung, result.model_calls) == ("failed", "R0", 0)
+    assert "calculator is still open" in result.message and asked == ["apps.close"]
 
 
 def test_what_cannot_work_is_said_at_once_and_nobody_is_asked(make_agent):

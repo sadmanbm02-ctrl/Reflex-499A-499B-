@@ -25,6 +25,23 @@ def test_desktop_launch_requires_consent(make_agent, tool, args, target):
     assert target in asked[0].effect
 
 
+@pytest.mark.parametrize(("tool", "args", "request_", "tier"), [
+    ("apps.open", {"name": "Calculator"}, "Please open the calculator", Risk.SAFE),
+    ("files.open", {"path": "~/Downloads"}, "zip my notes and show me where they are", Risk.SAFE),
+    ("apps.open", {"name": "firefox"}, "open the calculator", Risk.CONFIRM),
+    ("apps.open", {"name": "calculator"}, "open the calculator and read my notes", Risk.CONFIRM),
+    ("apps.open", {"name": "terminal"}, "open the terminal", Risk.CONFIRM),
+    ("files.open", {"path": "~/Downloads/setup.exe"}, "open setup.exe", Risk.CONFIRM),
+    ("files.open", {"path": "/"}, "open the folder /", Risk.CONFIRM),
+])
+def test_what_you_ask_to_open_yourself_needs_no_question(agent, tool, args, request_, tier):
+    downloads = agent.ctx.home / "Downloads"
+    downloads.mkdir(parents=True, exist_ok=True)
+    (downloads / "setup.exe").write_text("x", encoding="utf-8")
+    agent.ctx.sandbox = False
+    assert agent.shield.check_step(tool, args, request_).tier is tier
+
+
 @pytest.mark.parametrize("after", [["s1"], []])  # [] = the two steps would run side by side
 def test_a_no_stops_the_other_steps_the_question_names(make_agent, after):
     asked = []
@@ -34,7 +51,7 @@ def test_a_no_stops_the_other_steps_the_question_names(make_agent, after):
         Step(id="s1", tool="apps.open", args={"name": "calculator"}),
         Step(id="s2", tool="files.write_text", args={"path": "~/Desktop/log.txt", "text": "x"},
              after=after)])
-    assert agent.executor.run(plan, "open calculator", episode_id=0).status == "declined"
+    assert agent.executor.run(plan, "open it", episode_id=0).status == "declined"
     assert "this plan will also: write " in asked[0] and "log.txt" in asked[0]
     assert not (agent.ctx.home / "Desktop" / "log.txt").exists()
 
@@ -46,7 +63,7 @@ def test_the_question_leaves_out_steps_already_done(make_agent):
     plan = Plan(plan_id="p", steps=[
         Step(id="s1", tool="files.write_text", args={"path": "~/Desktop/log.txt", "text": "x"}),
         Step(id="s2", tool="apps.open", args={"name": "calculator"}, after=["s1"])])
-    agent.executor.run(plan, "open calculator", episode_id=0)
+    agent.executor.run(plan, "open it", episode_id=0)
     assert "will also" not in asked[0]
 
 

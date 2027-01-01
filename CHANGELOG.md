@@ -6,6 +6,8 @@ Three ways to use Reflex, each as fast as we could make it. The models are those
 
 - **Voice.** `reflex listen`, or hold a key in the window: speech becomes text on your own computer, offline, and is never saved. A spoken request replays a skill that was learned by typing. A voice can ask but never approve.
 - **A new window** (`reflex gui`). One line shows the run as it happens: time to the right, the rung of the ladder upwards. Approve, Stop and Undo are buttons and keys. `reflex gui --classic` is the old one.
+- **Security, Windows:** a program in the current folder that is named like an app or a system command ("spotify", "powershell") could start in its place, also in 1.0.1. Reflex no longer looks there, and "open chess" never picks "Uninstall Chess".
+- **Fewer questions:** "open Photos" and opening one of your own folders no longer ask. An app that stays open after you agreed to close it is reported at once ("it may be asking whether to save your work"), without a second question.
 - **A talk key for every program** (Windows): hold `Ctrl+Alt+R`, speak, let go. The program in front keeps the keyboard.
 - **Command line.** A request in quotes needs no `run`; `reflex run -` takes a list from a pipe; ten commands take `--json`, which prints nothing but JSON; a mistyped command says what you may have meant.
 - **Faster start of the command line.** Slow libraries load only where they are needed: a learned request took 475 ms from Enter to the end of the program and now takes 310 ms (sandbox, offline planner; 356 ms with the local model set up).

@@ -9,7 +9,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from reflex.checkup import find
+from reflex.checkup import ABOUT, TROUBLE, find
 from reflex.tools.registry import ToolResult, register
 
 
@@ -19,7 +19,8 @@ class CheckArgs(BaseModel):
 
 
 @register("pc.check", "Find out why the internet or the sound does not work, or why this computer "
-          "is slow, and offer the repair.", CheckArgs, outputs=["cause", "says"])
+          "is slow, and offer the repair.", CheckArgs, outputs=["cause", "says"],
+          when=rf"(?=.*(?:{ABOUT}))(?=.*\b(?:{TROUBLE})\b)")
 def check(args: CheckArgs, ctx) -> ToolResult:
     facts = ctx.adapter.facts(args.problem)
     found = find(args.problem, facts)

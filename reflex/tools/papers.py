@@ -16,6 +16,25 @@ from reflex.core.schemas import ToolResult
 from reflex.tools.files import _as_list, _undo_created_file, _unique
 from reflex.tools.registry import register
 
+# The planner hears of this tool only if a request names papers and a table to MAKE, or money
+# papers and what to do with their amounts. Shown for "open the receipts table" or "copy the
+# invoice sheet" too, it made those plans worse. "Documents" and "Pictures" are mostly folders.
+_MONEY = r"receipts?|invoices?|bills?|scans?|scanned"
+_PAPERS = (rf"{_MONEY}|papers?|paperwork|forms?|statements?|tickets?|slips?|cards?|letters?|"
+           r"certificates?|pdfs?|photos?|images?|screenshots?|"
+           r"(?<!\bin )(?<!\bto )(?<!\bmy )(?<!\bfrom )(?<!\binto )"
+           r"(?:documents?|pictures?)(?! folder)")
+_TABLE = r"(?:tables?|excel|spread ?sheets?|sheets?|xlsx|csv)\b(?! folder)"
+_NEW = r"(?:(?:an?|one|the|my|new|single|excel|csv) )*"
+_MAKE = (rf"\b(?:into|to|as) {_NEW}{_TABLE}|\bin (?:an?|one) {_NEW}{_TABLE}|\A\W*{_NEW}{_TABLE}|"
+         rf"\b(?:put|enter|type|write|record|log|list|collect|save)\b.*\bin {_TABLE}|"
+         r"\b(?:make|create|build|write|generate|produce|prepare|give me|get me|need|want)\b.*"
+         rf"\b(?:an?|one) (?:\w+ ){{0,2}}{_TABLE}")
+_AMOUNTS = (r"\b(?:add(?:ed|ing)?|total) up\b|\b(?:i|we|have) spen[dt]\b|\b(?:extract|collect|list|"
+            r"read|get|take|pull|copy) (?:out )?(?:(?:the|all|my) )*(?:totals?|amounts?|dates?|"
+            r"data|prices?|sums?|figures?|numbers?|details)\b")
+WHEN = (rf"(?=.*\b(?:{_PAPERS})\b)(?=.*(?:{_MAKE}))|"
+        rf"(?=.*\b(?:{_MONEY})\b)(?=.*(?:{_AMOUNTS}))")
 INSTALL = 'Reading papers needs three small packages: pip install -e ".[papers]"'
 
 
@@ -77,7 +96,7 @@ def _verify(args: ToTableArgs, result: ToolResult, ctx) -> bool:
 @register("files.to_table", "Read receipts, invoices, scans or other papers (photos, PDFs) into "
           "one Excel or CSV table, a row per paper, with the amounts checked.", ToTableArgs,
           verify=_verify, undo=_undo_created_file, outputs=["path", "papers", "to_look_at"],
-          cannot=_cannot)
+          cannot=_cannot, when=WHEN)
 def to_table(args: ToTableArgs, ctx) -> ToolResult:
     from reflex.papers import read_papers, write_table
 

@@ -28,6 +28,7 @@ How to add a new tool (example)::
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
@@ -58,6 +59,9 @@ class Tool:
     outputs: list[str] = field(default_factory=list)
     hidden: bool = False  # not offered to the R1 planner (in-app actions, rung R2)
     cannot: CannotFn | None = None  # why it cannot work now, so that nobody is asked for nothing
+    # A pattern: the planner hears of this tool only for a request that fits it. Every other
+    # request is planned with the instructions of version 1.0.1, and no new tool can shake it.
+    when: str = ""
 
     @property
     def area(self) -> str:
@@ -105,6 +109,7 @@ def register(
     outputs: list[str] | None = None,
     hidden: bool = False,
     cannot: CannotFn | None = None,
+    when: str = "",
 ) -> Callable[[RunFn], RunFn]:
     """Decorator that adds a function to the tool catalogue."""
 
@@ -123,6 +128,7 @@ def register(
             outputs=outputs or [],
             hidden=hidden,
             cannot=cannot,
+            when=when,
         )
         return fn
 
@@ -140,5 +146,11 @@ def get_tool(name: str) -> Tool:
 def catalogue(os_name: str | None = None) -> list[Tool]:
     """The planner's tools (optionally only those for ``os_name``), sorted by name."""
     tools = [t for t in REGISTRY.values()
-             if not t.hidden and (os_name is None or os_name in t.os)]
+             if not t.hidden and not t.when and (os_name is None or os_name in t.os)]
     return sorted(tools, key=lambda t: t.name)
+
+
+def special_tools(request: str, os_name: str) -> tuple[str, ...]:
+    """Names of the tools that the planner hears of for this request only (``Tool.when``)."""
+    return tuple(sorted(t.name for t in REGISTRY.values() if t.when and os_name in t.os
+                        and re.match(t.when, request, re.IGNORECASE | re.DOTALL)))

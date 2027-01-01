@@ -35,7 +35,7 @@ import functools
 from typing import Any
 
 from reflex.core.validate import READ_ONLY
-from reflex.tools.registry import Tool, catalogue
+from reflex.tools.registry import REGISTRY, Tool, catalogue
 
 # A step may point at an earlier step's output, e.g. "$s1.paths". That is a
 # string, so every argument that is not already plain text also accepts one.
@@ -79,8 +79,8 @@ def _step_shape(tool: Tool) -> dict[str, Any]:
 
 
 @functools.lru_cache(maxsize=8)
-def _plan_schema(os_name: str, reads: bool) -> dict[str, Any]:
-    tools = catalogue(os_name)
+def _plan_schema(os_name: str, reads: bool, special: tuple[str, ...]) -> dict[str, Any]:
+    tools = catalogue(os_name) + [REGISTRY[name] for name in special]
     if reads:  # a forged tool may read too; it is always asked about before it runs
         tools = [t for t in tools if t.name in READ_ONLY or t.name.startswith("forged.")]
     shapes = [_step_shape(t) for t in tools]
@@ -134,12 +134,14 @@ def ui_schema(elements: list[dict], lines: bool = True) -> dict[str, Any]:
             "required": ["actions", "done"], "additionalProperties": False}
 
 
-def plan_schema(os_name: str, reads: bool = False) -> dict[str, Any]:
+def plan_schema(os_name: str, reads: bool = False,
+                special: tuple[str, ...] = ()) -> dict[str, Any]:
     """JSON Schema for a whole R1 plan on ``os_name`` (cached).
 
     ``reads`` is for a plain question: one step, and only of a tool that changes nothing.
+    ``special`` names the tools that only this request may use (``special_tools``).
     """
-    return _plan_schema(os_name, reads)
+    return _plan_schema(os_name, reads, special)
 
 
 @functools.lru_cache(maxsize=8)

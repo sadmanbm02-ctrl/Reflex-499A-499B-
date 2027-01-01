@@ -230,9 +230,19 @@ _SAYS = {
 }
 _SENTENCE = {"internet": "check my internet", "sound": "check my sound",
              "slow": "check why my pc is slow"}
-_ABOUT = re.compile(r"internet|wi-?\s?fi|online|offline|network|connect|sites?\b|pages?\b|sound|"
-                    r"audio|hear|speaker|head(?:phone|set)|ear ?(?:phone|bud)|slow|lag|fast|quick|"
-                    r"speed|freez|froz|hang|stuck|sluggish|unresponsive")
+ABOUT = (r"internet|wi-?\s?fi|online|offline|network|connect|sites?\b|pages?\b|sound|"
+         r"audio|hear|speaker|head(?:phone|set)|ear ?(?:phone|bud)|slow|lag|fast|quick|"
+         r"speed|freez|froz|hang|stuck|sluggish|unresponsive")
+# "no sound since the update, have a look and then open my mail" is more than a complaint, so
+# the planner decides; it hears of the check only if there are words of trouble in the request
+_ITEM = r"(?:internet|wi-?\s?fi|network|connection|sound|audio|speakers?)"
+TROUBLE = (r"why|wrong|problems?|trouble|issues?|fix|repair|diagnose|troubleshoot|broken|dead|gone|"
+           rf"lost|dies|drops|no {_ITEM}|check (?:(?:my|the|our) )?{_ITEM}|"
+           r"(?:not|cannot|no longer|stopped|\w+n['\u2019]t) (?:\w+ )?(?:work|load|play|open|"
+           r"connect|respond|hear|get|reach)\w*|"
+           r"(?:is|are|was|runs?|running|gets?|got|getting|so|too|very|really|been|feels?|seems?|"
+           r"how|this|that) slow\w*|slows|slowed|slowing|lag(?:s|gy|ging)|hang(?:s|ing)|"
+           r"fr[eo]ez\w*|froz\w*|stuck|sluggish|unresponsive")
 _BEFORE = re.compile(r"^(?:(?:hey|hi|hello|ok|okay|reflex|please|help|help me|so|well|oh no|"
                      r"(?:can|could|would|will) you|i think|it seems(?: that| like)?|"
                      r"it looks like|for some reason|suddenly)[,.!:]* )+")
@@ -246,7 +256,7 @@ def complaint(request: str) -> str | None:
     """"Why is there no sound?" -> "check my sound", the built-in request that looks for the
     cause. None for every other sentence, and after one small search for most of them."""
     text = request.lower().replace("\u2019", "'")
-    if not _ABOUT.search(text):
+    if not re.search(ABOUT, text):
         return None
     text = _BEFORE.sub("", " ".join(text.split()).rstrip(".!? "))
     text = _AFTER.sub("", text).rstrip(".!? ")

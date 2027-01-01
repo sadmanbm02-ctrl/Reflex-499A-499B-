@@ -37,7 +37,7 @@ from reflex.perception.pick import without_keypad
 from reflex.safety.guard import QUOTED
 from reflex.safety.scope import quote_untrusted
 from reflex.tools.notify import TimerArgs, clock_times
-from reflex.tools.registry import REGISTRY, catalogue
+from reflex.tools.registry import REGISTRY, catalogue, special_tools
 
 _SAME = {"type": "object", "properties": {"same": {"type": "boolean"}},
          "required": ["same"], "additionalProperties": False}
@@ -119,6 +119,9 @@ _QUESTION = (r"^\W*(?:is|are|am|does|did|(?:do|have) (?:i|we)|how(?! about)|what
 _NOT_PLAIN = rf"{_PARTS}|\?\s*\w|\byou\b|\b(?:possible|way) to\b|\w\.[a-z]\w{{1,3}}\b|[/\\~]"
 _ONE_READ = ('\n\nThis is a question: plan one step, the tool that tells exactly this, or '
              '"needs":"unsupported" if there is none.')
+
+
+_ALSO = "\n\nAlso in the tool catalogue (JSON):\n"
 
 
 _NO_READ = ("\n\nThis asks for something to be done, not for the value of a setting: "
@@ -549,10 +552,6 @@ class Planner:
         """Output grammar for a local model (see reflex/llm/grammar.py)."""
         return plan_schema(self.os_name) if self.client.provider == "ollama" else None
 
-    @functools.cached_property
-    def _reads(self) -> dict:
-        return plan_schema(self.os_name, reads=True)
-
     def system_prompt(self) -> str:
         """Planner instructions + the tool catalogue for this OS."""
         return self._system
@@ -656,8 +655,14 @@ class Planner:
             return PlanOutcome(Plan(plan_id="p_" + uuid.uuid4().hex[:6], steps=steps, rung="R1"),
                                LLMResponse("", self.client.provider, "", calls=0))
         schema = self._schema
-        if schema and only_asks(request):
-            schema, user = self._reads, user + _ONE_READ
+        special = special_tools(request, self.os_name)
+        if special:  # said here and not in the instructions, which the model has already read
+            user += _ALSO + json.dumps([REGISTRY[name].schema_for_planner() for name in special],
+                                       separators=(",", ":"))
+        if schema:
+            asks = only_asks(request)
+            schema = plan_schema(self.os_name, asks, special)
+            user += _ONE_READ if asks else ""
         try:
             resp = self.client.complete(self.system_prompt(), user, schema=schema)
         except LLMError as exc:

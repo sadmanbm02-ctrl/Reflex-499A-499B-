@@ -495,9 +495,10 @@ def _skills(ui: Display, agent, args) -> int:
 
 def _tools(ui: Display, args) -> int:
     import reflex.tools  # noqa: F401
-    from reflex.tools.registry import catalogue
+    from reflex.tools.registry import REGISTRY
 
-    tools = [t for t in catalogue() if args.area in (None, t.area)]
+    tools = sorted((t for t in REGISTRY.values()
+                    if not t.hidden and args.area in (None, t.area)), key=lambda t: t.name)
     if args.json:
         return _json([{"name": t.name, "area": t.area, "risk": t.risk.value, "undo": bool(t.undo),
                        "description": t.description} for t in tools])

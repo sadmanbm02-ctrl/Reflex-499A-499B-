@@ -20,6 +20,7 @@ from PySide6.QtWidgets import QWidget
 RUNGS = ("Reflex", "Plan", "Read", "Look")
 SPANS = (1000, 2000, 5000, 10_000, 20_000, 60_000, 120_000, 300_000, 600_000, 1_800_000)
 THINKING = ("perceive", "plan", "check")
+WELL = ("done", "undone", "found")  # found: a cause that the person has to remove
 STAGE_NAMES = {"perceive": "looking", "plan": "planning", "check": "checking", "act": "acting",
                "match": "matching"}
 
@@ -372,7 +373,7 @@ class Strip(QWidget):
 
     def _draw_end(self, p: QPainter, tip: QPointF) -> None:
         c, trace = self.colors, self.trace
-        ok = trace.state in ("done", "undone")
+        ok = trace.state in WELL
         if trace.switches and trace.switches[-1][1] is False:
             tip = QPointF(tip.x() + self.SWITCH, self._y(0))  # after the open switch
         elif ok:

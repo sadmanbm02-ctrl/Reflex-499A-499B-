@@ -20,7 +20,7 @@ from PySide6.QtWidgets import QApplication  # noqa: E402
 from reflex import voice  # noqa: E402
 from reflex.core.schemas import Step  # noqa: E402
 from reflex.safety.policy import Decision  # noqa: E402
-from reflex.strip import Trace, seconds  # noqa: E402
+from reflex.strip import WELL, Trace, seconds  # noqa: E402
 from reflex.window import GUARD_MS, Window  # noqa: E402
 
 CTRL = Qt.KeyboardModifier.ControlModifier
@@ -140,6 +140,20 @@ def test_undo_marks_the_line_and_an_empty_undo_leaves_it_alone(window):
 
 
 # ---- the line --------------------------------------------------------------
+def test_a_cause_that_was_found_is_no_error_and_the_repair_before_it_can_be_undone(
+        window, monkeypatch):
+    monkeypatch.setattr("reflex.core.treat.CONNECTS_S", 0.0)
+    monkeypatch.setattr(window.agent.executor, "confirm", window.confirm)
+    window.agent.ctx.adapter._update(wifi=False, names=False)
+    window.submit("my internet isn't working")
+    pump(window, lambda: window.asking)
+    assert window.question.text() == "Turn the Wi-Fi on\nThe Wi-Fi is off."
+    window.answer(True)
+    pump(window, lambda: not window.busy)
+    assert window.caption.text().startswith("Found") and "(DNS)" in window.answer_text.text()
+    assert window.strip.trace.state in WELL and not window.undo_button.isHidden()
+
+
 def test_the_line_comes_down_before_a_question_opens_it(window):
     ask(window)
     trace = window.strip.trace

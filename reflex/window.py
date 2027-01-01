@@ -50,7 +50,7 @@ from reflex import voice
 from reflex.cli.display import Display
 from reflex.core.router import UNDO_RE
 from reflex.session import Worker
-from reflex.strip import RUNGS, Strip, Trace, figures, path, seconds
+from reflex.strip import RUNGS, WELL, Strip, Trace, figures, path, seconds
 
 GUARD_MS = 400        # a double click must not approve the next question before it is read
 TAP_MS = 250          # shorter than this is a click: then listening ends by itself
@@ -129,7 +129,7 @@ class Rows(QStyledItemDelegate):
             p.setPen(Qt.PenStyle.NoPen)
             p.setBrush(QColor(c["raised"]))
             p.drawRoundedRect(r.adjusted(-0.0, 1, 0, -1), 8, 8)
-        ok = trace is None or trace.state in ("done", "undone")
+        ok = trace is None or trace.state in WELL
         p.setPen(QColor(c["text"] if ok else c["muted"]))
         room = r.width() - 24 - (self.LINE + self.RIGHT if trace else 0)
         text = p.fontMetrics().elidedText(index.data(), Qt.TextElideMode.ElideRight, int(room))
@@ -414,7 +414,8 @@ class Window(QWidget, Worker):
             why = "\nReflex always asks before it does this"
         self.strip.ask()
         self.caption.setText("Waiting for you")
-        self._open_panel(decision.effect + why, "Approve", "Decline",
+        effect = decision.effect[:1].upper() + decision.effect[1:]
+        self._open_panel(effect + why, "Approve", "Decline",
                          lambda: self.answer(True), lambda: self.answer(False))
 
     def _open_panel(self, text: str, yes: str, no: str, on_yes, on_no) -> None:
@@ -525,7 +526,8 @@ class Window(QWidget, Worker):
 
     def _show_answer(self, text: str, res=None) -> None:
         self.answer_text.setText(text)
-        self._mark(self.answer_text, bad=bool(res and not res.success and res.status != "found"))
+        well = bool(res) and res.status in WELL
+        self._mark(self.answer_text, bad=bool(res) and not well)
         steps = res.steps if res and len(res.steps) > 1 else []
         rows = [f"{s.tool}   {s.message}" for s in steps[:8]]
         if len(steps) > 8:
@@ -537,7 +539,7 @@ class Window(QWidget, Worker):
             Display(color=False, stream=shown)._output_details(res.steps[-1], True)
         self.details.setPlainText(textwrap.dedent(shown.getvalue()).strip("\n"))
         self.details.setVisible(bool(shown.getvalue()))
-        self.undo_button.setVisible(bool(res and res.success and res.status != "undone"
+        self.undo_button.setVisible(bool(well and res.status != "undone"
                                          and self.agent.journal.last_undoable_episode()
                                          == res.episode_id))
 

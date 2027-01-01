@@ -35,6 +35,7 @@ import difflib
 import functools
 import json
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -51,10 +52,20 @@ FILTERS = {"lower": str.lower, "upper": str.upper, "cap": str.capitalize,
            "snake": lambda name: re.sub(r"[-.]", "_", name).lower()}  # credit-g -> credit_g
 
 
+# Said to Reflex and not about the task: "hey reflex, could you please ...", "..., thanks". Only
+# at the two ends, and "thanks" only after a comma: a note can end in "thank you".
+_POLITE = re.compile(
+    r"^(?:(?:(?:hey|hi|hello|ok|okay)[, ]+)?reflex\b[,.!:]* |(?:please|kindly|just)[, ]+|"
+    r"(?:can|could|would|will) you,? )+(?=\S)|"
+    r"(?:,? (?:please|pls)|, ?(?:thanks|thank you)(?: (?:so|very) much| a lot)?)+$", re.IGNORECASE)
+
+
+@functools.lru_cache(maxsize=4096)
 def normalize_request(text: str) -> str:
-    """Collapse whitespace and drop trailing punctuation so matching is robust."""
-    text = re.sub(r"\s+", " ", text.strip())
-    return text.rstrip(".!? ")
+    """Collapse whitespace, drop polite words and trailing punctuation so matching is robust.
+    Requests and triggers both go through here: what was learned politely also fits without."""
+    text = re.sub(r"\s+", " ", text.strip()).rstrip(".!? ")
+    return _POLITE.sub("", text).rstrip(".!?, ") or text
 
 
 def render(value: Any, slots: dict[str, Any]) -> Any:
@@ -81,7 +92,8 @@ def render(value: Any, slots: dict[str, Any]) -> Any:
 
 
 # What text a slot may match, by slot type. Learned slots remember the *shape*
-# of the value they came from, so a skill learned from "open github.com" cannot
+# of the value they came from ("known" is never read from the text: reflex/everyday.py
+# fills it after a check), so a skill learned from "open github.com" cannot
 # swallow "open calculator" ("dotted" needs a dot), and a one-word folder name
 # cannot swallow a whole sentence ("word" has no spaces).
 SLOT_SHAPES = {
@@ -90,6 +102,16 @@ SLOT_SHAPES = {
     "word": r"\S+",
     "str": r".+?",
 }
+
+
+def _values(trigger: str, slot_types: dict[str, str], text: str) -> dict[str, str] | None:
+    """The slot values if the text is worded like this trigger."""
+    if "known" in slot_types.values():
+        return None
+    if "{" not in trigger:  # most of them: no pattern to compile at every start
+        return {} if normalize_request(trigger).lower() == text.lower() else None
+    m = trigger_regex(trigger, slot_types).match(text)
+    return m.groupdict() if m else None
 
 
 def trigger_regex(trigger: str, slot_types: dict[str, str]) -> re.Pattern:
@@ -139,6 +161,20 @@ def similarity(a: str, b: str) -> float:
     # Fallback only for an installation without RapidFuzz (should not happen).
     return difflib.SequenceMatcher(None, " ".join(sorted(a.split())),
                                    " ".join(sorted(b.split()))).ratio()
+
+
+# words that do not change what a question is about
+_SMALL = set("a an the my me is are do i it of on in show tell give now right currently".split())
+
+
+def _same_words(a: str, b: str) -> bool:
+    """The same words, give or take a typing mistake and small words? "What is using my fan" is as
+    similar to "what is using my ram" as "what is usng my ram" is, and "what is the volume of a
+    sphere" is not about the sound."""
+    first, second = ([w for w in t.lower().split() if w not in _SMALL] for t in (a, b))
+    return all(word in others or len(word) > 3
+               and bool(difflib.get_close_matches(word, others, 1, 0.8))
+               for words, others in ((first, second), (second, first)) for word in words)
 
 
 class EmbeddingMatcher:
@@ -281,9 +317,11 @@ class SkillStore:
                                "WHERE name=?", (name,)).rowcount > 0
 
     # ---- matching (rung R0) ----------------------------------------------------
-    def match(self, request: str, os_name: str, allow_candidates: bool = True
+    def match(self, request: str, os_name: str, allow_candidates: bool = True,
+              everyday: Callable[[], SkillMatch | None] = lambda: None
               ) -> tuple[SkillMatch | None, str]:
-        """Find the best skill for a request.
+        """Find the best skill for a request. ``everyday`` is asked when no trigger fits word for
+        word, before anything that is only similar.
 
         Returns ``(match, reason)``; ``reason`` explains a miss (shown with -v).
         """
@@ -294,9 +332,10 @@ class SkillStore:
         # 1) exact template match - fills the slots from the text
         for skill in skills:
             for trig in skill.triggers:
-                m = trigger_regex(trig, skill.slots).match(text)
-                if m:
-                    return SkillMatch(skill, m.groupdict(), 1.0, "template"), "template match"
+                if (values := _values(trig, skill.slots, text)) is not None:
+                    return SkillMatch(skill, values, 1.0, "template"), "template match"
+        if found := everyday():
+            return found, "everyday sentence"
 
         # 2) similarity match - only usable when the skill has no slots
         best: tuple[float, Skill | None] = (0.0, None)
@@ -315,7 +354,8 @@ class SkillStore:
                     continue
                 score = (EmbeddingMatcher.score(text, plain) if use_embeddings
                          else similarity(text, plain))
-                if score > best[0]:
+                if score > best[0] and (score < self.threshold or use_embeddings
+                                        or _same_words(text, plain)):
                     best = (score, skill)
         score, skill = best
         if skill is None or score < self.threshold:

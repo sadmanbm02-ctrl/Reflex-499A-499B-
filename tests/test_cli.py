@@ -119,7 +119,7 @@ def test_json_output_holds_nothing_else(tmp_path):
     box = ("--provider", "offline", "-v", "--sandbox", str(tmp_path))
     out = reflex(*box, "run", "--json", "Turn off the Wi-Fi", stdin=subprocess.DEVNULL)
     assert json.loads(out.stdout)["status"] == "declined"
-    assert "[confirm]" in out.stderr and "R1" in out.stderr
+    assert "[confirm]" in out.stderr and "R0" in out.stderr
     out = reflex(*box, "run", "--json", "Open the caf\u00e9")
     assert out.stdout.isascii() and json.loads(out.stdout)["request"] == "Open the caf\u00e9"
     for command in (["history"], ["skills"], ["skills", "list"], ["tools", "--area", "files"],

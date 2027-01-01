@@ -1,0 +1,178 @@
+"""Everyday sentences run without a model (reflex/everyday.py), and only those."""
+
+import sys
+
+import pytest
+
+from reflex.memory.builtin_skills import seed_builtin_skills
+from reflex.memory.skills import Skill, normalize_request
+from reflex.tools.registry import REGISTRY
+
+SAYS = {  # what is said -> the tool that runs, and its arguments
+    "Turn the sound off": ("settings.mute", {"muted": True}),
+    "could you switch on the speakers, please?": ("settings.mute", {"muted": False}),
+    "volume 35": ("settings.set_volume", {"level": 35}),
+    "Turn the volume down to 20 percent.": ("settings.set_volume", {"level": 20}),
+    "full volume": ("settings.set_volume", {"level": 100}),
+    "make it louder": ("settings.step", {"setting": "volume", "by": 10}),
+    "lower the volume by 15%": ("settings.step", {"setting": "volume", "by": -15}),
+    "set the screen brightness to 40%": ("settings.set_brightness", {"level": 40}),
+    "dim the screen": ("settings.step", {"setting": "brightness", "by": -10}),
+    "how bright is my screen": ("settings.read", {"setting": "brightness"}),
+    "switch to the dark theme": ("settings.set_dark_mode", {"enabled": True}),
+    "turn light mode on": ("settings.set_dark_mode", {"enabled": False}),
+    "turn wi-fi off": ("settings.set_wifi", {"enabled": False}),
+    "enable bluetooth": ("settings.set_bluetooth", {"enabled": True}),
+    "is the wifi on?": ("settings.read", {"setting": "wifi"}),
+    "turn on battery saver": ("settings.set_power_mode", {"mode": "saver"}),
+    "how much battery is left?": ("power.battery", {}),
+    "lock my laptop": ("power.lock", {}),
+    "What time is it?": ("info.clock", {}),
+    "tell me what time it is": ("info.clock", {}),
+    "how much disk space do I have left": ("info.system", {}),
+    "show me what is eating all my memory": (
+        "info.top_processes", {"sort": "memory", "n": 5}),
+    "which programs are running right now": ("apps.list", {}),
+    "hey Reflex, open the calculator": ("apps.open", {"name": "calculator"}),
+    "launch VS Code": ("apps.open", {"name": "VS Code"}),
+    "open the downloads folder": ("files.open", {"path": "~/Downloads"}),
+    "go to youtube": ("web.open_url", {"url": "youtube.com"}),
+    "open github.com/python": ("web.open_url", {"url": "github.com/python"}),
+    "search the web for cheap flights": ("web.search", {"query": "cheap flights"}),
+    "remind me in half an hour to Call Mom": (
+        "notify.timer", {"when": "30 minutes", "message": "Call Mom"}),
+    "set a 10-minute timer": ("notify.timer", {"when": "10 minute", "message": "Time is up"}),
+    "wake me up at 6:30 am": ("notify.timer", {"when": "6:30 am", "message": "Wake up"}),
+}
+
+# Something else, or more, than a built-in skill does.
+NOT_THESE = [
+    "mute chrome", "don't mute the sound", "mute the sound for 10 minutes",
+    "turn off the wifi in 10 minutes", "turn the sound off and lock the screen",
+    "set the volume of spotify to 30%", "how do I take a screenshot", "turn off the lights",
+    "what is the volume of a sphere", "what time is it in London", "what is the date of Easter",
+    "what is using my fan", "remind me every day at 7 am to run",
+    "remind me to call mom tomorrow at 5 pm", "remind me to buy milk and eggs at 5 pm",
+    "set a timer for 1 hour and 30 minutes", "open the report", "open report.pdf",
+    "open my calculator", "open notepad and type hello", "restart the router", "close it",
+    "open the downloads folder and delete the zip files", "search the web for cats, then save it",
+    "search my documents for the invoice", "sleep for 10 seconds", "what is running on port 8080",
+]
+
+
+@pytest.mark.parametrize("request_", SAYS)
+def test_the_first_time_needs_no_model(agent, home, request_):
+    res = agent.handle(request_)
+    assert (res.success, res.rung, res.model_calls) == (True, "R0", 0), (res.status, res.message)
+    step, = res.plan.steps
+    tool, args = SAYS[request_]
+    assert step.tool == tool
+    kind = REGISTRY[tool].args  # "40" and 40 are the same level
+    assert kind(**step.args).model_dump() == kind(**args).model_dump()
+
+
+@pytest.mark.parametrize("request_", NOT_THESE)
+def test_what_means_something_else_goes_to_the_planner(agent, request_):
+    from reflex.everyday import everyday
+
+    found, _ = agent.skills.match(request_, "windows",
+                                  everyday=lambda: everyday(request_, agent.ctx, agent.skills))
+    assert found is None, (found.skill.name, found.values)
+
+
+def test_shutting_down_is_still_asked_about(make_agent):
+    asked = []
+    agent = make_agent(confirm=lambda step, decision: asked.append(step.tool) or False)
+    for request, tool in [("turn off my pc", "power.shut_down"), ("reboot", "power.restart"),
+                          ("put my laptop to sleep", "power.sleep"),
+                          ("close the calculator", "apps.close")]:
+        agent.ctx.adapter._update(running_apps=["calculator"])
+        res = agent.handle(request)
+        assert (res.status, res.rung, asked[-1:]) == ("declined", "R0", [tool]), (request, res)
+
+
+def test_louder_and_darker_can_be_undone(agent):
+    adapter = agent.ctx.adapter
+    adapter.set_volume(95)
+    assert agent.handle("louder").success and adapter.get_volume() == 100
+    assert agent.handle("can you undo that, please?").success and adapter.get_volume() == 95
+    adapter.set_muted(True)
+    step = REGISTRY["settings.step"]
+    said = step.run(step.args(setting="volume", by=5), agent.ctx).message
+    assert said == "volume 95% -> 100%, but the sound is muted"
+    adapter.set_brightness(12)
+    agent.handle("darker")
+    assert adapter.get_brightness() == 5  # a black screen would hide how to undo it
+    agent.handle("undo the last change")
+    assert adapter.get_brightness() == 12
+
+
+def test_polite_words_do_not_matter():
+    for said, meant in {
+            "Hey Reflex, could you please mute the sound?": "mute the sound",
+            "ok reflex: mute the sound, thank you very much!": "mute the sound",
+            "please mute the sound please": "mute the sound", "please": "please",
+            "Reflex": "Reflex", "can you please": "please",
+            "write a note that says thank you": "write a note that says thank you",
+            "open reflex-notes.txt": "open reflex-notes.txt",
+            'type "yes please"': 'type "yes please"'}.items():
+        assert normalize_request(said) == meant
+
+
+def test_a_learned_skill_is_found_when_asked_politely(agent, home):
+    move = "make a folder called {} on the Desktop and move every {} from Downloads into it"
+    (home / "Downloads" / "bill.txt").write_text("42")
+    assert agent.handle(move.format("Tax", "PDF")).rung == "R1"
+    res = agent.handle(f"Could you {move.format('Bills', 'TXT')}, please?")
+    assert (res.success, res.rung) == (True, "R0"), res.message
+    assert (home / "Desktop" / "Bills").is_dir()
+
+
+def test_a_typing_mistake_is_forgiven_and_another_subject_is_not(agent):
+    match = agent.skills.match
+    assert match("what is useing my memroy", "linux")[0].skill.name == "ram_usage"
+    assert match("what is using my fan", "linux")[0] is None
+
+
+def test_an_older_database_gets_the_new_words_and_keeps_its_counts(agent):
+    store = agent.skills
+    old = store.get("mute")
+    old.triggers, old.runs = ["mute"], 7
+    store.save(old)
+    store.delete("clock")
+    store.save(Skill("clock", ["my morning"], {}, [
+        {"id": "s1", "tool": "apps.open", "args": {"name": "firefox"}, "after": []}],
+        ["windows", "linux"], "active"))
+    seed_builtin_skills(store)
+    assert store.get("mute").runs == 7 and "mute the volume" in store.get("mute").triggers
+    assert store.get("clock").triggers == ["my morning"]  # the user's own skill of that name
+    assert agent.handle("what time is it").rung != "R0"
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="the Start menu of Windows")
+def test_the_start_menu_is_looked_through_once(monkeypatch, tmp_path):
+    from reflex.adapters import windows
+
+    looks = []
+
+    def look():
+        looks.append(1)
+        windows._apps.cache_clear()
+        return {"photos": "P!App", "microsoft teams": "T!App", "git bash": "B"}
+
+    monkeypatch.setattr(windows, "_look", look)
+    monkeypatch.setattr(windows, "APPS", tmp_path / "apps.json")
+    windows._apps.cache_clear()
+    windows.start_menu.cache_clear()
+    pc = windows.WindowsAdapter()
+    assert pc.has_app("Photos") and pc.has_app("teams") and not pc.has_app("bash")
+    assert not pc.has_app("the report") and len(looks) == 1
+    assert windows.start_menu("teams") == ("T!App", "microsoft teams") and len(looks) == 1
+    assert windows.start_menu("bash") == ("B", "git bash") and len(looks) == 2
+    with pytest.raises(windows.NotSupported):
+        windows.start_menu("the report")
+    (tmp_path / "apps.json").write_text('{"photos": "P!App"}', encoding="utf-8")
+    windows._apps.cache_clear()
+    assert pc.has_app("photos") and not pc.has_app("teams")  # and nobody looks again for a "no"
+    windows._apps.cache_clear()
+    windows.start_menu.cache_clear()

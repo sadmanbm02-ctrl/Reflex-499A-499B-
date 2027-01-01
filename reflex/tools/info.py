@@ -5,6 +5,7 @@ both systems"). Ending a process is a CONFIRM-tier action.
 
 from __future__ import annotations
 
+import datetime
 import os
 import socket
 import time
@@ -103,6 +104,13 @@ def end_process(args: ProcArgs, ctx) -> ToolResult:
         p.kill()
     return ToolResult(output={"pids": [p.pid for p in targets]},
                       message=f"ended {len(targets)} process(es)")
+
+
+@register("info.clock", "The time and the date.", NoArgs, outputs=["time", "date"], hidden=True)
+def time_and_date(args: NoArgs, ctx) -> ToolResult:
+    now = datetime.datetime.now()
+    clock, date = f"{now:%H:%M}", f"{now:%A}, {now.day} {now:%B %Y}"
+    return ToolResult(output={"time": clock, "date": date}, message=f"{clock}, {date}")
 
 
 @register("info.ip_address", "Local IP address and host name.", NoArgs,

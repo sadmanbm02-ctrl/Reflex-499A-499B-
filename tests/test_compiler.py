@@ -51,8 +51,9 @@ def test_trailing_free_text_becomes_one_slot(make_agent):
     assert text == "submit lab 5 on Sunday"
 
 
-def test_recurring_task_widens_a_slot(make_agent):
+def test_recurring_task_widens_a_slot(make_agent, monkeypatch):
     """'Close the calculator' learns a one-word slot; 'Close the text editor' widens it."""
+    monkeypatch.setattr("reflex.core.router.everyday", lambda *_: None)  # it needs no learning
     agent = make_agent()
     for request, rung in [("Close the calculator", "R1"), ("Close the text editor", "R1"),
                           ("Close the text editor", "R0")]:

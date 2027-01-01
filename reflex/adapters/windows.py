@@ -20,7 +20,9 @@ imports of Windows-only modules happen inside the methods.
 
 from __future__ import annotations
 
+import contextlib
 import functools
+import json
 import os
 import threading
 from pathlib import Path
@@ -84,23 +86,49 @@ def _init_com() -> None:
         _COM_THREAD.ready = True
 
 
-@functools.cache
-def start_menu(name: str) -> tuple[str, str]:
-    """(app id, title) of the app with this name in the Start menu, Store apps too."""
+APPS = Path.home() / ".reflex" / "apps.json"  # what the Start menu held at the last look
+_MAKERS = ("microsoft", "google", "mozilla", "libreoffice")  # "teams" is "Microsoft Teams"
+
+
+def _look() -> dict[str, str]:
+    """{title: app id} of every app in the Start menu, Store apps too. Takes about 0.4 s."""
     _init_com()
     from comtypes.client import CreateObject  # type: ignore
 
-    close = None
+    found: dict[str, str] = {}
     folder = CreateObject("Shell.Application", dynamic=True).NameSpace("shell:AppsFolder")
-    for item in folder.Items():  # about 0.5 s
-        title = item.Name.lower()
-        if title == name:
-            return item.Path, title
-        if close is None and set(name.split()) <= set(title.split()):
-            close = item.Path, title  # "writer" is "LibreOffice Writer"
-    if close is None:  # an error is not cached, so an app installed later is found
-        raise NotSupported(f"Could not find an app called '{name}'.")
-    return close
+    for item in folder.Items():
+        found.setdefault(item.Name.lower(), item.Path)
+    with contextlib.suppress(OSError):
+        APPS.parent.mkdir(parents=True, exist_ok=True)
+        APPS.write_text(json.dumps(found), encoding="utf-8")
+    _apps.cache_clear()
+    return found
+
+
+@functools.cache
+def _apps() -> dict[str, str]:
+    try:
+        return json.loads(APPS.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return _look()
+
+
+def _exact(name: str, apps: dict[str, str]) -> tuple[str, str] | None:
+    titles = (name, *(f"{maker} {name}" for maker in _MAKERS))
+    return next(((apps[t], t) for t in titles if t in apps), None)
+
+
+@functools.cache
+def start_menu(name: str) -> tuple[str, str]:
+    """(app id, title) of the app with this name in the Start menu, Store apps too."""
+    if found := _exact(name, _apps()):
+        return found
+    apps = _look()  # installed since then, or only a part of the name
+    close = (i for i in apps.items() if set(name.split()) <= set(i[0].split()))
+    if found := _exact(name, apps) or next(((i, t) for t, i in close), None):
+        return found  # "writer" is "LibreOffice Writer"
+    raise NotSupported(f"Could not find an app called '{name}'.")  # errors are not cached
 
 
 def default_browser() -> str:
@@ -376,6 +404,10 @@ class WindowsAdapter(Adapter):
         app_id, title = start_menu(name)
         os.startfile("shell:AppsFolder\\" + app_id)  # type: ignore[attr-defined]
         return {"app": title}
+
+    def has_app(self, name: str) -> bool:
+        name = name.lower().strip()
+        return name in _BROWSER or super().has_app(name) or bool(_exact(name, _apps()))
 
     def process_names(self, name: str) -> set[str]:
         if name.lower().strip() in _BROWSER:

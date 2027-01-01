@@ -60,6 +60,11 @@ class Adapter(ABC):
         """
         return sorted(APP_ALIASES)
 
+    def has_app(self, name: str) -> bool:
+        """Is there an app with exactly this name? Answers at once, so a "no" can also mean that
+        nobody has looked yet."""
+        return name.lower().strip() in self.app_names()
+
     def user_folders(self) -> dict[str, Path]:
         """Where the standard folders (Desktop, Documents, ...) really are.
 

@@ -3,7 +3,8 @@ Built-in skills: common requests that run at R0 from the very first time,
 with no model call (e.g. demo step 2, "What is using my RAM?").
 
 They are ordinary skills with state "builtin", seeded into the database the
-first time Reflex starts. Built-ins never get demoted.
+first time Reflex starts. Built-ins never get demoted. The many other ways to
+ask for them ("turn the sound off") are in reflex/everyday.py.
 """
 
 from __future__ import annotations
@@ -56,11 +57,68 @@ BUILTIN_SKILLS: list[Skill] = [
           BOTH, "builtin"),
     Skill("running_apps", ["what apps are running", "list running apps"],
           {}, _one("apps.list"), BOTH, "builtin"),
+    # "known" slots are filled by reflex/everyday.py. These names are never given to a learned
+    # skill: such a name is made of the names of its tools ("set_wifi", "open_url").
+    Skill("volume_up", ["volume up by {by}%"], {"by": "known"},
+          _one("settings.step", {"setting": "volume", "by": "{by}"}), BOTH, "builtin"),
+    Skill("volume_down", ["volume down by {by}%"], {"by": "known"},
+          _one("settings.step", {"setting": "volume", "by": "-{by}"}), BOTH, "builtin"),
+    Skill("brightness_level", ["set the brightness to {level}%"], {"level": "known"},
+          _one("settings.set_brightness", {"level": "{level}"}), BOTH, "builtin"),
+    Skill("brightness_up", ["brightness up by {by}%"], {"by": "known"},
+          _one("settings.step", {"setting": "brightness", "by": "{by}"}), BOTH, "builtin"),
+    Skill("brightness_down", ["brightness down by {by}%"], {"by": "known"},
+          _one("settings.step", {"setting": "brightness", "by": "-{by}"}), BOTH, "builtin"),
+    Skill("wifi_on", ["turn on the wifi"], {},
+          _one("settings.set_wifi", {"enabled": True}), BOTH, "builtin"),
+    Skill("wifi_off", ["turn off the wifi"], {},
+          _one("settings.set_wifi", {"enabled": False}), BOTH, "builtin"),
+    Skill("bluetooth_on", ["turn on bluetooth"], {},
+          _one("settings.set_bluetooth", {"enabled": True}), BOTH, "builtin"),
+    Skill("bluetooth_off", ["turn off bluetooth"], {},
+          _one("settings.set_bluetooth", {"enabled": False}), BOTH, "builtin"),
+    Skill("set_mode", ["use the {mode} power mode"], {"mode": "known"},
+          _one("settings.set_power_mode", {"mode": "{mode}"}), BOTH, "builtin"),
+    Skill("read_setting", ["is {setting} on"], {"setting": "known"},
+          _one("settings.read", {"setting": "{setting}"}), BOTH, "builtin"),
+    Skill("sleep_now", ["put my pc to sleep"], {}, _one("power.sleep"), BOTH, "builtin"),
+    Skill("shut_down_now", ["shut down my pc"], {}, _one("power.shut_down"), BOTH, "builtin"),
+    Skill("restart_now", ["restart my pc"], {}, _one("power.restart"), BOTH, "builtin"),
+    Skill("screenshot", ["take a screenshot"], {}, _one("screen.capture"), BOTH, "builtin"),
+    Skill("clock", ["what time is it"], {}, _one("info.clock"), BOTH, "builtin"),
+    Skill("open_windows", ["which windows are open"], {}, _one("apps.windows"), ["windows"],
+          "builtin"),
+    Skill("show_desktop", ["show the desktop"], {},
+          _one("apps.window", {"app": "all", "action": "minimize"}), ["windows"], "builtin"),
+    Skill("read_clipboard", ["what is on my clipboard"], {}, _one("clipboard.paste"), BOTH,
+          "builtin"),
+    Skill("start_app", ["open {app}"], {"app": "known"},
+          _one("apps.open", {"name": "{app}"}), BOTH, "builtin"),
+    Skill("quit_app", ["close {app}"], {"app": "known"},
+          _one("apps.close", {"name": "{app}"}), BOTH, "builtin"),
+    Skill("arrange_app", ["{how} {app}"], {"app": "known", "how": "known"},
+          _one("apps.window", {"app": "{app}", "action": "{how}"}), ["windows"], "builtin"),
+    Skill("show_folder", ["open the {folder} folder"], {"folder": "known"},
+          _one("files.open", {"path": "~/{folder|cap}"}), BOTH, "builtin"),
+    Skill("go_to_site", ["go to {site}"], {"site": "known"},
+          _one("web.open_url", {"url": "{site}"}), BOTH, "builtin"),
+    Skill("search_web", ["search the web for {what}"], {"what": "known"},
+          _one("web.search", {"query": "{what}"}), BOTH, "builtin"),
+    Skill("remind", ["remind me in {time} to {what}"], {"time": "known", "what": "known"},
+          _one("notify.timer", {"when": "{time}", "message": "{what}"}), BOTH, "builtin"),
 ]
 
 
 def seed_builtin_skills(store: SkillStore) -> None:
-    """Insert built-ins that are not in the database yet (safe to call every start)."""
+    """Insert built-ins that are not in the database yet, and correct those that an older
+    version of Reflex put there (safe to call every start)."""
+    there = {s.name: s for s in store.all()}
     for skill in BUILTIN_SKILLS:
-        if store.get(skill.name) is None:
+        old = there.get(skill.name)
+        if old is None:
             store.save(Skill(**{**skill.__dict__, "id": None}))
+        elif old.state == "builtin" and (old.triggers, old.slots, old.steps, old.os_tags) != (
+                skill.triggers, skill.slots, skill.steps, skill.os_tags):
+            old.triggers, old.slots, old.steps, old.os_tags = (
+                skill.triggers, skill.slots, skill.steps, skill.os_tags)
+            store.save(old)  # its run statistics stay

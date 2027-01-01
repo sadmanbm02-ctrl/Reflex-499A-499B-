@@ -76,7 +76,8 @@ def test_demotion_after_two_failed_replays_then_recompiled(agent, home):
     assert fixed.state == "active" and fixed.steps[1]["args"]["dest"] != "$s1.missing_output"
 
 
-def test_learned_url_skill_does_not_swallow_app_names(agent):
+def test_learned_url_skill_does_not_swallow_app_names(agent, monkeypatch):
+    monkeypatch.setattr("reflex.core.router.everyday", lambda *_: None)  # it needs no learning
     agent.handle("Open github.com")
     res = agent.handle("Open calculator")
     assert res.rung == "R1"  # not matched by the learned "Open {url}" skill

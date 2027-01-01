@@ -113,6 +113,35 @@ def set_brightness(args: LevelArgs, ctx) -> ToolResult:
                       message=f"brightness {previous}% -> {args.level}%")
 
 
+# ---- louder, darker ("volume up"; the planner sets a level, so it never sees this) ------
+class StepArgs(BaseModel):
+    setting: Literal["volume", "brightness"]
+    by: int = Field(ge=-100, le=100, description="percent more, or less with a minus")
+
+
+def _verify_step(args: StepArgs, result: ToolResult, ctx) -> bool:
+    now = getattr(ctx.adapter, f"get_{args.setting}")()
+    return abs(now - result.output["level"]) <= 2
+
+
+def _undo_step(inverse: dict, ctx) -> None:
+    getattr(ctx.adapter, f"set_{inverse['setting']}")(inverse["level"])
+
+
+@register("settings.step", "Turn the volume or the screen brightness up or down.", StepArgs,
+          verify=_verify_step, undo=_undo_step, outputs=["level", "previous"], hidden=True)
+def step(args: StepArgs, ctx) -> ToolResult:
+    previous = getattr(ctx.adapter, f"get_{args.setting}")()
+    lowest = 0 if args.setting == "volume" else min(previous, 5)  # never down to a black screen
+    level = min(100, max(lowest, previous + args.by))
+    getattr(ctx.adapter, f"set_{args.setting}")(level)
+    muted = args.setting == "volume" and ctx.adapter.get_muted()
+    return ToolResult(output={"level": level, "previous": previous},
+                      inverse={"setting": args.setting, "level": previous},
+                      message=f"{args.setting} {previous}% -> {level}%"
+                              + (", but the sound is muted" if muted else ""))
+
+
 # ---- dark mode --------------------------------------------------------------
 def _verify_dark(args: EnabledArgs, result: ToolResult, ctx) -> bool:
     return ctx.adapter.get_dark_mode() == args.enabled

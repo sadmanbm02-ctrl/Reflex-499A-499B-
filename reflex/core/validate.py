@@ -35,7 +35,8 @@ POWERS_OFF = ("power.sleep", "power.restart", "power.shut_down")
 # These change nothing, so a plan made only of them needs no second question.
 READ_ONLY = frozenset({
     "ai.ask", "apps.list", "apps.windows", "clipboard.paste", "data.info", "files.find",
-    "files.read_text", "info.ip_address", "info.system", "info.top_processes", "pc.check",
+    "files.read_text", "info.clock", "info.ip_address", "info.system", "info.top_processes",
+    "pc.check",
     "power.battery", "settings.get_volume", "settings.read", "web.read"})
 
 

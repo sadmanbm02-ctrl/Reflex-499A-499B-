@@ -60,7 +60,7 @@ _PROCESS = {"libreoffice": "soffice.bin", "google-chrome-stable": "chrome", "chr
             "chromium-browser": "chrome", "gnome-terminal": "gnome-terminal-server"}
 
 
-def menu_entry(name: str) -> tuple[str, str] | None:
+def menu_entry(name: str, exact: bool = False) -> tuple[str, str] | None:
     """(desktop file id, process name) of the app with this name in the applications menu."""
     wanted, default, close = name.lower().strip(), None, None
     if wanted in ("browser", "web browser"):
@@ -82,7 +82,7 @@ def menu_entry(name: str) -> tuple[str, str] | None:
                 return found
             if close is None and wanted and set(wanted.split()) <= set(title.split()):
                 close = found  # "writer" is "LibreOffice Writer"
-    return close
+    return None if exact else close
 
 
 class LinuxAdapter(Adapter):
@@ -265,6 +265,10 @@ class LinuxAdapter(Adapter):
                 subprocess.Popen([candidate], start_new_session=True, **quiet)
                 return {"app": candidate}
         raise NotSupported(f"Could not find an app called '{name}'.")
+
+    def has_app(self, name: str) -> bool:
+        return (any(has(program) for program in APP_ALIASES.get(name.lower().strip(), ()))
+                or menu_entry(name, exact=True) is not None)
 
     def process_names(self, name: str) -> set[str]:
         entry = menu_entry(name)

@@ -43,11 +43,12 @@ from reflex.core.schemas import EpisodeResult, Plan, Risk, Step
 from reflex.core.treat import treat
 from reflex.core.unclear import point_at, question
 from reflex.core.validate import INNER_RE, READ_ONLY
+from reflex.everyday import everyday
 from reflex.learning.compiler import compile_run, learned_wrong
 from reflex.llm.client import LLMClient
 from reflex.memory.db import Database
 from reflex.memory.episodes import EpisodeLog
-from reflex.memory.skills import SkillMatch, SkillStore, render
+from reflex.memory.skills import SkillMatch, SkillStore, normalize_request, render
 from reflex.memory.undo import UndoJournal
 from reflex.perception.page import (
     WebPage,
@@ -71,8 +72,9 @@ from reflex.safety.scope import looks_like_injection
 from reflex.tools.registry import REGISTRY
 
 # "undo", "undo that", "undo the last task" ... handled directly, no model call.
-UNDO_RE = re.compile(r"(?:please\s+)?undo(?:\s+(?:that|it|this|last|the\s+last\s+(?:task|thing|"
-                     r"action)))?[.!]?", re.IGNORECASE)
+UNDO_RE = re.compile(r"(?:undo|revert)(?: (?:that|it|this|last|(?:the |my )?last (?:task|thing|"
+                     r"action|change|step|one)|what you (?:just )?did))?|take (?:that|it) back",
+                     re.IGNORECASE)
 
 
 MAX_UI_ROUNDS = 4  # a menu reveals new controls; more rounds than this is not converging
@@ -147,7 +149,7 @@ class Router:
         episode_id = self.episodes.start(request, self.ctx.os_name)
         timer = StageTimer(self.on_stage)
 
-        if UNDO_RE.fullmatch(request):
+        if UNDO_RE.fullmatch(normalize_request(request)):
             with timer.stage("act"):  # undo is pure action: no matching, no planning
                 result = self._undo_last(request, episode_id)
         else:
@@ -227,8 +229,10 @@ class Router:
 
         # ---------------- R0: Reflex (no model) ------------------------------
         with timer.stage("match"):
-            match, why = self.skills.match(complaint(request) or request, self.ctx.os_name,
-                                           allow_candidates=self.ctx.config.candidate_replay)
+            match, why = self.skills.match(
+                complaint(request) or request, self.ctx.os_name,
+                allow_candidates=self.ctx.config.candidate_replay,
+                everyday=lambda: everyday(request, self.ctx, self.skills))
         if match is not None:
             failed_pre = self._failed_precondition(match, request)
             if failed_pre:

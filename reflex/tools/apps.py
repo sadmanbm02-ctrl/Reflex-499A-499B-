@@ -23,13 +23,14 @@ class AppArgs(BaseModel):
 
 
 def _verify_open_app(args: AppArgs, result: ToolResult, ctx) -> bool:
-    # Real desktops start apps asynchronously; give it a moment before checking.
-    for _ in range(10):
-        if ctx.adapter.is_app_running(args.name):
-            return True
-        if ctx.sandbox:
+    # Real desktops start apps asynchronously: look again until it is there, for up to 3 s.
+    end = time.perf_counter() + 3
+    while not (there := ctx.adapter.is_app_running(args.name)) and not ctx.sandbox:
+        if time.perf_counter() > end:
             break
-        time.sleep(0.3)
+        time.sleep(0.03)
+    if there:
+        return True
     # Launchers such as gtk-launch may hand the app to another process name,
     # so on a real desktop a clean launch counts as success.
     return result.ok and not ctx.sandbox

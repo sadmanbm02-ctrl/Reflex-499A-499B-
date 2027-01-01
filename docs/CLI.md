@@ -185,10 +185,13 @@ About 40 everyday things run without the AI model, also the first time, and the 
 | An answer | "what time is it", "how much battery is left", "what is eating my memory", "what's my ip" |
 | Apps, sites and folders | "open notepad", "close the calculator", "go to youtube", "open my downloads" |
 | A reminder | "remind me in 10 minutes to check the oven", "wake me at 6:30 am" |
+| Move or copy files of one kind | "move all PDFs from Downloads to Documents/PDFs", "copy all photos and videos from my Desktop into a folder called Trip" |
 | Work with files | [PDFs and photos](#pdfs-and-photos), for example "turn my last 3 photos into a pdf" |
 | Something that happens by itself | [Rules](#rules-what-reflex-does-by-itself), for example "whenever a PDF lands in Downloads, move it to Documents/PDFs" |
 
 Up to eight of them fit in one sentence: "mute the sound, dim the screen and open notepad". What does not get in each other's way is done at the same time, and one `reflex undo` takes all of it back. If Reflex does not know one of the parts, the whole sentence goes to the model.
+
+A new folder without a place ("a folder called Trip") goes beside the files. If there is nothing to move, Reflex says so at once. A single file, "all receipts", "the big PDFs" and a folder that it cannot find go to the model.
 
 Polite words change nothing: "hey reflex, could you please ..." is the same request, also for what Reflex has learned.
 

@@ -111,7 +111,7 @@ Medians of the same requests in the sandbox on our laptop (RTX 5070 Ti Laptop). 
 
 | | For example | Time in practice mode |
 |---|---|---|
-| **Everyday things** | "turn the sound off"; also several at once: "mute the sound, dim the screen and open notepad" | 6 ms in the window, no model |
+| **Everyday things** | "turn the sound off"; also several at once: "mute the sound, dim the screen and open notepad"; "move all PDFs from Downloads to Documents/PDFs" | 6 ms in the window, no model |
 | **[PC Doctor](docs/PC_DOCTOR.md)** | "my internet isn't working": finds the cause, asks, repairs, looks again | no model |
 | **[Rules](docs/CLI.md#rules-what-reflex-does-by-itself)** | "whenever a PDF lands in Downloads, move it to Documents/PDFs", "when the battery is below 20%, turn on battery saver" | 0.7 s after the file lands, no model |
 | **[PDFs and photos](docs/CLI.md#pdfs-and-photos)** | "make me.jpg 300x300 under 100 KB", "merge a.pdf and b.pdf into all.pdf", nothing is uploaded | 10 ms to 1.2 s, no model |

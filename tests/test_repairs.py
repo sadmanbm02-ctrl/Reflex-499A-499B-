@@ -65,6 +65,9 @@ def test_doing_nothing_is_not_success(agent, monkeypatch):
           Step(id="s2", tool="files.move", after=["s1"],
                args={"sources": "$s1.paths", "dest": "~/Desktop"}))
     result = agent.handle("Move the csv files in Documents to the Desktop")
+    assert not result.success and "nothing to do" in result.message
+    monkeypatch.setattr("reflex.core.router.everyday", lambda *_: None)  # the planned way
+    result = agent.handle("Move the csv files in Documents to the Desktop")
     assert not result.success and "nothing matched" in result.message
 
 

@@ -27,7 +27,7 @@ class Worker:
                 self.agent.wait_background()  # learning happens after the answer is shown
                 if result.skill_compiled:
                     self.ui.put(("note", f"learned skill '{result.skill_compiled}': next time "
-                                          "this request needs no model call"))
+                                          f"this request needs {result.saved}"))
             except Exception as exc:  # a bug must not leave the window stuck on "Working"
                 self.ui.put(("error", f"{type(exc).__name__}: {exc}"))
             finally:

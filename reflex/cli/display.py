@@ -103,7 +103,7 @@ class Display:
             self.print("  " + self.c(f"{self.warn_mark} {w}", "yellow"))
         if res.skill_compiled:
             self.print("  " + self.c(f"learned skill '{res.skill_compiled}' {self.arrow} next time "
-                                     "this request runs at R0 with no model call", "green"))
+                                     f"this request runs at R0 with {res.saved}", "green"))
 
     def step(self, rec: StepRecord, answer: bool = False) -> None:
         mark = self.c(self.ok_mark, "green") if rec.ok else self.c(self.fail_mark, "red")

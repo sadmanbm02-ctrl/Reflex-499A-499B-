@@ -135,3 +135,9 @@ class EpisodeResult(BaseModel):
     skill_compiled: str | None = None  # name of the skill learned from this run
     warnings: list[str] = Field(default_factory=list)
     plan: Plan | None = None
+
+    @property
+    def saved(self) -> str:
+        """What a repeat of this request does without; these two tools ask the model themselves."""
+        asks = any(s.tool in ("ai.ask", "files.to_table") for s in self.steps)
+        return "no planning" if asks else "no model call"

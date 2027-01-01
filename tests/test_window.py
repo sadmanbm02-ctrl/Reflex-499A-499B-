@@ -18,7 +18,7 @@ from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from reflex import voice  # noqa: E402
-from reflex.core.schemas import Step  # noqa: E402
+from reflex.core.schemas import EpisodeResult, Step, StepRecord  # noqa: E402
 from reflex.safety.policy import Decision  # noqa: E402
 from reflex.strip import WELL, Trace, seconds  # noqa: E402
 from reflex.window import GUARD_MS, Window  # noqa: E402
@@ -95,6 +95,24 @@ def test_a_question_is_answered_in_the_window(window, press):
     pump(window, lambda: answers, 5)
     assert answers == [press == "approve"]
     window._on_idle()
+
+
+def test_the_answer_names_what_was_made_and_what_a_repeat_saves(window):
+    def record(tool, message, path="~/t.xlsx"):
+        return StepRecord(step_id="s", tool=tool, args={}, rung="R1", ok=True, message=message,
+                          output={"path": path})
+
+    table = record("files.to_table", "created ~/t.xlsx: 8 paper(s), 1 to look at (a.jpg)")
+    opened = record("files.open", "opened ~/t.xlsx")
+    for steps, headline, saved in [
+            ([table, opened], "Created ~/t.xlsx: 8 paper(s), 1 to look at (a.jpg)", "no planning"),
+            ([record("files.find", "found 2", "~/x"), opened], "Opened ~/t.xlsx", "no model")]:
+        res = EpisodeResult(request="x", rung="R1", success=True, status="done", message="done",
+                            steps=steps)
+        window._on_result(res)
+        window._on_note(f"learned skill 'x': next time this request needs {res.saved}")
+        assert window.answer_text.text() == headline
+        assert window.caption.text().endswith(f"Learned. Next time this needs {saved}")
 
 
 def test_a_double_click_does_not_approve_the_question_behind_it(window):

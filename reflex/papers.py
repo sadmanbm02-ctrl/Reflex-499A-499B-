@@ -514,7 +514,7 @@ class LocalReader:
 
     The text of a PDF goes to the planner's model, which is loaded already. From the first
     picture on, everything goes to the first installed model that can see: taking turns, two
-    models pushed each other out of the graphics memory (8 papers: 29 s instead of 13 s).
+    models pushed each other out of the graphics memory (8 papers: 29 s instead of 15 s).
     ``answered`` gets every reply, for the cost count.
     """
 

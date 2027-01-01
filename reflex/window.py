@@ -479,7 +479,8 @@ class Window(QWidget, Worker):
 
     def _on_note(self, text: str) -> None:
         if text.startswith("learned"):
-            text = "Learned. Next time this needs no model"
+            saved = text.rpartition(" needs ")[2].removesuffix(" call")
+            text = f"Learned. Next time this needs {saved}"
         self.caption.setText(f"{self.caption.text()}  ·  {text}")
 
     def _on_confirm(self, *question) -> None:
@@ -501,7 +502,10 @@ class Window(QWidget, Worker):
         checked = any(s.tool == "pc.check" for s in res.steps)  # its message is the answer
         if res.steps and not checked and (
                 text in ("", "done") or (res.success and res.skill_used)):
-            text = res.steps[-1].message  # what was done says more than the name of the skill
+            last = res.steps[-1]  # what was done says more than the name of the skill
+            made = [s for s in res.steps[:-1] if last.tool == "files.open"
+                    and s.output.get("path") == last.output.get("path")]
+            text = (made or [last])[-1].message  # and "1 to look at" more than "opened"
         for step in res.steps:
             text = text.removeprefix(f"{step.tool}: ")
         self._show_answer(text[:1].upper() + text[1:] or res.status, res)

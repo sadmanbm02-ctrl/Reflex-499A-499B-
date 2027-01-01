@@ -1,6 +1,7 @@
 """Everyday sentences run without a model (reflex/everyday.py), and only those."""
 
 import sys
+from types import SimpleNamespace
 
 import pytest
 
@@ -176,3 +177,47 @@ def test_the_start_menu_is_looked_through_once(monkeypatch, tmp_path):
     assert pc.has_app("photos") and not pc.has_app("teams")  # and nobody looks again for a "no"
     windows._apps.cache_clear()
     windows.start_menu.cache_clear()
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="the Start menu of Windows")
+def test_an_app_that_moved_or_is_gone_since_the_last_look(monkeypatch, tmp_path):
+    import comtypes.client
+
+    from reflex.adapters import windows
+
+    there, started = {"Photos": "New!App"}, []
+
+    def start(target):
+        started.append(target)
+        if target.partition("\\")[2] not in there.values():
+            raise FileNotFoundError(2, "The system cannot find the file specified")
+
+    menu = SimpleNamespace(NameSpace=lambda _: SimpleNamespace(
+        Items=lambda: [SimpleNamespace(Name=n, Path=i) for n, i in there.items()]))
+    monkeypatch.setattr(comtypes.client, "CreateObject", lambda *a, **k: menu)
+    monkeypatch.setattr(windows.os, "startfile", start)
+    monkeypatch.setattr(windows, "APPS", tmp_path / "apps.json")
+    windows.APPS.write_text('{"photos": "Old!App", "notes": "Gone!App"}', encoding="utf-8")
+    windows._apps.cache_clear()
+    windows.start_menu.cache_clear()
+    pc = windows.WindowsAdapter()
+    try:
+        assert pc.has_app("notes") and pc.open_app("photos") == {"app": "photos"}
+        assert started[-1] == "shell:AppsFolder\\New!App" and "Old!App" in started[-2]
+        assert "Old" not in windows.APPS.read_text(encoding="utf-8")
+        with pytest.raises(windows.NotSupported, match="Could not find an app called 'notes'"):
+            pc.open_app("notes")
+        assert not pc.has_app("notes")
+    finally:
+        windows._apps.cache_clear()
+        windows.start_menu.cache_clear()
+
+
+def test_what_cannot_work_is_said_at_once_and_nobody_is_asked(make_agent):
+    asked = []
+    app = make_agent(confirm=lambda step, decision: asked.append(step.tool) or True)
+    result = app.handle("please close the calculator")
+    assert (result.status, result.rung, result.model_calls) == ("failed", "R0", 0)
+    assert "calculator is not running" in result.message and not asked and not result.warnings
+    app.handle("open the calculator")
+    assert app.handle("close the calculator").status == "done" and asked == ["apps.close"]

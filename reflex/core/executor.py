@@ -199,6 +199,8 @@ class Executor:
             record.risk = decision.tier
             if decision.tier is Risk.BLOCKED:
                 raise _StepFailure("blocked", f"Blocked: {decision.reason}")
+            if tool.cannot and (why := tool.cannot(parsed, self.ctx)):
+                raise _StepFailure("failed", f"{step.tool}: {why}")
             if decision.tier is Risk.CONFIRM and not self._approved:
                 with self._confirm_lock:
                     asked = time.perf_counter()

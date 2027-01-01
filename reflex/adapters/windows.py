@@ -103,6 +103,7 @@ def _look() -> dict[str, str]:
         APPS.parent.mkdir(parents=True, exist_ok=True)
         APPS.write_text(json.dumps(found), encoding="utf-8")
     _apps.cache_clear()
+    start_menu.cache_clear()
     return found
 
 
@@ -402,7 +403,12 @@ class WindowsAdapter(Adapter):
             except FileNotFoundError:
                 continue
         app_id, title = start_menu(name)
-        os.startfile("shell:AppsFolder\\" + app_id)  # type: ignore[attr-defined]
+        try:
+            os.startfile("shell:AppsFolder\\" + app_id)  # type: ignore[attr-defined]
+        except FileNotFoundError:  # moved or removed since the last look
+            _look()
+            app_id, title = start_menu(name)
+            os.startfile("shell:AppsFolder\\" + app_id)  # type: ignore[attr-defined]
         return {"app": title}
 
     def has_app(self, name: str) -> bool:

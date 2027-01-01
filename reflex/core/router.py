@@ -275,6 +275,9 @@ class Router:
         # Replay failed verification: count it, put things back, then escalate.
         self.skills.record_run(skill, False, ms, self.ctx.config.demotion_failures)
         self.journal.undo_episode(episode_id, self.ctx, REGISTRY)
+        if skill.state == "builtin" and not any("verify" in r.stage_ms for r in out.records):
+            # The tool said why it cannot: a model would pick the same tool and ask again.
+            return self._result(request, "R0", out, plan, skill_used=skill.name)
         return None
 
     def _run_r1(self, request: str, episode_id: int, timer: StageTimer,

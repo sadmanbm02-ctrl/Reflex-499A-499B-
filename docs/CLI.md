@@ -166,6 +166,31 @@ Prints the active configuration as JSON.
 
 Web, data and model requests need `pip install -e ".[ml]"`, for example `reflex --sandbox run "Fetch the wine dataset, split it 80/10/10 and train a random forest on it"`.
 
+## Everyday requests need no model
+
+About 40 everyday things run without the AI model, also the first time, and the same way by typing, by voice and in the window. You can say them in many ways:
+
+| You want | For example |
+|---|---|
+| Sound and screen | "turn the sound off", "make it louder", "dim the screen", "volume at 35 percent", "dark mode" |
+| Settings of the computer | "turn off the wifi", "battery saver on", "lock my laptop", "take a screenshot" |
+| An answer | "what time is it", "how much battery is left", "what is eating my memory", "what's my ip" |
+| Apps, sites and folders | "open notepad", "close the calculator", "go to youtube", "open my downloads" |
+| A reminder | "remind me in 10 minutes to check the oven", "wake me at 6:30 am" |
+
+Polite words change nothing: "hey reflex, could you please ..." is the same request, also for what Reflex has learned.
+
+Reflex does not guess. The whole sentence has to fit, and an app has to be installed under that name. "Mute Chrome", "turn off the wifi in 10 minutes" and "open my journal" go to the model as before. Shutting down, restarting, sleeping, closing an app and switching the Wi-Fi still ask first.
+
+Time from the end of the request to the finished step (practice mode, 1 January 2027, `qwen3:8b` already loaded, middle value):
+
+| | Voice | Window | Command line |
+|---|---|---|---|
+| Everyday request, first time | 59 ms | 6 ms | 370 ms |
+| The same requests with the model (before this change) | 740 ms | 660 ms | 1,070 ms |
+
+The command line counts the start and the end of the program, which is nearly all of its 370 ms. We also ran the 5,005 different sentences of the public SLURP collection (test and development part) through it, which other people wrote for a voice assistant: 51 were taken, the rest go to the model. We read the first 37 and found none that was clearly wrong. The score of the project was not measured again with this change.
+
 ## When something does not work (PC Doctor)
 
 Say what is wrong, in your own words:

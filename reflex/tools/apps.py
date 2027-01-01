@@ -54,8 +54,12 @@ def _verify_close_app(args: AppArgs, result: ToolResult, ctx) -> bool:
     return not ctx.adapter.is_app_running(args.name)
 
 
+def _not_running(args: AppArgs, ctx) -> str | None:
+    return None if ctx.adapter.is_app_running(args.name) else f"{args.name} is not running"
+
+
 @register("apps.close", "Close or quit an application (may lose unsaved work).", AppArgs,
-          risk=Risk.CONFIRM, verify=_verify_close_app, outputs=["closed"])
+          risk=Risk.CONFIRM, verify=_verify_close_app, outputs=["closed"], cannot=_not_running)
 def close_app(args: AppArgs, ctx) -> ToolResult:
     closed = ctx.adapter.close_app(args.name)
     if not closed:

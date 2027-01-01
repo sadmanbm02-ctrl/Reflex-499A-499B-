@@ -41,6 +41,7 @@ ALL_OS = frozenset({"windows", "linux"})
 RunFn = Callable[[Any, Any], ToolResult]
 VerifyFn = Callable[[Any, ToolResult, Any], bool]
 UndoFn = Callable[[dict, Any], None]
+CannotFn = Callable[[Any, Any], str | None]
 
 
 @dataclass
@@ -56,6 +57,7 @@ class Tool:
     # Fields in the output that later steps may reference (documentation for the planner).
     outputs: list[str] = field(default_factory=list)
     hidden: bool = False  # not offered to the R1 planner (in-app actions, rung R2)
+    cannot: CannotFn | None = None  # why it cannot work now, so that nobody is asked for nothing
 
     @property
     def area(self) -> str:
@@ -102,6 +104,7 @@ def register(
     os: frozenset[str] = ALL_OS,
     outputs: list[str] | None = None,
     hidden: bool = False,
+    cannot: CannotFn | None = None,
 ) -> Callable[[RunFn], RunFn]:
     """Decorator that adds a function to the tool catalogue."""
 
@@ -119,6 +122,7 @@ def register(
             os=os,
             outputs=outputs or [],
             hidden=hidden,
+            cannot=cannot,
         )
         return fn
 

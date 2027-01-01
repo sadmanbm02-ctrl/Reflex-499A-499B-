@@ -29,7 +29,7 @@ reflex> Format the C drive
 | **Team** | Md. Sadman Bin Murtoza (2232901642), Md. Naeem Mia (2311614043) |
 | **Supervisor** | Dr. Mohammad Ashrafuzzaman Khan (AzK) |
 | **Platforms** | Windows 11 and Ubuntu (24.04 LTS and 26.04), one shared Python core |
-| **Status** | CSE499A submitted as v0.2.1. This branch is version 1.1.0, still in work: voice, a new window and a faster command line ([what is new](CHANGELOG.md)). The results below belong to CSE499B, version 1.0.1 (29 December 2026): 51 tools, all four rungs, a window (`reflex gui`), web pages, datasets and model training. All 840 runs of the comparison are done, 420 on Ubuntu and 420 on Windows 11 ([what was done for 499B](docs/499B/README.md)) |
+| **Status** | CSE499A submitted as v0.2.1. This branch is version 1.1.0, still in work: voice, a new window, a faster command line, everyday requests without a model and a PC Doctor ([what is new](CHANGELOG.md)). The results below belong to CSE499B, version 1.0.1 (29 December 2026): 51 tools, all four rungs, a window (`reflex gui`), web pages, datasets and model training. All 840 runs of the comparison are done, 420 on Ubuntu and 420 on Windows 11 ([what was done for 499B](docs/499B/README.md)) |
 
 **Final materials, CSE499B** · [Report](docs/499B/report/CSE499B_Report.pdf) · [IEEE single column](docs/499B/report/CSE499B_Report_IEEE.pdf) · [Overleaf projects](docs/499B/report/overleaf/) · [Slides with speaker notes](docs/499B/presentation/Reflex_CSE499B_Final_Presentation.pptx) · [Slide PDF](docs/499B/presentation/Reflex_CSE499B_Final_Presentation.pdf)
 

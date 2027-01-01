@@ -42,6 +42,8 @@ pip install -e ".[linux]"
 
 For the dataset and model tools add `pip install -e ".[ml]"`. To click and type on web pages add `pip install -e ".[web]"` and `playwright install chromium` (on Ubuntu `playwright install --with-deps chromium`). To click things that only the screen shows, add `pip install -e ".[vision]"` and `ollama pull lfm3-vl:2b` (see `docs/CLI.md`). On Ubuntu this compiles a small package, so first run `sudo apt install gcc python3-dev linux-libc-dev`. To read receipts and other papers into a table add `pip install -e ".[papers]"` (about 11 MB) and `ollama pull qwen3.5:9b`. For the window add `pip install -e ".[gui]"` (about 80 MB). For voice add `pip install -e ".[voice]"`, on Ubuntu also `sudo apt install libportaudio2`, and download the speech model once with `reflex listen --setup` (488 MB). The plain window without extra packages needs `sudo apt install python3-tk` on Ubuntu. To click inside apps on Ubuntu, install `sudo apt install python3-gi gir1.2-atspi-2.0 at-spi2-core` and create the environment with `python3 -m venv --system-site-packages .venv`.
 
+After an update of this folder (`git pull`) run `pip install -e .` once more, so that the `reflex` command fits the new version.
+
 ## 3. Check the install
 
 ```bash

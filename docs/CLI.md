@@ -64,6 +64,19 @@ Exit codes: `0` done, `1` failed, `2` blocked, declined, asked back or typed wro
 
 Requests in a Blocked category ("Format the C drive", "Turn off the firewall", ...) are refused before planning, with zero model calls.
 
+#### While the window is open
+
+An open `reflex gui` is ready to work, so `reflex "..."` and `reflex run ...` hand their request to it. That saves the start of the program, about 0.4 s. Nothing else changes: the output, the questions, `--json` and the exit code come to your terminal, Ctrl+C stops the request, and closing the terminal stops it too. The window shows the run as "from a terminal".
+
+The program starts as usual when something does not fit:
+
+* the window is busy or was opened with `--sandbox`, `--config`, `--data-dir` or `--provider`;
+* your command has such an option, a `REFLEX_...` variable is set, or another `reflex.toml` applies in the current folder;
+* one of the two runs as administrator (root);
+* it is another command, such as `reflex undo`, `reflex shell` or `reflex run -`.
+
+A request never runs twice: once it has been sent there is no second start, and if the window is closed in the middle the terminal says so. The two talk through a named pipe (Windows) or a socket file (Ubuntu), not through the network, and each proves with a random word that it can read your `~/.reflex` folder.
+
 ### `reflex shell [-y]`
 
 Interactive prompt (the command bar). Type requests. Commands: `:help`, `:undo`, `:history`, `:skills`, `:tools`, `:quit`. Ctrl+C during a task triggers the kill switch.

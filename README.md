@@ -171,7 +171,7 @@ reflex/
 │   ├── core/         router.py (the ladder), planner.py, executor.py, verifier.py,
 │   │                 validate.py, schemas.py, context.py
 │   ├── tools/        apps, files, settings, power, info, web, clipboard, notify,
-│   │                 data, screen, in-app and page steps (52 tools on Windows, 51 on Ubuntu)
+│   │                 data, screen, in-app and page steps (53 tools on Windows, 52 on Ubuntu)
 │   ├── adapters/     base.py, windows.py, linux.py, shared.py, sandbox.py
 │   ├── perception/   state.py (R1); a11y_windows.py, a11y_linux.py, desktop.py, page.py (R2),
 │   │                 screen.py (R3)

@@ -20,7 +20,7 @@ import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from decimal import Decimal
-from itertools import chain, combinations
+from itertools import product
 from pathlib import Path
 
 from reflex.adapters.base import NotSupported
@@ -41,11 +41,16 @@ PARTS = {"total": "the final amount to pay", "subtotal": "the sum before tax and
          "tax": "the tax amount, not the percentage", "service": "the service charge",
          "discount": "the discount", "rounding": "the rounding adjustment",
          "cash": "the money the customer gave", "change": "the money given back"}
-LINES = "one entry per item line: its amount, for all pieces of that line together"
+OTHER_NAMES = {  # what people call these columns
+    "total": "amount|sum|price|cost|grand total|(total|final) (amount|price|sum)|amount (paid|due)",
+    "tax": "vat|gst|sales tax|tax amount", "service": "tip|service charge"}
+ROWS = 150  # of amounts on one paper; a longer one is cut there and then has no total
 
 _DATE = re.compile(r"\b(?:date|dated|day|deadline|expiry|expires|until|birthday)\b", re.I)
 _AMOUNT = re.compile(r"\b(?:total|subtotal|amount|sum|price|cost|paid|balance|net|gross|tax|vat|"
-                     r"gst|tip|discount|fee|charge|due|cash|change|service|rounding)s?\b", re.I)
+                     r"gst|tip|discount|fee|charge|due|deposit|cash|change|service|rounding)s?"
+                     # "tax" and "tax in taka", but not "tax number"
+                     r"(?=$|\s*\(|\s+(?:in|per)\b)", re.I)
 Read = Callable[["Paper", str, dict], dict]  # (paper, question, schema) -> the answer
 
 
@@ -221,90 +226,153 @@ def date(text: str | None, month_first: bool = False) -> tuple[dt.date | None, s
 # ---------------------------------------------------------------------- #
 # Checking
 # ---------------------------------------------------------------------- #
-def total_check(got: dict[str, Decimal | None], items: list[Decimal]) -> tuple[bool | None, str]:
-    """Do other amounts on the paper lead to the same total? None: nothing to compare with."""
-    total = got.get("total")
-    if total is None:
-        return None, ""
-    extras = [(f"+ {n}", got[n]) for n in ("tax", "service", "rounding") if got.get(n)]
-    if got.get("discount"):
-        extras.append(("- discount", -abs(got["discount"])))
-    bases = [("subtotal", got["subtotal"])] if got.get("subtotal") else []
+def total_check(total: Decimal, amounts: dict[str, list[Decimal]]) -> tuple[bool | None, str, dict]:
+    """Do other amounts on the paper lead to the same total? None: nothing to compare with.
+
+    Also the sentence for the last column, and the amounts that made the sum.
+    """
+    items = amounts.get("item", [])
+    bases = [("subtotal", s) for s in dict.fromkeys(amounts.get("subtotal", []))]
     if items:
-        bases.append((f"{len(items)} item{'s' if len(items) > 1 else ''}", sum(items)))
+        bases.append(("item", sum(items)))
+    # Tax and service can already be inside the prices, two taxes belong together, and one tax
+    # can be printed twice: so none of them, all of them together or any single one.
+    choices = []
+    for name in ("tax", "service", "rounding", "discount", "other"):
+        found = [-abs(v) if name == "discount" else v for v in amounts.get(name, [])][:6]
+        # "other" can be a local tax, but also points or a count: one at most
+        made = dict.fromkeys(found if name == "other" else [sum(found), *found])
+        choices.append([(name, Decimal(0)), *((name, v) for v in made if v)])
     # printed without cents: shops round to whole numbers
     slack = Decimal("0.05") if total.as_tuple().exponent < 0 else Decimal(1)
     sums = []
-    for name, base in bases:
-        # tax and service can already be inside the prices, so every combination may be the one
-        for some in chain.from_iterable(combinations(extras, n) for n in range(len(extras) + 1)):
-            if name == "subtotal" and not some:
-                continue  # no proof: the model may have read one number twice
-            made, words = base + sum(v for _, v in some), " ".join([name, *(n for n, _ in some)])
-            if abs(made - total) <= slack:
-                return True, f"total adds up ({words})"
-            sums.append((abs(made - total), f"{words} makes {made}, the total is {total}"))
-    cash, change = got.get("cash"), got.get("change")
-    if cash and change and cash - abs(change) == total:
-        return True, "total fits cash - change"
-    return (False, min(sums, key=lambda s: s[0])[1]) if sums else (None, "")
+    for some in sorted(product(bases, *choices), key=lambda c: sum(v != 0 for _, v in c)):
+        used = {name: v for name, v in some if v}
+        if set(used) == {"subtotal"}:
+            continue  # no proof: the model may have read one number twice
+        words = " ".join(
+            f"{len(items)} item{'s' if len(items) > 1 else ''}" if name == "item" else
+            "subtotal" if name == "subtotal" else
+            f"{'-' if name == 'discount' else '+'} {'another amount' if name == 'other' else name}"
+            for name in used)
+        off = abs(sum(used.values()) - total)
+        if off <= slack:
+            return True, f"total adds up ({words}{f', {off} rounded' if off else ''})", used
+        if "other" not in used:
+            sums.append((off, f"{words} makes {sum(used.values())}, the total is {total}"))
+    if amounts.get("cash") and amounts.get("change"):
+        cash, change = amounts["cash"][-1], abs(amounts["change"][-1])
+        if cash - change == total:
+            return True, "total fits cash - change", {"cash": cash, "change": change}
+    return (False, min(sums, key=lambda s: s[0])[1], {}) if sums else (None, "", {})
 
 
 def _squash(text: str) -> str:
     return re.sub(r"\s+", "", text).casefold()
 
 
-def judge(paper: Paper, columns: list[str], got: dict) -> bool | None:
-    """Fill the cells of a paper from the model's answer; the result of the total check."""
+def _parts(columns: list[str]) -> dict[str, str]:
+    """The columns that come from the lines with amounts: column -> which amount."""
+    parts = {c: c for c in columns if c in PARTS}
+    for part, names in OTHER_NAMES.items():
+        for c in columns:
+            if part not in parts.values() and re.fullmatch(names, c):
+                parts[c] = part
+    return parts
+
+
+def judge(paper: Paper, columns: list[str], got: dict) -> None:
+    """Fill the cells of a paper from the model's answer, and say what was checked."""
     def text(value) -> str | None:
         value = re.sub(r"\s+", " ", str(value)).strip() if value is not None else ""
-        return None if value.casefold() in ("", "null", "none", "n/a", "-") else value
+        empty = value.casefold() in ("null", "none", "n/a") or not re.search(r"\w", value)
+        return None if empty else value
 
-    paper.checked, paper.problems = [], []
-    paper.printed = {c: text(got.get(c)) for c in columns}
-    parts = {p: text(got.get(p)) for p in PARTS}
-    lines = [text(x) for x in got.get("lines") or []]
-    mark = decimal_mark([*parts.values(), *lines])
-    for column, value in paper.printed.items():
-        cell = number(value, mark) if value and kind(column) == "amount" else value
-        paper.cells[column] = cell
+    paper.checked, paper.problems, paper.notes = [], [], []
+    parts, named = _parts(columns), {c: text(got.get(c)) for c in columns}
+    rows = [(row["what"], text(row["amount"])) for row in got.get("rows") or []]
+    mark = decimal_mark([a for _, a in rows] + [v for c, v in named.items() if kind(c) == "amount"])
+    printed: dict[str, list[str]] = {}
+    amounts: dict[str, list[Decimal]] = {}
+    for what, amount in rows:
+        if (value := number(amount, mark)) is not None:
+            printed.setdefault(what, []).append(amount)
+            amounts.setdefault(what, []).append(value)
+
+    # "23.00" beside "23.000": a digit is missing in one of them, and the sum could still fit
+    ends = {len(m[1]): a for what, a in rows if what != "other" and mark and (d := _digits(a))
+            and (m := re.search(rf"{re.escape(mark)}(\d+)$", d["digits"]))}
+    if 3 in ends and len(ends) > 1:
+        paper.problems.append(f"amounts written in two ways: {', '.join(ends.values())}")
+
+    good, used = None, {}
+    totals = dict.fromkeys(amounts.get("total", []))
+    tries = [(total, *total_check(total, amounts)) for total in reversed(totals)]
+    if tries:  # the last total on the paper, unless only an earlier one adds up
+        total, good, words, used = next((t for t in tries if t[1]), tries[0])
+        used["total"] = total
+        if good is not None:
+            (paper.checked if good else paper.problems).append(words)
+
+    for column in columns:
+        if part := parts.get(column):
+            found, strings = list(dict.fromkeys(amounts.get(part, []))), printed.get(part, [])
+            cell = used.get(part, found[-1] if found else None)
+            settled = good and part in used and (part != "total" or cell == found[-1])
+            if len(found) > 1 and not settled:
+                paper.problems.append(f"more than one {column}: {', '.join(strings)}")
+            cell = abs(cell) if part == "discount" and cell is not None else cell
+            value = " + ".join(strings) or None
+        else:
+            value = named[column]
+            strings = [value] if value else []
+            cell = value
+            if value and kind(column) == "amount":
+                cell = number(value, mark)
+                if cell is None:  # the words on the paper are better than an empty cell
+                    paper.problems.append(f"{column} is not a number: {value}")
+                    cell = value
+        paper.printed[column], paper.cells[column] = value, cell
         if value is None:
             paper.problems.append(f"no {column} found")
-        elif cell is None:
-            paper.problems.append(f"{column} is not a number: {value}")
-        elif paper.text and _squash(value) not in _squash(paper.text):
-            paper.problems.append(f"{column} is not in the text of the PDF: {value}")
+        elif paper.text:
+            if any(_squash(s) not in _squash(paper.text) for s in strings):
+                paper.problems.append(f"{column} is not in the text of the PDF: {value}")
+        elif good and isinstance(cell, Decimal) and part not in used:
+            paper.notes.append(f"{column} not checked")
     if paper.text and not paper.problems:
         paper.checked.append("every value is in the text of the PDF")
-    good, words = total_check({p: number(v, mark) for p, v in parts.items()},
-                              [n for n in (number(x, mark) for x in lines) if n is not None])
-    if good is not None:
-        (paper.checked if good else paper.problems).append(words)
-    return good
 
 
-def question(columns: list[str], lines: bool) -> tuple[str, dict]:
-    """What the model is asked for, in words and as the schema its answer has to follow."""
-    value = {"type": ["string", "null"]}
-    wanted = {c: "" for c in columns}
-    if any(kind(c) == "amount" for c in columns):
-        wanted |= {p: words for p, words in PARTS.items()}
-    ask = "Copy these from the paper:\n" + "\n".join(
-        f'"{name}"' + (f": {words}" if words else "") for name, words in wanted.items())
-    props: dict = dict.fromkeys(wanted, value)
-    if lines:
-        ask += f'\n"lines": {LINES}'
-        props["lines"] = {"type": "array", "items": value, "maxItems": 60}
+def question(columns: list[str]) -> tuple[str, dict]:
+    """What the model is asked for, in words and as the schema its answer has to follow.
+
+    The amounts come first and line by line. Asked for one by one, the model left all of them
+    empty on 9 of 98 clear receipts, as soon as the shop and the date could not be read.
+    """
+    parts = _parts(columns)
+    rest = [c for c in columns if c not in parts]
+    names = ", ".join(f'"{c}"' for c in rest)
+    props: dict = {}
+    ask = f"Copy these from the paper: {names}."
+    if parts or any(kind(c) == "amount" for c in rest):
+        ask = ("Copy every line of the paper that has an amount at its end, from top to bottom, "
+               'one entry per line. "what" says what the amount is:\n"item": something bought, '
+               "the amount for all pieces of that line together\n"
+               + "\n".join(f'"{name}": {words}' for name, words in PARTS.items())
+               + '\n"other": anything else' + (f"\nThen copy {names}." if rest else ""))
+        row = {"what": {"type": "string", "enum": ["item", *PARTS, "other"]},
+               "amount": {"type": "string"}}
+        props["rows"] = {"type": "array", "maxItems": ROWS, "items": {
+            "type": "object", "properties": row, "required": list(row)}}
+    props |= dict.fromkeys(rest, {"type": ["string", "null"]})
     return ask, {"type": "object", "properties": props, "required": list(props)}
 
 
 def _one(file: Path, columns: list[str], read: Read) -> Paper:
-    """Read one paper: the sums first, the item lines only if those do not settle the total."""
     try:
         paper = open_paper(file)
-        good = judge(paper, columns, read(paper, *question(columns, False)))
-        if good is not True and any(kind(c) == "amount" for c in columns):
-            judge(paper, columns, read(paper, *question(columns, True)))
+        judge(paper, columns, read(paper, *question(columns)))
     except Exception as exc:  # one bad paper must not cost the others
         return Paper(file, problems=[f"could not be read: {exc}"], failed=True)
     return paper

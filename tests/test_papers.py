@@ -62,48 +62,99 @@ def test_dates(text, day, order):
     assert date(text) == (dt.date(*day) if day else None, order)
 
 
-def check(items=(), **got):
-    return total_check({k: D(v) for k, v in got.items()}, [D(i) for i in items])
+def check(total, **amounts):
+    good, words, _ = total_check(D(total), {
+        k: [D(x) for x in ([v] if isinstance(v, str) else v)] for k, v in amounts.items()})
+    return good, words
 
 
 def test_the_total_is_compared_with_the_other_amounts():
-    assert check(total="11.00", subtotal="10.00", tax="1.00") == (
+    assert check("11.00", subtotal="10.00", tax="1.00") == (
         True, "total adds up (subtotal + tax)")
-    assert check(["4.00", "6.00"], total="10.00", tax="0.57") == (
+    assert check("10.00", item=["4.00", "6.00"], tax="0.57") == (
         True, "total adds up (2 items)"), "the tax is already inside the prices"
     for discount in ("1.00", "-1.00"):  # printed with or without the minus
-        assert check(["4.00", "6.00"], total="9.00", discount=discount)[0]
-    assert check(total="45500", cash="50000", change="4500") == (True, "total fits cash - change")
-    assert check(["9.99"] * 3, total="29.95")[0], "cash is rounded to five cents"
-    assert check(["16500", "13001"], total="29500")[0], "and to whole numbers without cents"
+        assert check("9.00", item=["4.00", "6.00"], discount=discount)[0]
+    for taxes in (["0.50", "0.70"], ["1.20", "1.20"]):  # two taxes, or one printed twice
+        assert check("11.20", subtotal="10.00", tax=taxes) == (
+            True, "total adds up (subtotal + tax)")
+    assert check("11.50", subtotal="10.00", service="0.50", other=["3", "1.00"]) == (
+        True, "total adds up (subtotal + service + another amount)"), "a tax with a local name"
+    assert check("45500", cash="50000", change="4500") == (True, "total fits cash - change")
+    assert check("29.95", item=["9.99"] * 3) == (
+        True, "total adds up (3 items, 0.02 rounded)"), "cash is rounded to five cents"
+    assert check("29500", item=["16500", "13001"]) == (
+        True, "total adds up (2 items, 1 rounded)"), "and to whole numbers without cents"
 
 
 def test_what_proves_nothing_is_not_called_checked():
-    assert check(total="10.00") == (None, "")
-    assert check(subtotal="10.00", tax="1.00") == (None, ""), "no total, nothing to compare"
-    assert check(total="10.00", subtotal="10.00") == (None, ""), "one number may be read twice"
-    assert check(total="10.00", cash="10.00") == (None, "")
+    assert check("10.00") == (None, "")
+    assert check("10.00", subtotal="10.00") == (None, ""), "one number may be read twice"
+    assert check("10.00", cash="10.00", other="10.00") == (None, "")
 
 
 def test_a_wrong_total_is_named_with_the_closest_sum():
-    assert check(["4.00", "6.00"], total="18.00", subtotal="10.00", tax="1.00") == (
+    assert check("18.00", item=["4.00", "6.00"], subtotal="10.00", tax="1.00") == (
         False, "subtotal + tax makes 11.00, the total is 18.00")
-    assert check(["45500"], total="45000")[0] is False, "one off is rounding, 500 is not"
+    assert check("45000", item="45500")[0] is False, "one off is rounding, 500 is not"
+
+
+def got(**values):
+    """An answer of the model: amounts are lines of the paper, anything else has its name."""
+    lines = {"item", "other", *papers.PARTS}
+    rows = [{"what": k, "amount": x} for k, v in values.items() if k in lines
+            for x in ([v] if isinstance(v, str) else v or [])]
+    return {k: v for k, v in values.items() if k not in lines} | {"rows": rows}
+
+
+def judged(columns, **values):
+    paper = Paper(papers.Path("a.jpg"))
+    judge(paper, columns, got(**values))
+    return list(paper.cells.values()), paper.check
 
 
 def test_every_gap_and_every_wrong_kind_of_value_is_said():
-    paper = Paper(papers.Path("a.jpg"))
-    judge(paper, ["shop", "total", "tip amount"],
-          {"shop": " ", "total": "see below", "tip amount": "2"})
-    assert paper.cells == {"shop": None, "total": None, "tip amount": D(2)}
-    assert paper.check == "look at this: no shop found; total is not a number: see below"
+    assert judged(["shop", "total", "deposit amount"], shop=" . ", total="see below",
+                  **{"deposit amount": "2"}) == (
+        [None, None, D(2)], "look at this: no shop found; no total found")
+    assert judged(["fee"], fee="free") == (
+        ["free"], "look at this: fee is not a number: free")
+    assert judged(["vat number"], **{"vat number": "000123"})[0] == ["000123"], "not an amount"
+
+
+def test_two_totals_on_one_paper():
+    """Seen on a real receipt: below the total, "TOTAL ITEMS 7" was read as a total too."""
+    assert judged(["total"], item=["4.00", "6.00"], total=["10.00", "7"]) == (
+        [D("10.00")], "look at this: more than one total: 10.00, 7")
+    assert judged(["total"], item=["4.00", "6.00"], discount="1.00", total=["10.00", "9.00"]) == (
+        [D("9.00")], "checked: total adds up (2 items - discount)"), "the last one is the one"
+
+
+def test_a_digit_that_got_lost_does_not_pass_as_cents():
+    """23.000 read as 23.00 makes the point a decimal point, and then 23.000 is 23 too."""
+    cells, said = judged(["total"], item="23.000", total="23.00")
+    assert said.startswith("look at this: amounts written in two ways: 23.000, 23.00")
+    cells, said = judged(["total"], item=["1.250.000", "23.000"], total="1.273.000")
+    assert cells == [D(1273000)] and said.startswith("checked")
+
+
+def test_a_column_has_the_name_people_use_and_says_if_it_was_not_checked():
+    assert judged(["amount", "vat", "deposit"], item=["4.00", "6.00"], tax="1.20", total="10.00",
+                  deposit="3.00") == (
+        [D("10.00"), D("1.20"), D("3.00")],
+        "checked: total adds up (2 items); vat not checked; deposit not checked")
+    assert judged(["tax", "discount"], subtotal="10.00", tax=["0.50", "0.70"], discount="-1.00",
+                  total="10.20") == (
+        [D("1.20"), D("1.00")], "checked: total adds up (subtotal + tax - discount)")
 
 
 def test_only_what_the_columns_need_is_asked():
-    words, schema = question(["shop", "date"], False)
+    words, schema = question(["shop", "date"])
     assert schema["required"] == ["shop", "date"] and "subtotal" not in words
-    words, schema = question(["shop", "total"], True)
-    assert {"shop", "subtotal", "cash", "lines"} <= set(schema["required"])
+    words, schema = question(["shop", "total", "vat", "deposit"])
+    assert schema["required"] == ["rows", "shop", "deposit"], "amounts first, line by line"
+    assert words.endswith('Then copy "shop", "deposit".')
+    assert question(["price"])[1]["required"] == ["rows"]
 
 
 # ---------------------------------------------------------------------- #
@@ -134,7 +185,7 @@ def photo(tmp_path):
 def answers(**by_stem):
     """A reader that knows the papers by their file name."""
     def read(paper, words, schema):
-        return by_stem[paper.file.stem]
+        return got(**by_stem[paper.file.stem])
     return read
 
 
@@ -161,22 +212,6 @@ def test_rows_keep_their_order_and_one_bad_paper_costs_only_itself(photo, tmp_pa
     assert len(said) == 5 and said[-1].startswith("5 of 5: ")
 
 
-def test_the_item_lines_are_read_only_if_the_sums_do_not_settle_it(photo):
-    asked = []
-
-    def read(paper, words, schema):
-        asked.append((paper.file.stem, "lines" in schema["properties"]))
-        if "lines" in schema["properties"]:
-            return {"total": "9.00", "lines": ["4.00", "5.00"]}
-        return {"total": "9.00", "cash": "10.00", "change": "1.00"} if paper.file.stem == "a" else {
-            "total": "9.00"}
-
-    rows = read_papers([photo("a.png"), photo("b.png", 1)], ["total"], read, workers=1)
-    assert asked == [("a", False), ("b", False), ("b", True)]
-    assert [p.check for p in rows] == ["checked: total fits cash - change",
-                                       "checked: total adds up (2 items)"]
-
-
 def test_stop_works_in_the_middle_of_a_paper(photo):
     forever, started = threading.Event(), time.perf_counter()
     try:
@@ -199,9 +234,9 @@ def test_the_batch_shows_if_the_day_or_the_month_comes_first(photo):
 
 def test_the_same_paper_twice_is_said(photo):
     files = [photo("a.png", 1), photo("copy.png", 1), photo("again.png", 2), photo("other.png", 3)]
-    got = {"shop": "Aarong", "total": "450"}
+    bill = {"shop": "Aarong", "total": "450"}
     rows = read_papers(files, ["shop", "total"], answers(
-        a=got, copy={"shop": "Arong", "total": "450"}, again=got,
+        a=bill, copy={"shop": "Arong", "total": "450"}, again=bill,
         other={"shop": "Aarong", "total": "9"}))
     assert ["the same as a.png" in p.check for p in rows] == [False, True, True, False]
 
@@ -218,8 +253,8 @@ def test_a_pdf_with_text_needs_no_picture_and_its_values_must_be_in_the_text(tmp
 
     def read(paper, words, schema):
         assert "Star Tech Ltd" in paper.text and not paper.pictures
-        return {"shop": "Star Tech  LTD",
-                "total": "1,250.00" if paper.file.stem == "good" else "1,520.00"}
+        return got(shop="Star Tech  LTD",
+                   total="1,250.00" if paper.file.stem == "good" else "1,520.00")
 
     rows = read_papers(files, ["shop", "total"], read)
     assert [p.check for p in rows] == [

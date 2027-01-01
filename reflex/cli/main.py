@@ -1,12 +1,11 @@
 """
-The ``reflex`` command - Reflex's interface (replaces the PySide6 GUI).
+The ``reflex`` command: everything Reflex can do, from a terminal or a script.
 
-Teacher's feedback for CSE499A: "command line instead of GUI". Everything the
-command bar and activity panel did is available here:
-
-    reflex run "Set the volume to 30% and turn on dark mode"   one request
+    reflex "Set the volume to 30% and turn on dark mode"       one request
+    reflex run - < requests.txt                                one request per line, from a pipe
     reflex listen                                              say one request (offline)
     reflex shell                                               interactive prompt
+    reflex gui                                                 the window
     reflex undo                                                reverse the last task
     reflex history                                             past requests + timings
     reflex skills [list|show|name|pin|forget]                   the learned skill library
@@ -22,12 +21,17 @@ command bar and activity panel did is available here:
 Global options go *before* the command, e.g. ``reflex --sandbox run "..."``.
 ``--sandbox`` uses a simulated machine (private home folder, simulated
 settings), which is the safe way to try things out.
+
+For scripts, every command that shows something takes ``--json``: stdout then holds
+only JSON, and questions and progress go to stderr. Exit codes: 0 done, 1 failed,
+2 refused (blocked, declined, or a question is open).
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import threading
 from pathlib import Path
@@ -46,8 +50,8 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="reflex",
         description="Reflex - a self-learning, low-latency desktop autopilot (CLI).",
-        epilog='Example: reflex --sandbox run "Make a folder called CSE499 on the Desktop '
-               'and move every PDF from Downloads into it"',
+        epilog='A request in quotes needs no command: reflex --sandbox "Make a folder called '
+               'CSE499 on the Desktop and move every PDF from Downloads into it"',
     )
     p.add_argument("--version", action="version", version=f"reflex {__version__}")
     p.add_argument("--sandbox", nargs="?", const="__default__", metavar="DIR",
@@ -60,19 +64,22 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--no-color", action="store_true", help="plain output without colours")
     p.add_argument("-v", "--verbose", action="store_true", help="show more detail")
     sub = p.add_subparsers(dest="command", metavar="COMMAND")
+    data = argparse.ArgumentParser(add_help=False)
+    data.add_argument("--json", action="store_true", help="print the result as JSON",
+                      default=argparse.SUPPRESS)  # or `skills --json list` would forget it
 
-    run = sub.add_parser("run", help="carry out one request")
-    run.add_argument("request", nargs="+", help="the request in plain English")
+    run = sub.add_parser("run", parents=[data], help="carry out one request")
+    run.add_argument("request", nargs="+",
+                     help='the request in plain English, or "-" to read one per line from a pipe')
     run.add_argument("-y", "--yes", action="store_true",
                      help="approve Confirm-tier steps automatically (Blocked is still refused)")
-    run.add_argument("--json", action="store_true", help="print the result as JSON")
 
     shell = sub.add_parser("shell", help="interactive prompt (type requests, :help for commands)")
     shell.add_argument("-y", "--yes", action="store_true", help="auto-approve Confirm-tier steps")
 
-    listen = sub.add_parser("listen", help="say one request, stop talking, and it runs (offline)")
+    listen = sub.add_parser("listen", parents=[data],
+                            help="say one request, stop talking, and it runs (offline)")
     listen.add_argument("-y", "--yes", action="store_true", help="auto-approve Confirm-tier steps")
-    listen.add_argument("--json", action="store_true", help="print the result as JSON")
     listen.add_argument("--text", action="store_true",
                         help="only print what was heard, run nothing (for pipes)")
     listen.add_argument("--wav", metavar="FILE", help="take the sound from a 16 kHz mono WAV")
@@ -83,15 +90,16 @@ def build_parser() -> argparse.ArgumentParser:
     window = sub.add_parser("gui", help="open the window (same agent, one long-lived process)")
     window.add_argument("--classic", action="store_true",
                    help="the plain Tkinter window, also used when PySide6 is not installed")
-    sub.add_parser("undo", help="reverse the last task")
+    sub.add_parser("undo", parents=[data], help="reverse the last task")
 
-    hist = sub.add_parser("history", help="recent requests with rung, timing and model calls")
+    hist = sub.add_parser("history", parents=[data],
+                          help="recent requests with rung, timing and model calls")
     hist.add_argument("-n", type=int, default=15, help="how many (default 15)")
 
-    sk = sub.add_parser("skills", help="manage the skill library")
+    sk = sub.add_parser("skills", parents=[data], help="manage the skill library")
     sk_sub = sk.add_subparsers(dest="skills_cmd", metavar="ACTION")
-    sk_sub.add_parser("list", help="list skills (default)")
-    show = sk_sub.add_parser("show", help="show one skill in full")
+    sk_sub.add_parser("list", parents=[data], help="list skills (default)")
+    show = sk_sub.add_parser("show", parents=[data], help="show one skill in full")
     show.add_argument("name")
     name = sk_sub.add_parser("name", help='give a skill a name, e.g. "lab mode"')
     name.add_argument("old")
@@ -101,10 +109,10 @@ def build_parser() -> argparse.ArgumentParser:
     forget = sk_sub.add_parser("forget", help="delete a learned skill")
     forget.add_argument("name")
 
-    tools = sub.add_parser("tools", help="list the tool catalogue")
+    tools = sub.add_parser("tools", parents=[data], help="list the tool catalogue")
     tools.add_argument("--area", help="only one area, e.g. files")
 
-    sub.add_parser("habits", help="suggest routines from requests you repeat")
+    sub.add_parser("habits", parents=[data], help="suggest routines from requests you repeat")
 
     forge = sub.add_parser("forge", help="have the local model write a new tool, try it, keep it")
     forge.add_argument("request", nargs="*", help="what the tool should do")
@@ -132,9 +140,10 @@ def build_parser() -> argparse.ArgumentParser:
                        help="simulated wait per offline model call, in ms")
     bench.add_argument("--conditions", default=None, help="reflex, b2 or both (comma-separated)")
 
-    sub.add_parser("doctor", help="check what works on this machine")
-    sub.add_parser("config", help="show the active configuration")
-    sub.add_parser("models", help="list the local models the model server has (Ollama)")
+    sub.add_parser("doctor", parents=[data], help="check what works on this machine")
+    sub.add_parser("config", parents=[data], help="show the active configuration")
+    sub.add_parser("models", parents=[data],
+                   help="list the local models the model server has (Ollama)")
     return p
 
 
@@ -145,19 +154,48 @@ def _command_names(parser: argparse.ArgumentParser) -> set[str]:
     return set()
 
 
-def _sandbox_before_command(argv: list[str], commands: set[str]) -> list[str]:
-    """``--sandbox run "..."`` means the default sandbox, not a sandbox folder named "run".
+def _arranged(parser: argparse.ArgumentParser, argv: list[str]) -> list[str]:
+    """Two things argparse cannot do itself.
 
-    ``--sandbox`` takes an optional folder, so argparse would otherwise read the
-    command name as that folder (found while rehearsing the demo, 2 Dec 2026).
-    A folder that happens to share a command's name can still be given as
-    ``--sandbox ./run`` or ``--sandbox=run``.
+    ``reflex "Mute the sound"`` is short for ``reflex run "Mute the sound"``. Only a quoted
+    request is: ``reflex histroy`` stays a mistake, it must not go to the model as a request.
+
+    ``--sandbox`` takes an optional folder, so argparse would read what follows it, a command
+    or a request, as that folder (found while rehearsing the demo, 2 Dec 2026). A folder that
+    shares a command's name can still be given as ``--sandbox ./run``.
     """
-    fixed = list(argv)
-    for i, token in enumerate(fixed[:-1]):
-        if token == "--sandbox" and fixed[i + 1] in commands:
-            fixed[i] = "--sandbox=__default__"
-    return fixed
+    commands = _command_names(parser)
+
+    def starts(token: str) -> bool:
+        return token in commands or (" " in token.strip() and not token.startswith("-"))
+
+    args, i, first = list(argv), 0, None
+    while i < len(args):
+        token, rest = args[i], args[i + 1:]
+        if token == "--sandbox" and rest and not rest[0].startswith("-"):
+            if rest[0] in commands or (starts(rest[0]) and not any(map(starts, rest[1:]))):
+                args[i] = "--sandbox=__default__"
+            else:
+                i += 1  # a folder
+        elif token in ("--config", "--data-dir", "--provider"):
+            i += 1  # its value
+        elif token in ("-y", "--yes", "--json"):  # options of `run`, typed before the request
+            first = i if first is None else first
+        elif token in commands:
+            break
+        elif starts(token):
+            args.insert(i if first is None else first, "run")
+            break
+        elif not token.startswith("-"):
+            from difflib import get_close_matches
+
+            near = get_close_matches(token, commands, 1)
+            words = " ".join(w for w in args[i:] if not w.startswith("-")).strip("'")
+            parser.error(f"there is no command '{token}'"
+                         + (f", did you mean '{near[0]}'?" if near else ".")
+                         + f' To run it as a request: reflex run "{words}"')
+        i += 1
+    return args
 
 
 # --------------------------------------------------------------------------- #
@@ -172,9 +210,35 @@ def main(argv: list[str] | None = None) -> int:
             except (ValueError, OSError):
                 pass
     parser = build_parser()
-    args = parser.parse_args(_sandbox_before_command(
-        list(sys.argv[1:] if argv is None else argv), _command_names(parser)))
-    ui = Display(color=False if args.no_color else None, verbose=args.verbose)
+    args = parser.parse_args(_arranged(parser, list(sys.argv[1:] if argv is None else argv)))
+    args.json = getattr(args, "json", False)
+    code = _dispatch(parser, args)
+    if argv is None and args.command not in ("gui", "bench"):
+        _leave(code)
+    return code
+
+
+def _leave(code: int) -> None:
+    """End the program now. Python would first take its libraries apart, which costs 45 ms.
+
+    Everything is closed and saved at this point. A thread that must not be cut off (one
+    that is not a daemon) still gets the normal way out.
+    """
+    if any(not t.daemon for t in threading.enumerate() if t is not threading.main_thread()):
+        return
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.flush()
+        except (AttributeError, OSError, ValueError):  # no console, or the reader went away
+            pass
+    os._exit(code)
+
+
+def _dispatch(parser: argparse.ArgumentParser, args) -> int:
+    color = False if args.no_color else None
+    ui = Display(color=color, verbose=args.verbose)
+    # questions and progress: not on stdout when that has to be JSON
+    notes = Display(color=color, verbose=args.verbose, stream=sys.stderr) if args.json else ui
 
     if args.command is None:
         parser.print_help()
@@ -199,11 +263,11 @@ def main(argv: list[str] | None = None) -> int:
             args.sandbox)
 
     if args.command == "config":
-        return _show_config(ui, config, sandbox)
+        return _show_config(config, sandbox)
     if args.command == "tools":
         return _tools(ui, args)
     if args.command == "models":
-        return _models(ui, config)
+        return _models(ui, config, args.json)
     if args.command == "gui":
         if not args.classic:
             try:
@@ -226,44 +290,50 @@ def main(argv: list[str] | None = None) -> int:
 
     voice_model = model_folder(config.data_dir)  # before a sandbox moves the data folder
 
-    def build(ui: Display):
+    def build():
         agent = build_reflex(
-            config, sandbox=sandbox,
-            confirm=make_confirm(Display(stream=sys.stderr) if getattr(args, "json", False)
-                                 else ui, getattr(args, "yes", False)),
-            on_event=(lambda m: ui.print("  " + ui.c(m, "dim"))) if args.verbose else None)
-        agent.killswitch.install_hotkey(config.killswitch_hotkey)
-        if args.command in ("run", "shell", "listen"):
-            _start_local_model(ui, agent)
+            config, sandbox=sandbox, confirm=make_confirm(notes, getattr(args, "yes", False)),
+            on_event=(lambda m: notes.print("  " + notes.c(m, "dim"))) if args.verbose else None)
+        if args.command in ("run", "shell", "listen", "undo", "forge"):
+            # a little later: loading it would hold up a learned request, which is over by then
+            hotkey = threading.Timer(0.3, agent.killswitch.install_hotkey,
+                                     [config.killswitch_hotkey])
+            hotkey.daemon = True
+            hotkey.start()
+        if args.command in ("shell", "listen"):
+            # the model loads while the request is typed or spoken; `run` has no such pause
+            threading.Thread(target=agent.planner.warm_up, daemon=True).start()
         return agent
 
     if args.command == "listen":
         from reflex.cli.listen import run_listen
 
-        return run_listen(ui, args, voice_model, build)
+        return run_listen(notes, args, voice_model, build)
 
-    agent = build(ui)
+    agent = build()
     try:
         if args.command == "run":
+            if args.request == ["-"]:
+                return _run_lines(ui, agent, args.json)
             return _run(ui, agent, " ".join(args.request), args.json)
         if args.command == "shell":
             from reflex.cli.shell import run_shell
 
             return run_shell(ui, agent, voice_model)
         if args.command == "undo":
-            return _run(ui, agent, "undo that", False)
+            return _run(ui, agent, "undo that", args.json)
         if args.command == "history":
-            return _history(ui, agent, args.n)
+            return _history(ui, agent, args.n, args.json)
         if args.command == "skills":
             return _skills(ui, agent, args)
         if args.command == "habits":
-            return _habits(ui, agent)
+            return _habits(ui, agent, args.json)
         if args.command == "forge":
             from reflex.cli.forge import run_forge
 
             return run_forge(ui, agent, args)
         if args.command == "doctor":
-            return _doctor(ui, agent)
+            return _doctor(ui, agent, voice_model, args.json)
     finally:
         agent.close()
     return EXIT_OK
@@ -290,8 +360,9 @@ def make_confirm(ui: Display, auto_yes: bool):
             hint = "" if person else "; use --yes"
             ui.print("  " + ui.c(f"          not approved (no terminal to ask{hint})", "dim"))
             return False
-        try:
-            answer = input("          Proceed? [y/N] ").strip().lower()
+        try:  # not input(prompt): that prints on stdout when stdout is a file or a pipe
+            print("          Proceed? [y/N] ", end="", file=ui.stream, flush=True)
+            answer = input().strip().lower()
         except EOFError:
             return False
         return answer in ("y", "yes")
@@ -323,28 +394,55 @@ def handle_with_killswitch(agent, request: str):
             worker.join(timeout=0.2)
         except KeyboardInterrupt:
             agent.killswitch.trigger()
-            print("\n  kill switch: stopping after the current step...", flush=True)
+            print("\n  kill switch: stopping after the current step...", file=sys.stderr,
+                  flush=True)
     if "error" in box:
         raise box["error"]
     agent.wait_background()  # let the Reflex Compiler finish so we can report it
     return box["result"]
 
 
-def _run(ui: Display, agent, request: str, as_json: bool) -> int:
+def _json(data, indent: int | None = 2) -> int:
+    """Only ASCII, other letters escaped: no pipe or code page on the way can damage that."""
+    print(json.dumps(data, indent=indent, default=str), flush=True)
+    return EXIT_OK
+
+
+def _run(ui: Display, agent, request: str, as_json: bool, indent: int | None = 2) -> int:
     if not as_json:
         ui.print(ui.c("reflex> ", "bold", "cyan") + request)
     result = handle_with_killswitch(agent, request)
     if as_json:
-        print(result.model_dump_json(indent=2, exclude={"plan"}))
+        _json(result.model_dump(mode="json", exclude={"plan"}), indent)
     else:
         ui.result(result)
+    if result.model_calls and agent.llm.note:  # a learned request does not ask for the model
+        print(f"reflex: {agent.llm.note}", file=sys.stderr)
     if result.success:
         return EXIT_OK
     return EXIT_REFUSED if result.status in ("blocked", "declined", "asked") else EXIT_FAILED
 
 
-def _history(ui: Display, agent, n: int) -> int:
+def _run_lines(ui: Display, agent, as_json: bool) -> int:
+    """``reflex run -``: one request per line, in order, up to the first that does not succeed."""
+    if not sys.stdin or sys.stdin.isatty():
+        print("reflex: nothing is piped in; to type several requests use `reflex shell`",
+              file=sys.stderr)
+        return EXIT_FAILED
+    sys.stdin.reconfigure(encoding="utf-8-sig", errors="replace")
+    for number, line in enumerate(sys.stdin, 1):
+        if line.strip():
+            code = _run(ui, agent, line.strip(), as_json, indent=None)
+            if code != EXIT_OK:
+                print(f"reflex: stopped at line {number}", file=sys.stderr)
+                return code
+    return EXIT_OK
+
+
+def _history(ui: Display, agent, n: int, as_json: bool = False) -> int:
     rows = agent.episodes.recent(n)
+    if as_json:
+        return _json(rows[::-1])
     if not rows:
         ui.print("No requests yet.")
         return EXIT_OK
@@ -360,6 +458,9 @@ def _history(ui: Display, agent, n: int) -> int:
 def _skills(ui: Display, agent, args) -> int:
     store = agent.skills
     action = args.skills_cmd or "list"
+    if action == "list" and args.json:
+        return _json([{"name": s.name, "state": s.state, "runs": s.runs,
+                       "median_ms": s.median_ms, "triggers": s.triggers} for s in store.all()])
     if action == "list":
         rows = []
         for s in store.all():
@@ -374,8 +475,7 @@ def _skills(ui: Display, agent, args) -> int:
         if skill is None:
             ui.print(f"No skill called '{args.name}'.")
             return EXIT_FAILED
-        ui.print(json.dumps({k: v for k, v in skill.__dict__.items() if k != "id"}, indent=2))
-        return EXIT_OK
+        return _json({k: v for k, v in skill.__dict__.items() if k != "id"})
     if action == "name":
         ok = store.rename(args.old, args.new)
         ui.print(f"Renamed '{args.old}' to '{args.new}'." if ok else "Rename failed.")
@@ -395,10 +495,12 @@ def _tools(ui: Display, args) -> int:
     import reflex.tools  # noqa: F401
     from reflex.tools.registry import catalogue
 
+    tools = [t for t in catalogue() if args.area in (None, t.area)]
+    if args.json:
+        return _json([{"name": t.name, "area": t.area, "risk": t.risk.value, "undo": bool(t.undo),
+                       "description": t.description} for t in tools])
     rows = []
-    for t in catalogue():
-        if args.area and t.area != args.area:
-            continue
+    for t in tools:
         risk_color = {"safe": "grey", "confirm": "yellow", "blocked": "red"}[t.risk.value]
         rows.append([t.name, ui.c(t.risk.value, risk_color), "yes" if t.undo else "-",
                      t.description[:58]])
@@ -407,10 +509,12 @@ def _tools(ui: Display, args) -> int:
     return EXIT_OK
 
 
-def _habits(ui: Display, agent) -> int:
+def _habits(ui: Display, agent, as_json: bool) -> int:
     from reflex.learning.habits import find_habits
 
     habits = find_habits(agent.episodes.requests())
+    if as_json:
+        return _json([{"count": h.count, "requests": h.requests} for h in habits])
     if not habits:
         ui.print("No repeated routines found yet (a request must repeat 3+ times).")
         return EXIT_OK
@@ -420,30 +524,24 @@ def _habits(ui: Display, agent) -> int:
     return EXIT_OK
 
 
-def _start_local_model(ui: Display, agent) -> None:
-    """Load the local model in the background, so it is ready by the time R1 needs it."""
-    if agent.llm.note:  # stderr, so `run --json` output stays clean
-        print(f"reflex: {agent.llm.note}", file=sys.stderr)
-    if agent.llm.provider == "ollama":
-        threading.Thread(target=agent.planner.warm_up, daemon=True).start()
-
-
-def _models(ui: Display, config) -> int:
+def _models(ui: Display, config, as_json: bool) -> int:
     """Ask the local model server which models it has downloaded."""
     from reflex.llm.client import LLMClient, LLMError
 
     client = LLMClient(config.llm)
     if client.provider not in ("ollama", "openai_compat"):
-        ui.print(client.note or "`reflex models` needs a local model server: use "
-                 "--provider ollama (install Ollama from https://ollama.com).")
+        print(client.note or "`reflex models` needs a local model server: use "
+              "--provider ollama (install Ollama from https://ollama.com).", file=sys.stderr)
         return EXIT_FAILED
     try:
         models = client.list_models()
     except LLMError as exc:
-        ui.print(ui.c(str(exc), "red"))
+        print(f"reflex: {exc}", file=sys.stderr)
         return EXIT_FAILED
     current = config.llm.ollama_model if client.provider == "ollama" \
         else client.compat_settings()[1]
+    if as_json:
+        return _json({"provider": client.provider, "configured": current, "models": models})
     ui.heading(f"Models on this computer ({client.provider})")
     for name in models:
         mark = ui.c(" <- configured", "green") if name == current else ""
@@ -459,10 +557,47 @@ def config_provider_is_local(agent) -> bool:
     return agent.llm.provider == "ollama" or agent.llm.config.provider in ("ollama", "auto")
 
 
-def _doctor(ui: Display, agent) -> int:
+OPTIONAL = {
+    "PySide6": "the window, `reflex gui` (pip install reflex-desktop[gui])",
+    "tkinter": "the plain window, `reflex gui --classic` (Ubuntu: sudo apt install python3-tk)",
+    "sherpa_onnx": "speech to text on this computer (pip install reflex-desktop[voice])",
+    "sounddevice": "the microphone (Ubuntu also needs: sudo apt install libportaudio2)",
+    "pynput": "global hotkeys: stop, and hold to talk",
+    "pycaw": "Windows volume",
+    "comtypes": "clicking inside apps on Windows",
+    "gi": "clicking inside apps on Ubuntu (python3-gi, gir1.2-atspi-2.0)",
+    "anthropic": "hosted Claude (optional, comparison only)",
+    "keyring": "API keys in the OS keyring (hosted providers only)",
+    "sentence_transformers": "embedding matcher"}
+
+
+def _doctor(ui: Display, agent, voice_model: Path, as_json: bool) -> int:
     import platform
 
-    ctx = agent.ctx
+    from reflex.voice import MODEL
+
+    ctx, packages = agent.ctx, {}
+    local = agent.llm.ollama_status() if config_provider_is_local(agent) else None
+    speech = (voice_model / "tokens.txt").exists()
+    caps = sorted(ctx.adapter.capabilities())
+    for module in OPTIONAL:
+        try:
+            __import__(module)
+            packages[module] = True
+        except Exception:  # not installed, or a library it needs is missing
+            packages[module] = False
+    if as_json:
+        return _json({
+            "reflex": __version__, "python": platform.python_version(), "os": ctx.os_name,
+            "adapter": ctx.adapter.name, "sandbox": ctx.sandbox, "home": ctx.home,
+            "folders": ctx.folders, "database": ctx.config.db_path,
+            "planner": agent.llm.describe(), "note": agent.llm.note or None,
+            "local_model": local and {"ok": local[0], "detail": local[1]},
+            "speech_model": speech, "can": caps, "packages": packages})
+
+    def mark(ok: bool, no: str = "x") -> str:
+        return ui.c(ui.ok_mark, "green") if ok else ui.c(no, "red" if no == "x" else "grey")
+
     ui.heading("Reflex doctor")
     ui.print(f"  Reflex       {__version__}")
     ui.print(f"  Python       {platform.python_version()}")
@@ -476,39 +611,21 @@ def _doctor(ui: Display, agent) -> int:
     ui.print(f"  Planner      {agent.llm.describe()}")
     if agent.llm.note:
         ui.print(ui.c(f"               {agent.llm.note}", "yellow"))
-    if config_provider_is_local(agent):
-        ok, why = agent.llm.ollama_status()
-        mark = ui.c(ui.ok_mark, "green") if ok else ui.c("x", "red")
-        ui.print(f"  Local model  {mark} {why}")
-    caps = sorted(ctx.adapter.capabilities())
+    if local:
+        ui.print(f"  Local model  {mark(local[0])} {local[1]}")
+    ui.print(f"  Speech       {mark(speech, '-')} " + (
+        "ready" if speech else f"model not downloaded: `reflex listen --setup` ({MODEL['mb']} MB)"))
     ui.print(f"  Can do       {', '.join(caps) if caps else '-'}")
-    optional = {"tkinter": "the plain window, `reflex gui --classic` (Ubuntu: sudo apt "
-                "install python3-tk)",
-                "anthropic": "hosted Claude (optional, comparison only)",
-                "sentence_transformers": "embedding matcher", "pynput": "global kill-switch "
-                "hotkey", "pycaw": "Windows volume", "comtypes": "clicking inside apps on Windows",
-                "gi": "clicking inside apps on Ubuntu (python3-gi, gir1.2-atspi-2.0)",
-                "keyring": "API keys in the OS keyring (hosted providers only)",
-                "PySide6": "the designed window, `reflex gui` (pip install reflex-desktop[gui])",
-                "sherpa_onnx": "speech to text on this computer (pip install "
-                "reflex-desktop[voice])", "sounddevice": "the microphone"}
     ui.heading("Optional packages")
-    for module, why in optional.items():
-        try:
-            __import__(module)
-            ui.print(f"  {ui.c(ui.ok_mark, 'green')} {module:<22} {why}")
-        except Exception:
-            ui.print(f"  {ui.c('-', 'grey')} {module:<22} {why}")
+    for module, why in OPTIONAL.items():
+        ui.print(f"  {mark(packages[module], '-')} {module:<22} {why}")
     return EXIT_OK
 
 
-def _show_config(ui: Display, config, sandbox) -> int:
+def _show_config(config, sandbox) -> int:
     from dataclasses import asdict
 
-    data = asdict(config)
-    data["sandbox"] = str(sandbox) if sandbox else None
-    ui.print(json.dumps(data, indent=2, default=str))
-    return EXIT_OK
+    return _json({**asdict(config), "sandbox": str(sandbox) if sandbox else None})
 
 
 def _bench(ui: Display, args) -> int:

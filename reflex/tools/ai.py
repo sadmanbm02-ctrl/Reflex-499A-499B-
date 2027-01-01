@@ -23,8 +23,9 @@ class AskArgs(BaseModel):
 @register("ai.ask", "Summarise, extract or answer from text returned by an earlier step.",
           AskArgs, outputs=["answer"])
 def ask(args: AskArgs, ctx) -> ToolResult:
-    if ctx.ask is None:
-        return ToolResult(ok=False, message="ai.ask needs a model (see: reflex doctor)")
     user = f"INSTRUCTION: {args.instruction}\n\nTEXT:\n{args.text[:12000]}"
-    answer = ctx.ask(SYSTEM, user).strip()
+    answer = ctx.ask(SYSTEM, user) if ctx.ask else None
+    if answer is None:
+        return ToolResult(ok=False, message="ai.ask needs a model (see: reflex doctor)")
+    answer = answer.strip()
     return ToolResult(output={"answer": answer}, message=answer)

@@ -15,10 +15,8 @@ from __future__ import annotations
 import hashlib
 import re
 import shutil
-import tarfile
 import threading
 import time
-import urllib.request
 from pathlib import Path
 
 RATE = 16000
@@ -151,6 +149,9 @@ def model_folder(data_dir: Path) -> Path:
 def fetch_model(folder: Path, on_progress=None) -> None:
     """Download the model once. The caller has asked the user first. The folder appears only
     when everything is in it, so a broken download is never taken for a model."""
+    import tarfile
+    import urllib.request
+
     part, new = folder.parent / "download.part", folder.parent / "unpacking"
     shutil.rmtree(new, ignore_errors=True)
     digest = hashlib.sha256()

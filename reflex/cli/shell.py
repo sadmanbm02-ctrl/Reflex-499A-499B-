@@ -32,6 +32,8 @@ def run_shell(ui: Display, agent, voice_model=None) -> int:
                                                  "dim"))
     ui.print(ui.c("Type a request in plain English, or press Enter to say it. "
                   ":help for commands, :quit to leave.", "dim"))
+    if agent.llm.note:
+        ui.print(ui.c(agent.llm.note, "yellow"))
     while True:
         try:
             line = input(ui.c("reflex> ", "bold", "cyan")).strip()
@@ -51,9 +53,9 @@ def run_shell(ui: Display, agent, voice_model=None) -> int:
         elif line == ":history":
             _history(ui, agent, 15)
         elif line == ":skills":
-            _skills(ui, agent, SimpleNamespace(skills_cmd="list"))
+            _skills(ui, agent, SimpleNamespace(skills_cmd="list", json=False))
         elif line == ":tools":
-            _tools(ui, SimpleNamespace(area=None))
+            _tools(ui, SimpleNamespace(area=None, json=False))
         elif line.startswith(":"):
             ui.print(f"Unknown command {line}. Type :help")
         else:

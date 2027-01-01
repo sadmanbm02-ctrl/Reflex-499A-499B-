@@ -334,9 +334,8 @@ class SkillStore:
         if success:
             skill.consecutive_failures = 0
             skill.durations = (skill.durations + [round(ms, 1)])[-50:]
-            import statistics
-
-            skill.median_ms = statistics.median(skill.durations)
+            ordered, n = sorted(skill.durations), len(skill.durations)
+            skill.median_ms = (ordered[n // 2] + ordered[(n - 1) // 2]) / 2
             if skill.state == "candidate":
                 skill.state = "active"  # second verified success -> active
         else:

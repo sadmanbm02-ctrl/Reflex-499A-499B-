@@ -142,8 +142,6 @@ def run_listen(ui: Display, args, folder: Path, build) -> int:
     """``build`` makes the agent; it is not needed for --text, --setup and --check."""
     from reflex.cli.main import _run
 
-    if args.json:
-        ui = Display(stream=sys.stderr)
     try:
         if not ready(ui, folder):
             return 1
@@ -156,7 +154,7 @@ def run_listen(ui: Display, args, folder: Path, build) -> int:
             text = listen_once(Display(stream=sys.stderr), speech, wav=args.wav)
             print(text)
             return 0 if text else 1
-        agent = build(ui)
+        agent = build()
         try:
             names = voice.names_here(agent.ctx, [s.name for s in agent.skills.all()])
             text = listen_once(ui, speech, *names, wav=args.wav)

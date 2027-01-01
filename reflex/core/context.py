@@ -48,7 +48,7 @@ class RunContext:
     # ``ask`` sends text to the model (data only, it cannot call tools).
     cancelled: Callable[[], bool] = lambda: False
     progress: Callable[[str], None] = lambda message: None
-    ask: Callable[[str, str], str] | None = None
+    ask: Callable[[str, str], str | None] | None = None
     # Rung R2: the window and controls the current in-app actions refer to.
     ui_snapshot: dict = field(default_factory=dict)
     page: Any = None  # the open web page (perception/page.py), instead of a window

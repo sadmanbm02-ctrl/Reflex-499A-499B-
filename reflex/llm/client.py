@@ -98,8 +98,7 @@ class LLMClient:
     def __init__(self, config: LLMConfig, spent_usd: Callable[[], float] | None = None,
                  budget_usd: float | None = None):
         self.config = config
-        self.provider = config.provider
-        self.note = ""  # why "auto" chose the offline planner
+        self._note = ""
         self._spent_usd = spent_usd or (lambda: 0.0)
         self.budget_usd = budget_usd
         self.calls = 0
@@ -108,11 +107,25 @@ class LLMClient:
         self._compat_plain = False  # True after a server rejected the optional fields
         self._waited_ms = 0.0  # time spent in HTTP 429/5xx retry waits during the current call
         self.cancelled: Callable[[], bool] = lambda: False  # the router sets it: Stop was pressed
-        if self.provider == "auto":
-            ok, why = self.ollama_status()
-            self.provider = "ollama" if ok else "offline"
-            if not ok:
-                self.note = f"local model not available, using the offline planner: {why}"
+
+    @functools.cached_property
+    def provider(self) -> str:
+        """"auto" looks for Ollama at the first use: a learned request never needs to know."""
+        if self.config.provider != "auto":
+            return self.config.provider
+        ok, why = self.ollama_status()
+        if not ok:
+            self._note = f"local model not available, using the offline planner: {why}"
+        return "ollama" if ok else "offline"
+
+    @property
+    def note(self) -> str:
+        """What the user should know about the model, e.g. why "auto" chose the offline planner."""
+        return self._note if self.provider else ""
+
+    @note.setter
+    def note(self, text: str) -> None:
+        self._note = text
 
     @property
     def is_offline(self) -> bool:

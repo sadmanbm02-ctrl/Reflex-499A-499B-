@@ -149,7 +149,7 @@ def test_replayed_ai_step_counts_as_a_model_call(agent, monkeypatch):
     agent.skills.save(Skill("shout", ["shout hello"], {}, [
         {"id": "s1", "tool": "ai.ask", "args": {"instruction": "shout", "text": "hello"},
          "after": []}], ["windows", "linux"], "active"))
-    agent.ctx.ask = agent._ask  # tests run offline, so the router did not wire it
+    agent.llm.provider = "fake"  # tests run offline, and then a tool gets no model
     monkeypatch.setattr(agent.llm, "complete", lambda *a, **k: LLMResponse(
         "HELLO", "fake", "fake", tokens_in=7, tokens_out=2))
     for _ in range(2):  # the count is per episode, not cumulative

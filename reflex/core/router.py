@@ -127,7 +127,7 @@ class Router:
         self.vision_ask = None  # tests put a fake here; else the local vision model
         ctx.cancelled = llm.cancelled = lambda: self.killswitch.triggered
         ctx.progress = lambda msg: self.on_event(msg)  # late-bound: the GUI swaps on_event
-        ctx.ask = None if llm.is_offline else self._ask
+        ctx.ask = self._ask
         self._asked: list = []  # model calls made by tools (ai.ask) during one episode
         self._doubted = False  # plan questioned by the check, or trimmed: do not learn it
         self._pending: list = []  # futures of the compiler
@@ -170,7 +170,9 @@ class Router:
             self._learn(result)
         return result
 
-    def _ask(self, system: str, user: str) -> str:
+    def _ask(self, system: str, user: str) -> str | None:
+        if self.llm.is_offline:  # asked here, not at the start: most requests never need to know
+            return None
         resp = self.llm.complete(system, user, schema=False)
         self._asked.append(resp)
         return resp.text

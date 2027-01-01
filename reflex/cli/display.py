@@ -66,7 +66,10 @@ class Display:
         return f"\033[{codes}m{text}\033[0m"
 
     def print(self, text: str = "") -> None:
-        print(text, file=self.stream, flush=True)
+        try:
+            print(text, file=self.stream, flush=True)
+        except OSError:  # the reader went away, as in `reflex tools | head -3`
+            self.stream = open(os.devnull, "w", encoding="utf-8")
 
     def badge(self, rung: str) -> str:
         color, label, _ = RUNG_STYLE.get(rung, ("grey", rung, ""))

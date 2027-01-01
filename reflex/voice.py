@@ -307,7 +307,9 @@ class Listener:
         self._new.set()
 
     def stop(self, names=(), apps=()) -> str:
-        """Finish and return the request, or "" when nothing was said."""
+        """Finish and return the request, or "" when nothing was said or it was cancelled."""
+        if self._stopped.is_set():
+            return ""
         self.cancel()
         if self._length < SHORTEST_S * RATE or not self._loud_until:
             return ""

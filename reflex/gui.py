@@ -17,12 +17,13 @@ from tkinter import ttk
 
 from reflex.app import build_reflex
 from reflex.cli.display import Display
+from reflex.session import Worker
 
 POLL_MS = 30
 CLOSE_WAIT_MS = 5000  # a model call cannot be interrupted; do not hang the window on it
 
 
-class Window:
+class Window(Worker):
     def __init__(self, root: tk.Tk, sandbox: bool = False):
         self.root = root
         self.agent = None
@@ -192,28 +193,6 @@ class Window:
         if self._closing_ms is None:
             self.request_stop()
             self._closing_ms = 0
-
-    # ---- worker thread ----------------------------------------------------
-    def confirm(self, step, decision) -> bool:
-        reply: queue.Queue = queue.Queue()
-        self.ui.put(("confirm", step, decision, reply))
-        return reply.get()
-
-    def _work(self) -> None:
-        while True:
-            request = self.jobs.get()
-            try:
-                result = self.agent.handle(request)
-                # a copy: the compiler fills skill_compiled later, reported once below
-                self.ui.put(("result", result.model_copy(update={"skill_compiled": None})))
-                self.agent.wait_background()  # learning happens after the answer is shown
-                if result.skill_compiled:
-                    self.ui.put(("note", f"learned skill '{result.skill_compiled}': next time "
-                                          "this request needs no model call"))
-            except Exception as exc:  # a bug must not leave the window stuck on "Working"
-                self.ui.put(("error", f"{type(exc).__name__}: {exc}"))
-            finally:
-                self.ui.put(("idle",))
 
 
 def run_gui(config, sandbox) -> int:

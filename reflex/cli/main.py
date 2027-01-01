@@ -80,7 +80,9 @@ def build_parser() -> argparse.ArgumentParser:
     listen.add_argument("--check", action="store_true",
                         help="read 20 sentences aloud and see how well you are heard")
 
-    sub.add_parser("gui", help="open the window (same agent, one long-lived process)")
+    p = sub.add_parser("gui", help="open the window (same agent, one long-lived process)")
+    p.add_argument("--classic", action="store_true",
+                   help="the plain Tkinter window, also used when PySide6 is not installed")
     sub.add_parser("undo", help="reverse the last task")
 
     hist = sub.add_parser("history", help="recent requests with rung, timing and model calls")
@@ -203,6 +205,15 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "models":
         return _models(ui, config)
     if args.command == "gui":
+        if not args.classic:
+            try:
+                from reflex.window import run_window
+            except ImportError:  # pip install "reflex-desktop[gui]" adds it
+                pass
+            else:
+                from reflex.voice import model_folder
+
+                return run_window(config, sandbox, model_folder(config.data_dir))
         try:
             from reflex.gui import run_gui
         except ImportError as exc:  # Ubuntu ships Tkinter separately
@@ -471,7 +482,8 @@ def _doctor(ui: Display, agent) -> int:
         ui.print(f"  Local model  {mark} {why}")
     caps = sorted(ctx.adapter.capabilities())
     ui.print(f"  Can do       {', '.join(caps) if caps else '-'}")
-    optional = {"tkinter": "the window, `reflex gui` (Ubuntu: sudo apt install python3-tk)",
+    optional = {"tkinter": "the plain window, `reflex gui --classic` (Ubuntu: sudo apt "
+                "install python3-tk)",
                 "anthropic": "hosted Claude (optional, comparison only)",
                 "sentence_transformers": "embedding matcher", "pynput": "global kill-switch "
                 "hotkey", "pycaw": "Windows volume", "comtypes": "clicking inside apps on Windows",

@@ -88,11 +88,13 @@ def _draws_itself(request: str, snapshot: dict) -> bool:
 class StageTimer:
     """Accumulates milliseconds per stage: match, perceive, plan, check, act, verify, network."""
 
-    def __init__(self) -> None:
+    def __init__(self, on_stage: Callable[[str], None] = lambda name: None) -> None:
         self.ms: dict[str, float] = {}
+        self.on_stage = on_stage  # told when a stage starts (the line in the window)
 
     @contextmanager
     def stage(self, name: str):
+        self.on_stage(name)
         start = time.perf_counter()
         try:
             yield
@@ -121,6 +123,7 @@ class Router:
         self.executor = Executor(ctx, self.shield, self.journal, self.killswitch,
                                  confirm or (lambda step, decision: False))
         self.on_event = on_event or (lambda msg: None)  # progress messages for CLI and GUI
+        self.on_stage: Callable[[str], None] = lambda name: None  # match, plan, act, ...
         self.vision_ask = None  # tests put a fake here; else the local vision model
         ctx.cancelled = llm.cancelled = lambda: self.killswitch.triggered
         ctx.progress = lambda msg: self.on_event(msg)  # late-bound: the GUI swaps on_event
@@ -141,7 +144,7 @@ class Router:
         self._doubted = False
         request = request.strip()
         episode_id = self.episodes.start(request, self.ctx.os_name)
-        timer = StageTimer()
+        timer = StageTimer(self.on_stage)
 
         if UNDO_RE.fullmatch(request):
             with timer.stage("act"):  # undo is pure action: no matching, no planning
@@ -689,6 +692,7 @@ class Router:
     # ================================================================== #
     def _execute(self, plan: Plan, request: str, episode_id: int,
                  timer: StageTimer) -> ExecOutcome:
+        self.on_stage("act")
         out = self.executor.run(plan, request, episode_id)
         timer.add("act", out.act_ms)
         timer.add("verify", out.verify_ms)

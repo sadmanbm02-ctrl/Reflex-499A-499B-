@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import threading
 import time
 
@@ -9,9 +10,12 @@ import pytest
 
 tk = pytest.importorskip("tkinter")
 
+from reflex import rules  # noqa: E402
 from reflex.core.schemas import Step  # noqa: E402
 from reflex.gui import Window  # noqa: E402
 from reflex.safety.policy import Decision  # noqa: E402
+
+KEPT = []  # Tk ends the whole process when its objects are thrown away in another thread
 
 
 @pytest.fixture
@@ -23,8 +27,12 @@ def window(agent):
     root.withdraw()
     win = Window(root, sandbox=True)
     win.attach(agent)
+    KEPT.append(win)
     yield win
-    root.destroy()
+    with contextlib.suppress(tk.TclError):  # closed by the test
+        root.destroy()
+    win.end()
+    assert not win.thread.is_alive()
 
 
 def pump(win, until, seconds=20.0):
@@ -43,6 +51,15 @@ def test_request_runs_and_shows_the_result(window):
     shown = window.text.get("1.0", "end")
     assert "reflex> Set the volume to 30%" in shown and "R0 REFLEX" in shown
     assert window.status.cget("text").startswith("done · R0 ·")
+
+
+def test_a_rule_runs_by_itself(window, home, monkeypatch):
+    monkeypatch.setattr(rules, "QUIET", 0)
+    window.submit("whenever a PDF lands in Downloads, move it to Documents/PDFs")
+    pump(window, lambda: not window.busy)
+    (home / "Downloads" / "a.pdf").write_text("x", encoding="utf-8")
+    pump(window, lambda: "moved a.pdf to ~/Documents/PDFs" in window.text.get("1.0", "end"))
+    assert (home / "Documents" / "PDFs" / "a.pdf").exists() and not window.ruling
 
 
 @pytest.mark.parametrize("press", ["approve", "request_stop", "close"])

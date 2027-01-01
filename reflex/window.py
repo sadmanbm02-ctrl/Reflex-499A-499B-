@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import io
 import queue
+import re
 import sys
 import textwrap
 import threading
@@ -178,6 +179,9 @@ class Window(QWidget, Worker):
         self._rung = self._behind = self._rest = 0
         self._folded = False
         self._typed: list[str] = []
+        self._undo = "undo that"  # what the button says to Reflex
+        self._rule: Trace | None = None  # the line of a rule that is at work by itself
+        self._model = ""
         self.colors: dict = {}
         self._build(sandbox)
         self.arrived.connect(self._arrived, Qt.ConnectionType.QueuedConnection)
@@ -252,7 +256,7 @@ class Window(QWidget, Worker):
 
         self.answer_text = label("answer", wrap=True)
         self.answer_text.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        self.undo_button = button("Undo", "undo", lambda: self.submit("undo that"))
+        self.undo_button = button("Undo", "undo", lambda: self.submit(self._undo))
         self.undo_button.hide()
         said = QHBoxLayout()
         said.addWidget(self.answer_text, 1)
@@ -316,7 +320,7 @@ class Window(QWidget, Worker):
         self.agent = agent
         agent.on_event = lambda message: self._put(("event", message))
         agent.on_stage = lambda name: self._put(("stage", name, time.perf_counter()))
-        threading.Thread(target=self._work, daemon=True).start()
+        self.start()
         self._on_planner(agent.llm.describe())
         self.caption.setText(agent.llm.note or "Ready")
         earlier = [Trace.from_log(row) for row in agent.episodes.recent(ROWS)
@@ -354,7 +358,8 @@ class Window(QWidget, Worker):
 
     def _again(self, item: QListWidgetItem) -> None:
         if not self.busy:
-            self.entry.setText(item.text())
+            by_rule = re.match(r"rule \d+: ", item.text())  # not a request that can be repeated
+            self.entry.setText("Show my rules" if by_rule else item.text())
             self.entry.setFocus()
 
     def submit(self, request: str | None = None) -> None:
@@ -365,8 +370,10 @@ class Window(QWidget, Worker):
         self.agent.killswitch.reset()  # an earlier Stop or hotkey must not cancel this one
         self._close_panel()
         self._rung = self._behind = 0
+        # does it undo what the line shows? "undo" alone never means what a rule did
+        self._undoing = request.lower() == self._undo if "rule" in self._undo \
+            else bool(UNDO_RE.fullmatch(request))
         self._show_answer("")
-        self._undoing = bool(UNDO_RE.fullmatch(request))
         if self._undoing:
             self.strip.run_back()
         else:
@@ -378,7 +385,7 @@ class Window(QWidget, Worker):
         self.jobs.put(request)
 
     def request_stop(self) -> None:
-        if self.busy:
+        if self.busy or self._rule:
             self.stop.set()
             self.agent.killswitch.trigger()
             self.caption.setText("Stopping")
@@ -388,7 +395,7 @@ class Window(QWidget, Worker):
     def escape(self) -> None:
         if self.listener:
             self._end_talk(cancel=True)
-        elif self.busy:
+        elif self.busy or self._rule:
             self.request_stop()
         elif self.panel.isVisible():
             self._refuse()
@@ -466,7 +473,38 @@ class Window(QWidget, Worker):
         if self._folded:
             self._place()
 
+    def _on_rule(self, name: str) -> None:
+        """New files came, and a rule starts by itself. What the person types stays as it is."""
+        self.stop_button.show()
+        self._rule = Trace(name)
+        if self.busy or self.listener or self.panel.isVisible():
+            return  # the line belongs to what the person does; the list tells about it later
+        self.stop.clear()
+        if self._typed and self.entry.text() == self._typed[-1]:
+            self.entry.clear()  # an old request above the new line
+        self._rung = 0
+        self._show_answer("")
+        self.strip.begin(name)
+        self._rule = self.strip.trace
+        self.caption.setText(name[:1].upper() + name[1:])
+
+    def _on_ruled(self, number: int, res) -> None:
+        shown, self._rule = not self._out_of_sight(), None
+        self.stop_button.setVisible(self.busy)
+        if shown:
+            self._undoing = False
+            self._on_result(res, number)
+        else:
+            self._remember(Trace.from_log({**res.model_dump(), "rung_final": res.rung}))
+        self._on_planner()
+
+    def _out_of_sight(self) -> bool:
+        """A rule is at work, and the person began something else meanwhile."""
+        return self._rule is not None and self._rule is not self.strip.trace
+
     def _on_event(self, text: str) -> None:
+        if self._out_of_sight():
+            return
         if text[:1] == "R" and text[2:3] == ":":
             self._rung = int(text[1])
             text = text[4:5].upper() + text[5:]
@@ -475,7 +513,8 @@ class Window(QWidget, Worker):
 
     def _on_stage(self, name: str, at: float) -> None:
         # R1 is announced after the look at the files; a replay (R0) is checked on the floor
-        self.strip.stage(name, self._rung if name == "check" else max(1, self._rung), at)
+        if not self._out_of_sight():
+            self.strip.stage(name, self._rung if name == "check" else max(1, self._rung), at)
 
     def _on_note(self, text: str) -> None:
         if text.startswith("learned"):
@@ -490,7 +529,7 @@ class Window(QWidget, Worker):
         else:
             self._show_question()
 
-    def _on_result(self, res) -> None:
+    def _on_result(self, res, rule: int = 0) -> None:
         if self._undoing:  # the line on the strip belongs to the request that was undone
             if res.success:
                 self.strip.undone()
@@ -508,12 +547,13 @@ class Window(QWidget, Worker):
             text = (made or [last])[-1].message  # and "1 to look at" more than "opened"
         for step in res.steps:
             text = text.removeprefix(f"{step.tool}: ")
-        self._show_answer(text[:1].upper() + text[1:] or res.status, res)
+        self._show_answer(text[:1].upper() + text[1:] or res.status, res, rule)
         calls = ("no model" if not res.model_calls else
                  f"{res.model_calls} model call{'' if res.model_calls == 1 else 's'}")
         words = [] if self._undoing else [f"{res.rung} {RUNGS[int(res.rung[1])]}", calls]
-        self.caption.setText("  ·  ".join([res.status.replace("_", " ").capitalize(), *words,
-                                          *res.warnings]))
+        by_rule = [res.request[:1].upper() + res.request[1:]] if rule else []
+        self.caption.setText("  ·  ".join([*by_rule, res.status.replace("_", " ").capitalize(),
+                                          *words, *res.warnings]))
 
     def _on_error(self, text: str) -> None:
         self.strip.finish(self.strip.now(), "failed")
@@ -522,13 +562,17 @@ class Window(QWidget, Worker):
 
     def _on_idle(self) -> None:
         self._set_busy(False)
+        self._on_planner()
         if self._closing:
             self.close()
 
-    def _on_planner(self, text: str) -> None:
-        self.planner.setText(readable(text))
+    def _on_planner(self, text: str = "") -> None:
+        self._model = text or self._model
+        on = len(self.agent.ctx.rules.all("on"))
+        rules = f"{on} rule{'' if on == 1 else 's'} on  ·  " if on else ""
+        self.planner.setText(rules + readable(self._model))
 
-    def _show_answer(self, text: str, res=None) -> None:
+    def _show_answer(self, text: str, res=None, rule: int = 0) -> None:
         self.answer_text.setText(text)
         well = bool(res) and res.status in WELL
         self._mark(self.answer_text, bad=bool(res) and not well)
@@ -543,8 +587,9 @@ class Window(QWidget, Worker):
             Display(color=False, stream=shown)._output_details(res.steps[-1], True)
         self.details.setPlainText(textwrap.dedent(shown.getvalue()).strip("\n"))
         self.details.setVisible(bool(shown.getvalue()))
+        self._undo = f"undo rule {rule}" if rule else "undo that"
         self.undo_button.setVisible(bool(well and res.status != "undone"
-                                         and self.agent.journal.last_undoable_episode()
+                                         and self.agent.journal.last_undoable_episode(rule)
                                          == res.episode_id))
 
     # ---- voice ------------------------------------------------------------
@@ -824,5 +869,5 @@ def run_window(config, sandbox, voice_model=None) -> int:
         threading.Thread(target=warm, daemon=True).start()
     app.exec()
     if not window.busy:
-        agent.close()
+        window.end()
     return 0

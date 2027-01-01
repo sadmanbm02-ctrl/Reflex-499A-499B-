@@ -17,7 +17,7 @@ from PySide6.QtCore import QEvent, Qt  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
-from reflex import voice  # noqa: E402
+from reflex import rules, voice  # noqa: E402
 from reflex.core.schemas import EpisodeResult, Step, StepRecord  # noqa: E402
 from reflex.safety.policy import Decision  # noqa: E402
 from reflex.strip import WELL, Trace, seconds  # noqa: E402
@@ -39,7 +39,8 @@ def window(agent, tmp_path, monkeypatch):
     win.grab()
     win.close()
     pump(win, lambda: not win.busy)
-    assert errors == []
+    win.end()
+    assert not win.thread.is_alive() and errors == []
 
 
 def pump(win, until, seconds=20.0):
@@ -346,3 +347,109 @@ def test_talk_says_what_is_missing_before_it_offers_a_download(window, monkeypat
     monkeypatch.setattr(voice, "sound_library", missing)
     window.press_talk()
     assert window.caption.text() == "The microphone needs the PortAudio library"
+
+
+# ---------------------------------------------------------------- rules (rules.py)
+@pytest.fixture
+def ruled(window, home, monkeypatch):
+    """A window with one rule. ``ruled("a.pdf")`` lets a file land."""
+    monkeypatch.setattr(rules, "QUIET", 0)
+    run(window, "whenever a PDF lands in Downloads, move it to Documents/PDFs")
+    assert window.planner.text().startswith("1 rule on")
+
+    def land(name):
+        (home / "Downloads" / name).write_text("x", encoding="utf-8")
+        return home / "Documents" / "PDFs" / name
+
+    return land
+
+
+@pytest.fixture
+def slow(window, monkeypatch):
+    """A rule that works until the test lets it go on, or until it is stopped."""
+    go, started, real = threading.Event(), threading.Event(), window.agent.watcher.run
+
+    def run_slowly(*found):
+        started.set()
+        while not go.wait(0.01) and not window.agent.killswitch.triggered:
+            pass
+        if go.is_set():
+            return real(*found)
+        return EpisodeResult(request="rule 1: a.pdf", status="stopped", message="stopped")
+
+    monkeypatch.setattr(window.agent.watcher, "run", run_slowly)
+    return go, started
+
+
+def test_a_rule_runs_by_itself_and_the_button_takes_it_back(window, ruled, home):
+    moved = ruled("a.pdf")
+    pump(window, lambda: window.list.item(0).text() == "rule 1: a.pdf")
+    assert moved.exists() and window.entry.text() == ""
+    assert window.answer_text.text() == "Moved a.pdf to ~/Documents/PDFs"
+    assert window.caption.text() == "Rule 1: a.pdf  ·  Done  ·  R0 Reflex  ·  no model"
+    assert window.undo_button.isVisible() and not window.stop_button.isVisible()
+    window._again(window.list.item(0))
+    assert window.entry.text() == "Show my rules"
+    window.undo_button.click()
+    pump(window, lambda: not window.busy)
+    assert (home / "Downloads" / "a.pdf").exists() and not moved.exists()
+    assert window.strip.trace.request == "rule 1: a.pdf"
+    assert window.strip.trace.state == "undone"
+
+
+def test_undo_alone_means_the_persons_own_request_also_under_a_rule_run(window, ruled):
+    run(window, "Create a folder called Later on my Desktop")
+    moved = ruled("a.pdf")
+    pump(window, lambda: window.list.item(0).text() == "rule 1: a.pdf")
+    run(window, "undo")
+    assert not (window.agent.ctx.home / "Desktop" / "Later").exists() and moved.exists()
+    assert window.strip.trace.request == "undo"  # the line of the rule is not marked
+
+
+def test_typing_and_sending_go_on_while_a_rule_works(window, ruled, slow):
+    go, started = slow
+    moved = ruled("a.pdf")
+    pump(window, started.is_set)
+    pump(window, lambda: window._rule)
+    QTest.keyClicks(window.entry, "set the volume to 30%")
+    QTest.keyClick(window.entry, Qt.Key.Key_Return)
+    assert window.busy and window.strip.trace.request == "set the volume to 30%"
+    go.set()
+    pump(window, lambda: not window.busy)
+    assert moved.exists()
+    assert [window.list.item(i).text() for i in (0, 1)] == ["set the volume to 30%",
+                                                           "rule 1: a.pdf"]
+    assert window.strip.trace.request == "set the volume to 30%"
+    assert "olume" in window.answer_text.text() and "ule 1" not in window.caption.text()
+
+
+def test_half_a_sentence_in_the_field_stays(window, ruled):
+    window.entry.setText("find files")
+    ruled("a.pdf")
+    pump(window, lambda: window.list.item(0).text() == "rule 1: a.pdf")
+    assert window.entry.text() == "find files" and not window.entry.isReadOnly()
+
+
+def test_a_rule_can_be_stopped(window, ruled, slow):
+    moved = ruled("a.pdf")
+    pump(window, slow[1].is_set)
+    pump(window, lambda: window.stop_button.isVisible())
+    window.escape()
+    pump(window, lambda: window._rule is None)
+    assert window.caption.text().startswith("Rule 1: a.pdf  ·  Stopped") and not moved.exists()
+    assert not window.stop_button.isVisible()
+
+
+def test_trouble_with_the_rules_is_told_once_and_requests_go_on(window, monkeypatch):
+    notes, real = [], window._on_note
+    monkeypatch.setattr(window, "_on_note", lambda text: (notes.append(text), real(text)))
+
+    def broken():
+        raise OSError("no disk")
+
+    monkeypatch.setattr(window.agent.watcher, "look", broken)
+    pump(window, lambda: notes)
+    wait(window, 0.7)
+    assert notes == ["The rules do not work: OSError: no disk"]
+    run(window, "set the volume to 30%")
+    assert window.caption.text().startswith("Done")

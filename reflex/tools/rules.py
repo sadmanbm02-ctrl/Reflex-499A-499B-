@@ -108,8 +108,11 @@ class ListArgs(BaseModel):
 
 @register("rules.list", "Show the rules.", ListArgs, hidden=True)
 def show(args: ListArgs, ctx) -> ToolResult:
-    lines = [f"{saved.id}  {saved.state:<6}  {saved.rule.when()}, {saved.rule.then()} "
-             f"({ctx.rules.handled(saved.id)} file(s) so far)" for saved in ctx.rules.all()]
+    lines = []
+    for saved in ctx.rules.all():
+        files = ctx.rules.handled(saved.id)
+        lines.append(f"rule {saved.id} is {saved.state}: {saved.rule.when()}, "
+                     f"{saved.rule.then()}. {files} file{'' if files == 1 else 's'} so far")
     return ToolResult(
         output={"text": "\n".join(lines), "count": len(lines)},
         message="\n".join(lines) or 'you have no rules yet. Say for example: "whenever a PDF '

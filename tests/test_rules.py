@@ -131,7 +131,8 @@ def test_a_model_cannot_set_up_or_change_a_rule():
 @pytest.mark.parametrize("text, why", [
     ("whenever a PDF lands in the Nowhere folder, tell me", "no folder ~/Nowhere"),
     ("whenever a PDF lands in Downloads, copy it to Downloads", "already"),
-    ("whenever a PDF lands in Downloads, move it to C:/Windows/Temp", "A rule cannot do that"),
+    ("whenever a PDF lands in Downloads, move it to "
+     + ("C:/Windows/Temp" if os.name == "nt" else "/etc"), "A rule cannot do that"),
     (PDF, "You have this rule already: it is rule 1."),
 ])
 def test_rules_that_make_no_sense_are_refused_without_a_question(make_agent, text, why):
@@ -156,7 +157,7 @@ def test_pause_resume_remove_list_and_undo(make_agent):
     agent.handle("undo")
     assert states() == [(1, "on"), (2, "on")]
     listed = agent.handle("what rules do I have?").steps[0].message
-    assert "1  on      whenever a new PDF lands in ~/Downloads, move it to" in listed
+    assert "rule 1 is on: whenever a new PDF lands in ~/Downloads, move it to" in listed
     assert agent.handle("delete all rules").success and states() == []
     assert agent.handle("my rules").success
     assert agent.handle("pause rule 1").message.endswith("You have no rules.")
@@ -175,12 +176,12 @@ def test_only_new_and_complete_files_are_handled_and_each_once(make_agent, monke
     lands(agent, "notes.txt")
     lands(agent, "empty.pdf", "")
     assert agent.watcher.look() is None  # seen for the first time
-    now[0] += 0.9
+    now[0] += rules.QUIET * 0.9
     new.write_text("first half, second half", encoding="utf-8")  # still being written
     assert agent.watcher.look() is None
-    now[0] += 0.9
+    now[0] += rules.QUIET * 0.9
     assert agent.watcher.look() is None
-    now[0] += 0.2
+    now[0] += rules.QUIET * 0.2
     saved, files = agent.watcher.look()
     assert files == [new]
     result = agent.watcher.run(saved, files)
@@ -188,6 +189,24 @@ def test_only_new_and_complete_files_are_handled_and_each_once(make_agent, monke
     assert (agent.ctx.home / "Documents" / "PDFs" / "new.pdf").exists() and old.exists()
     now[0] += 5
     assert agent.watcher.look() is None
+
+
+def test_a_file_that_a_program_is_still_writing_waits(make_agent, quick):
+    agent = with_rule(make_agent, PDF)
+    with open(agent.ctx.home / "Downloads" / "slow.pdf", "w", encoding="utf-8") as file:
+        file.write("half")
+        file.flush()
+        assert agent.watcher.look() is None
+    assert [r.message for r in run_all(agent)] == ["moved slow.pdf to ~/Documents/PDFs"]
+
+
+def test_a_run_says_what_it_did():
+    files = [Path("a.pdf"), Path("b.pdf")]
+    both = rules.understand("whenever a PDF lands in Downloads, copy it to Documents and move it "
+                            "to Pictures")
+    assert both.did(files) == "copied a.pdf, b.pdf to ~/Documents and moved them to ~/Pictures"
+    tell = rules.understand("whenever a PDF lands in Downloads, tell me")
+    assert tell.did(files[:1]) == "new in ~/Downloads: a.pdf"
 
 
 def test_two_programs_with_the_same_rules_handle_a_file_once(make_agent, quick):

@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import sys
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -22,8 +23,8 @@ from reflex.core.unclear import KINDS
 from reflex.llm.offline import LOCATIONS, location
 from reflex.tools.files import CATEGORIES
 
-LOOK_EVERY = 0.5  # seconds between two looks at the folders
-QUIET = 1.0  # a file is complete when its size and time stayed the same this long
+LOOK_EVERY = 0.25  # seconds between two looks at the folders
+QUIET = 0.5  # a file is complete when it stayed the same this long and nobody writes to it
 AT_ONCE = 20  # files in one run, so that a typed request never waits long
 MOST, MINUTES = 100, 10  # more files than this in that time: something is wrong, pause
 
@@ -95,6 +96,13 @@ class Rule:
     def then(self) -> str:
         return " and ".join({"tell": "tell you"}.get(what, f"{what} it to {to}")
                             for what, to in self.do)
+
+    def did(self, files: list[Path]) -> str:
+        """The same after a run, for the person who did not watch."""
+        done = [f"{'moved' if what == 'move' else 'copied'} {{}} to {to}"
+                for what, to in self.do if what != "tell"] or [f"new in {self.folder}: {{}}"]
+        it = [names(files), "them" if len(files) > 1 else "it"]
+        return " and ".join(text.replace("{}", it[i > 0], 1) for i, text in enumerate(done))
 
     def fits(self, name: str) -> bool:
         low = name.lower()
@@ -327,7 +335,8 @@ def _inside(folder: Path, rule: Rule) -> list[tuple[str, int, int]]:
 
 
 def _free(path: Path) -> bool:
-    """No program is still at work on the file: Windows refuses to rename one that is in use."""
+    """No program is still writing the file: Windows refuses to rename one that is in use, and
+    Linux to lease one that is open for writing."""
     try:
         if os.name == "nt":
             os.rename(path, path)
@@ -335,7 +344,18 @@ def _free(path: Path) -> bool:
         if getattr(exc, "winerror", 0) in (32, 33):
             return False
     try:
-        with open(path, "rb"):
+        with open(path, "rb") as file:
+            if sys.platform == "linux":
+                import fcntl
+                import signal
+
+                try:  # a program that opens it meanwhile would else end Reflex with a SIGIO
+                    fcntl.fcntl(file, fcntl.F_SETSIG, signal.SIGURG)
+                    fcntl.fcntl(file, fcntl.F_SETLEASE, fcntl.F_RDLCK)  # until the file closes
+                except BlockingIOError:
+                    return False
+                except OSError:  # a disk without leases, or the file of another user
+                    pass
             return True
     except OSError:
         return False
@@ -350,6 +370,11 @@ class _Look:
 
     changed: int = -1
     waiting: dict[str, tuple[int, int, float]] = field(default_factory=dict)
+
+
+def title(saved: Saved, files: list[Path]) -> str:
+    """What a run of a rule is called in the history and in the windows."""
+    return f"rule {saved.id}: {names(files) or 'paused'}"
 
 
 class Watcher:
@@ -404,7 +429,7 @@ class Watcher:
 
     def run(self, saved: Saved, files: list[Path]) -> EpisodeResult:
         """Run a rule on these files; without files, pause it because too many came."""
-        return self.router.handle(f"rule {saved.id}: {names(files) or 'paused'}",
+        return self.router.handle(title(saved, files),
                                   run=lambda *args: self._run(saved, files, *args))
 
     def _run(self, saved: Saved, files: list[Path], request: str, episode_id: int,
@@ -426,4 +451,4 @@ class Watcher:
                 if path.parent == folder and path.exists():
                     info = path.stat()
                     self.rules.seen(other.id, path.name, info.st_size, info.st_mtime_ns)
-        return self.router._result(request, "R0", out, plan, note=saved.rule.then())
+        return self.router._result(request, "R0", out, plan, note=saved.rule.did(files))

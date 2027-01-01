@@ -27,7 +27,7 @@ class Window(Worker):
     def __init__(self, root: tk.Tk, sandbox: bool = False):
         self.root = root
         self.agent = None
-        self.busy = False
+        self.busy = self.ruling = False  # ruling: a rule is at work by itself
         self.stop = threading.Event()  # sticky: Router.handle resets the kill switch
         self.jobs: queue.Queue = queue.Queue()
         self.ui: queue.Queue = queue.Queue()
@@ -92,7 +92,7 @@ class Window(Worker):
     def attach(self, agent) -> None:
         self.agent = agent
         agent.on_event = lambda message: self.ui.put(("event", message))
-        threading.Thread(target=self._work, daemon=True).start()
+        self.start()
         self.display.print(f"Planner: {agent.llm.describe()}")
         if agent.llm.note:
             self.display.print(agent.llm.note)
@@ -112,7 +112,7 @@ class Window(Worker):
         self.jobs.put(request)
 
     def request_stop(self) -> None:
-        if self.busy:
+        if self.busy or self.ruling:
             self.stop.set()
             self.agent.killswitch.trigger()
             self.status.configure(text="Stopping...")
@@ -183,6 +183,16 @@ class Window(Worker):
             calls = f"{res.model_calls} model call{'' if res.model_calls == 1 else 's'}"
             self.status.configure(
                 text=f"{res.status} · {res.rung} · {res.total_ms:.0f} ms · {calls}")
+        elif kind == "rule":
+            self.ruling = True
+            if not self.busy:
+                self.stop.clear()
+            self.stop_button.configure(state="normal")
+            self.display.print(f"\n{payload[0]}")
+        elif kind == "ruled":
+            self.ruling = False
+            self.stop_button.configure(state="normal" if self.busy else "disabled")
+            self.display.result(payload[1])
         elif kind == "error":
             self.display.print(f"  error: {payload[0]}")
             self.status.configure(text="Error")
@@ -215,5 +225,5 @@ def run_gui(config, sandbox) -> int:
         threading.Thread(target=agent.planner.warm_up, daemon=True).start()
     root.mainloop()
     if not window.busy:
-        agent.close()
+        window.end()
     return 0

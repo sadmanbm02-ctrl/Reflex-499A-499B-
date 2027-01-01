@@ -83,7 +83,7 @@ class Trace:
         """The same as a sentence, for a screen reader."""
         parts = []
         ends = [s[0] for s in self.stages[1:]] + [self.end or 0.0]
-        for (start, rung, name), end in zip(self.stages, ends, strict=True):
+        for (start, rung, name), end in zip(self.stages, ends, strict=False):
             if end - start >= 1:
                 parts.append(f"{STAGE_NAMES.get(name, name)} {end - start:.0f} ms"
                              + (f" on rung R{rung}" if rung else ""))

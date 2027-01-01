@@ -22,6 +22,10 @@ np = pytest.importorskip("numpy")
     ("Open the big one.", "Open the big one"),
     ("Is the Wi-Fi on?", "Is the Wi-Fi on?"),
     ("Set an alarm for 7:30 p.m.", "Set an alarm for 7:30 pm"),
+    ("Wake me at three thirty PM", "Wake me at 3:30 pm"),
+    ("Remind me at 1130 a.m.", "Remind me at 11:30 am"),
+    ("Open CSE four ninety nine", "Open CSE 499"),
+    ("Show files from twenty twenty seven", "Show files from 2027"),
     ("", ""),
 ])
 def test_tidy_writes_what_a_person_would_type(said, typed):
@@ -80,16 +84,40 @@ def test_hands_free_ends_after_a_pause():
     assert listener.finished.is_set()
 
 
-def test_the_download_is_checked(tmp_path, monkeypatch):
+@pytest.fixture
+def download(tmp_path, monkeypatch):
+    """A small archive in place of the real one."""
+    import hashlib
     import io
+    import tarfile
 
     class Reply(io.BytesIO):
         headers: dict = {}
 
-    monkeypatch.setattr(voice.urllib.request, "urlopen", lambda *a, **k: Reply(b"not the model"))
+    packed = io.BytesIO()
+    with tarfile.open(fileobj=packed, mode="w:bz2") as tar:
+        for name in ("m/encoder.int8.onnx", "m/tokens.txt", "m/README.md", "../../tokens.exe"):
+            info = tarfile.TarInfo(name)
+            info.size = 4
+            tar.addfile(info, io.BytesIO(b"data"))
+    monkeypatch.setattr(voice.urllib.request, "urlopen", lambda *a, **k: Reply(packed.getvalue()))
+    monkeypatch.setitem(voice.MODEL, "sha256", hashlib.sha256(packed.getvalue()).hexdigest())
+    return tmp_path / "voice" / "model"
+
+
+def test_the_download_is_unpacked_by_plain_name(download):
+    voice.fetch_model(download)
+    assert [p.name for p in download.parent.iterdir()] == ["model"]  # nothing left over
+    assert sorted(p.name for p in download.iterdir()) == ["encoder.int8.onnx", "tokens.exe",
+                                                          "tokens.txt"]
+    assert not list(download.parent.parent.glob("tokens*"))  # "../.." was not followed
+
+
+def test_a_download_with_another_checksum_is_thrown_away(download, monkeypatch):
+    monkeypatch.setitem(voice.MODEL, "sha256", "0" * 64)
     with pytest.raises(voice.VoiceError, match="checksum"):
-        voice.fetch_model(tmp_path / "voice" / "model")
-    assert not list((tmp_path / "voice").glob("*.part"))
+        voice.fetch_model(download)
+    assert list(download.parent.iterdir()) == []
 
 
 @pytest.fixture

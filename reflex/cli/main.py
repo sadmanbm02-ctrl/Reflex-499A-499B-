@@ -476,7 +476,10 @@ def _doctor(ui: Display, agent) -> int:
                 "sentence_transformers": "embedding matcher", "pynput": "global kill-switch "
                 "hotkey", "pycaw": "Windows volume", "comtypes": "clicking inside apps on Windows",
                 "gi": "clicking inside apps on Ubuntu (python3-gi, gir1.2-atspi-2.0)",
-                "keyring": "API keys in the OS keyring (hosted providers only)"}
+                "keyring": "API keys in the OS keyring (hosted providers only)",
+                "PySide6": "the designed window, `reflex gui` (pip install reflex-desktop[gui])",
+                "sherpa_onnx": "speech to text on this computer (pip install "
+                "reflex-desktop[voice])", "sounddevice": "the microphone"}
     ui.heading("Optional packages")
     for module, why in optional.items():
         try:

@@ -87,7 +87,8 @@ def listen_once(ui: Display, speech: Voice, names=(), apps=(), wav: str | None =
     text = listener.stop(names, apps)
     if live:
         ui.stream.write("\r\x1b[2K")
-    ui.print("  Heard: " + ui.c(text, "bold") if text else "  Nothing was said.")
+    ui.print(f"  Heard: {ui.c(text, 'bold')}  {ui.c(f'{listener.ms:.0f} ms', 'dim')}" if text
+             else "  Nothing was said.")
     return text
 
 

@@ -742,7 +742,7 @@ def test_windows_apps_by_their_start_menu_name(monkeypatch):
             raise base.NotSupported(name)
         return menu[name]
 
-    def startfile(target):
+    def startfile(target, cwd=None):
         if target != "calc" and not target.startswith("shell:AppsFolder\\"):
             raise FileNotFoundError(target)
         started.append(target)

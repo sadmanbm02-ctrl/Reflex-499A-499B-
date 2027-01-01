@@ -18,7 +18,9 @@ import math
 import os
 import queue
 import re
+import shutil
 import threading
+import zipfile
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from decimal import Decimal
@@ -55,6 +57,13 @@ PARTS = {"total": "the final amount to pay", "subtotal": "the sum before tax and
 OTHER_NAMES = {  # what people call these columns
     "total": "amount|sum|price|cost|grand total|(total|final) (amount|price|sum)|amount (paid|due)",
     "tax": "vat|gst|sales tax|tax amount", "service": "tip|service charge"}
+MONEY = ("receipt", "invoice", "bill")  # one and the same here: people and shops mix them up
+WHAT = ("What is this? A receipt, an invoice or a bill is a paper for one purchase or one payment "
+        "and shows the amount. Anything else, also a list, a report or a screen that only speaks "
+        "of receipts, is something else.")
+SHEET = "Papers"
+# what an Excel file can hold that openpyxl does not write again
+_LOST = re.compile(r"xl/(?:charts|media|pivot|slicers|drawings/drawing|threadedComments)")
 LINES = "Lines"  # the amounts in the model's answer; columns are in small letters, so none is this
 ROWS = 150  # of amounts on one paper; a longer one is cut there
 # 73.00, 1.250,50, 25 000 or 1,23,456.00. Every sign left open here is one the model can go on
@@ -635,6 +644,13 @@ def read_papers(files: list[Path], columns: list[str], read: Read,
     return rows
 
 
+def is_money(paper: Paper, read: Read) -> bool:
+    """Is this a receipt, an invoice or a bill? For a rule about all that lands in a folder."""
+    answer = read(paper, WHAT, {"type": "object", "required": ["this_is"], "properties": {
+        "this_is": {"type": "string", "enum": [*MONEY, "something else"]}}})
+    return answer["this_is"] in MONEY
+
+
 class LocalReader:
     """Reads with Ollama on this computer, never elsewhere: papers are private.
 
@@ -685,48 +701,70 @@ class LocalReader:
 # ---------------------------------------------------------------------- #
 # The table
 # ---------------------------------------------------------------------- #
+def _values(paper: Paper, columns: list[str]) -> list:
+    return [paper.file.name, *(paper.cells.get(c) for c in columns), paper.check]
+
+
+def _lines(rows: list[list]) -> str:
+    def safe(value):  # a spreadsheet must not run text from a paper as a formula
+        return "'" + value if isinstance(value, str) and value[:1] in "=+-@\t\r" else value
+
+    out = io.StringIO(newline="")
+    csv.writer(out).writerows([safe(v) for v in row] for row in rows)
+    return out.getvalue()
+
+
+def _put(cell, value) -> None:
+    from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
+
+    if isinstance(value, str):
+        cell.value = ILLEGAL_CHARACTERS_RE.sub("", value)
+        cell.data_type = "s"  # never a formula, whatever the paper says
+    else:
+        cell.value = value
+
+
+def _row(sheet, r: int, paper: Paper, columns: list[str], folder: Path) -> None:
+    """Write a paper into row r, with a link to it."""
+    from openpyxl.styles import Font, PatternFill
+
+    for c, value in enumerate(_values(paper, columns), 1):
+        cell = sheet.cell(r, c)
+        _put(cell, value)
+        if isinstance(value, Decimal):
+            cell.number_format = "#,##0.00" if value.as_tuple().exponent < 0 else "#,##0"
+        elif isinstance(value, dt.date):
+            cell.number_format = "yyyy-mm-dd"
+        if paper.problems:
+            cell.fill = PatternFill("solid", fgColor="FFF1E6")
+    try:  # one click from a row to its paper, also when the folder is moved
+        link = re.sub(r'[%#"<>\[\]^`{} ]', lambda m: f"%{ord(m[0]):02X}",
+                      Path(os.path.relpath(paper.file, folder)).as_posix())
+    except ValueError:  # another drive
+        link = paper.file.as_uri()
+    sheet.cell(r, 1).hyperlink = link
+    sheet.cell(r, 1).font = Font(underline="single", color="1F5FA8")
+
+
 def write_table(dest: Path, columns: list[str], papers: list[Paper]) -> None:
     head = ["file", *columns, "check"]
-    rows = [[p.file.name, *(p.cells.get(c) for c in columns), p.check] for p in papers]
+    rows = [_values(p, columns) for p in papers]
     if dest.suffix.lower() == ".csv":
-        def safe(value):  # a spreadsheet must not run text from a paper as a formula
-            return "'" + value if isinstance(value, str) and value[:1] in "=+-@\t\r" else value
-
         with dest.open("w", newline="", encoding="utf-8-sig") as out:  # so Excel sees UTF-8
-            csv.writer(out).writerows([head, *([safe(v) for v in row] for row in rows)])
+            out.write(_lines([head, *rows]))
         return
     from openpyxl import Workbook
-    from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
-    from openpyxl.styles import Font, PatternFill
+    from openpyxl.styles import Font
     from openpyxl.utils import get_column_letter
 
     book = Workbook()
     sheet = book.active
-    sheet.title = "Papers"
-    for r, row in enumerate([head, *rows], 1):
-        for c, value in enumerate(row, 1):
-            cell = sheet.cell(r, c)
-            if isinstance(value, str):
-                cell.value = ILLEGAL_CHARACTERS_RE.sub("", value)
-                cell.data_type = "s"  # never a formula, whatever the paper says
-            else:
-                cell.value = value
-            if r == 1:
-                cell.font = Font(bold=True)
-            elif isinstance(value, Decimal):
-                cell.number_format = "#,##0.00" if value.as_tuple().exponent < 0 else "#,##0"
-            elif isinstance(value, dt.date):
-                cell.number_format = "yyyy-mm-dd"
-            if r > 1 and papers[r - 2].problems:
-                cell.fill = PatternFill("solid", fgColor="FFF1E6")
-        if r > 1:
-            try:  # one click from a row to its paper, also when the folder is moved
-                link = re.sub(r'[%#"<>\[\]^`{} ]', lambda m: f"%{ord(m[0]):02X}",
-                              Path(os.path.relpath(papers[r - 2].file, dest.parent)).as_posix())
-            except ValueError:  # another drive
-                link = papers[r - 2].file.as_uri()
-            sheet.cell(r, 1).hyperlink = link
-            sheet.cell(r, 1).font = Font(underline="single", color="1F5FA8")
+    sheet.title = SHEET
+    for c, name in enumerate(head, 1):
+        _put(sheet.cell(1, c), name)
+        sheet.cell(1, c).font = Font(bold=True)
+    for r, paper in enumerate(papers, 2):
+        _row(sheet, r, paper, columns, dest.parent)
     for c in range(1, len(head) + 1):
         widest = max(len(str(row[c - 1] or "")) for row in [head, *rows])
         sheet.column_dimensions[get_column_letter(c)].width = min(max(widest + 2, 10), 70)
@@ -735,11 +773,169 @@ def write_table(dest: Path, columns: list[str], papers: list[Paper]) -> None:
     book.save(dest)
 
 
+# ---------------------------------------------------------------------- #
+# Adding to a table that is there
+# ---------------------------------------------------------------------- #
+def _csv_rows(path: Path) -> list[list[str]]:
+    with path.open(newline="", encoding="utf-8-sig") as table:
+        return list(csv.reader(table))
+
+
+def table_columns(path: Path) -> list[str]:
+    """What this table holds of each paper. ValueError: why no row can be added to it."""
+    try:
+        if path.suffix.lower() == ".csv":
+            head = next(iter(_csv_rows(path)), [])
+        else:
+            from openpyxl import load_workbook
+
+            with zipfile.ZipFile(path) as parts:
+                if any(_LOST.match(name) for name in parts.namelist()):
+                    raise ValueError("it has a chart or a picture in it, which would be lost")
+            book = load_workbook(path, read_only=True)
+            try:
+                rows = book[SHEET].iter_rows(max_row=1, values_only=True) if (
+                    SHEET in book.sheetnames) else iter(())
+                head = [str(name or "") for name in next(rows, ())]
+            finally:
+                book.close()
+    except (zipfile.BadZipFile, UnicodeDecodeError, KeyError):
+        raise ValueError("I cannot read it as a table") from None
+    if head[:1] != ["file"] or "check" not in head[2:]:
+        raise ValueError("I add rows only to a table that I made")
+    return head[1:head.index("check")]
+
+
+def in_use(path: Path) -> bool:
+    """Is the table open in Excel or LibreOffice? What is added then is refused, or lost later."""
+    if path.with_name(f".~lock.{path.name}#").exists():
+        return True
+    try:
+        if os.name == "nt":
+            os.rename(path, path)
+    except OSError:
+        return True
+    return False
+
+
+def _key(cells) -> tuple | None:
+    """Equal for two rows about the same purchase, whether from Excel, a CSV file or a paper."""
+    def plain(value) -> str:
+        if isinstance(value, dt.date):
+            return value.strftime("%Y-%m-%d")
+        text = " ".join(str("" if value is None else value).split()).casefold()
+        try:
+            return f"{float(text):.2f}"
+        except ValueError:
+            return text
+
+    key = tuple(map(plain, cells))
+    return key if sum(map(bool, key)) > 1 else None
+
+
+def _had(papers: list[Paper], columns: list[str], rows: list) -> None:
+    """Warn about papers that are in the table already."""
+    there = {key: f"the same as {row[0]} (row {r})" for r, row in enumerate(rows, 1)
+             if r > 1 and (key := _key(row[1:len(columns) + 1]))}
+    for paper in papers:
+        why = there.get(_key(paper.cells.get(c) for c in columns))
+        if why and why not in paper.problems:
+            paper.problems.append(why)
+
+
+def _change(path: Path, change: Callable) -> list[list]:
+    """Change the sheet of an Excel table and put it back in one step. If somebody else saved it
+    meanwhile, do it again with the new one."""
+    from openpyxl import load_workbook
+
+    part = path.with_name(f".{os.getpid()} {path.name}")
+    for _ in range(5):
+        before = path.stat()
+        book = load_workbook(path)
+        done = change(book[SHEET])
+        try:
+            book.save(part)
+            shutil.copymode(path, part)
+            now = path.stat()
+            if (now.st_mtime_ns, now.st_size) == (before.st_mtime_ns, before.st_size):
+                os.replace(part, path)
+                return done
+        finally:
+            part.unlink(missing_ok=True)
+    raise OSError(f"{path.name} is being changed by another program")
+
+
+def _last(sheet) -> int:
+    return next((r for r in range(sheet.max_row, 1, -1)
+                 if any(cell.value is not None for cell in sheet[r])), 1)
+
+
+def add_to_table(path: Path, columns: list[str], papers: list[Paper]) -> list[list]:
+    """A row for each paper below the others; what a person changed in the table stays.
+    Returns [row, file name] of each."""
+    path = Path(os.path.realpath(path))  # a link to the table stays a link
+    if path.suffix.lower() == ".csv":
+        there, data = _csv_rows(path), path.read_bytes()
+        _had(papers, columns, there)
+        with path.open("ab") as out:
+            out.write((b"" if data.endswith(b"\n") else b"\r\n")
+                      + _lines([_values(p, columns) for p in papers]).encode("utf-8"))
+        return [[r, p.file.name] for r, p in enumerate(papers, len(there) + 1)]
+
+    def add(sheet) -> list[list]:
+        from openpyxl.utils import get_column_letter
+
+        _had(papers, columns, list(sheet.iter_rows(values_only=True)))
+        last = _last(sheet)
+        for r, paper in enumerate(papers, last + 1):
+            _row(sheet, r, paper, columns, path.parent)
+            for c, value in enumerate(_values(paper, columns), 1):
+                size = sheet.column_dimensions.get(get_column_letter(c))
+                if size and size.min == size.max:  # Excel can keep one size for several columns
+                    size.width = max(size.width, min(len(str(value or "")) + 2, 70))
+        if sheet.auto_filter.ref:
+            sheet.auto_filter.ref = re.sub(r"\d+$", str(last + len(papers)),
+                                           sheet.auto_filter.ref)
+        return [[r, p.file.name] for r, p in enumerate(papers, last + 1)]
+
+    return _change(path, add)
+
+
+def take_from_table(path: Path, rows: list[list]) -> None:
+    """Undo for ``add_to_table``, also when other rows were added or changed since."""
+    def find(names: list, r: int, name: str) -> int:  # the person may have sorted the table
+        return next((n for n in (r, *range(len(names), 1, -1))
+                     if n <= len(names) and names[n - 1] == name), 0)
+
+    def take(sheet) -> list[list]:
+        from openpyxl.styles import PatternFill
+
+        for r, name in reversed(rows):
+            r = find([cell.value for cell in sheet["A"]], r, name)
+            if r and r == _last(sheet):
+                sheet.delete_rows(r)
+            elif r:  # left empty: links and sums further down would point to wrong rows
+                for cell in sheet[r]:
+                    cell.value = cell.hyperlink = None
+                    cell.fill = PatternFill()
+        return rows
+
+    path = Path(os.path.realpath(path))
+    if path.suffix.lower() != ".csv":
+        _change(path, take)
+        return
+    lines = _csv_rows(path)
+    for r, name in reversed(rows):
+        if r := find([line[0] if line else "" for line in lines], r, name):
+            del lines[r - 1]
+    with path.open("w", newline="", encoding="utf-8-sig") as out:
+        csv.writer(out).writerows(lines)
+
+
 def files_in_table(path: Path) -> list[str]:
     """The names in the first column, read back from the written file."""
     if path.suffix.lower() == ".csv":
-        with path.open(newline="", encoding="utf-8-sig") as table:
-            return [row[0] for row in csv.reader(table)][1:]
+        return [row[0] if row else "" for row in _csv_rows(path)][1:]
     from openpyxl import load_workbook
 
     book = load_workbook(path, read_only=True)

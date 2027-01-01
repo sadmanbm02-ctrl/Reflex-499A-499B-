@@ -10,11 +10,13 @@ from importlib.util import find_spec
 from pathlib import Path
 
 from pydantic import BaseModel, Field, field_validator
+from pydantic.json_schema import SkipJsonSchema
 
 from reflex.adapters.base import NotSupported
 from reflex.core.schemas import ToolResult
-from reflex.tools.files import _as_list, _undo_created_file, _unique
+from reflex.tools.files import _as_list, _unique
 from reflex.tools.registry import register
+from reflex.tools.web import park
 
 # The planner hears of this tool only if a request names papers and a table to MAKE, or money
 # papers and what to do with their amounts. Shown for "open the receipts table" or "copy the
@@ -43,6 +45,8 @@ class ToTableArgs(BaseModel):
                                           "(no files.find needed), or a list of files")
     columns: list[str] = Field(description="What to read from each paper, e.g. shop, date, total")
     dest: str = Field(description="Path of the .xlsx or .csv file to create")
+    # Set by a rule for "add it to receipts.xlsx", and never offered to the model.
+    add: SkipJsonSchema[bool] = False
 
     @field_validator("columns")
     @classmethod
@@ -77,7 +81,14 @@ def _files(args: ToTableArgs, ctx) -> list[Path]:
     return list(dict.fromkeys(files))
 
 
-def _cannot(args: ToTableArgs, ctx) -> str | None:
+def _dest(args: ToTableArgs, ctx) -> Path:
+    dest = ctx.resolve(args.dest)
+    if dest.is_dir():
+        return dest / "papers.xlsx"
+    return dest if dest.suffix.lower() in (".xlsx", ".csv") else dest.with_suffix(".xlsx")
+
+
+def _cannot_read(args: BaseModel, ctx) -> str | None:
     if not all(map(find_spec, ("PIL", "pypdfium2", "openpyxl"))):
         return INSTALL
     try:
@@ -87,18 +98,45 @@ def _cannot(args: ToTableArgs, ctx) -> str | None:
     return None
 
 
+def _cannot(args: ToTableArgs, ctx) -> str | None:
+    from reflex.papers import in_use, table_columns
+
+    if why := _cannot_read(args, ctx):
+        return why
+    if args.add and (dest := _dest(args, ctx)).exists():
+        try:
+            table_columns(dest)
+        except ValueError as exc:
+            return f"I cannot add to {ctx.pretty(dest)}: {exc}"
+        if in_use(dest):
+            return f"{ctx.pretty(dest)} is open in another program. Close it there first"
+    return None
+
+
 def _verify(args: ToTableArgs, result: ToolResult, ctx) -> bool:
     from reflex.papers import files_in_table
 
-    return len(files_in_table(Path(result.output["path"]))) == result.output["papers"]
+    names = files_in_table(Path(result.output["path"]))
+    if "added" in result.output:
+        return all(names[r - 2] == name for r, name in result.output["added"])
+    return len(names) == result.output["papers"]
+
+
+def _undo(inverse: dict, ctx) -> None:
+    path, added = Path(inverse["path"]), inverse.get("added")
+    park(path, ctx, copy=bool(added))
+    if added and path.exists():
+        from reflex.papers import take_from_table
+
+        take_from_table(path, added)
 
 
 @register("files.to_table", "Read receipts, invoices, scans or other papers (photos, PDFs) into "
           "one Excel or CSV table, a row per paper, with the amounts checked.", ToTableArgs,
-          verify=_verify, undo=_undo_created_file, outputs=["path", "papers", "to_look_at"],
+          verify=_verify, undo=_undo, outputs=["path", "papers", "to_look_at"],
           cannot=_cannot, when=WHEN)
 def to_table(args: ToTableArgs, ctx) -> ToolResult:
-    from reflex.papers import read_papers, write_table
+    from reflex.papers import add_to_table, read_papers, table_columns, write_table
 
     files = _files(args, ctx)
     for file in files:
@@ -106,24 +144,48 @@ def to_table(args: ToTableArgs, ctx) -> ToolResult:
             return ToolResult(ok=False, message=f"Not found: {ctx.pretty(file)}")
     if not files:
         return ToolResult(ok=False, message="There are no pictures or PDFs to read")
-    dest = ctx.resolve(args.dest)
-    if dest.is_dir():
-        dest /= "papers.xlsx"
-    elif dest.suffix.lower() not in (".xlsx", ".csv"):
-        dest = dest.with_suffix(".xlsx")
-    papers = read_papers(files, args.columns, ctx.reader(), ctx.cancelled, ctx.progress)
+    dest = _dest(args, ctx)
+    add = args.add and dest.exists()
+    columns = table_columns(dest) if add else args.columns
+    papers = read_papers(files, columns, ctx.reader(), ctx.cancelled, ctx.progress)
     if all(p.failed for p in papers):
         return ToolResult(ok=False, message=f"{files[0].name}: {papers[0].problems[0]}")
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    dest = _unique(dest)
-    write_table(dest, args.columns, papers)
+    if add:
+        rows = {"added": add_to_table(dest, columns, papers)}
+    else:
+        rows = {}
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest = _unique(dest)
+        write_table(dest, columns, papers)
     look = [p.file.name for p in papers if p.problems]
     checked = sum(bool(p.checked) and not p.problems for p in papers)
     counts = [(checked, "checked"), (len(papers) - checked - len(look), "with nothing to compare"),
               (len(look), "to look at")]
-    message = (f"created {ctx.pretty(dest)}: {len(papers)} paper(s), "
+    message = (f"{'added to' if add else 'created'} {ctx.pretty(dest)}: {len(papers)} paper(s), "
                + ", ".join(f"{n} {what}" for n, what in counts if n))
     if look:
         message += f" ({', '.join(look[:3])}{' ...' if len(look) > 3 else ''})"
-    return ToolResult(output={"path": str(dest), "papers": len(papers), "to_look_at": look},
-                      inverse={"path": str(dest)}, message=message)
+    return ToolResult(output={"path": str(dest), "papers": len(papers), "to_look_at": look, **rows},
+                      inverse={"path": str(dest), **rows}, message=message)
+
+
+class FindArgs(BaseModel):
+    files: list[str]
+
+
+@register("papers.find", "Which of these files are receipts, invoices or bills.", FindArgs,
+          hidden=True, cannot=_cannot_read, outputs=["paths", "unread"])
+def find(args: FindArgs, ctx) -> ToolResult:
+    from reflex.papers import is_money, open_paper
+
+    read, found, unread = ctx.reader(), [], []
+    for file in map(ctx.resolve, args.files):
+        try:
+            paper = open_paper(file)
+        except Exception as exc:  # a damaged file is not the end of the others
+            unread.append(f"{file.name} could not be read: {exc}")
+            continue
+        if is_money(paper, read):
+            found.append(str(file))
+    return ToolResult(output={"paths": found, "unread": unread},
+                      message=f"{len(found)} of {len(args.files)} are receipts or invoices")

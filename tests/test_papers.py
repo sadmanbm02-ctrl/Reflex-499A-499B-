@@ -7,6 +7,7 @@ import math
 import re
 import threading
 import time
+import zipfile
 from dataclasses import replace
 from decimal import Decimal as D
 from pathlib import Path
@@ -590,6 +591,127 @@ def test_the_folder_a_request_names_is_found(agent, receipts):
     photo.mkdir()
     (photo / "beach.png").write_bytes((receipts / "r1.png").read_bytes())
     assert not to_table(agent, papers="~/Downloads", dest="~/Desktop/u.xlsx").ok, "which one?"
+
+
+def add(agent, dest, *names):
+    return to_table(agent, papers=[f"~/Downloads/receipts/{n}" for n in names], dest=dest, add=True)
+
+
+def test_rows_are_added_below_and_what_a_person_changed_stays(agent, receipts):
+    from openpyxl import load_workbook
+
+    table = agent.ctx.home / "Desktop" / "spending.xlsx"
+    assert add(agent, "~/Desktop/spending.xlsx", "r1.png").ok, "it makes the table the first time"
+    book = load_workbook(table)
+    sheet = book["Papers"]
+    sheet["B2"], sheet["E1"], sheet["E2"] = "Aarong, Gulshan", "project", "office"
+    book.save(table)
+
+    out = add(agent, "~/Desktop/spending.xlsx", "r2.png", "r10.png")
+    assert out.ok and out.records[0].message == (
+        "added to ~/Desktop/spending.xlsx: 2 paper(s), 1 with nothing to compare, "
+        "1 to look at (r10.png)")
+    sheet = load_workbook(table)["Papers"]
+    assert [c.value for c in sheet["A"]] == ["file", "r1.png", "r2.png", "r10.png"]
+    assert (sheet["B2"].value, sheet["E2"].value, sheet["C3"].value) == (
+        "Aarong, Gulshan", "office", 5)
+    assert sheet["A3"].hyperlink.target == "../Downloads/receipts/r2.png"
+    assert sheet.auto_filter.ref == "A1:D4" and sheet["C3"].number_format == "#,##0.00"
+    assert not list(table.parent.glob(".*")), "nothing is left beside the table"
+
+    sheet.parent["Papers"]["E3"] = "home"  # changed after the two rows came
+    sheet.parent.save(table)
+    assert agent.handle("undo").success
+    sheet = load_workbook(table)["Papers"]
+    assert [c.value for c in sheet["A"]] == ["file", "r1.png"]
+    assert sheet["B2"].value == "Aarong, Gulshan"
+
+
+def test_undo_takes_only_its_own_rows(agent, receipts):
+    from openpyxl import load_workbook
+
+    table = agent.ctx.home / "Desktop" / "t.xlsx"
+    for name in ("r1.png", "r2.png", "r10.png"):
+        assert add(agent, "~/Desktop/t.xlsx", name).ok
+    papers.take_from_table(table, [[3, "r2.png"]])
+    sheet = load_workbook(table)["Papers"]
+    assert [c.value for c in sheet["A"]] == ["file", "r1.png", None, "r10.png"]
+    assert sheet["A4"].hyperlink.target.endswith("r10.png") and not sheet["A3"].hyperlink
+    papers.take_from_table(table, [[9, "r10.png"], [3, "gone.png"]])
+    assert [c.value for c in load_workbook(table)["Papers"]["A"]][:2] == ["file", "r1.png"]
+
+
+def test_a_paper_that_is_in_the_table_already_gets_a_warning(agent, receipts):
+    for dest in ("~/Desktop/t.xlsx", "~/Desktop/t.csv"):
+        assert add(agent, dest, "r1.png", "r2.png").ok
+        out = add(agent, dest, "r1.png")
+        assert out.outputs["s1"]["to_look_at"] == ["r1.png"], dest
+        assert out.outputs["s1"]["added"] == [[4, "r1.png"]]
+    text = (agent.ctx.home / "Desktop" / "t.csv").read_bytes().decode("utf-8")
+    assert "the same as r1.png (row 2)" in text
+    assert text.startswith("\ufefffile,shop,total,check\r\n")
+    assert agent.handle("undo").success
+    assert files_in_table(agent.ctx.home / "Desktop" / "t.csv") == ["r1.png", "r2.png"]
+
+
+def test_rows_go_only_into_a_table_that_reflex_made_and_nobody_has_open(agent, receipts):
+    from openpyxl import Workbook
+
+    desk = agent.ctx.home / "Desktop"
+    desk.mkdir(exist_ok=True)
+    (desk / "own.csv").write_text("date,amount\n1 May,5\n", encoding="utf-8")
+    (desk / "broken.xlsx").write_text("no table", encoding="utf-8")
+    Workbook().save(desk / "other.xlsx")
+    for name in ("open", "pic"):
+        assert add(agent, f"~/Desktop/{name}.xlsx", "r1.png").ok
+    with zipfile.ZipFile(desk / "pic.xlsx", "a") as parts:
+        parts.writestr("xl/charts/chart1.xml", "<c/>")
+    (desk / ".~lock.open.xlsx#").write_text("LibreOffice")
+    for name, why in [("own.csv", "only to a table that I made"), ("broken.xlsx", "cannot read"),
+                      ("other.xlsx", "only to a table that I made"), ("pic.xlsx", "chart"),
+                      ("open.xlsx", "open in another program")]:
+        before = (desk / name).read_bytes()
+        out = add(agent, f"~/Desktop/{name}", "r2.png")
+        assert not out.ok and why in out.records[0].message, name
+        assert (desk / name).read_bytes() == before
+
+
+def test_a_table_saved_by_somebody_else_meanwhile_is_read_again(agent, receipts, monkeypatch):
+    from openpyxl import load_workbook
+
+    table = agent.ctx.home / "Desktop" / "t.xlsx"
+    assert add(agent, "~/Desktop/t.xlsx", "r1.png").ok
+    real, times = papers.shutil.copymode, []
+
+    def meanwhile(*args):
+        real(*args)
+        if not times:
+            book = load_workbook(table)
+            book["Papers"]["B2"] = "changed by hand"
+            book.save(table)
+        times.append(1)
+
+    monkeypatch.setattr(papers.shutil, "copymode", meanwhile)
+    assert add(agent, "~/Desktop/t.xlsx", "r2.png").ok
+    sheet = load_workbook(table)["Papers"]
+    assert sheet["B2"].value == "changed by hand" and sheet["A3"].value == "r2.png"
+    assert len(times) == 2
+
+
+def test_receipts_are_told_from_other_pictures(agent, receipts, photo):
+    def read(paper, words, schema):
+        assert words == papers.WHAT
+        known = {"r1": "receipt", "r2": "invoice"}
+        return {"this_is": known.get(paper.file.stem, "something else")}
+
+    agent.ctx.reader = lambda: read
+    (receipts / "bad.png").write_bytes(b"no picture")
+    step = Step(id="s1", tool="papers.find", args={"files": [
+        str(receipts / n) for n in ("r1.png", "r2.png", "r10.png", "bad.png")]})
+    out = agent.executor.run(Plan(plan_id="p", steps=[step]), "x",
+                             agent.episodes.start("x", "test"))
+    assert [Path(p).name for p in out.outputs["s1"]["paths"]] == ["r1.png", "r2.png"]
+    assert [u.split(":")[0] for u in out.outputs["s1"]["unread"]] == ["bad.png could not be read"]
 
 
 def test_nothing_is_written_if_no_paper_could_be_read(agent, receipts):

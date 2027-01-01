@@ -371,6 +371,8 @@ def _paid(rows: list[tuple[str, str, Decimal]]) -> list[tuple[str, str, Decimal]
         totals = [v for w, _, v in named if w == "total"]
         if what == "total" and totals and abs(value) * 100 < max(totals):
             continue  # "total items: 7", or the total of an empty tax table
+        if what == "total" and totals and any(w == "change" for w, _, _ in named):
+            continue  # below the payment comes a tax table: this is the sum before tax
         if what == "total" and change and value - change in totals:
             what = "cash"  # "total tendered"
         if what in ("subtotal", "other") and value not in totals and (value == paid or any(

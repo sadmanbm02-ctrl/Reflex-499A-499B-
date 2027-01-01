@@ -152,6 +152,12 @@ def test_two_totals_on_one_paper():
         [D("1000.00")], "checked: total adds up (2 items)"), "a count, and an empty tax table"
     assert judged(["total"], total=["19.98", "50.00"], change="30.02") == (
         [D("19.98")], "checked: total fits cash - change"), "the second is the total tendered"
+    paper = Paper(Path("a.jpg"))  # 106.10 is the sum of the items too, so it was called checked
+    judge(paper, ["total"], {papers.LINES: [
+        "104.00 item", "2.10 item", "106.10 subtotal", "6.37 tax", "112.46 total", "120.00 cash",
+        "7.54 change", "106.10 total", "6.37 tax"]})
+    assert (paper.cells["total"], paper.check) == (
+        D("112.46"), "checked: total adds up (2 items + tax, 0.01 rounded)")
 
 
 def test_the_amount_really_paid_is_the_total_whatever_the_model_called_it():

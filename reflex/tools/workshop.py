@@ -8,6 +8,7 @@ from __future__ import annotations
 import functools
 import os
 import re
+import shutil
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from importlib.util import find_spec
@@ -274,11 +275,11 @@ def pages(args: PagesArgs, ctx) -> ToolResult:
         raise shop.Cannot(f"I can do this with one PDF at a time, and there are {len(files)}")
     file, folder = files[0], _beside(files[0], ctx)
     said = re.sub(r"^(?:the )?(?:pages? )?", "", args.pages.strip(), flags=re.I)
-    label = re.sub(r'[<>:"/\\|?*]', " ", said)
+    label = said if "page" in said else f"page{'s' * (not said.isdecimal())} {said}"
     if args.do in ("keep", "remove"):
         data, count = shop.with_pages(file, args.pages, args.do == "remove")
-        word = "without" if args.do == "remove" else "only"
-        made = _save(_dest(args.dest, f"{file.stem} {word} {label}", file, ctx), data)
+        word = "without " if args.do == "remove" else ""
+        made = _save(_dest(args.dest, f"{file.stem} {word}{label}", file, ctx), data)
         return _made(made, [made], f"{count} page{'s' * (count > 1)}", ctx, pages=count)
     if args.do == "split":
         parts, ending = shop.single_pages(file, args.pages), "pdf"
@@ -290,6 +291,10 @@ def pages(args: PagesArgs, ctx) -> ToolResult:
         if ctx.cancelled():
             raise Cancelled()
         paths.append(_save(made / f"{file.stem} page {n}.{ending}", data))
+    if len(paths) == 1:  # no folder for a single page
+        paths = [_save(folder / paths[0].name, paths[0].read_bytes())]
+        shutil.rmtree(made)
+        made = paths[0]
     what = "PDF" if args.do == "split" else "picture"
     note = f"{len(paths)} {what}{'s' * (len(paths) > 1)}"
     return _made(made, paths, note, ctx, pages=1 if args.do == "split" else len(paths))

@@ -270,7 +270,8 @@ def file_size(said: str) -> int:
 
 
 def shown(size: int) -> str:
-    return f"{size / 1_000_000:.1f} MB" if size >= 1_000_000 else f"{max(1, round(size / 1000))} KB"
+    return (f"{size / 1_000_000:.1f}".removesuffix(".0") + " MB" if size >= 1_000_000
+            else f"{max(1, round(size / 1000))} KB")
 
 
 # ---------------------------------------------------------------------- #
@@ -321,7 +322,8 @@ def _pages_in(im) -> int:  # the second picture in a phone's MPO file belongs to
 
 def _bytes(im, kind: str = "JPEG", quality: int = 90) -> bytes:
     out = io.BytesIO()
-    im.save(out, kind, quality=quality, **{k: v for k, v in im.info.items() if k == "icc_profile"})
+    im.save(out, kind, quality=quality, compress_level=3,  # for PNG: half the time, 5% larger
+            **{k: v for k, v in im.info.items() if k == "icc_profile"})
     return out.getvalue()
 
 

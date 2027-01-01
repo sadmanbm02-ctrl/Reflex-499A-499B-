@@ -282,8 +282,7 @@ class WindowsAdapter(Adapter):
     # -- PC Doctor: what reflex/checkup.py decides on -----------------------------------
     def facts(self, area: str) -> dict[str, Any]:
         from reflex import probes
-        from reflex.adapters import win32_facts
-        from reflex.adapters.shared import disk_facts
+        from reflex.adapters import load, win32_facts
 
         if area == "internet":
             proxy = win32_facts.proxy_settings()
@@ -292,10 +291,7 @@ class WindowsAdapter(Adapter):
                     "script": proxy["script"]}
         if area == "sound":
             return self._sound()
-        battery = self.battery()
-        return {**win32_facts.load(), **disk_facts(Path.home()),
-                "power_mode": self.get_power_mode(),
-                "plugged_in": battery is None or battery["plugged_in"]}
+        return load.slow(self, win32_facts)
 
     def _sound(self) -> dict[str, Any]:
         try:

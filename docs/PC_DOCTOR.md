@@ -1,6 +1,6 @@
 # PC Doctor: "my internet isn't working", "there is no sound", "my PC is slow"
 
-Status: built for Windows and the simulated computer. The table and the test rules were written on 1 January 2027 before any code; the results are at the end.
+Status: built for Windows, Ubuntu and the simulated computer. The table and the test rules were written on 1 January 2027 before any code; the results are at the end.
 
 Reflex looks for the cause, says what it found, offers one repair, does it only after a yes, and then looks again. It needs no internet and, for the usual sentences, no model. To see whether the internet works it contacts four places and sends nothing about you: `www.msftconnecttest.com` (the address Windows itself uses for this), `example.com`, and port 443 of `1.1.1.1` and `8.8.8.8`.
 
@@ -56,7 +56,7 @@ Never offered for closing: Reflex, the terminal or window it runs in, Ollama and
 
 Nothing is switched off on our own laptop for this. What can be tried there without harm (mute, power mode, a proxy with an automatic way back) is tried by hand when somebody is at the keyboard.
 
-## Results (1 January 2027, Windows 11)
+## Results (1 January 2027, Windows 11 and Ubuntu 26.04)
 
 The tests are in `tests/test_pc_doctor.py`. To see that they test something, 15 lines of the code were broken on purpose, one at a time. 13 were noticed at once, and two new tests now catch the other two.
 
@@ -64,10 +64,28 @@ The tests are in `tests/test_pc_doctor.py`. To see that they test something, 15 
 
 **Real checks, harmless faults on this computer.** A closed port as the proxy, a sign-in page (two kinds), a name that does not exist and an address that nobody has each give the right cause. A proxy that is the only way out, one that refuses, a check that breaks and one that never ends lead to no repair. With nothing answering at all, the look ends after 2.2 s.
 
-**A real repair.** 24 copies of our own small program kept all 24 threads of the laptop busy. Reflex named it ("uses 98% of the processor"), asked, closed it, looked again and said "Fixed", in 4.3 s and without a model.
+**A real repair.** 24 copies of our own small program kept all 24 threads of the laptop busy. Reflex named it ("uses 98% of the processor"), asked, closed it, looked again and said "Fixed", in 3.3 s and without a model.
 
-**On the healthy laptop** the three looks take 0.1 s (internet), 0.1 s (sound) and 0.8 s (slow), and offer nothing.
+**On the healthy laptop** the three looks take 0.1 s (internet), 0.1 s (sound) and 0.3 s (slow), and offer nothing.
+
+**Real faults on Ubuntu 26.04.** A throw-away copy of our Ubuntu test system (WSL, without a desktop) got a simulated Wi-Fi card and a simulated router. Everything else was real: NetworkManager, the kernel's network, PipeWire, the power service, the programs. A script made one fault after the other and gave the yes only to the repair that belongs to it. One run each, a new Reflex each time, no model:
+
+| Fault | What Reflex did | Time until the answer |
+|---|---|---|
+| Wi-Fi off (I1) | turned it on, waited for the network, "Fixed" | 4.3 s |
+| Not connected to a network (I2) | said so | 0.04 s |
+| A proxy that does not answer (I3) | turned it off, "Fixed" | 0.5 s |
+| Names of websites are not found (I4) | said so | 2.2 s |
+| A network that wants a sign-in (I5) | offered to open the page (the script said no) | 2.0 s |
+| A router without internet (I6) | said so | 2.2 s |
+| No speaker (S1) | said so | 0.03 s |
+| Muted (S2), volume at 2% (S3) | unmuted it; set 40% | 0.06 s each |
+| Power saving on the charger (P1) | switched to balanced | 1.0 s |
+| One app uses the whole processor (P2) | closed it, "Fixed" | 2.7 s |
+| The same program as a system service (P2) | named it, did not offer to close it | 0.9 s |
+
+`reflex undo` brought the Wi-Fi switch, the proxy, mute and the power mode back. P3 (memory) and P4 (disk) were only tried on the simulated computer. In this test system a rule stood in for the person in front of the screen, who may switch the Wi-Fi without a password on an Ubuntu desktop.
 
 The tests found one fault in our own code: after the yes, the safety check refused to close a program that the request had not named. It now also counts the offer that was agreed to.
 
-**Not tested yet:** switching the Wi-Fi, the proxy, mute and the power mode on a real computer through the PC Doctor; Ubuntu. The sentences in the tests are our own, so they do not show how often other people's words are understood.
+**Not tested yet:** switching the Wi-Fi, the proxy, mute and the power mode through the PC Doctor on a real Windows computer; Ubuntu with a desktop and a real Wi-Fi card. The sentences in the tests are our own, so they do not show how often other people's words are understood.

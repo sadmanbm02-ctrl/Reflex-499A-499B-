@@ -182,7 +182,7 @@ Reflex looks for the cause, names it, offers one repair, and does it only after 
 * **Sound:** no speaker, muted, volume near zero. Reflex cannot hear, so it says what it changed and which speaker is in use, and never "fixed".
 * **Slow:** power saving while plugged in, one program that keeps the processor busy, full memory, full disk.
 
-`-y` does not answer for you when a program would be closed, or when you asked a question ("why is ...?"). It makes at most three repairs for one request, and closes at most one program. The exit code is 0 when all is well or repaired, 1 when a cause is left that you have to remove, and 2 after a no. For now this works on Windows and in practice mode. The whole table and its test are in [PC_DOCTOR.md](PC_DOCTOR.md).
+`-y` does not answer for you when a program would be closed, or when you asked a question ("why is ...?"). It makes at most three repairs for one request, and closes at most one program. The exit code is 0 when all is well or repaired, 1 when a cause is left that you have to remove, and 2 after a no. It works on Windows, on Ubuntu and in practice mode. The whole table and its test are in [PC_DOCTOR.md](PC_DOCTOR.md).
 
 ## Questions about the computer (CSE499B)
 

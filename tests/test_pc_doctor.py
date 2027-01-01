@@ -81,7 +81,7 @@ NOT_REPAIRED = [
     (NET, {"names": False}, "(DNS)"),
     (NET, {"names": False, "wifi": False, "cable": True}, "(DNS)"),  # the Wi-Fi is not needed
     (NET, {"internet": False}, "nothing on the internet answers"),
-    (SOUND, {"speaker": ""}, "no speaker or headphones"),
+    (SOUND, {"speaker": ""}, "No speaker and no headphones"),
     (SLOW, {"disk_free": 0.01}, "The disk is almost full: 5 GB"),
 ]
 

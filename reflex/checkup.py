@@ -72,7 +72,7 @@ def _internet(f: Facts) -> Iterator[Finding]:
                       "turn the Wi-Fi on", "I turned the Wi-Fi on.")
     if f["wifi"] is not False and f["way_out"] is False:
         how = ("Plug in the network cable." if f["wifi"] is None else
-               "Choose your network in the Wi-Fi menu next to the clock.")
+               "Choose your network in the Wi-Fi menu in the corner of the screen.")
         yield Finding("I2", f"This computer is not connected to a network. {how}")
     if f["proxy"] and f["proxy_answers"] is False and f["direct"] == "ok":
         yield Finding("I3", f"The internet settings send every program to the proxy {f['proxy']}, "
@@ -98,8 +98,8 @@ def _internet(f: Facts) -> Iterator[Finding]:
 
 def _sound(f: Facts) -> Iterator[Finding]:
     if f["device"] == "":
-        yield Finding("S1", "Windows sees no speaker or headphones. Plug them in or connect them, "
-                            "then ask again.")
+        yield Finding("S1", "No speaker and no headphones are connected. Plug them in or connect "
+                            "them, then ask again.")
         return
     if f["muted"]:
         yield Finding("S2", "The sound is muted.", "settings.mute", (("muted", False),),
@@ -109,8 +109,8 @@ def _sound(f: Facts) -> Iterator[Finding]:
                       (("level", VOLUME),), f"set the volume to {VOLUME}%",
                       f"I set the volume to {VOLUME}%.")
     yield Finding("ok", f"The sound goes to {f['device']}, at {f['volume']}%. I cannot hear it: "
-                        "if that is the wrong device, choose another one in the sound menu next "
-                        "to the clock.")
+                        "if that is the wrong device, choose another one in the sound menu in "
+                        "the corner of the screen.")
 
 
 def _slow(f: Facts) -> Iterator[Finding]:

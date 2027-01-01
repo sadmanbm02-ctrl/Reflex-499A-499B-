@@ -5,6 +5,7 @@ Ubuntu 24.04 (GNOME) adapter - native routes from proposal Table 5.
     brightness      -> brightnessctl
     dark mode       -> gsettings org.gnome.desktop.interface color-scheme
     Wi-Fi           -> nmcli radio wifi
+    PC Doctor       -> /proc, nmcli, gsettings, wpctl (adapters/linux_facts.py)
     apps            -> gtk-launch <file of the applications menu>, or the binary itself
     lock            -> loginctl lock-session
     clipboard       -> wl-copy / wl-paste (Wayland), xclip (Xorg) or pyperclip
@@ -28,6 +29,9 @@ from reflex.adapters.base import APP_ALIASES, Adapter, NotSupported
 from reflex.adapters.shared import has, pyperclip_or_none, run_cmd
 
 SINK = "@DEFAULT_AUDIO_SINK@"
+POWER = ["org.freedesktop.UPower.PowerProfiles", "/org/freedesktop/UPower/PowerProfiles",
+         "org.freedesktop.UPower.PowerProfiles", "ActiveProfile"]
+SUPPLIES = Path("/sys/class/power_supply")
 
 # user-dirs.dirs keys -> the folder names Reflex uses in plans.
 _XDG_KEYS = {"DESKTOP": "Desktop", "DOCUMENTS": "Documents", "DOWNLOAD": "Downloads",
@@ -180,6 +184,32 @@ class LinuxAdapter(Adapter):
     def set_wifi(self, enabled: bool) -> None:
         run_cmd(["nmcli", "radio", "wifi", "on" if enabled else "off"])
 
+    # -- PC Doctor --------------------------------------------------------------
+    def get_proxy(self) -> bool:
+        from reflex.adapters import linux_facts
+
+        return linux_facts.proxy_settings()["on"]
+
+    def set_proxy(self, enabled: bool) -> None:
+        from reflex.adapters import linux_facts
+
+        linux_facts.set_proxy(enabled)
+
+    def facts(self, area: str) -> dict[str, Any]:
+        from reflex import probes
+        from reflex.adapters import linux_facts, load
+
+        if area == "internet":
+            proxy = linux_facts.proxy_settings()
+            return {**probes.network(proxy["server"] if proxy["on"] else "",
+                                     {"wifi": linux_facts.wifi, "way_out": linux_facts.way_out}),
+                    "script": proxy["script"]}
+        if area == "sound":
+            there = linux_facts.speaker()
+            return {"device": there, "muted": self.get_muted() if there else None,
+                    "volume": self.get_volume() if there else None}
+        return load.slow(self, linux_facts)
+
     # -- Bluetooth / power mode -------------------------------------------------
     def get_bluetooth(self) -> bool:
         out = run_cmd(["bluetoothctl", "show"], check=False)
@@ -191,10 +221,25 @@ class LinuxAdapter(Adapter):
         run_cmd(["bluetoothctl", "power", "on" if enabled else "off"])
 
     def get_power_mode(self) -> str:
-        return run_cmd(["powerprofilesctl", "get"]).strip().removeprefix("power-")
+        # powerprofilesctl asks the same service, but starts Python for it: 60 ms instead of 4
+        if not has("powerprofilesctl"):
+            raise NotSupported("Power modes need: sudo apt install power-profiles-daemon")
+        return run_cmd(["busctl", "get-property", *POWER]).split('"')[1].removeprefix("power-")
 
     def set_power_mode(self, mode: str) -> None:
-        run_cmd(["powerprofilesctl", "set", "power-saver" if mode == "saver" else mode])
+        run_cmd(["busctl", "set-property", *POWER, "s",
+                 "power-saver" if mode == "saver" else mode])
+
+    def battery(self) -> dict[str, Any] | None:
+        """psutil knows only chargers called AC or AC0; many laptops have ACAD, ADP1 or USB-C, and
+        a battery that stops charging at 80% is not running empty."""
+        told = super().battery()
+        if told and not told["plugged_in"]:
+            for plug in SUPPLIES.glob("*/online"):
+                if (plug.with_name("type").read_text().strip() != "Battery"  # a wireless mouse
+                        and plug.read_text().strip() == "1"):
+                    return {**told, "plugged_in": True}
+        return told
 
     # -- apps / files / web -----------------------------------------------------
     def windows(self) -> list[dict[str, str]]:

@@ -11,16 +11,11 @@ from __future__ import annotations
 import ctypes
 import os
 import struct
-import time
-from collections import Counter
 from ctypes import wintypes
 from typing import Any
 
 import psutil
 
-from reflex.checkup import BUSY, LOW_MEMORY
-
-SAMPLE_S = 0.6  # twice: a program that is only starting is not a fault
 _RADIO_STATE = 4  # wlan_intf_opcode_radio_state
 _PER_CONNECTION = 75  # INTERNET_OPTION_PER_CONNECTION_OPTION
 _FLAGS, _SERVER, _SCRIPT = 1, 2, 4  # what to ask it for
@@ -181,62 +176,11 @@ def snapshot() -> dict[int, tuple[str, int, int, int, int]]:
         at += step
 
 
-def used(first: dict, second: dict, seconds: float) -> tuple[float, Counter]:
-    """(share of the whole processor in use, the share of each program)"""
-    whole = seconds * 1e7 * (os.cpu_count() or 1)
-    shares: Counter = Counter()
-    for pid, (name, spent, *_) in second.items():
-        if pid in first:
-            shares[name if pid else ""] += (spent - first[pid][1]) / whole
-    idle = shares.pop("", 1.0)
-    return min(1.0, max(0.0, 1.0 - idle)), shares
-
-
-def kept(name: str, programs: dict) -> str:
-    """Why Reflex does not offer to close this program, or "" when it may offer it."""
-    same = {pid for pid, row in programs.items() if row[0] == name}
-    me = psutil.Process()
-    own = {me.pid, *(p.pid for p in me.parents()), *(p.pid for p in me.children(recursive=True))}
-    if same & own or name.lower() in ("windowsterminal", "conhost", "openconsole"):
-        return "Reflex runs in it or in a program with the same name"
-    lines = {row[0].lower() for pid in same for row in (programs[pid],
-                                                       programs.get(programs[pid][4], ("",)))}
-    if any(line.startswith("ollama") for line in lines):
-        return "it is the local model that Reflex plans with"
-    session = programs.get(me.pid, ("", 0, 0, 0))[3]
-    for pid in same:
-        try:
-            path = psutil.Process(pid).exe().lower()
-        except (psutil.Error, OSError):
-            path = ""
-        if programs[pid][3] != session or not path or path.startswith(
-                os.environ.get("SYSTEMROOT", "C:\\Windows").lower() + "\\"):
-            return "it is a part of Windows or a service"
-    return ""
-
-
-def load() -> dict[str, Any]:
-    """Processor and memory: the whole, and the program that uses most. The second sample and
-    the question what may be closed cost time, so they wait until something is wrong."""
-    shots, times, samples = [snapshot()], [time.perf_counter()], []
-    while len(samples) < 2 and all(whole >= BUSY for whole, _ in samples):
-        time.sleep(SAMPLE_S)
-        shots.append(snapshot())
-        times.append(time.perf_counter())
-        samples.append(used(shots[-2], shots[-1], times[-1] - times[-2]))
-    shares = {name: min(part[name] / whole if whole else 0.0 for whole, part in samples)
-              for name in samples[-1][1]}
-    busiest = max(shares, key=shares.__getitem__, default="")
-    memory: Counter = Counter()
-    for name, _, size, *_ in shots[-1].values():
-        memory[name] += size
-    ram = psutil.virtual_memory()
-    biggest = next((name for name, _ in memory.most_common(6) if not kept(name, shots[-1])),
-                   "") if ram.available / ram.total < LOW_MEMORY else ""
-    return {"load": [round(whole, 3) for whole, _ in samples],
-            "busiest": busiest, "busiest_part": round(shares.get(busiest, 0.0), 3),
-            "busiest_kept": kept(busiest, shots[-1]) if samples[-1][0] >= BUSY else "",
-            "memory_free": round(ram.available / ram.total, 3),
-            "biggest": biggest, "biggest_part": round(memory[biggest] / ram.total, 3),
-            "most_memory": [[name, round(size / 2**30, 1)] for name, size in
-                            memory.most_common(3)]}
+def of_the_system(pid: int, programs: dict) -> bool:
+    """Another user's, or a file of Windows itself."""
+    try:
+        path = psutil.Process(pid).exe().lower()
+    except (psutil.Error, OSError):
+        path = ""
+    return programs[pid][3] != programs.get(os.getpid(), ("", 0, 0, 0))[3] or not path or (
+        path.startswith(os.environ.get("SYSTEMROOT", "C:\\Windows").lower() + "\\"))

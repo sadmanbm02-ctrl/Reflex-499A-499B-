@@ -1,6 +1,7 @@
 """PDFs and photos without a model: reflex/workshop.py and reflex/tools/workshop.py."""
 
 import io
+import random
 import re
 
 import pytest
@@ -21,24 +22,25 @@ PLACE = 0x8825  # the GPS block of a photo
 
 def pdf(*pages: str, form: str = "") -> bytes:
     """A PDF with one line of text on each page, and if asked a filled-in field on the first."""
-    kids = " ".join(f"{10 + 2 * n} 0 R" for n in range(len(pages)))
-    parts_ = {1: "<</Type/Catalog/Pages 2 0 R" + ("/AcroForm<</Fields[5 0 R]/DR<</Font<</F 3 0 R>>"
-                                                  ">>/DA(/F 12 Tf 0 g)>>" if form else "") + ">>",
-              2: f"<</Type/Pages/Kids[{kids}]/Count {len(pages)}>>",
-              3: "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>"}
-    if form:
-        look = f"/Tx BMC BT /F 12 Tf 2 5 Td ({form}) Tj ET EMC"
-        parts_[5] = (f"<</Type/Annot/Subtype/Widget/FT/Tx/T(name)/V({form})/Rect[20 60 200 80]/F 4"
-                     "/DA(/F 12 Tf 0 g)/AP<</N 6 0 R>>/P 10 0 R>>")
-        parts_[6] = (f"<</Type/XObject/Subtype/Form/BBox[0 0 180 20]/Resources<</Font<</F 3 0 R>>>>"
-                     f"/Length {len(look)}>>stream\n{look}\nendstream")
+    field = 4 + 2 * len(pages)
+    kids = " ".join(f"{4 + 2 * n} 0 R" for n in range(len(pages)))
+    fields = f"/AcroForm<</Fields[{field} 0 R]/DR<</Font<</F 3 0 R>>>>/DA(/F 12 Tf 0 g)>>"
+    objects = ["<</Type/Catalog/Pages 2 0 R" + (fields if form else "") + ">>",
+               f"<</Type/Pages/Kids[{kids}]/Count {len(pages)}>>",
+               "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>"]
     for n, text in enumerate(pages):
         draw = f"BT /F 12 Tf 20 160 Td ({text}) Tj ET"
-        parts_[10 + 2 * n] = ("<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 200]/Resources<</Font<<"
-                              f"/F 3 0 R>>>>/Contents {11 + 2 * n} 0 R"
-                              + ("/Annots[5 0 R]" if form and n == 0 else "") + ">>")
-        parts_[11 + 2 * n] = f"<</Length {len(draw)}>>stream\n{draw}\nendstream"
-    return ("%PDF-1.4\n" + "".join(f"{n} 0 obj{p}endobj\n" for n, p in parts_.items())
+        objects += ["<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 200]/Resources<</Font<</F 3 0 R>>>>"
+                    f"/Contents {5 + 2 * n} 0 R"
+                    + (f"/Annots[{field} 0 R]" if form and n == 0 else "") + ">>",
+                    f"<</Length {len(draw)}>>stream\n{draw}\nendstream"]
+    if form:
+        look = f"/Tx BMC BT /F 12 Tf 2 5 Td ({form}) Tj ET EMC"
+        objects += [f"<</Type/Annot/Subtype/Widget/FT/Tx/T(name)/V({form})/Rect[20 60 200 80]/F 4"
+                    f"/DA(/F 12 Tf 0 g)/AP<</N {field + 1} 0 R>>/P 4 0 R>>",
+                    "<</Type/XObject/Subtype/Form/BBox[0 0 180 20]/Resources<</Font<</F 3 0 R>>>>"
+                    f"/Length {len(look)}>>stream\n{look}\nendstream"]
+    return ("%PDF-1.4\n" + "".join(f"{n} 0 obj{o}\nendobj\n" for n, o in enumerate(objects, 1))
             + "trailer<</Root 1 0 R>>").encode()
 
 
@@ -339,7 +341,8 @@ def test_a_pdf_gets_smaller_by_its_pictures_only(agent, down):
     assert shop._same_look(report, made.read_bytes())
     assert not shop._same_look(report, pdf("a", "b", "c", "d"))
 
-    (down / "words.pdf").write_bytes(pdf(*["much text " * 300] * 5))
+    some = random.Random(1)  # words that repeat would pack well
+    (down / "words.pdf").write_bytes(pdf(*[f"{some.getrandbits(9000):x}" for _ in range(5)]))
     assert "it is mostly text" in refused(agent, "make words.pdf smaller than 2 KB")
 
     doc = pdfium.PdfDocument.new()  # a PNG with a hole: as a JPEG it would become black

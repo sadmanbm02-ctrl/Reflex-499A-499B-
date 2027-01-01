@@ -275,7 +275,8 @@ def pages(args: PagesArgs, ctx) -> ToolResult:
         raise shop.Cannot(f"I can do this with one PDF at a time, and there are {len(files)}")
     file, folder = files[0], _beside(files[0], ctx)
     said = re.sub(r"^(?:the )?(?:pages? )?", "", args.pages.strip(), flags=re.I)
-    label = said if "page" in said else f"page{'s' * (not said.isdecimal())} {said}"
+    several = "s" if re.search(r"\W", said) else ""
+    label = said if "page" in said else f"page{several} {said}"
     if args.do in ("keep", "remove"):
         data, count = shop.with_pages(file, args.pages, args.do == "remove")
         word = "without " if args.do == "remove" else ""

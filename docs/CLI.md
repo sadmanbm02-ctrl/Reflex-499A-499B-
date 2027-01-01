@@ -189,7 +189,7 @@ Time from the end of the request to the finished step (practice mode, 1 January 
 | Everyday request, first time | 59 ms | 6 ms | 370 ms |
 | The same requests with the model (before this change) | 740 ms | 660 ms | 1,070 ms |
 
-The command line counts the start and the end of the program, which is nearly all of its 370 ms. We also ran the 5,005 different sentences of the public SLURP collection (test and development part) through it, which other people wrote for a voice assistant: 51 were taken, the rest go to the model. We read the first 37 and found none that was clearly wrong. The score of the project was not measured again with this change.
+The command line counts the start and the end of the program, which is nearly all of its 370 ms. We also ran the 5,005 different sentences of the public SLURP collection (test and development part) through it, which other people wrote for a voice assistant: 51 were taken, the rest go to the model. We read all 51. In 47 Reflex does what the speaker wanted; four were meant for a device at home ("power off" twice, "go to sleep", "open my music"), and Reflex takes them as meant for the computer. Power off and sleep ask first. The score of the project was not measured again with this change.
 
 ## When something does not work (PC Doctor)
 

@@ -10,7 +10,6 @@ import os
 import re
 import shutil
 from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor
 from importlib.util import find_spec
 from pathlib import Path
 from typing import Literal
@@ -29,9 +28,12 @@ INSTALL = 'PDFs and photos need two small packages: pip install -e ".[papers]"'
 _THINGS = (r"pdfs?|photos?|pictures?|pics?|images?|screenshots?|scans?|signature|jpe?gs?|pngs?|"
            r"webps?")
 _JOBS = (r"merg(?:e|ing)|combin(?:e|ing)|join|(?:in ?to|to|as|in) (?:an? |one |single )*pdfs?|"
-         r"pages?|split|resiz(?:e|ing)|crop|\d+ ?(?:x|\u00d7|by) ?\d+|pixels?|px|"
+         r"glue|stitch|together|square|pages?|split|resiz(?:e|ing)|crop|pixels?|px|"
+         r"\d+ ?(?:x|\u00d7|by) ?\d+|"
          r"(?:to|as|into) (?:an? )?(?:jpe?g|png|webp)s?|smaller|shrink|compress|reduce|"
          r"\d+ ?(?:kb|mb)|location|gps|metadata")
+_SAID = "In the user's own words, e.g. "
+_ALONE = "The tool finds them: never guess a folder, no files.find before it"
 WHEN = rf"(?=.*\b(?:{_THINGS})\b)(?=.*\b(?:{_JOBS})\b)"
 
 
@@ -69,6 +71,8 @@ def _each(files: list, work: Callable, ctx) -> list:
         if ctx.cancelled():
             raise Cancelled()
         return work(file)
+
+    from concurrent.futures import ThreadPoolExecutor
 
     with ThreadPoolExecutor(shop.AT_ONCE) as pool:
         return list(pool.map(one, files))
@@ -109,8 +113,9 @@ def _small_enough(files: list[Path], limit: int) -> ToolResult | None:
 # photos.change
 # ---------------------------------------------------------------------- #
 class ChangeArgs(BaseModel):
-    files: list[str] | str = Field(description="Paths of the photos, or of their folder")
-    size: str = Field("", description="In pixels: '300x300', or '800 wide'")
+    files: list[str] | str = Field(
+        description=f"{_SAID}'me.jpg' or 'the photos in my Trip folder'. {_ALONE}")
+    size: str = Field("", description="In pixels: '300x300', '800 wide', or 'square'")
     under: str = Field("", description="Largest file size, e.g. '100 KB'")
     to: str = Field("", description="jpg, png or webp")
 
@@ -160,7 +165,7 @@ def change(args: ChangeArgs, ctx) -> ToolResult:
 # files.shrink
 # ---------------------------------------------------------------------- #
 class ShrinkArgs(BaseModel):
-    files: list[str] | str = Field(description="Paths of PDFs or photos, or of their folder")
+    files: list[str] | str = Field(description=f"{_SAID}'report.pdf'. {_ALONE}")
     under: str = Field(description="Largest file size of each, e.g. '2 MB'")
 
 
@@ -191,8 +196,9 @@ def shrink(args: ShrinkArgs, ctx) -> ToolResult:
 # pdf.join
 # ---------------------------------------------------------------------- #
 class JoinArgs(BaseModel):
-    files: list[str] | str = Field(description="Paths of the PDFs and photos in their order, or "
-                                               "of the folder that has them")
+    files: list[str] | str = Field(
+        description=f"{_SAID}'cv.pdf and letter.pdf' or 'the photos in my Trip folder', in their "
+                    f"order. {_ALONE}")
     dest: str = Field("", description="Name of the new PDF")
     under: str = Field("", description="Largest file size, e.g. '5 MB'")
 
@@ -245,8 +251,8 @@ def join(args: JoinArgs, ctx) -> ToolResult:
 # pdf.pages
 # ---------------------------------------------------------------------- #
 class PagesArgs(BaseModel):
-    file: str = Field(description="Path of the PDF")
-    pages: str = Field("all", description="e.g. '2-5, 8', 'last' or 'all'")
+    file: str = Field(description=f"{_SAID}'book.pdf'. {_ALONE}")
+    pages: str = Field("all", description="e.g. '2-5, 8', 'first 3', 'last' or 'all'")
     do: Literal["keep", "remove", "split", "pictures"] = Field(
         "keep", description="keep: a PDF with only these pages; remove: one without them; split: "
                             "a PDF for each page; pictures: a picture of each page")

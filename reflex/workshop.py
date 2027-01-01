@@ -14,7 +14,6 @@ import os
 import re
 import time
 from collections.abc import Callable, Iterator
-from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -71,7 +70,7 @@ _PAGES = (rf"(?P<pages>(?:the )?pages? {_RANGE}(?:(?:, ?(?:and )?| and )(?:pages
 _PDF = rf"(?P<file>(?=[^,]*pdf\b)(?:{_NAME}|{_LAST}){_PLACE}?)"
 _FILES = rf"(?P<files>{FILES})"
 _PIXELS = (r"(?P<size>\d{2,5} ?(?:x|\u00d7|\*|by) ?\d{2,5}|\d{2,5}(?: ?(?:px|pixels?))? "
-           r"(?:wide|high|tall))(?: ?(?:px|pixels?))?")
+           r"(?:wide|high|tall)|(?:an? )?square)(?: ?(?:px|pixels?))?")
 _IMAGE = "jpg jpeg png webp bmp tif tiff gif photo photos picture pictures pic pics image images"
 _ANY = f"pdf pdfs {_IMAGE} jpgs jpegs pngs webps screenshot screenshots scan scans heic"
 _NONE = {"size": "", "under": "", "to": ""}
@@ -192,8 +191,9 @@ def _newest(words: str, folder: Path | None, kinds: set[str], ctx) -> list[Path]
     return sorted(files, key=came)[-(_number(count[1]) if count else 1):]
 
 
-def _called(name: str, folder: Path | None, ctx) -> Path:
-    """The one file with this name, in the folder that was said or wherever it is."""
+def _called(name: str, folder: Path | None, ctx, allowed: set[str]) -> Path:
+    """The one file with this name, in the folder that was said or wherever it is. "my cv" without
+    its ending is enough."""
     from reflex.tools.files import walk
 
     if re.search(r"[\\/]", name):
@@ -203,13 +203,16 @@ def _called(name: str, folder: Path | None, ctx) -> Path:
     shorter = re.sub(r"^(?:(?:the|my) )?(?:(?:file|photo|picture|image|pdf) )?", "", name,
                      flags=re.I)
     for wanted in dict.fromkeys((name.casefold(), shorter.casefold())):
+        def is_it(file: Path, wanted=wanted) -> bool:
+            return file.name.casefold() == wanted or (
+                file.stem.casefold() == wanted and file.suffix.lower() in allowed)
+
         found = [f for base in ([folder] if folder else _home_folders(ctx))
-                 if (f := base / wanted).is_file() or (f := next(
-                     (e for e in base.iterdir() if e.name.casefold() == wanted), f)).is_file()]
+                 for f in base.iterdir() if is_it(f) and f.is_file()]
         if not found and folder is None:
             until = time.monotonic() + LOOK
             for file in walk(ctx.home):
-                if file.name.casefold() == wanted:
+                if is_it(file):
                     found.append(file)
                 elif time.monotonic() > until:
                     break
@@ -247,9 +250,15 @@ def find_files(said: list[str] | str, ctx, allowed: set[str]) -> list[Path]:
             continue
         named = [(m[1].strip('"'), _place(m[2], ctx)) for m in re.finditer(
             rf"(?:^|{_NEXT})({_NAME})({_PLACE})?(?={_NEXT}|$)", words, re.I)]
+        if not named and len(names := re.split(_NEXT, words, flags=re.I)) > 1:
+            try:  # "my cv and my cover letter"
+                files += [_called(name, None, ctx, allowed) for name in names]
+                continue
+            except Cannot:  # one file with an "and" in its name?
+                pass
         for name, folder in named or [(words, None)]:
             # "a.pdf and b.pdf in Documents": both are there
-            files.append(_called(name, folder or named and named[-1][1], ctx))
+            files.append(_called(name, folder or named and named[-1][1], ctx, allowed))
     files = list(dict.fromkeys(files))
     for file in files:
         if file.suffix.lower() not in allowed:
@@ -357,7 +366,8 @@ def change(file: Path, size: str = "", limit: int = 0, to: str = "",
     from PIL import Image, ImageOps
 
     wide = high = 0
-    if size:
+    square = "square" in size.lower()
+    if size and not square:
         if found := re.fullmatch(r"(\d+)\D+?(\d+)(?: ?p\w*)?", size.strip()):
             wide, high = int(found[1]), int(found[2])
         elif found := re.fullmatch(r"(\d+)\D*?(wide|high|tall|width|height|)", size.strip(), re.I):
@@ -393,6 +403,8 @@ def change(file: Path, size: str = "", limit: int = 0, to: str = "",
                             icc_profile=im.info.get("icc_profile"))
             return out.getvalue(), to, ""
         im = _upright(im, 2 * max(wide, high), clear=to != "jpg")
+        if square:
+            wide = high = min(im.size)
         if wide and high:
             if (enough := im.width / im.height / (wide / high)) and not 0.98 < enough < 1.02:
                 notes.append("white added, nothing cut off" if whole else
@@ -484,6 +496,8 @@ def join(files: list[Path], limit: int = 0, cancelled: Callable[[], bool] = lamb
         left = limit * 0.97 - sum(f.stat().st_size for f in files if f not in photos)
         if (budget := int(left / len(photos)) - 1500) < 8000:
             raise Cannot(f"{len(files)} files do not fit in {shown(limit)}")
+    from concurrent.futures import ThreadPoolExecutor
+
     with ThreadPoolExecutor(AT_ONCE) as pool:
         sheets = dict(zip(photos, pool.map(
             lambda f: [] if cancelled() else _sheets(f, budget), photos), strict=True))
@@ -621,6 +635,8 @@ def _tight(im, inches: float, level: tuple[int, int]) -> bytes:
 
 
 def _packed(source: Path | bytes, level: tuple[int, int], cancelled: Callable[[], bool]) -> bytes:
+    from concurrent.futures import ThreadPoolExecutor
+
     with _PDFIUM, ThreadPoolExecutor(AT_ONCE) as pool:
         pdf = _open(source)
         pages = list(pdf)

@@ -48,13 +48,16 @@ _ORDERS = {  # what a part of the request may start with -> the tools that do it
     r"(?:back ?up|(?:make|create|take) an? (?:copy|backup))(?! (?:folder|file))":
         {"files.copy", "files.zip"},
     r"rename": {"files.rename", "files.move", "files.copy"},
-    r"delete|trash|erase": {"files.trash", "files.delete", "pdf.pages", "photos.change"},
+    r"(?:delete|trash|erase)(?!.*\b(?:pages?|location|gps|metadata)\b)":
+        {"files.trash", "files.delete"},
+    r"(?:delete|trash|erase)(?=.*\b(?:pages?|location|gps|metadata)\b)":
+        {"files.trash", "files.delete", "pdf.pages", "photos.change"},
     r"mute|unmute": {"settings.mute"},
     r"split": {"data.split", "pdf.pages"},
     r"train": {"data.train"},
-    r"fix|correct": {"files.write_text", "settings.mute", "settings.set_bluetooth",
-                     "settings.set_brightness", "settings.set_dark_mode", "settings.set_power_mode",
-                     "settings.set_volume", "settings.set_wifi"},
+    r"fix|correct": {"files.write_text", "files.shrink", "photos.change", "settings.mute",
+                     "settings.set_bluetooth", "settings.set_brightness", "settings.set_dark_mode",
+                     "settings.set_power_mode", "settings.set_volume", "settings.set_wifi"},
     r"append|add(?=(?: (?:an?|the|another|new|this))* (?:lines?|rows?|columns?|\"\"))":
         {"files.write_text"},
     r"run (?:it|them)": {"data.predict"},  # a model on new rows; never a download

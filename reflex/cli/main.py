@@ -532,7 +532,8 @@ def _skills(ui: Display, agent, args) -> int:
             color = {"builtin": "grey", "candidate": "yellow", "active": "green",
                      "demoted": "red"}[s.state]
             rows.append([s.name, ui.c(s.state, color), str(s.runs),
-                         f"{s.median_ms:.0f}" if s.median_ms else "-", s.triggers[0][:60]])
+                         f"{s.median_ms:.0f}" if s.median_ms else "-",
+                         "".join(s.triggers[:1])[:60]])
         ui.table(["name", "state", "runs", "median ms", "trigger"], rows)
         return EXIT_OK
     if action == "show":

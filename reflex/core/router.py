@@ -44,7 +44,7 @@ from reflex.core.planner import Planner, cannot_do, without_save
 from reflex.core.schemas import EpisodeResult, Plan, Risk, Step
 from reflex.core.treat import treat
 from reflex.core.unclear import point_at, question
-from reflex.core.validate import INNER_RE, READ_ONLY
+from reflex.core.validate import INNER_RE, MAKES_COPIES, READ_ONLY
 from reflex.everyday import everyday
 from reflex.learning.compiler import compile_run, learned_wrong
 from reflex.llm.client import LLMClient
@@ -478,7 +478,7 @@ class Router:
         A trimmed plan is checked even if it only reads: the dropped step may have been the
         model's way of faking a request that no tool can do.
         """
-        reads = all(s.tool in READ_ONLY for s in plan.steps)
+        reads = all(s.tool in READ_ONLY | MAKES_COPIES for s in plan.steps)
         if self.llm.provider != "ollama" or (reads and not trimmed) or only_apps(request):
             return None
         with timer.stage("check"):

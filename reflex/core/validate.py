@@ -38,6 +38,8 @@ READ_ONLY = frozenset({
     "files.read_text", "info.clock", "info.ip_address", "info.system", "info.top_processes",
     "pc.check",
     "power.battery", "settings.get_volume", "settings.read", "web.read"})
+# These only make new files, and the answer names them: a second look costs more than it saves.
+MAKES_COPIES = frozenset({"files.shrink", "pdf.join", "pdf.pages", "photos.change"})
 
 
 class PlanError(ValueError):

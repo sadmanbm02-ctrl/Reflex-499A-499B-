@@ -47,6 +47,11 @@ class Adapter(ABC):
         """Structured state for the planner (cheap: no screenshots)."""
         return {}
 
+    def facts(self, area: str) -> dict[str, Any]:
+        """What the PC Doctor measures for "internet", "sound" or "slow"; reflex/checkup.py
+        says what it means. Nothing is changed, and None means "could not be measured"."""
+        raise NotSupported("Reflex cannot look for the cause of this on this system yet.")
+
     def app_names(self) -> list[str]:
         """App names apps.open understands for sure (others may work too).
 
@@ -119,6 +124,13 @@ class Adapter(ABC):
 
     @abstractmethod
     def set_wifi(self, enabled: bool) -> None: ...
+
+    def get_proxy(self) -> bool:
+        raise NotSupported("Reflex cannot change the proxy on this system yet.")
+
+    def set_proxy(self, enabled: bool) -> None:
+        """Use the proxy server that is stored in the settings, or not."""
+        raise NotSupported("Reflex cannot change the proxy on this system yet.")
 
     def get_bluetooth(self) -> bool:
         raise NotSupported("Reflex cannot see a Bluetooth adapter here.")

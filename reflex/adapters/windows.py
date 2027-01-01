@@ -4,8 +4,8 @@ Windows 11 adapter - native routes from proposal Table 5.
     volume / mute   -> pycaw (Core Audio)            [pip install -e ".[windows]"]
     brightness      -> WMI through PowerShell
     dark mode       -> HKCU theme registry keys (winreg, built into Python)
-    Wi-Fi           -> netsh (may need an administrator prompt)
-    Bluetooth       -> WinRT radio API through PowerShell
+    Wi-Fi, Bluetooth -> WinRT radio API through PowerShell (the switches next to the clock)
+    PC Doctor       -> wlanapi, iphlpapi, wininet, ntdll (adapters/win32_facts.py)
     power mode      -> powrprof.dll (the slider in Settings > Power)
     windows         -> user32 (adapters/win32_windows.py)
     sleep, shutdown -> powrprof.dll / shutdown.exe, never forced
@@ -38,7 +38,7 @@ _POWER_MODES = {"saver": "961cc777-2547-4f9d-8174-7d86181b8a7a",
                 "performance": "ded574b5-45a0-4f42-8737-46345c09c238"}
 
 # Windows PowerShell can only wait for a WinRT call through this .NET helper.
-_BLUETOOTH = r"""
+_RADIO = r"""
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
 $asTask = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {
@@ -50,10 +50,11 @@ function Wait-Op($op, $type) {
 [Windows.Devices.Radios.Radio, Windows.System.Devices, ContentType=WindowsRuntime] | Out-Null
 $radio = Wait-Op ([Windows.Devices.Radios.Radio]::GetRadiosAsync()) `
   ([System.Collections.Generic.IReadOnlyList[Windows.Devices.Radios.Radio]]) |
-  Where-Object { $_.Kind -eq 'Bluetooth' } | Select-Object -First 1
+  Where-Object { $_.Kind -eq $env:REFLEX_RADIO } | Select-Object -First 1
 if ($radio -and $env:REFLEX_STATE) {
-  Wait-Op ($radio.SetStateAsync($env:REFLEX_STATE)) `
-    ([Windows.Devices.Radios.RadioAccessStatus]) | Out-Null }
+  $answer = Wait-Op ($radio.SetStateAsync($env:REFLEX_STATE)) `
+    ([Windows.Devices.Radios.RadioAccessStatus])
+  if ($answer -ne 'Allowed') { 'refused'; exit } }
 if ($radio) { $radio.State }
 """
 
@@ -240,34 +241,79 @@ class WindowsAdapter(Adapter):
             winreg.SetValueEx(key, "AppsUseLightTheme", 0, winreg.REG_DWORD, light)
             winreg.SetValueEx(key, "SystemUsesLightTheme", 0, winreg.REG_DWORD, light)
 
-    # -- Wi-Fi (netsh) ----------------------------------------------------------------
+    # -- Wi-Fi, Bluetooth, proxy --------------------------------------------------------
+    def _radio(self, kind: str, name: str, state: str = "") -> str:
+        out = _powershell(_RADIO, env={"REFLEX_RADIO": kind, "REFLEX_STATE": state})
+        if not out:
+            raise NotSupported(f"This computer has no {name} adapter that Windows can see. It "
+                               "may be disabled in the Windows settings.")
+        if (answer := out.splitlines()[-1].strip()) == "refused":
+            raise NotSupported(f"Windows does not let programs switch {name}: see Settings > "
+                               "Privacy & security > Radios.")
+        return answer
+
     def get_wifi(self) -> bool:
-        out = run_cmd(["netsh", "interface", "show", "interface", "name=Wi-Fi"], check=False)
-        return "Enabled" in out
+        from reflex.adapters import win32_facts
+
+        if (on := win32_facts.wifi()) is None:
+            raise NotSupported("This computer has no Wi-Fi adapter that Windows can see. It may "
+                               "be disabled in the Windows settings.")
+        return on
 
     def set_wifi(self, enabled: bool) -> None:
-        state = "enabled" if enabled else "disabled"
-        # Needs an elevated prompt on most machines; UAC is handed back to the user.
-        try:
-            run_cmd(["netsh", "interface", "set", "interface", "name=Wi-Fi", f"admin={state}"])
-        except RuntimeError as exc:
-            if "elevation" not in str(exc):
-                raise
-            raise NotSupported("Turning Wi-Fi on or off needs administrator rights: run "
-                               "Reflex as administrator, or use Windows Settings.") from exc
-
-    # -- Bluetooth / power mode ---------------------------------------------------------
-    def _bluetooth(self, state: str = "") -> str:
-        out = _powershell(_BLUETOOTH, env={"REFLEX_STATE": state})
-        if not out:
-            raise NotSupported("This computer has no Bluetooth adapter that Windows can see.")
-        return out.splitlines()[-1].strip()
+        self._radio("WiFi", "Wi-Fi", "On" if enabled else "Off")
 
     def get_bluetooth(self) -> bool:
-        return self._bluetooth() == "On"
+        return self._radio("Bluetooth", "Bluetooth") == "On"
 
     def set_bluetooth(self, enabled: bool) -> None:
-        self._bluetooth("On" if enabled else "Off")
+        self._radio("Bluetooth", "Bluetooth", "On" if enabled else "Off")
+
+    def get_proxy(self) -> bool:
+        from reflex.adapters import win32_facts
+
+        return win32_facts.proxy_settings()["on"]
+
+    def set_proxy(self, enabled: bool) -> None:
+        from reflex.adapters import win32_facts
+
+        win32_facts.set_proxy(enabled)
+
+    # -- PC Doctor: what reflex/checkup.py decides on -----------------------------------
+    def facts(self, area: str) -> dict[str, Any]:
+        from reflex import probes
+        from reflex.adapters import win32_facts
+        from reflex.adapters.shared import disk_facts
+
+        if area == "internet":
+            proxy = win32_facts.proxy_settings()
+            return {**probes.network(proxy["server"] if proxy["on"] else "",
+                                     {"wifi": win32_facts.wifi, "way_out": win32_facts.way_out}),
+                    "script": proxy["script"]}
+        if area == "sound":
+            return self._sound()
+        battery = self.battery()
+        return {**win32_facts.load(), **disk_facts(Path.home()),
+                "power_mode": self.get_power_mode(),
+                "plugged_in": battery is None or battery["plugged_in"]}
+
+    def _sound(self) -> dict[str, Any]:
+        try:
+            from comtypes import COMError  # type: ignore
+            from pycaw.pycaw import AudioUtilities  # type: ignore
+        except ImportError as exc:
+            raise NotSupported("Volume control needs: pip install pycaw comtypes") from exc
+        _init_com()
+        try:
+            speakers = AudioUtilities.GetSpeakers()
+        except COMError:  # "element not found": nothing is connected
+            speakers = None
+        if speakers is None:
+            return {"device": "", "muted": None, "volume": None}
+        return {"device": getattr(speakers, "FriendlyName", None) or "the standard device",
+                "muted": self.get_muted(), "volume": self.get_volume()}
+
+    # -- power mode ---------------------------------------------------------------------
 
     def get_power_mode(self) -> str:
         import ctypes

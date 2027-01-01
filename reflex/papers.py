@@ -56,6 +56,9 @@ _AMOUNT = re.compile(r"\b(?:total|subtotal|amount|sum|price|cost|paid|balance|ne
                      r"gst|tip|discount|fee|charge|due|deposit|cash|change|service|rounding)s?"
                      # "tax" and "tax in taka", but not "tax number"
                      r"(?=$|\s*\(|\s+(?:in|per)\b)", re.I)
+# "seller", but not "seller address": without a word about it the address came along
+_NAME = re.compile(r"\b(?:shop|store|seller|vendor|supplier|company|merchant|restaurant|customer|"
+                   r"client|buyer|payee|issuer)(?: name)?$", re.I)
 Read = Callable[["Paper", str, dict], dict]  # (paper, question, schema) -> the answer
 
 
@@ -243,8 +246,10 @@ def date(text: str | None, month_first: bool = False) -> tuple[dt.date | None, s
         d, mo = (b, a) if order == "month" or (order == "unclear" and month_first) else (a, b)
     else:
         return None, ""
+    if y < 100:  # "96" is 1996, but a due date can be some years ahead
+        y += 2000 if y <= dt.date.today().year - 1980 else 1900
     try:
-        return dt.date(y + 2000 if y < 100 else y, mo, d), order
+        return dt.date(y, mo, d), order
     except ValueError:
         return None, ""
 
@@ -273,12 +278,14 @@ def total_check(total: Decimal, amounts: dict[str, list[Decimal]]) -> tuple[bool
         choices.append([(name, Decimal(0)), *((name, v) for v in made if v)])
 
     def fits(off: Decimal, used: dict) -> bool:
-        """A shop may round without saying so: to five cents, to whole numbers, or the tax it
-        worked out. Any other difference, or one beside a printed rounding, is a mistake."""
+        """A shop may round without saying so: to five cents, to whole numbers, the tax it worked
+        out, or every line by itself (one cent). Any other difference, or one beside a printed
+        rounding, is a mistake."""
         if not off or amounts.get("rounding"):
             return not off
         if total.as_tuple().exponent < 0:
-            return off <= Decimal("0.05") and total % Decimal("0.05") == 0
+            return (off <= Decimal("0.05") and total % Decimal("0.05") == 0
+                    or off == Decimal("0.01") and "item" in used and len(items) > 1)
         return off < 1 or off == 1 and bool({"tax", "service", "discount"} & set(used))
 
     sums = []
@@ -331,7 +338,7 @@ def _paid(rows: list[tuple[str, str, Decimal]]) -> list[tuple[str, str, Decimal]
         totals = [v for w, _, v in named if w == "total"]
         if what == "total" and totals and abs(value) * 100 < max(totals):
             continue  # "total items: 7", or the total of an empty tax table
-        if what in ("subtotal", "other") and (value == paid or any(
+        if what in ("subtotal", "other") and value not in totals and (value == paid or any(
                 w == "rounding" and v and abs(t - value) == abs(v)
                 for w, _, v in named for t in totals)):
             what = "total"
@@ -417,11 +424,13 @@ def question(columns: list[str]) -> tuple[str, dict]:
     props: dict = dict.fromkeys(rest, {"type": ["string", "null"]})
     ask = []
     if rest:
-        ask.append("Copy these from the paper: " + ", ".join(f'"{c}"' for c in rest) + ".")
+        ask.append("Copy these from the paper: " + ", ".join(
+            f'"{c}"' + " (only the name)" * bool(_NAME.search(c)) for c in rest) + ".")
     if parts or any(kind(c) == "amount" for c in rest):
         ask.append(f'Copy into "{LINES}" every line of the paper that has an amount at its end, '
                    "from top to bottom, one entry per line: the amount, then one word for what it "
-                   "is. The words:\n"
+                   "is. Only a line with the sum before tax, the tax and the total side by side "
+                   "gets three entries. The words:\n"
                    "item: something bought, the amount for all pieces of that line together\n"
                    + "\n".join(f"{name}: {words}" for name, words in PARTS.items())
                    + "\nother: anything else")

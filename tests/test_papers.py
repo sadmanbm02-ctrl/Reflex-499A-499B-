@@ -57,6 +57,7 @@ def test_the_paper_shows_which_sign_is_before_the_cents(amounts, mark):
     ("03/04/2024", (2024, 4, 3), "unclear"), ("05/05/2024", (2024, 5, 5), ""),
     ("15 Mar 2024", (2024, 3, 15), ""), ("March 5th, 2024", (2024, 3, 5), ""),
     ("5-MAR-24", (2024, 3, 5), ""), ("1.3.24", (2024, 3, 1), "unclear"),
+    ("31/12/96", (1996, 12, 31), "day"), ("1 Jun 30", (2030, 6, 1), ""),
     ("date: 07 08 2023", (2023, 8, 7), "unclear"), ("31/02/2024", None, ""),
     ("Dec 2024", None, "")])
 def test_dates(text, day, order):
@@ -87,7 +88,10 @@ def test_the_total_is_compared_with_the_other_amounts():
     assert check("30", item=["16.50", "13.25"])[0], "and to whole numbers"
     assert check("50000", subtotal="45455", tax="4546") == (
         True, "total adds up (subtotal + tax, 1 rounded)"), "or only the tax is"
-    for total, items in [("29.96", ["9.99"] * 3), ("29500", ["16500", "13001"])]:
+    assert check("36651.71", item=["16955.63", "19696.09"]) == (
+        True, "total adds up (2 items, 0.01 rounded)"), "or every line with its tax"
+    for total, items in [("29.99", ["9.99"] * 3), ("29500", ["16500", "13001"]),
+                         ("9.98", ["9.99"])]:
         assert check(total, item=items)[0] is False, "no shop rounds like this: a misread digit"
 
 
@@ -152,6 +156,9 @@ def test_the_amount_really_paid_is_the_total_whatever_the_model_called_it():
                   change="28.80") == ([D("21.20")], "checked: total fits cash - change")
     assert judged(["total"], other="33.90", item=["20.00", "13.92"], total="33.92",
                   rounding="0.02")[0] == [D("33.92")], "above the total it is something else"
+    assert judged(["total"], item="80.91", total=["80.91", "80.90"], rounding="-0.01",
+                  subtotal="80.91") == (
+        [D("80.90")], "checked: total adds up (subtotal + rounding)"), "a tax table comes last"
 
 
 def test_a_very_long_paper_says_that_it_was_cut():
@@ -182,7 +189,8 @@ def test_only_what_the_columns_need_is_asked():
     assert schema["required"] == ["shop", "date"] and "subtotal" not in words
     words, schema = question(["shop", "total", "vat", "deposit"])
     assert schema["required"] == ["shop", "deposit", papers.LINES], "the long list comes last"
-    assert words.startswith('Copy these from the paper: "shop", "deposit".\n')
+    assert words.startswith('Copy these from the paper: "shop" (only the name), "deposit".\n')
+    assert '"seller address", "seller" (only the name)' in question(["seller address", "seller"])[0]
     assert question(["price"])[1]["required"] == [papers.LINES]
 
 

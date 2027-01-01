@@ -398,8 +398,9 @@ def judge(paper: Paper, columns: list[str], got: dict) -> None:
             if (m := re.fullmatch(r"(.+) (\w+)", row))]
     if len(rows) >= ROWS:
         paper.problems.append(f"too long: only its first {ROWS} amounts were read")
-    mark = decimal_mark([a for what, a in rows if what != "other"]  # "1.00" can be a count
-                        + [v for c, v in named.items() if kind(c) == "amount"])
+    written = ([a for what, a in rows if what != "other"]  # "1.00" can be a count
+               + [v for c, v in named.items() if kind(c) == "amount"])
+    mark = decimal_mark(written)
     printed: dict[str, list[str]] = {}
     amounts: dict[str, list[Decimal]] = {}
     for what, string, value in _paid([(what, a, value) for what, a in rows
@@ -412,6 +413,10 @@ def judge(paper: Paper, columns: list[str], got: dict) -> None:
             and (m := re.search(rf"{re.escape(mark)}(\d+)$", d["digits"]))}
     if 3 in ends and len(ends) > 1:
         paper.problems.append(f"amounts written in two ways: {', '.join(ends.values())}")
+    real = [a for a in written if re.search("[1-9]", a or "")]
+    if ends.keys() == {3} and real and not decimal_mark(real):
+        # only a zero shows the mark; "-" was once read as "0.000", and 26.250 became 26.25
+        paper.problems.append(f"{real[-1]}: thousands or cents?")
 
     good, used = None, {}
     totals = dict.fromkeys(amounts.get("total", []))

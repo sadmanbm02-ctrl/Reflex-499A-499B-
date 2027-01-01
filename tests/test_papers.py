@@ -315,6 +315,15 @@ def test_a_doubtful_photo_gets_a_closer_look_at_the_paper_alone(photo):
     assert check()[0] == wrong, "the paper was not found: the first look has to do"
 
 
+def test_a_zero_alone_does_not_decide_between_thousands_and_cents():
+    paper = Paper(Path("a.jpg"))
+    judge(paper, ["total"], got(item=["1.250", "25.000"], tax="0.000", total="26.250"))
+    assert "26.250: thousands or cents?" in paper.problems
+    paper = Paper(Path("a.jpg"))  # a price below one shows it
+    judge(paper, ["total"], got(item=["1.250", "0.750"], tax="0.000", total="2.000"))
+    assert paper.cells["total"] == 2 and not paper.problems
+
+
 def test_two_looks_that_read_different_things_say_so(photo):
     """On a real bill the first look read the right date and the closer look another one."""
     looks = []

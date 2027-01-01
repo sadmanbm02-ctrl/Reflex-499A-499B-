@@ -80,8 +80,8 @@ def build_parser() -> argparse.ArgumentParser:
     listen.add_argument("--check", action="store_true",
                         help="read 20 sentences aloud and see how well you are heard")
 
-    p = sub.add_parser("gui", help="open the window (same agent, one long-lived process)")
-    p.add_argument("--classic", action="store_true",
+    window = sub.add_parser("gui", help="open the window (same agent, one long-lived process)")
+    window.add_argument("--classic", action="store_true",
                    help="the plain Tkinter window, also used when PySide6 is not installed")
     sub.add_parser("undo", help="reverse the last task")
 

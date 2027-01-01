@@ -2,9 +2,10 @@
 Rules: "whenever a PDF lands in Downloads, move it to Documents/PDFs".
 
 One thing can start a rule, a new file in a folder, and the list of what it may do is closed:
-move it, copy it, tell you, or two of these. The sentence is read by patterns, not by a model,
-so the question before a rule is added says exactly what will happen each time, and the rule
-itself never waits for a model. Rules work while the window or ``reflex watch`` is open;
+move it, copy it, add it to a table, tell you, or two of these. The sentence is read by patterns,
+not by a model, so the question before a rule is added says exactly what will happen each time.
+Only a rule about receipts or a table waits for a model: that one reads. Rules work
+while the window or ``reflex watch`` is open;
 nothing stays behind in the background.
 """
 
@@ -26,10 +27,14 @@ from reflex.tools.files import CATEGORIES
 LOOK_EVERY = 0.25  # seconds between two looks at the folders
 QUIET = 0.5  # a file is complete when it stayed the same this long and nobody writes to it
 AT_ONCE = 20  # files in one run, so that a typed request never waits long
+READ_AT_ONCE = 4  # the same for papers, which take about two seconds each
+AGAIN = 600  # seconds until a file is tried again that could not be read, at most TRIES times
+TRIES = 3
 MOST, MINUTES = 100, 10  # more files than this in that time: something is wrong, pause
 
-ONLY = ('A rule starts when a new file lands in a folder, and it can move the file, copy it or '
-        'tell you. For example: "whenever a PDF lands in Downloads, move it to Documents/PDFs".')
+ONLY = ('A rule starts when a new file lands in a folder, and it can move the file, copy it, '
+        'add it to a table or tell you. For example: "whenever a PDF lands in Downloads, move it '
+        'to Documents/PDFs".')
 # what programs write while a file is not complete, and files that are nobody's documents
 _UNFINISHED = (".crdownload", ".part", ".partial", ".tmp", ".download", ".opdownload")
 _NOT_YOURS = {"desktop.ini", "thumbs.db"}
@@ -63,7 +68,22 @@ _EVENTS = (
 )
 _IT = (r"(?:it|them|that|this|those|(?:the|that|this|those|each|every) (?:new )?"
        r"[\w.]+(?: files?)?)")
+_PAPER = r"(?:receipt|invoice|bill|scan|paper|file|pdf|photo|picture|image|document)s?"
+_ONE = (rf"(?:it|them|that|this|those|(?:the|that|this|those|each|every) (?:new )?{_PAPER}"
+        r"(?: files?)?|an? (?:new )?(?:row|line|entry)(?: for (?:it|them|that))?)")
+_ADD = r"(?:add|append|put|enter|log|record|write|save|list|collect)(?: down)?"
+_TABLE = (r"(?:(?:the|my|an?|one) )?(?:"
+          r"(?:(?:excel |csv )?(?:file|table|sheet|spread ?sheet|list) (?:called |named )?)?"
+          r'(?P<file>"[^"]+\.(?:xlsx|csv)"|(?:[^\s"]+ slash )*(?:[\w&-]+ ){0,2}[^\s"]+\.'
+          r"(?:xlsx|csv))|(?:(?P<named>(?!excel\b|csv\b|new\b)[\w&-]+) )?"
+          r"(?:excel(?: file| table| sheet| list)?|table|spread ?sheet|sheet|list|csv file))"
+          rf"(?: (?:in|inside|on) (?P<in>{_PLACE}))?")
+# what a table holds of each paper if neither the sentence nor the table says it
+_USUAL = {"receipt": ["shop", "date", "total"], "invoice": ["company", "date", "total"],
+          "bill": ["company", "date", "total"]}
 _ACTIONS = (
+    ("add", rf"(?:{_ADD}(?: {_ONE}| the (?P<some>.+?))|(?:{_ADD}|copy|type|extract) (?:its|their) "
+            rf"(?P<columns>.+?))(?: down)? {_IN} {_TABLE}"),
     ("copy", rf"(?:copy|back ?up) {_IT}(?: over)? {_IN} (?P<to>.+)"),
     ("copy", rf"(?:put|save|keep|make) (?:a|one) (?:copy|backup)(?: of {_IT})? {_IN} (?P<to>.+)"),
     ("move", rf"(?:move|put|send|sort|file|drop|place) {_IT}(?: over| away)? {_IN} (?P<to>.+)"),
@@ -73,8 +93,9 @@ _ACTIONS = (
 )
 # "every time I save a file it crashes" is a complaint, "..., delete it" is an order
 _ORDERS = (r"(?:please |always |automatically )?(?:add|append|back ?up|close|compress|convert|copy|"
-           r"create|delete|download|e?mail|extract|file|let|lock|make|move|mute|notify|open|play|"
-           r"print|put|read|remind|remove|rename|resize|run|save|scan|send|set|share|show|sort|"
+           r"collect|create|delete|download|e?mail|enter|extract|file|let|list|lock|log|make|"
+           r"move|mute|notify|open|play|print|put|read|record|remind|remove|rename|resize|run|"
+           r"save|scan|send|set|share|show|sort|"
            r"start|summari[sz]e|tell|trash|translate|turn|unzip|upload|write|zip)\b")
 _MAYBE = re.compile(r"\b(?:when|every ?time|each time|any ?time|as soon as|rules?\b)", re.I)
 
@@ -88,19 +109,31 @@ class Rule:
     folder: str
     do: list[list[str]]  # [["move", "~/Documents/PDFs"], ["tell", ""]]
     name: str = ""  # a word the file's name must hold
+    columns: list[str] = field(default_factory=list)  # what the table gets to know of each paper
+
+    @property
+    def reads(self) -> bool:
+        """ "a receipt": a model has to look at each picture and PDF."""
+        return self.kind.split()[0] in _USUAL
+
+    @property
+    def slow(self) -> bool:
+        return self.reads or "add" in dict(self.do)
 
     def when(self) -> str:
         named = f' with "{self.name}" in its name' if self.name else ""
         return f"whenever a new {self.kind}{named} lands in {self.folder}"
 
     def then(self) -> str:
-        return " and ".join({"tell": "tell you"}.get(what, f"{what} it to {to}")
-                            for what, to in self.do)
+        what_of = f"its {_listed(self.columns)}" if self.columns else "it"
+        return " and ".join({"tell": "tell you", "add": f"add {what_of} to {to}"}.get(
+            what, f"{what} it to {to}") for what, to in self.do)
 
     def did(self, files: list[Path]) -> str:
         """The same after a run, for the person who did not watch."""
-        done = [f"{'moved' if what == 'move' else 'copied'} {{}} to {to}"
-                for what, to in self.do if what != "tell"] or [f"new in {self.folder}: {{}}"]
+        past = {"move": "moved", "copy": "copied", "add": "added"}
+        done = [f"{past[what]} {{}} to {to}" for what, to in self._in_order()] or [
+            f"new in {self.folder}: {{}}"]
         it = [names(files), "them" if len(files) > 1 else "it"]
         return " and ".join(text.replace("{}", it[i > 0], 1) for i, text in enumerate(done))
 
@@ -110,13 +143,18 @@ class Rule:
                 and low not in _NOT_YOURS and self.name.lower() in low
                 and (not self.suffixes or os.path.splitext(low)[1] in self.suffixes))
 
+    def _in_order(self) -> list[list[str]]:
+        """The table comes last: its links lead to where the files are then."""
+        return sorted((one for one in self.do if one[0] != "tell"), key=lambda d: d[0] == "add")
+
     def steps(self, files: list[Path]) -> list[Step]:
         """One step for each file and action, so that undo takes the files back together."""
         steps: list[Step] = []
+        places = []
         for path in files:
             at, before = str(path), []
-            for what, to in self.do:
-                if what == "tell":
+            for what, to in self._in_order():
+                if what == "add":
                     continue
                 step = Step(id=f"s{len(steps) + 1}", tool=f"files.{what}", after=before,
                             args={"sources": [at], "dest": to})
@@ -124,11 +162,21 @@ class Rule:
                     at = f"${step.id}.paths.0"
                 before = [step.id]
                 steps.append(step)
+            places.append(at)
+        if table := dict(self.do).get("add"):
+            steps.append(Step(id=f"s{len(steps) + 1}", tool="files.to_table",
+                              after=[s.id for s in steps],
+                              args={"papers": places, "columns": self.columns, "dest": table,
+                                    "add": True}))
         if ["tell", ""] in self.do:
             steps.append(Step(id=f"s{len(steps) + 1}", tool="notify.send",
                               after=[s.id for s in steps],
                               args={"message": f"New in {self.folder}: {names(files)}"}))
         return steps
+
+
+def _listed(words: list[str]) -> str:
+    return " and ".join([", ".join(words[:-1]), words[-1]] if len(words) > 1 else words)
 
 
 def names(files: list[Path], most: int = 3) -> str:
@@ -151,6 +199,9 @@ def understand(request: str) -> Rule | str | None:
                     .split())
     text = re.sub(r"^(?:(?:please|from now on|(?:can|could) you|i want you to),? )+", "", text,
                   flags=re.I).rstrip(" .!?")
+    text = re.sub(r" dot (?=(?:xlsx|csv)\b)", ".", text, flags=re.I)  # as it is spoken
+    text = re.sub(r"\b(?:photo|picture|scan|image)s? of (?:an? |the |my )?"
+                  r"(?=(?:receipt|invoice|bill)s?\b)", "", text, flags=re.I)
     for event in _EVENTS:
         if found := re.fullmatch(rf"{_WHEN} {event}(?:,? then|,)? (?P<do>.+)", text, re.I):
             break
@@ -170,8 +221,46 @@ def understand(request: str) -> Rule | str | None:
     do = _actions(found["do"])
     if not do:
         return f'A rule cannot do this: "{found["do"]}". {ONLY}'
+    columns = [column for one in do for column in one[2:]]
+    do = [one[:2] for one in do]
+    if "add" in dict(do):
+        from reflex.papers import KINDS as PAPERS
+
+        if not (read := [s for s in kind[1] or sorted(PAPERS) if s in PAPERS]):
+            return f'I can add photos and PDFs to a table, but not a "{said["kind"]}".'
+        kind = ("PDF" if read == [".pdf"] else kind[0] if kind[1] else "photo or PDF"), read
+        what = kind[0].split()
+        do = [[one, to or f"~/Documents/{'papers' if len(what) > 1 else what[0] + 's'}.xlsx"]
+              if one == "add" else [one, to] for one, to in do]
     return Rule(*kind, folder=_path(said.get("folder") or "downloads"), do=do,
-                name=(said.get("name") or "").strip('"'))
+                name=(said.get("name") or "").strip('"'), columns=columns)
+
+
+def planned(text: str, ctx) -> Rule | str | None:
+    """Like ``understand``, and the rule knows what its table gets: the columns of the table that
+    is there, or those of the sentence, or the usual ones."""
+    rule = understand(text)
+    if not isinstance(rule, Rule) or not (to := dict(rule.do).get("add")):
+        return rule
+    if ctx.resolve(to).exists():
+        from reflex.papers import table_columns
+
+        try:
+            own = table_columns(ctx.resolve(to))
+        except ValueError as exc:
+            return f"I cannot add to {to}: {exc}."
+        if rule.columns and set(rule.columns) != set(own):
+            return (f"{to} has these columns: {_listed(own)}. Leave the columns out of your "
+                    "sentence, or name another table.")
+        rule.columns = own
+    rule.columns = rule.columns or _USUAL.get(rule.kind.split()[0], [])
+    if 1 <= len(rule.columns) <= 12:
+        return rule
+    return (f"What should I read from each {rule.kind}? Name 1 to 12 things, for example: add its "
+            f"company, date and total to {to}.")
+
+
+_SMALL = ("or", "and", "a", "an")
 
 
 def _files(said: str) -> tuple[str, list[str]] | None:
@@ -180,9 +269,18 @@ def _files(said: str) -> tuple[str, list[str]] | None:
     plain = len(words) > 1 and words[-1] in ("file", "files")
     if len(words) > 1 and words[-1] in ("file", "files", "document", "documents", "archive"):
         words.pop()
+    money = list(dict.fromkeys(w.removesuffix("s") for w in words if w not in _SMALL))
+    if money and set(money) <= set(_USUAL):
+        from reflex.papers import KINDS as PAPERS
+
+        return " or ".join(money), sorted(PAPERS)
     if len(words) != 1:
         return None
     word = words[0].lstrip(".")
+    if word.removesuffix("s") in ("scan", "paper"):
+        from reflex.papers import KINDS as PAPERS
+
+        return word.removesuffix("s"), sorted(PAPERS)
     if word in ("file", "files", "download", "downloads"):
         return "file", []
     known = {s[1:] for kinds in CATEGORIES.values() for s in kinds}
@@ -196,23 +294,47 @@ def _files(said: str) -> tuple[str, list[str]] | None:
 
 
 def _actions(said: str) -> list[list[str]]:
-    """'move it to Documents and tell me' -> [["move", "~/Documents"], ["tell", ""]], or []"""
+    """'move it to Documents and tell me' -> [["move", "~/Documents"], ["tell", ""]], or []. The
+    columns of a table follow after its path; no path: the usual one."""
     said = re.sub(r"^(?:please|always|automatically) | (?:please|automatically)$", "", said,
                   flags=re.I)
     for what, pattern in _ACTIONS:
-        if (found := re.fullmatch(pattern, said, re.I)) and (what == "tell" or _is_place(
+        if what == "add":
+            if not (found := re.fullmatch(pattern, said, re.I)):
+                continue
+            return [["add", _table(found), *_columns(found["some"] or found["columns"] or "")]]
+        elif (found := re.fullmatch(pattern, said, re.I)) and (what == "tell" or _is_place(
                 found["to"])):
             return [[what, "" if what == "tell" else _path(found["to"])]]
     for cut in re.finditer(r",? (?:and (?:then |also )?|then )", said, re.I):
         first, second = _actions(said[:cut.start()]), _actions(said[cut.end():])
-        if len(first) == len(second) == 1 and first != second:
+        if len(first) == len(second) == 1 and first != second and not (
+                first[0][0] == second[0][0] == "add"):
             return first + second
     return []
 
 
+def _table(found: re.Match) -> str:
+    """'my taxes table in Documents' -> '~/Documents/taxes.xlsx'; '' if it has no name."""
+    name = (found["file"] or (f"{found['named']}.xlsx" if found["named"] else "")).strip('"')
+    if re.search(r"[\\/]| slash ", name):
+        return _path(name)
+    return f"{_path(found['in'] or 'documents')}/{name or 'papers.xlsx'}" if (
+        name or found["in"]) else ""
+
+
+def _columns(said: str) -> list[str]:
+    """'shop, the date and total of the receipt' -> ["shop", "date", "total"]"""
+    said = re.sub(rf" (?:of|from|on) {_ONE}$", "", said, flags=re.I)
+    parts = (re.sub(r"^(?:the|its|their) ", "", p.strip().lower())
+             for p in re.split(r",? and |, ?| & ", said))
+    return list(dict.fromkeys(p for p in parts if p))
+
+
 def _is_place(said: str) -> bool:
     """A folder, or a plain name for one; not the rest of a longer order."""
-    return bool(re.fullmatch(_PLACE, said, re.I)
+    return not re.search(r"\.(?:xlsx|csv)\W*$", said, re.I) and bool(
+                re.fullmatch(_PLACE, said, re.I)
                 or re.fullmatch(r"(?:(?:the|my) )?[\w&-]+(?: [\w&-]+)?(?: folder)?", said, re.I)
                 and not re.search(r"\b(?:and|then)\b", said, re.I))
 

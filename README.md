@@ -102,10 +102,10 @@ All three use the same agent, the same skills, the same safety rules and the sam
 | | How | A request it has learned | A new request |
 |---|---|---|---|
 | **Command line** | `reflex "Mute the sound"`, `reflex shell`, or a list of requests from a pipe: `reflex run -` | 0.36 s | 1.07 s |
-| **Voice** | `reflex listen`, or hold `Ctrl+Alt+R` in any program while the window is open (Windows) | 0.06 s | 0.74 s |
+| **Voice** | Hold `Ctrl+Alt+R` in any program while the window is open (Windows), or `reflex listen` in a terminal | 0.06 s | 0.74 s |
 | **Window** | `reflex gui`: type, or hold `Ctrl+Space` and speak; Approve, Stop and Undo are buttons | 0.01 s | 0.68 s |
 
-Medians of the same seven requests in the sandbox, five of them new to Reflex, with `qwen3:8b` already loaded on our laptop (RTX 5070 Ti Laptop). The clock runs from Enter, or from letting go of the key, until Reflex has finished. On the command line about 0.3 s of it is the start of the program, which `reflex shell`, the key and the window do not pay each time. Voice needs one download of 488 MB and then works offline.
+Medians of the same seven requests in the sandbox, five of them new to Reflex, with `qwen3:8b` already loaded on our laptop (RTX 5070 Ti Laptop). The clock runs from Enter, or from letting go of the key, until Reflex has finished. On the command line about 0.3 s of it is the start of the program, which `reflex shell`, the key and the window do not pay each time. The times of the voice are those of the held key; `reflex listen` also starts the program, loads the speech model while you speak and waits for a short silence. Voice needs one download of 488 MB and then works offline.
 
 ---
 
@@ -226,7 +226,7 @@ New to the project? Start with [`HANDOFF.md`](HANDOFF.md).
 
 Global options go **before** the command: `--sandbox [DIR]`, `--provider auto|ollama|offline|openai_compat|anthropic`, `--config FILE`, `--no-color`, `-v`.
 
-Every command that shows something takes `--json`. Exit codes: `0` success, `1` failed, `2` blocked, declined, asked back or typed wrong. Scripts can rely on these.
+`run`, `listen`, `undo`, `history`, `skills`, `tools`, `habits`, `doctor`, `config` and `models` take `--json`. Exit codes: `0` success, `1` failed, `2` blocked, declined, asked back or typed wrong. Scripts can rely on these.
 
 Full reference: [`docs/CLI.md`](docs/CLI.md).
 

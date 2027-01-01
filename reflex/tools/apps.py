@@ -22,14 +22,18 @@ class AppArgs(BaseModel):
     name: str = Field(description="App name, e.g. 'calculator', 'firefox', 'vs code'")
 
 
-def _verify_open_app(args: AppArgs, result: ToolResult, ctx) -> bool:
-    # Real desktops start apps asynchronously: look again until it is there, for up to 3 s.
+def _becomes(running: bool, args: AppArgs, ctx) -> bool:
+    """Programs start and end in their own time: look again until it is so, for up to 3 s."""
     end = time.perf_counter() + 3
-    while not (there := ctx.adapter.is_app_running(args.name)) and not ctx.sandbox:
+    while not (so := ctx.adapter.is_app_running(args.name) == running) and not ctx.sandbox:
         if time.perf_counter() > end:
             break
         time.sleep(0.03)
-    if there:
+    return so
+
+
+def _verify_open_app(args: AppArgs, result: ToolResult, ctx) -> bool:
+    if _becomes(True, args, ctx):
         return True
     # Launchers such as gtk-launch may hand the app to another process name,
     # so on a real desktop a clean launch counts as success.
@@ -51,7 +55,7 @@ def open_app(args: AppArgs, ctx) -> ToolResult:
 
 
 def _verify_close_app(args: AppArgs, result: ToolResult, ctx) -> bool:
-    return not ctx.adapter.is_app_running(args.name)
+    return _becomes(False, args, ctx)
 
 
 def _not_running(args: AppArgs, ctx) -> str | None:
@@ -64,8 +68,6 @@ def close_app(args: AppArgs, ctx) -> ToolResult:
     closed = ctx.adapter.close_app(args.name)
     if not closed:
         return ToolResult(ok=False, message=f"{args.name} is not running")
-    if not ctx.sandbox:
-        time.sleep(0.5)  # give processes time to exit before verify reads back
     return ToolResult(output={"closed": closed}, message=f"closed {', '.join(closed)}")
 
 

@@ -211,6 +211,27 @@ Reflex looks for the cause, names it, offers one repair, and does it only after 
 
 `-y` does not answer for you when a program would be closed, or when you asked a question ("why is ...?"). It makes at most three repairs for one request, and closes at most one program. The exit code is 0 when all is well or repaired, 1 when a cause is left that you have to remove, and 2 after a no. It works on Windows, on Ubuntu and in practice mode. The whole table and its test are in [PC_DOCTOR.md](PC_DOCTOR.md).
 
+## Receipts and other papers into a table
+
+Name the folder with the photos, scans or PDFs, and say what you want from each paper:
+
+```powershell
+reflex "make an excel table of the receipts in my downloads with shop, date and total"
+```
+
+You get one row per paper: a link to the file, your columns, and a last column that says what was checked. A model on this computer reads the papers, and nothing is sent anywhere. The sums are done by code, never by the model. It needs `pip install -e ".[papers]"` and a model that reads pictures (`ollama pull qwen3.5:9b`); PDFs with text need no picture model.
+
+| The last column begins with | Meaning |
+|---|---|
+| `checked:` | Other amounts on the same paper lead to this total, for example the items plus the tax. What was compared is named. For a PDF with text, every value also has to be in that text. |
+| `not checked:` | Nothing on the paper to compare with. |
+| `look at this:` | The sum is off, a value is missing, a paper is there twice, or the file could not be read. The row is coloured and says why. |
+
+* **"hard to read: 19.98"** means that the model was not sure of a digit. A large photo or a scan then gets a second, closer look: Reflex finds the paper in the photo and reads only that part.
+* **Names are never checked**, because nothing on a paper proves them. Dates are checked only for being a date. When 03/04/2024 could be March or April, the other papers decide, and the last column says how it was read.
+* **Use the original photo.** In a very small copy a digit can be wrong without a warning.
+* JPG, PNG, WebP, BMP, TIFF and PDF work (the first three pages of a PDF); HEIC photos have to be saved as JPG first. The table can be `.xlsx` or `.csv`. An existing table is never overwritten, and `reflex undo` takes the new one away.
+
 ## Questions about the computer (CSE499B)
 
 | Ask about | For example | What the answer shows |

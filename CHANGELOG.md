@@ -2,7 +2,7 @@
 
 ## v1.1.0 (in work, branch `499B-peak`)
 
-Three ways to use Reflex, each as fast as we could make it. The models are those of 1.0.1. The planner knows one more tool (`pc.check`), and nothing here has been through the evaluation, so the scores belong to 1.0.1.
+Three ways to use Reflex, each as fast as we could make it. The models are those of 1.0.1. Unless a request needs one of the two new tools (`pc.check`, `files.to_table`), the planner gets the same instructions and the same grammar as in 1.0.1. The evaluation was not run again, so the scores belong to 1.0.1.
 
 - **Voice.** `reflex listen`, or hold a key in the window: speech becomes text on your own computer, offline, and is never saved. A spoken request replays a skill that was learned by typing. A voice can ask but never approve.
 - **A new window** (`reflex gui`). One line shows the run as it happens: time to the right, the rung of the ladder upwards. Approve, Stop and Undo are buttons and keys. `reflex gui --classic` is the old one.

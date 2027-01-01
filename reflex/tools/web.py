@@ -11,7 +11,6 @@ from __future__ import annotations
 import re
 import shutil
 import urllib.parse
-import urllib.request
 import uuid
 from html.parser import HTMLParser
 from pathlib import Path
@@ -67,6 +66,8 @@ def _open(url: str):
     url = full_address(url)
     if not url.startswith(("http://", "https://")):
         raise ValueError("Only http(s) addresses are allowed")
+    import urllib.request  # 40 ms, only for requests that go online
+
     request = urllib.request.Request(url, headers={"User-Agent": "reflex-desktop"})
     return urllib.request.urlopen(request, timeout=30)
 

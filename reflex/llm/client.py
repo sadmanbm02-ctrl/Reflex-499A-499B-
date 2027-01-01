@@ -26,19 +26,24 @@ repository. The default setup needs no key at all.
 
 from __future__ import annotations
 
+# urllib.request and http.client are imported where they are used: a learned request never
+# talks to a model, and they would cost it 40 ms.
 import base64
-import http.client
+import functools
 import json
 import os
 import time
-import urllib.error
-import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass, replace
+from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
 from reflex.config import LLMConfig
 from reflex.core.context import Cancelled
+
+if TYPE_CHECKING:
+    import urllib.error
+    import urllib.request
 
 
 class LLMError(RuntimeError):
@@ -277,6 +282,9 @@ class LLMClient:
         answers are retried after the wait the server asks for (or 2, 4, 8 s), and
         a timed-out call is tried again, at most ``max_retries`` times in all.
         Other errors are raised."""
+        import urllib.error
+        import urllib.request
+
         attempt = 0
         timeout = self.config.timeout_s if timeout is None else timeout
         retries = self.config.max_retries if retries is None else retries
@@ -318,6 +326,9 @@ class LLMClient:
     def _post_with_fallback(self, url: str, headers: dict, make_body, server: str) -> dict:
         """POST ``make_body()``. If the server rejects the optional fields (JSON mode,
         thinking settings) with a 400, repeat once without them."""
+        import http.client
+        import urllib.error
+
         while True:
             try:
                 return self._request_json(url, headers, make_body())
@@ -401,7 +412,7 @@ class LLMClient:
         model = self.config.ollama_model
         try:
             data = self._request_json(self._ollama_url("/api/tags"), {}, timeout=1.5, retries=0)
-        except (urllib.error.URLError, TimeoutError, OSError, ValueError):
+        except (OSError, ValueError):  # URLError and TimeoutError are OSErrors
             return False, (f"Ollama is not running at {self.config.ollama_host} "
                            "(install it from https://ollama.com, then start it)")
         have = {m.get("name", "") for m in data.get("models", [])}
@@ -428,6 +439,8 @@ class LLMClient:
         # ("think": false would add an empty thinking block after it): 120 ms instead of 400.
         alone = {**body, "messages": body["messages"][:1], "think": True}
         alone.pop("format", None)
+        import urllib.error
+
         t0 = time.perf_counter()
         try:
             data = self._request_json(url, {}, alone, timeout=timeout, retries=0)
@@ -496,6 +509,8 @@ class LLMClient:
     # ------------------------------------------------------------------ #
     def list_models(self) -> list[str]:
         """Models the server offers (``reflex models``): the ones Ollama has downloaded."""
+        import urllib.error
+
         try:
             if self.provider == "ollama":
                 data = self._request_json(self._ollama_url("/api/tags"), {})
@@ -520,13 +535,20 @@ def _retry_after(exc: urllib.error.HTTPError) -> float | None:
     except (TypeError, ValueError, AttributeError):
         return None
 
-_DIRECT = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+@functools.cache
+def _direct():
+    import urllib.request
+
+    return urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
 def local_urlopen(request: urllib.request.Request, timeout: float):
     """urlopen, but a server on this computer is never reached through a proxy: the request
     (and for rung R3 the picture of the screen) would leave the machine."""
+    import urllib.request
+
     local = urlsplit(request.full_url).hostname in ("127.0.0.1", "localhost", "::1")
     if local and urllib.request.getproxies():
-        return _DIRECT.open(request, timeout=timeout)
+        return _direct().open(request, timeout=timeout)
     return urllib.request.urlopen(request, timeout=timeout)

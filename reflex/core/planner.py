@@ -16,8 +16,7 @@ import json
 import re
 import uuid
 from dataclasses import dataclass, field
-from importlib import resources
-from pathlib import PurePath
+from pathlib import Path, PurePath
 from typing import Any
 
 from pydantic import ValidationError
@@ -516,6 +515,10 @@ def _ui_steps(actions: list[dict], snapshot: dict, request: str) -> list[Step]:
     return steps
 
 
+# importlib.resources would load 24 ms of zip and email modules for four text files
+PROMPTS = Path(__file__).resolve().parents[1] / "llm"
+
+
 @functools.lru_cache(maxsize=8)
 def build_system_prompt(prompt_file: str, os_name: str) -> str:
     """Instructions + the tool catalogue for one OS.
@@ -524,7 +527,7 @@ def build_system_prompt(prompt_file: str, os_name: str) -> str:
     also what lets the hosted model cache it (see LLMClient.anthropic_request).
     When Tool Forge adds tools (CSE499B) it must call ``cache_clear()``.
     """
-    base = resources.files("reflex.llm").joinpath(prompt_file).read_text(encoding="utf-8")
+    base = (PROMPTS / prompt_file).read_text(encoding="utf-8")
     tools = [t.schema_for_planner() for t in catalogue(os_name)]
     # Compact JSON: fewer input tokens means a faster first token.
     return base + "\n\nTool catalogue (JSON):\n" + json.dumps(tools, separators=(",", ":"))
@@ -534,11 +537,21 @@ class Planner:
     def __init__(self, client: LLMClient, os_name: str):
         self.client = client
         self.os_name = os_name
-        # Built when the agent starts, so the first request does not pay for it.
-        self._system = build_system_prompt("prompts/planner.md", os_name)
-        # Output grammar for a local model (see reflex/llm/grammar.py).
-        self._schema = plan_schema(os_name) if client.provider == "ollama" else None
-        self._reads = plan_schema(os_name, reads=True)
+
+    # Built on first use (20 ms): a learned request needs none of it. ``warm_up`` builds
+    # the instructions in the background where the next request is still being typed or said.
+    @functools.cached_property
+    def _system(self) -> str:
+        return build_system_prompt("prompts/planner.md", self.os_name)
+
+    @functools.cached_property
+    def _schema(self) -> dict | None:
+        """Output grammar for a local model (see reflex/llm/grammar.py)."""
+        return plan_schema(self.os_name) if self.client.provider == "ollama" else None
+
+    @functools.cached_property
+    def _reads(self) -> dict:
+        return plan_schema(self.os_name, reads=True)
 
     def system_prompt(self) -> str:
         """Planner instructions + the tool catalogue for this OS."""
@@ -574,7 +587,7 @@ class Planner:
 
     def ground(self, request: str, snapshot: dict, done: list[str]) -> GroundOutcome:
         """One rung R2 call: which of the controls on screen to use next."""
-        system = resources.files("reflex.llm").joinpath("prompts/ui.md").read_text("utf-8")
+        system = (PROMPTS / "prompts/ui.md").read_text("utf-8")
         page = "site" in snapshot
         shown = without_keypad(snapshot["elements"])
         if not page:
@@ -618,7 +631,7 @@ class Planner:
 
     def check(self, request: str, plan: Plan) -> tuple[bool, LLMResponse | None]:
         """Do the steps do what was asked, or something else? An unreadable answer is "no"."""
-        system = resources.files("reflex.llm").joinpath("prompts/check.md").read_text("utf-8")
+        system = (PROMPTS / "prompts/check.md").read_text("utf-8")
         steps = "\n".join(f"- {_does(s)} {json.dumps(s.args, default=str)}"
                           for s in plan.steps)
         try:

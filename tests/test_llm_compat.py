@@ -6,9 +6,11 @@ No network and no model: urllib's urlopen is replaced by a fake server.
 
 from __future__ import annotations
 
+import http.client
 import io
 import json
 import urllib.error
+import urllib.request
 
 import pytest
 
@@ -50,7 +52,7 @@ def _server(monkeypatch, answers):
             raise answer
         return _Resp(json.dumps(answer).encode())
 
-    monkeypatch.setattr(client_mod.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
     monkeypatch.setattr(client_mod.time, "sleep", lambda s: None)
     return sent
 
@@ -217,7 +219,7 @@ def test_retries_give_up(monkeypatch, ollama):
 
 
 def _lines(monkeypatch, *lines):
-    monkeypatch.setattr(client_mod.urllib.request, "urlopen", lambda req, timeout=None: _Resp(
+    monkeypatch.setattr(urllib.request, "urlopen", lambda req, timeout=None: _Resp(
         b"".join(json.dumps(x).encode() + b"\n" for x in lines)))
 
 
@@ -249,7 +251,7 @@ def test_half_an_answer_is_not_used(monkeypatch, ollama, last, says):
 
 
 @pytest.mark.parametrize("broken", [ConnectionResetError("reset"),
-                                    client_mod.http.client.IncompleteRead(b"")])
+                                    http.client.IncompleteRead(b"")])
 def test_a_broken_connection_is_reported(monkeypatch, ollama, broken):
     _server(monkeypatch, [broken])
     with pytest.raises(LLMError, match="Could not reach Ollama"):
@@ -265,7 +267,7 @@ def test_timeout_is_retried(monkeypatch, ollama):
             raise TimeoutError("The read operation timed out")
         return _Resp(json.dumps(OLLAMA_OK).encode())
 
-    monkeypatch.setattr(client_mod.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
     assert ollama.complete("s", "u").text == '{"steps": []}' and calls["n"] == 2
 
 

@@ -18,11 +18,11 @@ whether to repair, escalate or undo.
 
 from __future__ import annotations
 
+import functools
 import itertools
 import threading
 import time
 from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from typing import Any
 
@@ -72,12 +72,18 @@ class Executor:
         self.killswitch = killswitch
         self.confirm = confirm
         self._confirm_lock = threading.Lock()  # one confirmation prompt at a time
-        # One pool for the agent's lifetime: starting threads for every wave
-        # would add avoidable time to each parallel step.
-        self._pool = ThreadPoolExecutor(max_workers=8, thread_name_prefix="step")
+
+    @functools.cached_property
+    def _pool(self):
+        """One pool for the agent's lifetime: starting threads for every wave would add
+        avoidable time to each parallel step. Single steps never load it (15 ms)."""
+        from concurrent.futures import ThreadPoolExecutor
+
+        return ThreadPoolExecutor(max_workers=8, thread_name_prefix="step")
 
     def close(self) -> None:
-        self._pool.shutdown(wait=True)
+        if "_pool" in self.__dict__:
+            self._pool.shutdown(wait=True)
 
     def run(self, plan: Plan, request: str, episode_id: int) -> ExecOutcome:
         outputs: dict[str, dict[str, Any]] = {}

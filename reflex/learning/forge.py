@@ -23,13 +23,12 @@ import queue
 import re
 import time
 from dataclasses import asdict, dataclass, field, replace
-from importlib import resources
 
 from pydantic import BaseModel, Field, create_model
 
 from reflex.config import LLMConfig
 from reflex.core.context import Cancelled
-from reflex.core.planner import build_system_prompt, first_json_object
+from reflex.core.planner import PROMPTS, build_system_prompt, first_json_object
 from reflex.core.schemas import Risk, ToolResult
 from reflex.learning.forge_worker import SAFE_NAMES
 from reflex.llm import grammar
@@ -405,7 +404,7 @@ def _from_this_computer(ctx) -> str:
 
 
 def draft_prompt(ctx) -> str:
-    text = resources.files("reflex.llm").joinpath("prompts/forge.md").read_text(encoding="utf-8")
+    text = (PROMPTS / "prompts/forge.md").read_text(encoding="utf-8")
     start, end = f"<{ctx.os_name}>", f"</{ctx.os_name}>"
     programs = text[text.index(start) + len(start):text.index(end)].strip()
     rules = text[:text.index("<windows>")].strip()

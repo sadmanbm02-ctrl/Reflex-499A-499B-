@@ -10,8 +10,8 @@ during demos and tests.
 
 from __future__ import annotations
 
-import platform
 import re
+import sys
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -26,8 +26,7 @@ if TYPE_CHECKING:  # imported only for type hints, avoids import cycles
 
 def current_os() -> str:
     """Return "windows" or "linux" (what the tool catalogue calls the OS)."""
-    system = platform.system().lower()
-    if system.startswith("win"):
+    if sys.platform == "win32":  # platform.system() asks WMI, which takes 55 ms
         return "windows"
     return "linux"  # Ubuntu is the supported Linux; macOS is out of scope
 

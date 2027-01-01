@@ -13,8 +13,10 @@ from __future__ import annotations
 
 import os
 import sys
+from typing import TYPE_CHECKING
 
-from reflex.core.schemas import EpisodeResult, StepRecord
+if TYPE_CHECKING:  # pydantic takes 100 ms; `reflex --version` does not need it
+    from reflex.core.schemas import EpisodeResult, StepRecord
 
 _CODES = {"reset": "0", "bold": "1", "dim": "2", "red": "31", "green": "32", "yellow": "33",
           "blue": "34", "magenta": "35", "cyan": "36", "grey": "90"}
@@ -27,6 +29,17 @@ RUNG_STYLE = {
 }
 
 
+def _ansi_console() -> None:
+    """Switch ANSI escape codes on in the Windows console."""
+    import ctypes
+
+    kernel32 = ctypes.windll.kernel32
+    for number in (-11, -12):  # stdout, stderr
+        handle, mode = kernel32.GetStdHandle(number), ctypes.c_ulong()
+        if kernel32.GetConsoleMode(handle, ctypes.byref(mode)):
+            kernel32.SetConsoleMode(handle, mode.value | 4)  # ENABLE_VIRTUAL_TERMINAL_PROCESSING
+
+
 class Display:
     def __init__(self, color: bool | None = None, verbose: bool = False, stream=None):
         self.stream = stream or sys.stdout
@@ -36,7 +49,7 @@ class Display:
         self.color = color
         self.verbose = verbose
         if color and os.name == "nt":
-            os.system("")  # enables ANSI escape codes in the Windows console
+            _ansi_console()
         enc = (getattr(self.stream, "encoding", "") or "").lower()
         unicode_ok = "utf" in enc
         self.ok_mark = "✓" if unicode_ok else "OK"

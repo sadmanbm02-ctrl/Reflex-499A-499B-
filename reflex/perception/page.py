@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import re
 import urllib.parse
-from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from reflex.adapters.base import NotSupported
@@ -156,6 +155,8 @@ class WebPage:
     """
 
     def __init__(self, url: str, headless: bool = False):
+        from concurrent.futures import ThreadPoolExecutor
+
         self._worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="browser")
         self._playwright = self._browser = self._page = None
         self._nodes: dict[str, Any] = {}

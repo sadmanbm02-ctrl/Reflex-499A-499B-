@@ -35,17 +35,11 @@ import difflib
 import functools
 import json
 import re
-import statistics
 from dataclasses import dataclass, field
 from typing import Any
 
 from reflex.core.schemas import Plan, Step
 from reflex.core.validate import READ_ONLY
-
-try:  # imported once: a failed import inside the matching loop would be slow
-    from rapidfuzz import fuzz as _fuzz
-except ImportError:  # pragma: no cover
-    _fuzz = None
 from reflex.memory.db import Database, dumps
 
 # --------------------------------------------------------------------------- #
@@ -122,6 +116,16 @@ def _trigger_regex(trigger: str, slot_items: tuple[tuple[str, str], ...]) -> re.
     return re.compile("^" + pattern + "$", re.IGNORECASE)
 
 
+@functools.cache  # once: a failed import inside the matching loop would be slow
+def _rapidfuzz():
+    """Loaded only when a request is not worded exactly like a learned one (16 ms)."""
+    try:
+        from rapidfuzz import fuzz
+    except ImportError:  # pragma: no cover
+        return None
+    return fuzz
+
+
 def similarity(a: str, b: str) -> float:
     """Fuzzy similarity in [0, 1] (RapidFuzz token-sort ratio).
 
@@ -130,8 +134,8 @@ def similarity(a: str, b: str) -> float:
     because R0 compares the request with every stored trigger.
     """
     a, b = normalize_request(a).lower(), normalize_request(b).lower()
-    if _fuzz is not None:
-        return _fuzz.token_sort_ratio(a, b) / 100.0
+    if fuzz := _rapidfuzz():
+        return fuzz.token_sort_ratio(a, b) / 100.0
     # Fallback only for an installation without RapidFuzz (should not happen).
     return difflib.SequenceMatcher(None, " ".join(sorted(a.split())),
                                    " ".join(sorted(b.split()))).ratio()
@@ -330,6 +334,8 @@ class SkillStore:
         if success:
             skill.consecutive_failures = 0
             skill.durations = (skill.durations + [round(ms, 1)])[-50:]
+            import statistics
+
             skill.median_ms = statistics.median(skill.durations)
             if skill.state == "candidate":
                 skill.state = "active"  # second verified success -> active

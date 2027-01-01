@@ -27,10 +27,10 @@ module.
 
 from __future__ import annotations
 
+import functools
 import re
 import time
 from collections.abc import Callable
-from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import contextmanager
 
 from reflex.adapters.base import NotAvailableYet, NotSupported
@@ -130,8 +130,7 @@ class Router:
         ctx.ask = None if llm.is_offline else self._ask
         self._asked: list = []  # model calls made by tools (ai.ask) during one episode
         self._doubted = False  # plan questioned by the check, or trimmed: do not learn it
-        self._background = ThreadPoolExecutor(max_workers=1, thread_name_prefix="compiler")
-        self._pending: list[Future] = []
+        self._pending: list = []  # futures of the compiler
 
     # ================================================================== #
     # Public API
@@ -180,6 +179,12 @@ class Router:
         """Load the local model and pre-read the planner prompt (no-op for other providers)."""
         return self.planner.warm_up()
 
+    @functools.cached_property
+    def _background(self):
+        from concurrent.futures import ThreadPoolExecutor
+
+        return ThreadPoolExecutor(max_workers=1, thread_name_prefix="compiler")
+
     def wait_background(self, timeout: float = 10.0) -> None:
         """Wait for background compilation (the CLI calls this before exiting)."""
         for fut in self._pending:
@@ -188,7 +193,8 @@ class Router:
 
     def close(self) -> None:
         self.wait_background()
-        self._background.shutdown(wait=True)
+        if "_background" in self.__dict__:
+            self._background.shutdown(wait=True)
         self.executor.close()
         self.db.close()
 

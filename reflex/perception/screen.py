@@ -13,7 +13,6 @@ import base64
 import json
 import re
 import time
-import urllib.request
 from collections.abc import Callable
 from urllib.parse import urlsplit
 
@@ -38,6 +37,8 @@ def ollama_asker(host: str, model: str, timeout: float = 60.0) -> Ask:
                 "keep_alive": "30m", "options": {"temperature": 0, "num_ctx": 4096},
                 "messages": [{"role": "user", "content": prompt,
                               "images": [base64.b64encode(png).decode()]}]}
+        import urllib.request
+
         request = urllib.request.Request(f"{host.rstrip('/')}/api/chat", json.dumps(body).encode(),
                                          {"Content-Type": "application/json"})
         try:

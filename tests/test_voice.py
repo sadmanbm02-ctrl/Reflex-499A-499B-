@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import types
+import urllib.request
 
 import pytest
 
@@ -106,7 +107,7 @@ def download(tmp_path, monkeypatch):
             info = tarfile.TarInfo(name)
             info.size = 4
             tar.addfile(info, io.BytesIO(b"data"))
-    monkeypatch.setattr(voice.urllib.request, "urlopen", lambda *a, **k: Reply(packed.getvalue()))
+    monkeypatch.setattr(urllib.request, "urlopen", lambda *a, **k: Reply(packed.getvalue()))
     monkeypatch.setitem(voice.MODEL, "sha256", hashlib.sha256(packed.getvalue()).hexdigest())
     return tmp_path / "voice" / "model"
 

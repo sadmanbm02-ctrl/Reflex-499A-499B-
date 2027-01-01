@@ -420,6 +420,7 @@ def read_papers(files: list[Path], columns: list[str], read: Read,
                 return
             done.put((i, _one(file, columns, read)))
 
+    progress(f"0 of {len(files)}: the first one takes longer if the model has to be loaded")
     for _ in range(min(workers, len(files))):
         threading.Thread(target=work, daemon=True).start()  # daemon: a stopped call ends alone
     papers: dict[int, Paper] = {}

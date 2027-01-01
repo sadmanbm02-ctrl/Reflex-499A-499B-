@@ -209,7 +209,7 @@ def test_rows_keep_their_order_and_one_bad_paper_costs_only_itself(photo, tmp_pa
         "look at this: could not be read: the model stopped",
         "look at this: could not be read: HEIC photos cannot be read yet, save it as JPG",
         "look at this: could not be read: the file cannot be opened (UnidentifiedImageError)"]
-    assert len(said) == 5 and said[-1].startswith("5 of 5: ")
+    assert [x[:6] for x in said] == [f"{n} of 5" for n in range(6)]
 
 
 def test_stop_works_in_the_middle_of_a_paper(photo):

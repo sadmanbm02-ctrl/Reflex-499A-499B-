@@ -426,6 +426,30 @@ def test_receipts_wait_for_the_model_and_no_other_rule_takes_them(desk, monkeypa
     assert desk.rows() == ["r1.png"] and agent.watcher.waits == ""
 
 
+def test_watch_keeps_the_model_that_reads_loaded(desk, monkeypatch):
+    from reflex.cli import main as cli
+    from reflex.cli.display import Display
+
+    agent, warmed = desk.agent, []
+    monkeypatch.setattr(agent, "_warm_again", lambda: warmed.append(1))
+    desk.trouble = lambda words: agent._asked.append(SimpleNamespace(
+        model="another", calls=1, tokens_in=0, tokens_out=0, cost_usd=0, timings={}))
+    monkeypatch.setattr(agent, "_account", lambda resp, timer: (1, 0, 0, 0.0))
+    assert agent.handle(RECEIPTS).success
+    desk.lands("r1.png")
+    assert run_all(agent)[0].success  # in the window, where the person may type next
+    time.sleep(0.05)
+    assert warmed == [1]
+    desk.lands("r2.png")
+
+    def stop(seconds):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(cli.time, "sleep", stop)
+    assert cli._watch(Display(color=False), agent, False) == 0
+    assert desk.rows() == ["r1.png", "r2.png"] and warmed == [1]
+
+
 def test_a_table_that_is_open_elsewhere_gets_its_row_later(desk, monkeypatch):
     agent = desk.agent
     assert agent.handle(RECEIPTS).success

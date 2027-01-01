@@ -482,6 +482,7 @@ def _watch(ui: Display, agent, as_json: bool) -> int:
         return EXIT_FAILED
     if not as_json:
         ui.print(f"{count} rule(s) on. New files are handled while this runs; Ctrl+C ends it.")
+    agent.stay_ready = False  # nobody types here: keep the model that reads papers loaded
     told = ""
     with contextlib.suppress(KeyboardInterrupt):
         while not agent.killswitch.triggered:

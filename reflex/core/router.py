@@ -163,7 +163,7 @@ class Router:
         else:
             result = self._climb_ladder(request, episode_id, timer)
 
-        if any(r.model != self.llm.config.ollama_model for r in self._asked):
+        if self.stay_ready and any(r.model != self.llm.config.ollama_model for r in self._asked):
             # A second model read papers, and both may not fit into the graphics memory.
             threading.Thread(target=self._warm_again, daemon=True).start()
         for resp in self._asked:  # so an R0 replay that asks the model does not report 0 calls
@@ -196,6 +196,8 @@ class Router:
         from reflex.papers import LocalReader  # only here: most requests never read a paper
 
         return LocalReader(self.llm, self._asked.append)
+
+    stay_ready = True  # for the next request that a person types
 
     def _warm_again(self) -> None:
         with contextlib.suppress(Exception):  # only saves time: the next plan loads it otherwise

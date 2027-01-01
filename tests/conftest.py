@@ -8,12 +8,24 @@ same result on Windows, Ubuntu and GitHub's CI runners.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import pytest
 
 from reflex.app import build_reflex
 from reflex.config import Config
+
+
+def pytest_terminal_summary(terminalreporter):
+    """GitHub shows these lines beside the run; the log itself can only be read signed in."""
+    if os.environ.get("GITHUB_ACTIONS"):
+        for bad in [r for kind in ("failed", "error")
+                    for r in terminalreporter.stats.get(kind, [])][:9]:
+            name = bad.nodeid.replace(":", "%3A").replace(",", "%2C")
+            text = bad.longreprtext[-1500:].replace("%", "%25").replace("\r", "")
+            terminalreporter.write_line(
+                f"::error title={name}::" + text.replace("\n", "%0A"))
 
 
 @pytest.fixture(autouse=True)

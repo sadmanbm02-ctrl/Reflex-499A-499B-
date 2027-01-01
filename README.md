@@ -153,7 +153,7 @@ A request moves up only on a specific signal: no skill matches, a slot is missin
 └────────────────────────────────────┬───────────────────────────────────┘
 ┌──────────────────────────────── OS ADAPTERS ───────────────────────────┐
 │  Windows 11: pycaw, registry, WMI, │ Shared: pathlib, │ Ubuntu 24.04:  │
-│  netsh, Start-Process, PowerShell  │ psutil, browser  │ wpctl, gsettings│
+│  Win32, radio switch, PowerShell   │ psutil, browser  │ wpctl, gsettings│
 │                                    │                  │ nmcli, notify-send│
 │                 Sandbox: a simulated machine for demo, tests and CI    │
 └────────────────────────────────────────────────────────────────────────┘

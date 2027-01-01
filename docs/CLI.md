@@ -166,6 +166,24 @@ Prints the active configuration as JSON.
 
 Web, data and model requests need `pip install -e ".[ml]"`, for example `reflex --sandbox run "Fetch the wine dataset, split it 80/10/10 and train a random forest on it"`.
 
+## When something does not work (PC Doctor)
+
+Say what is wrong, in your own words:
+
+```powershell
+reflex "my internet isn't working"
+reflex "there is no sound"
+reflex "why is my pc so slow?"
+```
+
+Reflex looks for the cause, names it, offers one repair, and does it only after your yes. Then it looks again. `reflex undo` puts every setting back. The usual sentences need no model and no internet.
+
+* **Internet:** Wi-Fi off, not connected, a proxy that does not answer, website names that are not found, a network that wants a sign-in, no answer from outside. It does not measure the speed.
+* **Sound:** no speaker, muted, volume near zero. Reflex cannot hear, so it says what it changed and which speaker is in use, and never "fixed".
+* **Slow:** power saving while plugged in, one program that keeps the processor busy, full memory, full disk.
+
+`-y` does not answer for you when a program would be closed, or when you asked a question ("why is ...?"). It makes at most three repairs for one request, and closes at most one program. The exit code is 0 when all is well or repaired, 1 when a cause is left that you have to remove, and 2 after a no. For now this works on Windows and in practice mode. The whole table and its test are in [PC_DOCTOR.md](PC_DOCTOR.md).
+
 ## Questions about the computer (CSE499B)
 
 | Ask about | For example | What the answer shows |
@@ -176,7 +194,7 @@ Web, data and model requests need `pip install -e ".[ml]"`, for example `reflex 
 | Files | "what is in my Downloads folder?", "how many PDFs are in Documents?", "what is in notes.txt?" | How many files, with the first 15 listed, or the text of the file |
 | The computer | "what is using the most memory?", "which program is using the most CPU?", "how much RAM is free?", "is my laptop charging?" | The numbers. All processes of one program are added up |
 
-* A plain question can only read. It gets one step, and that step cannot change anything on the computer. An added tool from `reflex forge` can answer too, and is asked about first.
+* A plain question can only read. It gets one step, and that step cannot change anything on the computer. One kind of question goes further: "why is there no sound?" finds the cause and then asks whether to repair it (see above). An added tool from `reflex forge` can answer too, and is asked about first.
 * When no tool can read something, Reflex says so. It does not always notice: "are there any Windows updates waiting?" and "is night light on?" read another setting. The answer names what was read, so check that it is what you asked about.
 * The question about CPU takes about a second, because the load is measured for half a second.
 * On Ubuntu the list of open apps needs the R2 packages below. Without them you get the names of the running programs.

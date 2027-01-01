@@ -2,7 +2,7 @@
 
 ## v1.1.0 (in work, branch `499B-peak`)
 
-Three ways to use Reflex, each as fast as we could make it. The tools, the planner's instructions and the models are those of 1.0.1, so its results still describe the planning. Nothing here has been through the evaluation.
+Three ways to use Reflex, each as fast as we could make it. The models are those of 1.0.1. The planner knows one more tool (`pc.check`), and nothing here has been through the evaluation, so the scores belong to 1.0.1.
 
 - **Voice.** `reflex listen`, or hold a key in the window: speech becomes text on your own computer, offline, and is never saved. A spoken request replays a skill that was learned by typing. A voice can ask but never approve.
 - **A new window** (`reflex gui`). One line shows the run as it happens: time to the right, the rung of the ladder upwards. Approve, Stop and Undo are buttons and keys. `reflex gui --classic` is the old one.
@@ -10,6 +10,8 @@ Three ways to use Reflex, each as fast as we could make it. The tools, the plann
 - **Command line.** A request in quotes needs no `run`; `reflex run -` takes a list from a pipe; ten commands take `--json`, which prints nothing but JSON; a mistyped command says what you may have meant.
 - **Faster start of the command line.** Slow libraries load only where they are needed: a learned request took 475 ms from Enter to the end of the program and now takes 310 ms (sandbox, offline planner; 356 ms with the local model set up).
 - Install hints name this folder. The name `reflex-desktop` on PyPI belongs to another project.
+- **PC Doctor:** "my internet isn't working", "there is no sound", "why is my PC so slow?" find the cause, ask, repair, look again and can be undone. No model for the usual sentences ([how, and what was tested](docs/PC_DOCTOR.md)).
+- Windows: the Wi-Fi is switched at its radio, like in the Wi-Fi menu. Administrator rights are no longer needed.
 
 ## v1.0.1 (CSE499B, 29 December 2026, branch `499B`)
 

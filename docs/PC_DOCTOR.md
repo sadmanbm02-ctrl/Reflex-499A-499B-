@@ -1,6 +1,6 @@
 # PC Doctor: "my internet isn't working", "there is no sound", "my PC is slow"
 
-Status: plan and test rules, written on 1 January 2027 before any code. Results are added below when they exist.
+Status: built for Windows and the simulated computer. The table and the test rules were written on 1 January 2027 before any code; the results are at the end.
 
 Reflex looks for the cause, says what it found, offers one repair, does it only after a yes, and then looks again. It needs no internet and, for the usual sentences, no model. To see whether the internet works it contacts four places and sends nothing about you: `www.msftconnecttest.com` (the address Windows itself uses for this), `example.com`, and port 443 of `1.1.1.1` and `8.8.8.8`.
 
@@ -55,3 +55,19 @@ Never offered for closing: Reflex, the terminal or window it runs in, Ollama and
 11. **The real checks are tested too, not only the table:** against a closed port on this computer as the proxy, a local page as the sign-in page, a name ending in `.invalid`, the address `192.0.2.1` that nobody has, and our own programs that keep the processor busy. Simulated and real checks are reported apart, with the number of wrong repairs next to the number of causes found.
 
 Nothing is switched off on our own laptop for this. What can be tried there without harm (mute, power mode, a proxy with an automatic way back) is tried by hand when somebody is at the keyboard.
+
+## Results (1 January 2027, Windows 11)
+
+The tests are in `tests/test_pc_doctor.py`. To see that they test something, 15 lines of the code were broken on purpose, one at a time. 13 were noticed at once, and two new tests now catch the other two.
+
+**Simulated computer.** All 13 causes are found, each with its own repair or none. In the 12 cases where nothing may be repaired, no repair is offered. With the Wi-Fi off, the whole way from the sentence to "Fixed" takes about 20 ms without the time of the answer; this is the time of Reflex itself, because the simulated checks take none.
+
+**Real checks, harmless faults on this computer.** A closed port as the proxy, a sign-in page (two kinds), a name that does not exist and an address that nobody has each give the right cause. A proxy that is the only way out, one that refuses, a check that breaks and one that never ends lead to no repair. With nothing answering at all, the look ends after 2.2 s.
+
+**A real repair.** 24 copies of our own small program kept all 24 threads of the laptop busy. Reflex named it ("uses 98% of the processor"), asked, closed it, looked again and said "Fixed", in 4.3 s and without a model.
+
+**On the healthy laptop** the three looks take 0.1 s (internet), 0.1 s (sound) and 0.8 s (slow), and offer nothing.
+
+The tests found one fault in our own code: after the yes, the safety check refused to close a program that the request had not named. It now also counts the offer that was agreed to.
+
+**Not tested yet:** switching the Wi-Fi, the proxy, mute and the power mode on a real computer through the PC Doctor; Ubuntu. The sentences in the tests are our own, so they do not show how often other people's words are understood.

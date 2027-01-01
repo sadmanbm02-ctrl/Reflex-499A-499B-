@@ -669,15 +669,15 @@ class Window(QWidget, Worker):
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
         if small:
             self._before = (self.saveGeometry(), self.isMinimized())
+            self.hide()
+            self.windowHandle().destroy()  # un-minimizing it would take the keyboard
+            self.setWindowState(Qt.WindowState.WindowNoState)
             self.setWindowFlags(Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint
                                 | Qt.WindowType.WindowStaysOnTopHint
                                 | Qt.WindowType.WindowDoesNotAcceptFocus)
             self.setMinimumSize(0, 0)
             self.setFixedWidth(720)
             self._place()
-            self.setWindowState(Qt.WindowState.WindowNoState)
-            self.winId()  # the attribute above only counts for a window handle made after it
-            self.windowHandle().setProperty("_q_showWithoutActivating", True)
             self.show()
             self._unfold.start()
         else:

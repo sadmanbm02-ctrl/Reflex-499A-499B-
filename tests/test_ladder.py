@@ -35,7 +35,8 @@ def test_unknown_request_fails_cleanly(agent):
     assert "offline planner" in res.message
 
 
-def test_candidate_becomes_active_after_second_success(agent, home):
+def test_candidate_becomes_active_after_second_success(agent, home, monkeypatch):
+    monkeypatch.setattr("reflex.core.router.everyday", lambda *_: None)  # it needs no learning
     agent.handle("Move all PDF files from Downloads to the Desktop")
     skill = agent.skills.get("find_move")
     assert skill is not None and skill.state == "candidate"
@@ -46,7 +47,8 @@ def test_candidate_becomes_active_after_second_success(agent, home):
     assert agent.skills.get("find_move").state == "active"
 
 
-def test_precondition_failure_escalates_to_r1(agent, home):
+def test_precondition_failure_escalates_to_r1(agent, home, monkeypatch):
+    monkeypatch.setattr("reflex.core.router.everyday", lambda *_: None)  # it needs no learning
     agent.handle("Move all PDF files from Downloads to the Desktop")
     # "Music" does not exist -> the skill's pre-condition fails -> R1 plans instead
     res = agent.handle("Move all PDF files from Music to the Desktop")
@@ -54,7 +56,8 @@ def test_precondition_failure_escalates_to_r1(agent, home):
     assert any("pre-condition" in w for w in res.warnings)
 
 
-def test_demotion_after_two_failed_replays_then_recompiled(agent, home):
+def test_demotion_after_two_failed_replays_then_recompiled(agent, home, monkeypatch):
+    monkeypatch.setattr("reflex.core.router.everyday", lambda *_: None)  # it needs no learning
     agent.handle("Move all PDF files from Downloads to the Desktop")
     skill = agent.skills.get("find_move")
     # Break the skill on purpose (as if an app update changed something): the

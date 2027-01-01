@@ -332,6 +332,7 @@ def test_copying_all_again_does_not_copy_the_copies(agent, home):
 @pytest.mark.parametrize("request_", [
     "move the pdf from Downloads to Documents",  # which one?
     "move all receipts from Downloads to Documents",  # somebody has to read them
+    "move all new PDFs from Downloads to Documents",  # not every PDF
     "move all PDFs from Downloads to the Papers folder",  # there is none
     "move all PDFs from Downloads to Documents before 5 pm",
     "move all PDFs from Downloads into a folder called Papers and then rename them",

@@ -343,7 +343,7 @@ def _columns(said: str) -> list[str]:
     return list(dict.fromkeys(p for p in parts if p))
 
 
-_SORT = (rf"(?P<do>move|copy|put) (?P<all>all(?: of)? |every |each )?(?:the |my )?(?:new )?"
+_SORT = (rf"(?P<do>move|copy|put) (?P<all>all(?: of)? |every |each )?(?:the |my )?"
          r"(?P<kind>[\w.]+(?: files?| documents?)?"
          r"(?:(?:, and |, | and | or )[\w.]+(?: files?)?){0,3})(?: (?:that|which) are)?"
          rf" (?:from|in|on|inside) (?P<root>{_PLACE}) (?:in ?to|to|in|onto|on) (?P<to>.+)")

@@ -436,13 +436,13 @@ def _json(data, indent: int | None = 2, stream=None) -> int:
 
 
 def _run(ui: Display, agent, request: str, as_json: bool, indent: int | None = 2,
-         work=handle_with_killswitch, err=None) -> int:
-    """``work`` and ``err`` are for a request that came through the door (door.py)."""
+         work=handle_with_killswitch, out=None, err=None) -> int:
+    """``work``, ``out`` and ``err`` are for a request that came through the door (door.py)."""
     if not as_json:
         ui.print(ui.c("reflex> ", "bold", "cyan") + request)
     result = work(agent, request)
     if as_json:
-        _json(result.model_dump(mode="json", exclude={"plan"}), indent, ui.stream)
+        _json(result.model_dump(mode="json", exclude={"plan"}), indent, out)
     else:
         ui.result(result)
     if result.model_calls and agent.llm.note:  # a learned request does not ask for the model

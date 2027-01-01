@@ -17,6 +17,7 @@ from conftest import count
 from reflex import door
 from reflex.cli import main as cli
 from reflex.config import _find_config_file, read_config
+from reflex.core.schemas import EpisodeResult
 from reflex.session import Worker
 
 TIME = ["what time is it"]  # needs no model, changes nothing
@@ -46,6 +47,8 @@ def own_home(tmp_path, monkeypatch):
 def window(agent, own_home, monkeypatch):
     # the tests set a REFLEX_ variable, and GitHub's Windows runs them as an administrator
     monkeypatch.setattr(door, "usable", lambda: True)
+    monkeypatch.setattr(door, "FREE_S", 10)  # a slow machine is not a busy window
+    monkeypatch.setattr(door, "WAIT_MS", 10_000)
     made = Window(agent)
     made.start()
     made.door = door.Door(made, read_config(None))
@@ -158,7 +161,9 @@ def test_other_settings_are_not_handed_over(window, own_home):
     assert not window.seen
 
 
-def test_a_busy_window_is_not_waited_for(window):
+def test_a_busy_window_is_not_waited_for(window, monkeypatch):
+    monkeypatch.setattr(door, "FREE_S", 0.05)
+
     class Other:
         begun, go = threading.Event(), threading.Event()
 
@@ -291,6 +296,16 @@ def test_ctrl_c_before_the_request_arrives_ends_the_terminal_too(window):
     assert not window.seen
 
 
+@pytest.mark.parametrize("breaks", [False, True])
+def test_the_terminal_always_hears_the_end(window, monkeypatch, capsys, breaks):
+    strange = EpisodeResult(request="x", success=True, status="done", message="caf\udce9.txt")
+    monkeypatch.setattr(window.agent, "handle", lambda request: strange)
+    if breaks:
+        monkeypatch.setattr(door._Stream, "flush", lambda self: 1 / 0)
+    assert door.hand_over(TIME) == (cli.EXIT_FAILED if breaks else cli.EXIT_OK)
+    assert ("caf?.txt" in capsys.readouterr().out) is not breaks
+
+
 # --------------------------------------------------------------------------- #
 # The program of its own
 # --------------------------------------------------------------------------- #
@@ -313,11 +328,12 @@ def test_long_messages_arrive_whole():
 
 def test_the_terminals_side_loads_nothing_slow(window):
     code = ("import sys; from reflex import door; door.usable = lambda: True; "
+            "door.WAIT_MS = 10_000; sys.stdout.isatty = lambda: True; "  # as in a real terminal
             f"print(door.hand_over({TIME!r})); print(*sys.modules)")
     done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
                           timeout=60)
     *shown, code, loaded = done.stdout.splitlines()
     assert code == "0" and "info.clock" in "".join(shown), done.stderr
     slow = {"multiprocessing", "argparse", "pydantic", "httpx", "subprocess", "tomllib",
-            "reflex.config", "reflex.cli.main"}
+            "reflex.config", "reflex.cli"}
     assert not slow & set(loaded.split())

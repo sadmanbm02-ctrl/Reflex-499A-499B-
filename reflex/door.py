@@ -56,7 +56,7 @@ class _Line:
     _got = b""
 
     def send(self, kind: str, text: str = "") -> None:
-        data = text.encode("utf-8")
+        data = text.encode("utf-8", "replace")  # a file name on Ubuntu may be no UTF-8
         self._write(b"%s%08x%s" % (kind.encode(), len(data), data))
 
     def read(self, wait_ms: int | None = None) -> tuple[str, str]:
@@ -177,18 +177,39 @@ def hand_over(argv: list[str]) -> int | None:
         if version != __version__:
             return None
         line = _line(address)
+        _ready_terminal()  # now: the window gives the request only 1 s after its answer
         line.send("h", f"{word}\n{_settings()}")
         request = f"{asked[0]}{_terminal()}\n{asked[1]}"
         request.encode("utf-8")
         if line.read(WAIT_MS) != ("r", reply):
             return None
-        if os.name == "nt":  # so that what the window opens comes to the front, as it would here
-            import ctypes
-
-            ctypes.windll.user32.AllowSetForegroundWindow(-1)
     except (OSError, ValueError):  # no window, an old file, a word that is no UTF-8
         return None
     return _talk(line, request, sys.stderr if "j" in asked[0] else sys.stdout)
+
+
+def _ready_terminal() -> None:
+    for stream in (sys.stdout, sys.stderr):
+        if stream:
+            stream.reconfigure(errors="replace")
+    if os.name == "nt":
+        import ctypes
+
+        # so that what the window opens comes to the front, as it would from here
+        ctypes.windll.user32.AllowSetForegroundWindow(-1)
+        if sys.stdout and sys.stdout.isatty():
+            ansi_console()
+
+
+def ansi_console() -> None:
+    """Switch ANSI escape codes on in the Windows console."""
+    import ctypes
+
+    kernel32 = ctypes.windll.kernel32
+    for number in (-11, -12):  # stdout, stderr
+        handle, mode = kernel32.GetStdHandle(number), ctypes.c_ulong()
+        if kernel32.GetConsoleMode(handle, ctypes.byref(mode)):
+            kernel32.SetConsoleMode(handle, mode.value | 4)  # ENABLE_VIRTUAL_TERMINAL_PROCESSING
 
 
 def _terminal() -> str:
@@ -206,13 +227,6 @@ def _terminal() -> str:
 def _talk(line: _Line, request: str, notes) -> int:
     """Send the request and show what the window sends, until that is the exit code. From here
     on there is no way back to a normal start: the request may be running already."""
-    for stream in (sys.stdout, sys.stderr):
-        if stream:
-            stream.reconfigure(errors="replace")
-    if os.name == "nt" and sys.stdout and sys.stdout.isatty():
-        from reflex.cli.display import _ansi_console
-
-        _ansi_console()
     message = ("q", request)
     while True:
         try:
@@ -248,8 +262,10 @@ def main() -> int:
 
         return start()
     for stream in (sys.stdout, sys.stderr):
-        if stream:
+        try:
             stream.flush()
+        except (AttributeError, OSError, ValueError):  # no console, or the reader went away
+            pass
     os._exit(code)  # nothing to close here, and Python's own way out takes longer
 
 
@@ -392,16 +408,18 @@ class Call:
         agent.executor.confirm = make_confirm(notes, "y" in self.options, self.ask)
         code = EXIT_FAILED
         try:
-            code = _run(ui, agent, self.request, as_json, work=work, err=err)
+            code = _run(ui, agent, self.request, as_json, work=work, out=out, err=err)
         except Exception as exc:
             print(f"reflex: {type(exc).__name__}: {exc}", file=err)
             raise
         finally:  # whatever happened, the terminal must not be left waiting
             agent.executor.confirm = usual
             self.done.set()
-            out.flush()
-            err.flush()
-            self.line.send("x", str(code))
+            try:
+                out.flush()
+                err.flush()
+            finally:
+                self.line.send("x", str(code))
 
     def ask(self, text: str) -> str | None:
         """What the person at the terminal types. None: nobody is there."""

@@ -178,16 +178,17 @@ def hand_over(argv: list[str]) -> int | None:
             return None
         line = _line(address)
         line.send("h", f"{word}\n{_settings()}")
+        request = f"{asked[0]}{_terminal()}\n{asked[1]}"
+        request.encode("utf-8")
         if line.read(WAIT_MS) != ("r", reply):
             return None
         if os.name == "nt":  # so that what the window opens comes to the front, as it would here
             import ctypes
 
             ctypes.windll.user32.AllowSetForegroundWindow(-1)
-        line.send("q", f"{asked[0]}{_terminal()}\n{asked[1]}")
     except (OSError, ValueError):  # no window, an old file, a word that is no UTF-8
         return None
-    return _talk(line, sys.stderr if "j" in asked[0] else sys.stdout)
+    return _talk(line, request, sys.stderr if "j" in asked[0] else sys.stdout)
 
 
 def _terminal() -> str:
@@ -202,8 +203,9 @@ def _terminal() -> str:
     return found
 
 
-def _talk(line: _Line, notes) -> int:
-    """Show what the window sends, until it sends the exit code."""
+def _talk(line: _Line, request: str, notes) -> int:
+    """Send the request and show what the window sends, until that is the exit code. From here
+    on there is no way back to a normal start: the request may be running already."""
     for stream in (sys.stdout, sys.stderr):
         if stream:
             stream.reconfigure(errors="replace")
@@ -211,22 +213,25 @@ def _talk(line: _Line, notes) -> int:
         from reflex.cli.display import _ansi_console
 
         _ansi_console()
+    message = ("q", request)
     while True:
         try:
+            if message:  # only sent here, where a closed window or Ctrl+C does no harm
+                now, message = message, None
+                line.send(*now)
             kind, text = line.read()
             if kind == "x":
                 return int(text)
             if kind == "?":
                 print(text, end="", file=notes, flush=True)
                 try:
-                    answer = input()
+                    message = ("a", input())
                 except EOFError:
-                    answer = ""
-                line.send("a", answer)
+                    message = ("a", "")
             else:
                 print(text, end="", file=sys.stderr if kind == "e" else sys.stdout, flush=True)
         except KeyboardInterrupt:
-            line.send("s")
+            message = ("s",)
             print("\n  kill switch: stopping after the current step...", file=sys.stderr,
                   flush=True)
         except (OSError, ValueError):
@@ -360,10 +365,14 @@ class Call:
         self._taken.set()
         kind, text = self.asked.get()
         self.options, _, self.request = text.partition("\n")
-        if kind != "q" or self.stopped:
-            self.done.set()
-            return False
-        return True
+        if kind == "q" and not self.stopped:
+            return True
+        self.done.set()  # Ctrl+C came first, or the terminal is gone
+        try:
+            self.line.send("x", "1")
+        except OSError:
+            pass
+        return False
 
     def run(self, agent) -> None:
         from reflex.cli.display import Display

@@ -77,7 +77,9 @@ def test_sandbox_without_a_folder_before_the_command(tmp_path):
      ["--sandbox", "C:/My Box", "run", "Mute the sound"]),
     (["--sandbox", "C:/My Box", "history"], ["--sandbox", "C:/My Box", "history"]),
     (["--sandbox", "--no-color", "Mute the sound"],
-     ["--sandbox", "--no-color", "run", "Mute the sound"]),
+     ["--sandbox=__default__", "--no-color", "run", "Mute the sound"]),
+    (["--sandbox", "--json", "Mute the sound"],
+     ["--sandbox=__default__", "run", "--json", "Mute the sound"]),
     # a command stays a command, and what belongs to it is left alone
     (["skills", "name", "old one", "lab mode"], ["skills", "name", "old one", "lab mode"]),
     (["run", "-"], ["run", "-"]), ([], []), (["--help"], ["--help"]),

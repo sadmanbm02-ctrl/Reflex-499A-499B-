@@ -172,8 +172,9 @@ def _arranged(parser: argparse.ArgumentParser, argv: list[str]) -> list[str]:
     args, i, first = list(argv), 0, None
     while i < len(args):
         token, rest = args[i], args[i + 1:]
-        if token == "--sandbox" and rest and not rest[0].startswith("-"):
-            if rest[0] in commands or (starts(rest[0]) and not any(map(starts, rest[1:]))):
+        if token == "--sandbox" and rest:
+            if (rest[0].startswith("-") or rest[0] in commands
+                    or (starts(rest[0]) and not any(map(starts, rest[1:])))):
                 args[i] = "--sandbox=__default__"
             else:
                 i += 1  # a folder

@@ -30,6 +30,7 @@ from reflex.llm.client import LLMClient, is_here
 PICTURES = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff"}
 KINDS = PICTURES | {".pdf", ".heic", ".heif"}  # HEIC gets a row that says why it is empty
 PIXELS = 1_200_000  # a picture is made this small; by area, because receipts can be very long
+GROW = 1.0
 PAGES = 3
 TEXT = 12_000  # characters of a PDF that fit beside the answer in the model's window
 
@@ -44,7 +45,12 @@ PARTS = {"total": "the final amount to pay", "subtotal": "the sum before tax and
 OTHER_NAMES = {  # what people call these columns
     "total": "amount|sum|price|cost|grand total|(total|final) (amount|price|sum)|amount (paid|due)",
     "tax": "vat|gst|sales tax|tax amount", "service": "tip|service charge"}
-ROWS = 150  # of amounts on one paper; a longer one is cut there and then has no total
+LINES = "Lines"  # the amounts in the model's answer; columns are in small letters, so none is this
+ROWS = 150  # of amounts on one paper; a longer one is cut there
+# 73.00, 1.250,50, 25 000 or 1,23,456.00. Every sign left open here is one the model can go on
+# with: free text became the name of the item, "null" without end, or "73.00,73.00,73".
+AMOUNT = (r"-?([0-9]{1,3}([.,' ][0-9]{3})+|[0-9]{1,2}(,[0-9]{2})+,[0-9]{3}|[0-9]{1,9})"
+          r"([.,][0-9]{1,3})?")
 
 _DATE = re.compile(r"\b(?:date|dated|day|deadline|expiry|expires|until|birthday)\b", re.I)
 _AMOUNT = re.compile(r"\b(?:total|subtotal|amount|sum|price|cost|paid|balance|net|gross|tax|vat|"
@@ -91,6 +97,26 @@ def kind(column: str) -> str:
 _PDFIUM = threading.Lock()  # PDFium must not be used by two threads at once
 
 
+def _trim(im):
+    """Without the empty border. A small receipt is often scanned on a large white page, and
+    its letters would be lost when the whole page is made smaller."""
+    from PIL import ImageFilter
+
+    cell = max(1, min(im.size) // 300)
+    small = im.convert("L").reduce(cell)
+    counts = small.histogram()
+    ground = counts.index(max(counts))
+    ink = small.point([255 * (abs(v - ground) > 40) for v in range(256)])
+    box = ink.filter(ImageFilter.MedianFilter(3)).getbbox()  # the filter drops single specks
+    if box is None:
+        return im
+    left, top, right, bottom = (side * cell for side in box)
+    edge = 3 * cell
+    cut = (max(left - edge, 0), max(top - edge, 0),
+           min(right + edge, im.width), min(bottom + edge, im.height))
+    return im if min(cut[2] - cut[0], cut[3] - cut[1]) < 64 else im.crop(cut)
+
+
 def _jpeg(im) -> bytes:
     from PIL import Image
 
@@ -98,7 +124,8 @@ def _jpeg(im) -> bytes:
         white = Image.new("RGBA", im.size, "white")
         white.alpha_composite(im.convert("RGBA"))
         im = white
-    shrink = min(1.0, (PIXELS / (im.width * im.height)) ** 0.5)
+    im = _trim(im)
+    shrink = min(GROW, (PIXELS / (im.width * im.height)) ** 0.5)
     im = im.convert("RGB").resize((max(1, round(im.width * shrink)),
                                    max(1, round(im.height * shrink))))
     out = io.BytesIO()
@@ -110,7 +137,7 @@ def _open_picture(file: Path) -> Paper:
     from PIL import Image, ImageOps
 
     with Image.open(file) as im:
-        side = round(PIXELS ** 0.5)
+        side = round((2 * PIXELS) ** 0.5)  # twice, because the border is cut off afterwards
         im.draft("RGB", (side, side))  # a large JPEG is decoded at a smaller size, much faster
         return Paper(file, [_jpeg(ImageOps.exif_transpose(im))])
 
@@ -135,7 +162,7 @@ def _open_pdf(file: Path) -> Paper:
                     paper.notes.append("only the first part of this long paper was read")
             else:  # a scan
                 paper.pictures = [_jpeg(page.render(
-                    scale=(PIXELS / (page.get_width() * page.get_height())) ** 0.5).to_pil())
+                    scale=(2 * PIXELS / (page.get_width() * page.get_height())) ** 0.5).to_pil())
                     for page in pages]
             return paper
         finally:
@@ -240,11 +267,15 @@ def total_check(total: Decimal, amounts: dict[str, list[Decimal]]) -> tuple[bool
     choices = []
     for name in ("tax", "service", "rounding", "discount", "other"):
         found = [-abs(v) if name == "discount" else v for v in amounts.get(name, [])][:6]
+        if name == "rounding":  # often printed without its sign
+            found += [-v for v in found]
         # "other" can be a local tax, but also points or a count: one at most
-        made = dict.fromkeys(found if name == "other" else [sum(found), *found])
+        made = dict.fromkeys(found if name in ("other", "rounding") else [sum(found), *found])
         choices.append([(name, Decimal(0)), *((name, v) for v in made if v)])
-    # printed without cents: shops round to whole numbers
-    slack = Decimal("0.05") if total.as_tuple().exponent < 0 else Decimal(1)
+    # A shop may round without saying so, to whole numbers when it prints no cents. A paper
+    # that prints its rounding has to add up exactly.
+    slack = (Decimal(0) if amounts.get("rounding") else
+             Decimal("0.05") if total.as_tuple().exponent < 0 else Decimal(1))
     sums = []
     for some in sorted(product(bases, *choices), key=lambda c: sum(v != 0 for _, v in c)):
         used = {name: v for name, v in some if v}
@@ -259,12 +290,13 @@ def total_check(total: Decimal, amounts: dict[str, list[Decimal]]) -> tuple[bool
         if off <= slack:
             return True, f"total adds up ({words}{f', {off} rounded' if off else ''})", used
         if "other" not in used:
-            sums.append((off, f"{words} makes {sum(used.values())}, the total is {total}"))
+            sums.append((off, -len(used),
+                         f"{words} makes {sum(used.values())}, the total is {total}"))
     if amounts.get("cash") and amounts.get("change"):
         cash, change = amounts["cash"][-1], abs(amounts["change"][-1])
-        if cash - change == total:
+        if total and cash - change == total:
             return True, "total fits cash - change", {"cash": cash, "change": change}
-    return (False, min(sums, key=lambda s: s[0])[1], {}) if sums else (None, "", {})
+    return (False, min(sums)[2], {}) if sums else (None, "", {})
 
 
 def _squash(text: str) -> str:
@@ -281,6 +313,27 @@ def _parts(columns: list[str]) -> dict[str, str]:
     return parts
 
 
+def _paid(rows: list[tuple[str, str, Decimal]]) -> list[tuple[str, str, Decimal]]:
+    """The same lines, with "total" for the amount that was paid and for nothing that is a count.
+
+    After "33.92 total, -0.02 rounding" comes what was really paid. The model often gives it
+    another name, but it fits the rounding, or cash and change.
+    """
+    last = {what: value for what, _, value in rows}
+    paid = last["cash"] - abs(last["change"]) if {"cash", "change"} <= set(last) else None
+    named: list[tuple[str, str, Decimal]] = []
+    for what, string, value in rows:
+        totals = [v for w, _, v in named if w == "total"]
+        if what == "total" and totals and abs(value) * 100 < max(totals):
+            continue  # "total items: 7", or the total of an empty tax table
+        if what in ("subtotal", "other") and (value == paid or any(
+                w == "rounding" and v and abs(t - value) == abs(v)
+                for w, _, v in named for t in totals)):
+            what = "total"
+        named.append((what, string, value))
+    return named
+
+
 def judge(paper: Paper, columns: list[str], got: dict) -> None:
     """Fill the cells of a paper from the model's answer, and say what was checked."""
     def text(value) -> str | None:
@@ -290,14 +343,17 @@ def judge(paper: Paper, columns: list[str], got: dict) -> None:
 
     paper.checked, paper.problems, paper.notes = [], [], []
     parts, named = _parts(columns), {c: text(got.get(c)) for c in columns}
-    rows = [(row["what"], text(row["amount"])) for row in got.get("rows") or []]
+    rows = [m.group(2, 1) for row in got.get(LINES) or []
+            if (m := re.fullmatch(r"(.+) (\w+)", row))]
+    if len(rows) >= ROWS:
+        paper.problems.append(f"too long: only its first {ROWS} amounts were read")
     mark = decimal_mark([a for _, a in rows] + [v for c, v in named.items() if kind(c) == "amount"])
     printed: dict[str, list[str]] = {}
     amounts: dict[str, list[Decimal]] = {}
-    for what, amount in rows:
-        if (value := number(amount, mark)) is not None:
-            printed.setdefault(what, []).append(amount)
-            amounts.setdefault(what, []).append(value)
+    for what, string, value in _paid([(what, a, value) for what, a in rows
+                                      if (value := number(a, mark)) is not None]):
+        printed.setdefault(what, []).append(string)
+        amounts.setdefault(what, []).append(value)
 
     # "23.00" beside "23.000": a digit is missing in one of them, and the sum could still fit
     ends = {len(m[1]): a for what, a in rows if what != "other" and mark and (d := _digits(a))
@@ -318,7 +374,7 @@ def judge(paper: Paper, columns: list[str], got: dict) -> None:
         if part := parts.get(column):
             found, strings = list(dict.fromkeys(amounts.get(part, []))), printed.get(part, [])
             cell = used.get(part, found[-1] if found else None)
-            settled = good and part in used and (part != "total" or cell == found[-1])
+            settled = good and part in used and (part != "total" or cell == amounts[part][-1])
             if len(found) > 1 and not settled:
                 paper.problems.append(f"more than one {column}: {', '.join(strings)}")
             cell = abs(cell) if part == "discount" and cell is not None else cell
@@ -347,26 +403,33 @@ def judge(paper: Paper, columns: list[str], got: dict) -> None:
 def question(columns: list[str]) -> tuple[str, dict]:
     """What the model is asked for, in words and as the schema its answer has to follow.
 
-    The amounts come first and line by line. Asked for one by one, the model left all of them
-    empty on 9 of 98 clear receipts, as soon as the shop and the date could not be read.
+    The amounts are copied line by line: asked for by name, the model left all of them empty on
+    9 of 98 clear receipts. They come last, because the model does not always find the end of
+    the list (``_in_circles``).
     """
     parts = _parts(columns)
     rest = [c for c in columns if c not in parts]
-    names = ", ".join(f'"{c}"' for c in rest)
-    props: dict = {}
-    ask = f"Copy these from the paper: {names}."
+    props: dict = dict.fromkeys(rest, {"type": ["string", "null"]})
+    ask = []
+    if rest:
+        ask.append("Copy these from the paper: " + ", ".join(f'"{c}"' for c in rest) + ".")
     if parts or any(kind(c) == "amount" for c in rest):
-        ask = ("Copy every line of the paper that has an amount at its end, from top to bottom, "
-               'one entry per line. "what" says what the amount is:\n"item": something bought, '
-               "the amount for all pieces of that line together\n"
-               + "\n".join(f'"{name}": {words}' for name, words in PARTS.items())
-               + '\n"other": anything else' + (f"\nThen copy {names}." if rest else ""))
-        row = {"what": {"type": "string", "enum": ["item", *PARTS, "other"]},
-               "amount": {"type": "string"}}
-        props["rows"] = {"type": "array", "maxItems": ROWS, "items": {
-            "type": "object", "properties": row, "required": list(row)}}
-    props |= dict.fromkeys(rest, {"type": ["string", "null"]})
-    return ask, {"type": "object", "properties": props, "required": list(props)}
+        ask.append(f'Copy into "{LINES}" every line of the paper that has an amount at its end, '
+                   "from top to bottom, one entry per line: the amount, then one word for what it "
+                   "is. The words:\n"
+                   "item: something bought, the amount for all pieces of that line together\n"
+                   + "\n".join(f"{name}: {words}" for name, words in PARTS.items())
+                   + "\nother: anything else")
+        props[LINES] = {"type": "array", "maxItems": ROWS, "items": {
+            "type": "string", "pattern": f"^{AMOUNT} (item|{'|'.join(PARTS)}|other)$"}}
+    return "\n".join(ask), {"type": "object", "properties": props, "required": list(props)}
+
+
+def _in_circles(answer: str) -> bool:
+    """The total is read and the last lines are written again and again: nothing new comes."""
+    rows = re.findall(r'"([^"]+)"', answer.rpartition("[")[2])
+    return any(r.endswith(" total") for r in rows) and any(
+        len(rows) >= 6 + k and rows[-6:] == rows[-6 - k:-k] for k in (1, 2, 3))
 
 
 def _one(file: Path, columns: list[str], read: Read) -> Paper:
@@ -455,12 +518,15 @@ class LocalReader:
                                "not in use here (see: reflex doctor)")
         # the same context window as the planner: another one makes Ollama load the model again
         self._config, self._answered = replace(cfg, provider="ollama", max_tokens=2500), answered
+        self._stopped = llm.cancelled
         self.sees = next((m for m in dict.fromkeys((cfg.ollama_model, cfg.paper_model,
                                                     cfg.vision_model))
                           if m and self._client(m).can_see()), None)
 
     def _client(self, model: str) -> LLMClient:
-        return LLMClient(replace(self._config, ollama_model=model))
+        client = LLMClient(replace(self._config, ollama_model=model))
+        client.enough, client.cancelled = _in_circles, self._stopped
+        return client
 
     def __call__(self, paper: Paper, words: str, schema: dict) -> dict:
         model = self.sees if paper.pictures else self._config.ollama_model
@@ -470,7 +536,10 @@ class LocalReader:
         answer = self._client(model).complete(SYSTEM, words + text, schema=schema,
                                               image=paper.pictures)
         self._answered(answer)
-        return json.loads(answer.text)
+        text = answer.text
+        if not text.endswith("}"):  # stopped in the list: close it after its last full line
+            text = text[:text.rindex('",') + 1] + "]}"
+        return json.loads(text)
 
 
 # ---------------------------------------------------------------------- #

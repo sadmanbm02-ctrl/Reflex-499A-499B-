@@ -241,6 +241,13 @@ def test_stop_ends_a_long_answer(monkeypatch, ollama):
         ollama.complete("s", "u", schema=False)
 
 
+def test_an_answer_is_stopped_when_it_is_enough(monkeypatch, ollama):
+    _lines(monkeypatch, *({"message": {"content": "ab"}, "done": False} for _ in range(9)))
+    ollama.enough = lambda text: len(text) > 4
+    resp = ollama.complete("s", "u", schema={"type": "object"})
+    assert resp.text == "ababab" and resp.tokens_out == 3
+
+
 @pytest.mark.parametrize("last, says", [
     ({"error": "out of memory"}, "out of memory"),
     ({"message": {"content": " []}"}, "done": False}, "connection closed")])

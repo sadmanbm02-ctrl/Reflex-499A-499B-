@@ -107,6 +107,8 @@ class LLMClient:
         self._compat_plain = False  # True after a server rejected the optional fields
         self._waited_ms = 0.0  # time spent in HTTP 429/5xx retry waits during the current call
         self.cancelled: Callable[[], bool] = lambda: False  # the router sets it: Stop was pressed
+        # Gets the answer so far (Ollama); True stops the model there and keeps what it wrote.
+        self.enough: Callable[[str], bool] | None = None
 
     @functools.cached_property
     def provider(self) -> str:
@@ -312,13 +314,17 @@ class LLMClient:
                         return json.loads(resp.read())
                     # The time limit is for each line, so a long answer is not taken for a
                     # server that hangs.
-                    lines = [{}]
+                    last, text, pieces = {}, "", 0
                     for line in resp:
                         if self.cancelled():  # closing the connection stops the model too
                             raise Cancelled
-                        lines.append(json.loads(line))
-                text = "".join((x.get("message") or {}).get("content") or "" for x in lines)
-                return {**lines[-1], "message": {"content": text}}
+                        last = json.loads(line)
+                        text += (last.get("message") or {}).get("content") or ""
+                        pieces += 1
+                        if self.enough and self.enough(text):
+                            last |= {"done": True, "eval_count": pieces}
+                            break
+                return {**last, "message": {"content": text}}
             except TimeoutError:
                 # A server sometimes stops answering. The time spent is real
                 # latency (it stays in the call's time); try again if allowed.
@@ -370,7 +376,8 @@ class LLMClient:
         cfg = self.config
         body: dict = {
             "model": cfg.ollama_model,
-            "stream": schema is False,  # plain text can be long; for a plan it costs 1-3%
+            # plain text can be long; for a plan it costs 1-3%
+            "stream": schema is False or self.enough is not None,
             "messages": [{"role": "system", "content": system},
                          {"role": "user", "content": user}],
             "options": {"temperature": 0, "seed": cfg.ollama_seed,

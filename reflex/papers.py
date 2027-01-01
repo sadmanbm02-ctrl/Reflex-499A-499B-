@@ -30,7 +30,6 @@ from reflex.llm.client import LLMClient, is_here
 PICTURES = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff"}
 KINDS = PICTURES | {".pdf", ".heic", ".heif"}  # HEIC gets a row that says why it is empty
 PIXELS = 1_200_000  # a picture is made this small; by area, because receipts can be very long
-GROW = 1.0
 PAGES = 3
 TEXT = 12_000  # characters of a PDF that fit beside the answer in the model's window
 
@@ -125,7 +124,7 @@ def _jpeg(im) -> bytes:
         white.alpha_composite(im.convert("RGBA"))
         im = white
     im = _trim(im)
-    shrink = min(GROW, (PIXELS / (im.width * im.height)) ** 0.5)
+    shrink = min(1.0, (PIXELS / (im.width * im.height)) ** 0.5)
     im = im.convert("RGB").resize((max(1, round(im.width * shrink)),
                                    max(1, round(im.height * shrink))))
     out = io.BytesIO()
@@ -272,10 +271,16 @@ def total_check(total: Decimal, amounts: dict[str, list[Decimal]]) -> tuple[bool
         # "other" can be a local tax, but also points or a count: one at most
         made = dict.fromkeys(found if name in ("other", "rounding") else [sum(found), *found])
         choices.append([(name, Decimal(0)), *((name, v) for v in made if v)])
-    # A shop may round without saying so, to whole numbers when it prints no cents. A paper
-    # that prints its rounding has to add up exactly.
-    slack = (Decimal(0) if amounts.get("rounding") else
-             Decimal("0.05") if total.as_tuple().exponent < 0 else Decimal(1))
+
+    def fits(off: Decimal, used: dict) -> bool:
+        """A shop may round without saying so: to five cents, to whole numbers, or the tax it
+        worked out. Any other difference, or one beside a printed rounding, is a mistake."""
+        if not off or amounts.get("rounding"):
+            return not off
+        if total.as_tuple().exponent < 0:
+            return off <= Decimal("0.05") and total % Decimal("0.05") == 0
+        return off < 1 or off == 1 and bool({"tax", "service", "discount"} & set(used))
+
     sums = []
     for some in sorted(product(bases, *choices), key=lambda c: sum(v != 0 for _, v in c)):
         used = {name: v for name, v in some if v}
@@ -287,7 +292,7 @@ def total_check(total: Decimal, amounts: dict[str, list[Decimal]]) -> tuple[bool
             f"{'-' if name == 'discount' else '+'} {'another amount' if name == 'other' else name}"
             for name in used)
         off = abs(sum(used.values()) - total)
-        if off <= slack:
+        if fits(off, used):
             return True, f"total adds up ({words}{f', {off} rounded' if off else ''})", used
         if "other" not in used:
             sums.append((off, -len(used),
@@ -455,7 +460,7 @@ def _together(papers: list[Paper], columns: list[str]) -> None:
                 if day is None:
                     paper.problems.append(f"{c} is not a date I can read: {value}")
                 elif order == "unclear":
-                    paper.notes.append(f"{value} read as {day:%d %b %Y}")
+                    paper.notes.append(f"{_TWO_FIRST.search(value)[0]} read as {day:%d %b %Y}")
         values = tuple((v or "").casefold() for v in paper.printed.values())
         for key in filter(None, (paper.digest, values if sum(map(bool, values)) > 1 else None)):
             first = seen.setdefault(key, paper)

@@ -84,8 +84,11 @@ def test_the_total_is_compared_with_the_other_amounts():
     assert check("45500", cash="50000", change="4500") == (True, "total fits cash - change")
     assert check("29.95", item=["9.99"] * 3) == (
         True, "total adds up (3 items, 0.02 rounded)"), "cash is rounded to five cents"
-    assert check("29500", item=["16500", "13001"]) == (
-        True, "total adds up (2 items, 1 rounded)"), "and to whole numbers without cents"
+    assert check("30", item=["16.50", "13.25"])[0], "and to whole numbers"
+    assert check("50000", subtotal="45455", tax="4546") == (
+        True, "total adds up (subtotal + tax, 1 rounded)"), "or only the tax is"
+    for total, items in [("29.96", ["9.99"] * 3), ("29500", ["16500", "13001"])]:
+        assert check(total, item=items)[0] is False, "no shop rounds like this: a misread digit"
 
 
 def test_what_proves_nothing_is_not_called_checked():
@@ -101,9 +104,9 @@ def test_a_wrong_total_is_named_with_the_closest_sum():
     assert check("18.00", item=["4.00", "6.00"], subtotal="10.00", tax="1.00") == (
         False, "subtotal + tax makes 11.00, the total is 18.00")
     assert check("45000", item="45500")[0] is False, "one off is rounding, 500 is not"
-    assert check("10.03", item="10.00") == (True, "total adds up (1 item, 0.03 rounded)")
-    assert check("10.03", item="10.00", rounding="0.01") == (
-        False, "1 item + rounding makes 10.01, the total is 10.03"), "a printed rounding is exact"
+    assert check("10.05", item="10.02") == (True, "total adds up (1 item, 0.03 rounded)")
+    assert check("10.05", item="10.02", rounding="0.01") == (
+        False, "1 item + rounding makes 10.03, the total is 10.05"), "a printed rounding is exact"
 
 
 def got(**values):
@@ -270,7 +273,8 @@ def test_stop_works_in_the_middle_of_a_paper(photo):
 def test_the_batch_shows_if_the_day_or_the_month_comes_first(photo):
     files = [photo("a.png", 1), photo("b.png", 2)]
     for clear, day in [("25/12/2024", dt.date(2024, 4, 3)), ("12/25/2024", dt.date(2024, 3, 4))]:
-        rows = read_papers(files, ["date"], answers(a={"date": "03/04/2024"}, b={"date": clear}))
+        rows = read_papers(files, ["date"], answers(a={"date": "03/04/2024 21:13 T4"},
+                                                    b={"date": clear}))
         assert rows[0].cells["date"] == day
         assert f"03/04/2024 read as {day:%d %b %Y}" in rows[0].check, "said, because it is a guess"
         assert rows[1].cells["date"] == dt.date(2024, 12, 25) and "read as" not in rows[1].check

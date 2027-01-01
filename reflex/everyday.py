@@ -7,6 +7,9 @@ The whole sentence has to fit: "mute chrome" and "turn off the wifi in 10 minute
 else and go on to the planner, like every sentence that is not here. An app is opened only if
 there is one with exactly this name.
 
+Several of them in one sentence ("mute the sound and open Word and Excel") are done one after the
+other as one request, if every part fits; else the planner gets the whole sentence.
+
 Only ways to say things are here. What is run, asked, checked and undone is the same as for any
 other skill.
 """
@@ -16,7 +19,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from reflex.memory.skills import SkillMatch, SkillStore, normalize_request
+from reflex.memory.skills import Skill, SkillMatch, SkillStore, normalize_request
 
 _THE = r"(?:(?:the|my|your|this) )?"
 _PC = rf"{_THE}(?:pc|computer|laptop|machine|system|device)"
@@ -250,6 +253,47 @@ def _said(text: str, ctx) -> tuple[str, dict[str, Any]] | None:
     return None
 
 
+_JOIN = re.compile(r",? (?:and then|and also|and|then) |, ", re.IGNORECASE)
+# the verb that "Excel" leaves out in "open Word and Excel"
+_VERB = re.compile(r"(?:open|start|launch|run|close|quit|exit|minimi[sz]e|maximi[sz]e|mute|visit|"
+                   r"go to|show(?: me)?|(?:turn|switch) (?:on|off|up|down))\b ", re.IGNORECASE)
+_MOST = 8  # parts in one sentence
+_OPENS = {"start_app", "go_to_site", "show_folder"}  # next to each other they open together
+
+
+def parts(text: str, ctx) -> list[tuple[str, dict[str, Any]]]:
+    """(built-in skill, slot values) for each part of an everyday sentence; none if one part is
+    something else."""
+    if one := _said(text, ctx):
+        return [one]
+    pieces, found, verb = _JOIN.split(text), [], ""
+    for n, piece in enumerate(pieces if len(pieces) <= _MOST else [], 1):
+        one = _said(piece, ctx) or (_said(verb + piece, ctx) if verb else None)
+        # "remind me at 5 to mute the sound and lock the screen": both may be meant for 5 o'clock
+        if one is None or n < len(pieces) and one[1].get("what", "\n") in piece:
+            return []
+        verb = said[0] if (said := _VERB.match(piece)) else verb
+        found.append(one)
+    return found
+
+
+def _together(asked: list[tuple[str, dict[str, Any]]], skills: SkillStore) -> Skill:
+    """One skill for all parts: one run, one undo."""
+    steps: list[dict[str, Any]] = []
+    before: list[str] = []
+    group: list[str] = []
+    for n, (name, values) in enumerate(asked):
+        if n and not {name, asked[n - 1][0]} <= _OPENS:
+            before, group = group, []
+        for step in skills.get(name).to_plan(values).steps:
+            steps.append(step.model_dump() | {"id": f"p{n + 1}{step.id}",
+                                              "after": [f"p{n + 1}{a}" for a in step.after]
+                                              or before})
+            group.append(steps[-1]["id"])
+    return Skill(name=" + ".join(name for name, _ in asked), triggers=[], slots={}, steps=steps,
+                 os_tags=[], state="builtin")
+
+
 def app_to_open(request: str, ctx) -> str:
     """The app, if opening it is all that the sentence asks for ("please open Photos")."""
     found = _said(normalize_request(request).replace("\u2019", "'"), ctx)
@@ -258,9 +302,11 @@ def app_to_open(request: str, ctx) -> str:
 
 def everyday(request: str, ctx, skills: SkillStore) -> SkillMatch | None:
     """The built-in skill an everyday sentence asks for, with its slots filled."""
-    found = _said(normalize_request(request).replace("\u2019", "'"), ctx)
-    skill = skills.get(found[0]) if found else None
+    found = parts(normalize_request(request).replace("\u2019", "'"), ctx)
+    own = [skills.get(name) for name, _ in found]
     # the user may have named a skill of their own like this
-    if skill is None or skill.state != "builtin" or ctx.os_name not in skill.os_tags:
+    if not own or any(s is None or s.state != "builtin" or ctx.os_name not in s.os_tags
+                      for s in own):
         return None
-    return SkillMatch(skill, found[1], 1.0, "everyday")
+    return SkillMatch(own[0], found[0][1], 1.0, "everyday") if len(own) == 1 else SkillMatch(
+        _together(found, skills), {}, 1.0, "everyday")

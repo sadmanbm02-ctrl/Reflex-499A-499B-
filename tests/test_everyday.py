@@ -52,7 +52,7 @@ SAYS = {  # what is said -> the tool that runs, and its arguments
 # Something else, or more, than a built-in skill does.
 NOT_THESE = [
     "mute chrome", "don't mute the sound", "mute the sound for 10 minutes",
-    "turn off the wifi in 10 minutes", "turn the sound off and lock the screen",
+    "turn off the wifi in 10 minutes", "turn the sound off and play music",
     "set the volume of spotify to 30%", "how do I take a screenshot", "turn off the lights",
     "what is the volume of a sphere", "what time is it in London", "what is the date of Easter",
     "what is using my fan", "remind me every day at 7 am to run",
@@ -253,3 +253,46 @@ def test_what_cannot_work_is_said_at_once_and_nobody_is_asked(make_agent):
     assert "calculator is not running" in result.message and not asked and not result.warnings
     app.handle("open the calculator")
     assert app.handle("close the calculator").status == "done" and asked == ["apps.close"]
+
+
+@pytest.mark.parametrize("request_, tools", [
+    ("mute the sound and open the calculator", ["settings.mute", "apps.open"]),
+    ("Open calculator and notepad, and turn on dark mode, please",
+     ["apps.open", "apps.open", "settings.set_dark_mode"]),
+    ("turn off the wifi and bluetooth", ["settings.set_wifi", "settings.set_bluetooth"]),
+    ("set the volume to 30 and brightness to 50",
+     ["settings.set_volume", "settings.set_brightness"]),
+    ("take a screenshot then remind me in 5 minutes to call mom",
+     ["screen.capture", "notify.timer"]),
+    ("set a timer for 10 minutes and open youtube.com", ["notify.timer", "web.open_url"]),
+])
+def test_several_everyday_things_in_one_sentence_need_no_model(agent, request_, tools):
+    result = agent.handle(request_)
+    assert (result.status, result.rung, result.model_calls) == ("done", "R0", 0), result.message
+    assert [s.tool for s in result.plan.steps] == tools
+    assert not [s.name for s in agent.skills.all() if " + " in s.name], "nothing new to keep"
+
+
+def test_one_undo_takes_back_all_parts_and_they_run_in_order(agent):
+    state = agent.ctx.adapter.state
+    before = state()
+    result = agent.handle("set the volume to 11, turn on dark mode and open calculator and notepad")
+    first, second, *apps = result.plan.steps
+    assert second.after == [first.id] and [a.after for a in apps] == [[second.id]] * 2
+    assert agent.handle("undo").status == "undone"
+    after = state()
+    assert (after["volume"], after["dark_mode"]) == (before["volume"], before["dark_mode"])
+
+
+@pytest.mark.parametrize("request_", [
+    "remind me at 5 pm to mute the sound and lock the screen",  # both may be meant for 5 o'clock
+    "remind me in 5 minutes to call mom and dad",
+    "open the calculator and write a letter",
+    "mute the sound and lock the screen in 10 minutes",
+    "search the web for salt and pepper",
+    "open the calculator and",
+])
+def test_one_part_that_is_something_else_leaves_it_all_to_the_planner(agent, request_):
+    from reflex.everyday import everyday
+
+    assert everyday(request_, agent.ctx, agent.skills) is None

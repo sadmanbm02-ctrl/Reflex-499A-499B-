@@ -16,9 +16,9 @@ def test_generalizes_folder_ext_and_locations(agent, home):
 
 
 def test_int_slot_from_number(agent):
-    res = agent.handle("Set the volume to 30% and turn on dark mode")
+    res = agent.handle("Set the volume to 30% and make a folder called Notes on the Desktop")
     skill = agent.skills.get(res.skill_compiled)
-    assert skill.slots == {"level": "int"}
+    assert skill.slots["level"] == "int"
     assert skill.steps[0]["args"]["level"] == "{level}"
 
 

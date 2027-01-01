@@ -383,5 +383,6 @@ class SkillStore:
             skill.consecutive_failures += 1
             if skill.state != "builtin" and skill.consecutive_failures >= demotion_failures:
                 skill.state = "demoted"  # back to R1 next time, then recompiled
-        self.save(skill)
+        if skill.triggers:  # none: put together for one sentence (everyday.py), nothing to keep
+            self.save(skill)
         return skill.state

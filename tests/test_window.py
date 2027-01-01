@@ -17,7 +17,8 @@ from PySide6.QtCore import QEvent, Qt  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
-from reflex import rules, voice  # noqa: E402
+from reflex import door, rules, voice  # noqa: E402
+from reflex.config import read_config  # noqa: E402
 from reflex.core.schemas import EpisodeResult, Step, StepRecord  # noqa: E402
 from reflex.safety.policy import Decision  # noqa: E402
 from reflex.strip import WELL, Trace, seconds  # noqa: E402
@@ -454,3 +455,73 @@ def test_trouble_with_the_rules_is_told_once_and_requests_go_on(window, monkeypa
     assert notes == ["The rules do not work: OSError: no disk"]
     run(window, "set the volume to 30%")
     assert window.caption.text().startswith("Done")
+
+
+# ---- a request from a terminal (door.py; the way there is in test_door.py) --
+@pytest.fixture
+def terminal(window, tmp_path, monkeypatch):
+    """``terminal("...")`` hands a request to the window and returns the list its exit code
+    arrives in."""
+    (tmp_path / ".reflex").mkdir()
+    monkeypatch.chdir(tmp_path)
+    for name in ("HOME", "USERPROFILE"):
+        monkeypatch.setenv(name, str(tmp_path))
+    monkeypatch.setattr(door, "usable", lambda: True)
+    monkeypatch.setattr(door, "FREE_S", 10)
+    monkeypatch.setattr(door, "WAIT_MS", 10_000)
+    opened = door.Door(window, read_config(None))
+    assert opened.open.wait(10)
+
+    def hand_over(request):
+        codes = []
+        threading.Thread(target=lambda: codes.append(door.hand_over([request])),
+                         daemon=True).start()
+        return codes
+
+    yield hand_over
+    opened.close()
+
+
+def test_undo_takes_back_what_the_terminal_did(window, terminal, home):
+    run(window, "Create a folder called Later on my Desktop")
+    codes = terminal("Create a folder called Sooner on my Desktop")
+    pump(window, lambda: codes and window.list.count() == 2)
+    assert codes == [0] and (home / "Desktop" / "Sooner").is_dir()
+    window.undo_button.click()
+    pump(window, lambda: not window.busy)
+    assert sorted(p.name for p in (home / "Desktop").iterdir() if p.is_dir()) == ["Later"]
+    assert window.strip.trace.request.startswith("from a terminal: ")
+    assert window.strip.trace.state == "undone"
+    window._again(window.list.item(0))
+    assert window.entry.text() == "Create a folder called Sooner on my Desktop"
+
+
+def test_the_button_never_takes_back_something_newer(window, terminal, home):
+    run(window, "Create a folder called Later on my Desktop")
+    window._open_panel("Download it?", "Yes", "No", None, None)  # the line stays as it is
+    codes = terminal("Create a folder called Sooner on my Desktop")
+    pump(window, lambda: codes and window.list.count() == 2)
+    assert window.undo_button.isVisible()
+    window.undo_button.click()
+    assert not window.busy and not window.undo_button.isVisible()
+    assert "changed since" in window.caption.text()
+    run(window, "undo")
+    assert not (home / "Desktop" / "Sooner").exists() and (home / "Desktop" / "Later").exists()
+    assert window.strip.trace.request == "undo"  # the line of the older request is not marked
+
+
+def test_stop_ends_a_terminal_request_that_waits_for_an_answer(window, terminal, home,
+                                                               monkeypatch):
+    asked, typed = threading.Event(), threading.Event()
+    monkeypatch.setattr(door, "_terminal", lambda: "t")
+    monkeypatch.setattr("builtins.input", lambda: asked.set() or (typed.wait(20) and "y"))
+    codes = terminal("move all pdf files in Downloads to the trash")
+    pump(window, asked.is_set)
+    pump(window, window.stop_button.isVisible)
+    window.stop_button.click()
+    pump(window, lambda: window._rule is None)
+    run(window, "what time is it")  # nobody typed anything yet, and the window is free
+    assert window.strip.trace.state == "done" and not codes
+    typed.set()
+    pump(window, lambda: codes)
+    assert codes != [0] and len(list((home / "Downloads").glob("*.pdf"))) == 4

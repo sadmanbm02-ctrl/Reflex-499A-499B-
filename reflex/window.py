@@ -181,6 +181,7 @@ class Window(QWidget, Worker):
         self._folded = False
         self._typed: list[str] = []
         self._undo = "undo that"  # what the button says to Reflex
+        self._changed: tuple = (None, 0)  # what it means by that: an episode, and its rule
         self._rule: Trace | None = None  # the line of a rule that is at work by itself
         self._model = ""
         self.colors: dict = {}
@@ -257,7 +258,7 @@ class Window(QWidget, Worker):
 
         self.answer_text = label("answer", wrap=True)
         self.answer_text.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        self.undo_button = button("Undo", "undo", lambda: self.submit(self._undo))
+        self.undo_button = button("Undo", "undo", self._take_back)
         self.undo_button.hide()
         said = QHBoxLayout()
         said.addWidget(self.answer_text, 1)
@@ -360,7 +361,8 @@ class Window(QWidget, Worker):
     def _again(self, item: QListWidgetItem) -> None:
         if not self.busy:
             by_rule = re.match(r"rule \d+: ", item.text())  # not a request that can be repeated
-            self.entry.setText("Show my rules" if by_rule else item.text())
+            self.entry.setText("Show my rules" if by_rule
+                               else item.text().removeprefix("from a terminal: "))
             self.entry.setFocus()
 
     def submit(self, request: str | None = None) -> None:
@@ -372,8 +374,8 @@ class Window(QWidget, Worker):
         self._close_panel()
         self._rung = self._behind = 0
         # does it undo what the line shows? "undo" alone never means what a rule did
-        self._undoing = request.lower() == self._undo if "rule" in self._undo \
-            else bool(UNDO_RE.fullmatch(request))
+        self._undoing = (request.lower() == self._undo if "rule" in self._undo
+                         else bool(UNDO_RE.fullmatch(request))) and self._is_last()
         self._show_answer("")
         if self._undoing:
             self.strip.run_back()
@@ -384,6 +386,20 @@ class Window(QWidget, Worker):
         self._set_busy(True)
         self.caption.setText("Working")
         self.jobs.put(request)
+
+    def _is_last(self) -> bool:
+        """Nothing changed after what the line shows. A terminal may have asked for more."""
+        episode, rule = self._changed
+        return self.agent.journal.last_undoable_episode(rule) in (None, episode)
+
+    def _take_back(self) -> None:
+        """The button belongs to the answer next to it, "undo that" to the last change."""
+        if self._is_last():
+            self.submit(self._undo)
+        else:
+            self.undo_button.hide()
+            self.caption.setText("Something else was changed since then. Type undo to take "
+                                 "that back first")
 
     def request_stop(self) -> None:
         if self.busy or self._rule:
@@ -477,6 +493,7 @@ class Window(QWidget, Worker):
     def _on_rule(self, name: str) -> None:
         """New files came, and a rule starts by itself. What the person types stays as it is."""
         self.stop_button.show()
+        self.undo_button.setEnabled(False)  # it would wait, and then mean what happens now
         self._rule = Trace(name)
         if self.busy or self.listener or self.panel.isVisible():
             return  # the line belongs to what the person does; the list tells about it later
@@ -492,6 +509,7 @@ class Window(QWidget, Worker):
     def _on_ruled(self, number: int, res) -> None:
         shown, self._rule = not self._out_of_sight(), None
         self.stop_button.setVisible(self.busy)
+        self.undo_button.setEnabled(not self.busy)
         if shown:
             self._undoing = False
             self._on_result(res, number)
@@ -589,6 +607,7 @@ class Window(QWidget, Worker):
         self.details.setPlainText(textwrap.dedent(shown.getvalue()).strip("\n"))
         self.details.setVisible(bool(shown.getvalue()))
         self._undo = f"undo rule {rule}" if rule else "undo that"
+        self._changed = (res.episode_id if res else None, rule)
         self.undo_button.setVisible(bool(well and res.status != "undone"
                                          and self.agent.journal.last_undoable_episode(rule)
                                          == res.episode_id))

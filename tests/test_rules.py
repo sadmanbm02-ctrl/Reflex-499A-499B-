@@ -134,7 +134,7 @@ def test_a_model_cannot_set_up_or_change_a_rule():
     ("whenever a PDF lands in the Nowhere folder, tell me", "no folder ~/Nowhere"),
     ("whenever a PDF lands in Downloads, copy it to Downloads", "already"),
     ("whenever a PDF lands in Downloads, move it to "
-     + ("C:/Windows/Temp" if os.name == "nt" else "/etc"), "A rule cannot do that"),
+     + ("C:/Windows/Temp" if os.name == "nt" else "/srv/shared"), "A rule cannot do that"),
     (PDF, "You have this rule already: it is rule 1."),
 ])
 def test_rules_that_make_no_sense_are_refused_without_a_question(make_agent, text, why):

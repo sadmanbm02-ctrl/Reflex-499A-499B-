@@ -489,7 +489,7 @@ def _inside(folder: Path, rule: Rule) -> list[tuple[str, int, int]]:
                     found.append((entry.name, info.st_size, info.st_mtime_ns))
                 except OSError:  # it is there, more is not known
                     found.append((entry.name, 0, 0))
-    return found
+    return sorted(found)  # Linux lists a folder in no order
 
 
 def _free(path: Path) -> bool:

@@ -61,7 +61,7 @@ _ORDERS = {  # what a part of the request may start with -> the tools that do it
     r"append|add(?=(?: (?:an?|the|another|new|this))* (?:lines?|rows?|columns?|\"\"))":
         {"files.write_text"},
     r"run (?:it|them)": {"data.predict"},  # a model on new rows; never a download
-    r"install": set(),  # no tool does this
+    r"install|rotate|encrypt|password[- ]?protect": set(),  # no tool does this
 }
 _START = (r"^\W*(?:(?:please|now|also|just|then|you|kindly|(?:can|could|would|will) you|"
           r"help me(?: to)?|i (?:want|need|would like|'d like)(?: you)? to|let's|"

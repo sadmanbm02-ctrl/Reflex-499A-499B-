@@ -44,7 +44,8 @@ _LAST = (rf"(?:(?:the|my) )?(?:last|latest|newest|most recent)(?: {_N})? {_KIND}
          r"(?: (?:that )?i (?:just )?(?:downloaded|took|made|got|saved|scanned))?")
 # A name ends with its ending, so that "terms and conditions.pdf and b.pdf" are two files.
 _NAME = (rf'(?:"[^"]+"|(?!{_ALL} (?:in|from|on|inside|of|into|to|and|together)\b|(?:the )?pages? )'
-         rf'[\w~(\[](?:(?!{_EXT}(?:,| |$))[^",;?*<>|])*{_EXT})')
+         # "a 600 x 600 picture from me.jpg" is no name
+         rf'[\w~(\[](?:(?!{_EXT}(?:,| |$)| from )[^",;?*<>|])*{_EXT})')
 _NEXT = r"(?:, ?(?:and )?| and | & )"
 _PLACE = (r"(?: (?:that (?:is|are) )?(?:in|from|on|inside) "
           r"(?:\"[^\"]+\"|(?:the |my )?[\w&-]+(?: [\w&-]+)? folder"
@@ -525,9 +526,13 @@ def join(files: list[Path], limit: int = 0, cancelled: Callable[[], bool] = lamb
 def page_numbers(said: str, count: int) -> list[int]:
     """'pages 2-4 and 8', 'the last 2 pages', 'page one' -> numbers that start at 0"""
     said = re.sub(rf"\b(?:{'|'.join(_ONES)})\b", lambda m: str(_number(m[0])), said.lower())
+    if found := re.fullmatch(r"(?:(?:all|every)(?: pages?)? )?(?:except|but|without)(?: for)? (.+)",
+                             said):
+        out = page_numbers(found[1], count)
+        return [n for n in range(count) if n not in out]
     if said in ("", "all", "all pages", "every page"):
         return list(range(count))
-    if found := re.fullmatch(r"(?:the )?(first|last)(?: (\d+))?(?: pages?)?", said):
+    if found := re.fullmatch(r"(?:(?:the|its) )?(first|last)(?: (\d+))?(?: pages?)?", said):
         n = int(found[2] or 1)
         asked = range(1, n + 1) if found[1] == "first" else range(count - n + 1, count + 1)
     else:

@@ -30,7 +30,8 @@ _THINGS = (r"pdfs?|photos?|pictures?|pics?|images?|screenshots?|scans?|signature
 _JOBS = (r"merg(?:e|ing)|combin(?:e|ing)|join|(?:in ?to|to|as|in) (?:an? |one |single )*pdfs?|"
          r"glue|stitch|together|square|pages?|split|resiz(?:e|ing)|crop|pixels?|px|"
          r"\d+ ?(?:x|\u00d7|by) ?\d+|"
-         r"(?:to|as|into) (?:an? )?(?:jpe?g|png|webp)s?|smaller|shrink|compress|reduce|"
+         r"(?:to|as|into) (?:an? )?(?:jpe?g|png|webp)s?|(?:jpe?g|png|webp) (?:version|copy)|"
+         r"smaller|shrink|compress|reduce|"
          r"\d+ ?(?:kb|mb)|location|gps|metadata")
 _SAID = "In the user's own words, e.g. "
 _ALONE = "The tool finds them: never guess a folder, no files.find before it"
@@ -78,10 +79,11 @@ def _each(files: list, work: Callable, ctx) -> list:
         return list(pool.map(one, files))
 
 
-def _made(made: Path, paths: list[Path], note: str, ctx, **more) -> ToolResult:
+def _made(made: Path, paths: list[Path], files: list[Path], note: str, ctx, **more) -> ToolResult:
     size = sum(p.stat().st_size for p in paths)
     return ToolResult(
-        output={"path": str(made), "paths": [str(p) for p in paths], "bytes": size, **more},
+        output={"path": str(made), "paths": [str(p) for p in paths], "bytes": size,
+                "originals": [str(f) for f in files], **more},
         inverse={"path": str(made)}, message=f"created {ctx.pretty(made)} ({note}"
                                              f"{', ' if note else ''}{shop.shown(size)})")
 
@@ -94,18 +96,18 @@ def _copies(files: list[Path], work: Callable, label: str, notes: list[str], ctx
     if len(files) == 1:
         data, ending, _ = done[0]
         made = _save(folder / f"{f'{files[0].stem} {label}'.strip()}.{ending}", data)
-        return _made(made, [made], ", ".join(notes), ctx)
+        return _made(made, [made], files, ", ".join(notes), ctx)
     made = _unique(folder / (label or done[0][1]))
     paths = [_save(made / f"{file.stem}.{ending}", data)
              for file, (data, ending, _) in zip(files, done, strict=True)]
-    return _made(made, paths, ", ".join([f"{len(paths)} files", *notes[:2]]), ctx)
+    return _made(made, paths, files, ", ".join([f"{len(paths)} files", *notes[:2]]), ctx)
 
 
 def _small_enough(files: list[Path], limit: int) -> ToolResult | None:
     """For one file that is under the limit: nobody needs a copy of it."""
     if len(files) > 1 or not limit or (size := files[0].stat().st_size) > limit:
         return None
-    return ToolResult(output={"path": str(files[0]), "paths": []}, message=(
+    return ToolResult(output={"path": str(files[0]), "paths": [], "originals": []}, message=(
         f"{files[0].name} has only {shop.shown(size)}, so nothing was changed"))
 
 
@@ -141,7 +143,7 @@ def _verify_change(args: BaseModel, result: ToolResult, ctx) -> bool:
 @register("photos.change", "Copies of photos with another size in pixels, under a file size, as "
           "jpg, png or webp, or (with no option) only without their location data. Never changes "
           "the originals.", ChangeArgs, verify=_verify_change, undo=_undo_created_file,
-          outputs=["path", "paths"], cannot=_cannot, when=WHEN)
+          outputs=["path", "paths", "originals"], cannot=_cannot, when=WHEN)
 @_says_why
 def change(args: ChangeArgs, ctx) -> ToolResult:
     files = shop.find_files(args.files, ctx, shop.PHOTOS)
@@ -157,7 +159,8 @@ def change(args: ChangeArgs, ctx) -> ToolResult:
         whole = bool(re.search(r"(?<![a-z])sign(?:ature)?s?(?![a-z])", f"{said} {file.stem}", re.I))
         return shop.change(file, args.size, limit, args.to, whole)
 
-    size = re.sub(r" ?(?:x|\u00d7|\*|\bby\b) ?(?=\d)", "x", args.size.strip())
+    size = re.sub(r"^an? | ?(?:x|\u00d7|\*|\bby\b) ?(?=\d)",
+                  lambda m: "" if m[0].startswith("a") else "x", args.size.strip())
     return _copies(files, work, size, [], ctx)
 
 
@@ -185,7 +188,7 @@ def _shrink(files: list[Path], limit: int, ctx) -> ToolResult:
 
 @register("files.shrink", "Copies of PDFs or photos that are smaller than a file size. The text of "
           "a PDF stays text.", ShrinkArgs, verify=_verify_change, undo=_undo_created_file,
-          outputs=["path", "paths"], cannot=_cannot, when=WHEN)
+          outputs=["path", "paths", "originals"], cannot=_cannot, when=WHEN)
 @_says_why
 def shrink(args: ShrinkArgs, ctx) -> ToolResult:
     return _shrink(shop.find_files(args.files, ctx, shop.PHOTOS | shop.PDFS),
@@ -225,7 +228,7 @@ def _verify_pdf(args: BaseModel, result: ToolResult, ctx) -> bool:
 
 
 @register("pdf.join", "Put PDFs and photos into one new PDF, in the given order.", JoinArgs,
-          verify=_verify_pdf, undo=_undo_created_file, outputs=["path", "pages"],
+          verify=_verify_pdf, undo=_undo_created_file, outputs=["path", "originals"],
           cannot=_cannot, when=WHEN)
 @_says_why
 def join(args: JoinArgs, ctx) -> ToolResult:
@@ -243,7 +246,7 @@ def join(args: JoinArgs, ctx) -> ToolResult:
     if ctx.cancelled():
         raise Cancelled()
     made = _save(dest, data)
-    return _made(made, [made], f"{names(files, 4)}; {pages} page{'s' * (pages > 1)}", ctx,
+    return _made(made, [made], files, f"{names(files, 4)}; {pages} page{'s' * (pages > 1)}", ctx,
                  pages=pages)
 
 
@@ -273,21 +276,24 @@ def _verify_pages(args: PagesArgs, result: ToolResult, ctx) -> bool:
 
 @register("pdf.pages", "Take pages out of a PDF, remove pages, split it, or save its pages as "
           "pictures. Makes a new file.", PagesArgs, verify=_verify_pages, undo=_undo_created_file,
-          outputs=["path", "pages"], cannot=_cannot, when=WHEN)
+          outputs=["path", "originals"], cannot=_cannot, when=WHEN)
 @_says_why
 def pages(args: PagesArgs, ctx) -> ToolResult:
     files = shop.find_files(args.file, ctx, shop.PDFS)
     if len(files) > 1:
         raise shop.Cannot(f"I can do this with one PDF at a time, and there are {len(files)}")
     file, folder = files[0], _beside(files[0], ctx)
-    said = re.sub(r"^(?:the )?(?:pages? )?", "", args.pages.strip(), flags=re.I)
+    said = re.sub(r"^(?:(?:the|its) )?(?:pages? )?", "", args.pages.strip(), flags=re.I)
     several = "s" if re.search(r"\W", said) else ""
-    label = said if "page" in said else f"page{several} {said}"
+    label = said if "page" in said else f"{said} page{several}" if re.match(
+        "first|last", said, re.I) else f"page{several} {said}"
+    if args.do == "keep" and said.lower() in ("", "all", "all pages", "every page"):
+        raise shop.Cannot("That would be the same PDF again. Say which pages, for example 2-5")
     if args.do in ("keep", "remove"):
         data, count = shop.with_pages(file, args.pages, args.do == "remove")
         word = "without " if args.do == "remove" else ""
         made = _save(_dest(args.dest, f"{file.stem} {word}{label}", file, ctx), data)
-        return _made(made, [made], f"{count} page{'s' * (count > 1)}", ctx, pages=count)
+        return _made(made, [made], files, f"{count} page{'s' * (count > 1)}", ctx, pages=count)
     if args.do == "split":
         parts, ending = shop.single_pages(file, args.pages), "pdf"
     else:
@@ -304,4 +310,4 @@ def pages(args: PagesArgs, ctx) -> ToolResult:
         made = paths[0]
     what = "PDF" if args.do == "split" else "picture"
     note = f"{len(paths)} {what}{'s' * (len(paths) > 1)}"
-    return _made(made, paths, note, ctx, pages=1 if args.do == "split" else len(paths))
+    return _made(made, paths, files, note, ctx, pages=1 if args.do == "split" else len(paths))

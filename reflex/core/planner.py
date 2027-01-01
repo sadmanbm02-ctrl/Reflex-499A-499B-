@@ -30,7 +30,13 @@ from reflex.core.left_out import (
 )
 from reflex.core.schemas import Plan, Step
 from reflex.core.unclear import size_as_said
-from reflex.core.validate import POWERS_OFF, READ_ONLY, PlanError, validate_plan
+from reflex.core.validate import (
+    MAKES_COPIES,
+    POWERS_OFF,
+    READ_ONLY,
+    PlanError,
+    validate_plan,
+)
 from reflex.llm.client import LLMClient, LLMError, LLMResponse
 from reflex.llm.grammar import MAX_STEPS, plan_schema, ui_schema
 from reflex.perception.pick import without_keypad
@@ -656,6 +662,8 @@ class Planner:
                                LLMResponse("", self.client.provider, "", calls=0))
         schema = self._schema
         special = special_tools(request, self.os_name)
+        if is_question(request):  # "how many pages does book.pdf have?" wants no new file
+            special = tuple(name for name in special if name not in MAKES_COPIES)
         if special:  # said here and not in the instructions, which the model has already read
             user += _ALSO + json.dumps([REGISTRY[name].schema_for_planner() for name in special],
                                        separators=(",", ":"))

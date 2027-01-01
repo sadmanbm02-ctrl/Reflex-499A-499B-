@@ -3,10 +3,14 @@
 import io
 import random
 import re
+from types import SimpleNamespace
 
 import pytest
 
+from reflex.core.left_out import left_out
+from reflex.core.schemas import Plan, Step
 from reflex.everyday import parts
+from reflex.llm.client import LLMResponse
 from reflex.tools import get_tool
 from reflex.tools.registry import special_tools
 
@@ -361,11 +365,66 @@ def test_page_numbers():
     for said, count, want in (("2-4, 8", 9, [1, 2, 3, 7]), ("the last 2 pages", 5, [3, 4]),
                               ("first page", 5, [0]), ("pages 3 to 1", 5, [2, 1, 0]),
                               ("all", 2, [0, 1]),
-                              ("pages one and two", 4, [0, 1])):
+                              ("pages one and two", 4, [0, 1]),
+                              ("all except the last page", 4, [0, 1, 2]),
+                              ("without pages 2-3", 4, [0, 3])):
         assert shop.page_numbers(said, count) == want, said
     for said in ("0", "6", "the ones I like"):
         with pytest.raises(shop.Cannot):
             shop.page_numbers(said, 5)
+
+
+def test_delete_the_original_never_means_the_new_file(agent, down, monkeypatch):
+    asked = []
+    monkeypatch.setattr(agent.executor, "confirm",
+                        lambda step, decision: asked.append(decision.effect) or True)
+
+    def run(file, under):
+        picture(down / file, (900, 900))
+        plan = Plan(plan_id="p", rung="R1", steps=[
+            Step(id="s1", tool="photos.change", args={"files": file, "under": under}),
+            Step(id="s2", tool="files.trash", args={"paths": "$s1.originals"}, after=["s1"])])
+        return agent.executor.run(plan, f"make {file} smaller and delete the original", 1)
+
+    assert run("me.jpg", "100 KB").ok and "me.jpg" in asked[-1]
+    assert [f.name for f in down.iterdir()] == ["me under 100 KB.jpg"]
+    run("small.jpg", "90 MB")  # there is no copy, so the only photo stays
+    assert (down / "small.jpg").is_file()
+
+
+def test_names_without_an_ending_and_squares(agent, down):
+    for name in ("cv", "cover letter", "terms and conditions"):
+        (down / f"{name}.pdf").write_bytes(pdf(name))
+    picture(down / "me.jpg", (900, 600))
+
+    def found(said):
+        return [f.stem for f in shop.find_files(said, agent.ctx, shop.PDFS)]
+
+    assert found("my cv and my cover letter") == ["cv", "cover letter"]
+    assert found("terms and conditions") == ["terms and conditions"]
+    done(agent, "crop me.jpg to a square")
+    with Image.open(down / "me square.jpg") as im:
+        assert im.size == (600, 600)
+
+
+@pytest.mark.parametrize("said, shown", [
+    ("can you glue cv.pdf and letter.pdf together", True),
+    ("I need a png version of me.jpg", True),
+    ("how many pages does book.pdf have?", False),  # an answer, not a new file
+])
+def test_what_the_planner_hears_of(said, shown, agent, monkeypatch):
+    told = []
+    planner = agent.planner
+    monkeypatch.setattr(planner, "client", SimpleNamespace(provider="ollama", complete=lambda s, u,
+                        **k: told.append(u) or LLMResponse("{}", "ollama", "m")))
+    planner._call(said, said)
+    assert ("pdf.join" in told[0]) is shown
+
+
+@pytest.mark.parametrize("said", ["rotate me.jpg by 90 degrees", "password protect cv.pdf"])
+def test_what_no_tool_can_do_is_not_called_done(said):
+    look = Step(id="s1", tool="files.find", args={"pattern": said.split()[-1]})
+    assert left_out(said, [look])
 
 
 def test_sizes():

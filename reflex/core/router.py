@@ -299,7 +299,7 @@ class Router:
         """One planning call, safety check, execution, optional single repair."""
         # Perception: the cheap structured summary.
         with timer.stage("perceive"):
-            state = collect_state(self.ctx)
+            state = collect_state(self.ctx, request)
 
         self.on_event(f"R1: planning with {self.llm.describe()}")
         with timer.stage("plan"):

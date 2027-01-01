@@ -20,7 +20,8 @@ INSTALL = 'Reading papers needs three small packages: pip install -e ".[papers]"
 
 
 class ToTableArgs(BaseModel):
-    papers: list[str] | str = Field(description="Photos, scans or PDFs, or one folder with them")
+    papers: list[str] | str = Field(description="The folder with the photos, scans or PDFs "
+                                          "(no files.find needed), or a list of files")
     columns: list[str] = Field(description="What to read from each paper, e.g. shop, date, total")
     dest: str = Field(description="Path of the .xlsx or .csv file to create")
 
@@ -40,12 +41,20 @@ def _files(args: ToTableArgs, ctx) -> list[Path]:
     def order(file: Path) -> list:  # "scan 2" before "scan 10"
         return [int(p) if p.isdecimal() else p for p in re.split(r"(\d+)", file.name.casefold())]
 
+    def inside(folder: Path) -> list[Path]:
+        return sorted((f for f in folder.iterdir() if f.suffix.lower() in KINDS
+                       and f.is_file() and not f.name.startswith(".")), key=order)
+
     files: list[Path] = []
     for raw in _as_list(args.papers):
         path = ctx.resolve(raw)
-        files += sorted((f for f in path.iterdir() if f.suffix.lower() in KINDS
-                         and f.is_file() and not f.name.startswith(".")), key=order) \
-            if path.is_dir() else [path]
+        if not path.is_dir():
+            files.append(path)
+        elif own := inside(path):
+            files += own
+        else:  # "the receipts in my downloads" can be the one folder there that has papers
+            below = [f for p in path.iterdir() if p.is_dir() and (f := inside(p))]
+            files += below[0] if len(below) == 1 else []
     return list(dict.fromkeys(files))
 
 

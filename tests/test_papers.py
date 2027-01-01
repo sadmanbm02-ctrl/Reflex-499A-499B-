@@ -403,6 +403,24 @@ def test_a_folder_becomes_a_table_that_undo_takes_away(agent, receipts):
     assert table.exists() and not table.with_name("spending (1).xlsx").exists()
 
 
+def test_the_folder_a_request_names_is_found(agent, receipts):
+    """Seen with real receipts: the model searched only in Downloads, they were one folder down."""
+    from reflex.perception.state import collect_state
+
+    (agent.ctx.home / "Desktop" / "New folder").mkdir(parents=True)
+    key = "folders_the_request_may_mean"
+    assert collect_state(agent.ctx, "put the receipts in my downloads into a table")[key] == [
+        "~/Downloads/receipts"]
+    assert collect_state(agent.ctx, "read every receipt in Downloads")[key]
+    for other in ("create a new folder on the desktop", "turn on dark mode", "open downloads"):
+        assert key not in collect_state(agent.ctx, other), "the prompt stays as it was"
+    assert to_table(agent, papers="~/Downloads", dest="~/Desktop/t.xlsx").ok
+    photo = agent.ctx.home / "Downloads" / "holiday"
+    photo.mkdir()
+    (photo / "beach.png").write_bytes((receipts / "r1.png").read_bytes())
+    assert not to_table(agent, papers="~/Downloads", dest="~/Desktop/u.xlsx").ok, "which one?"
+
+
 def test_nothing_is_written_if_no_paper_could_be_read(agent, receipts):
     def down(paper, words, schema):
         raise OSError("Ollama is not running")
@@ -412,7 +430,7 @@ def test_nothing_is_written_if_no_paper_could_be_read(agent, receipts):
     assert not out.ok and "Ollama is not running" in out.message
     assert not (agent.ctx.home / "Desktop" / "t.xlsx").exists()
     for papers_, why in [("~/Downloads/receipts/gone.png", "Not found"),
-                         ("~/Downloads", "no pictures")]:
+                         ("~", "no pictures")]:
         out = to_table(agent, papers=papers_, dest="~/t.xlsx")
         assert not out.ok and why in out.message
 

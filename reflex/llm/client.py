@@ -111,6 +111,7 @@ class LLMClient:
         # Gets the answer so far (Ollama); True stops the model there and keeps what it wrote.
         self.enough: Callable[[str], bool] | None = None
         self.odds = False  # True: the reply says how sure the model was of each token (Ollama)
+        self.options: dict = {}  # of Ollama, in place of what the model came with
 
     @functools.cached_property
     def provider(self) -> str:
@@ -384,10 +385,11 @@ class LLMClient:
             "messages": [{"role": "system", "content": system},
                          {"role": "user", "content": user}],
             "options": {"temperature": 0, "seed": cfg.ollama_seed,
-                        "num_ctx": cfg.ollama_num_ctx, "num_predict": cfg.max_tokens},
+                        "num_ctx": cfg.ollama_num_ctx, "num_predict": cfg.max_tokens,
+                        **self.options},
             "keep_alive": cfg.ollama_keep_alive,
         }
-        if self.odds:  # costs no time: the model works them out anyway
+        if self.odds:  # a tenth more time: Ollama sorts all its words for every one it writes
             body |= {"logprobs": True, "top_logprobs": 8}
         if not self._compat_plain:
             body["think"] = cfg.ollama_think

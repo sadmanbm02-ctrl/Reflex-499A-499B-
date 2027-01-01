@@ -33,7 +33,9 @@ PICTURES = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff"}
 KINDS = PICTURES | {".pdf", ".heic", ".heif"}  # HEIC gets a row that says why it is empty
 PIXELS = 1_200_000  # a picture is made this small; by area, because receipts can be very long
 SMALL, CLOSER = 300_000, 2_400_000  # to find the paper on a photo; for the second look at it
-SURE = 0.8  # a digit the model was less sure of is a guess (chosen on practice papers)
+# A digit the model was less sure of is a guess. Chosen on practice papers: clear dates are read
+# with less certainty than clear amounts.
+SURE = {"amount": 0.8, "date": 0.5}
 PAGES = 3
 TEXT = 12_000  # characters of a PDF that fit beside the answer in the model's window
 
@@ -335,7 +337,8 @@ def total_check(total: Decimal, amounts: dict[str, list[Decimal]]) -> tuple[bool
                          f"{words} makes {sum(used.values())}, the total is {total}"))
     if amounts.get("cash") and amounts.get("change"):
         cash, change = amounts["cash"][-1], abs(amounts["change"][-1])
-        if total and cash - change == total:
+        # paid exactly is only the same number twice: it does not outweigh a sum that is off
+        if total and cash - change == total and (change or not sums):
             return True, "total fits cash - change", {"cash": cash, "change": change}
     return (False, min(sums, key=lambda s: s[:2])[2], {}) if sums else (None, "", {})
 
@@ -390,7 +393,8 @@ def judge(paper: Paper, columns: list[str], got: dict) -> None:
             if (m := re.fullmatch(r"(.+) (\w+)", row))]
     if len(rows) >= ROWS:
         paper.problems.append(f"too long: only its first {ROWS} amounts were read")
-    mark = decimal_mark([a for _, a in rows] + [v for c, v in named.items() if kind(c) == "amount"])
+    mark = decimal_mark([a for what, a in rows if what != "other"]  # "1.00" can be a count
+                        + [v for c, v in named.items() if kind(c) == "amount"])
     printed: dict[str, list[str]] = {}
     amounts: dict[str, list[Decimal]] = {}
     for what, string, value in _paid([(what, a, value) for what, a in rows
@@ -416,9 +420,9 @@ def judge(paper: Paper, columns: list[str], got: dict) -> None:
     sure: dict[str, float] = {}
     for what, a in rows:  # the same amount can be printed twice
         sure[a] = max(sure.get(a, 0.0), paper.sure.get(f"{a} {what}", 1.0))
-    needed = [s for part in used if part != "item"
+    needed = {s: SURE["amount"] for part in used if part != "item"
               for s, v in zip(printed[part], amounts[part], strict=True)
-              if part != "total" or v == used["total"]]
+              if part != "total" or v == used["total"]}
 
     for column in columns:
         if part := parts.get(column):
@@ -429,14 +433,14 @@ def judge(paper: Paper, columns: list[str], got: dict) -> None:
                 paper.problems.append(f"more than one {column}: {', '.join(strings)}")
             cell = abs(cell) if part == "discount" and cell is not None else cell
             value = " + ".join(strings) or None
-            needed += [] if settled else strings
+            needed |= {} if settled else dict.fromkeys(strings, SURE["amount"])
         else:
             value = named[column]
             strings = [value] if value else []
             cell = value
             if value and kind(column) != "text":
                 sure[value] = paper.sure.get(str(got[column]), 1.0)
-                needed.append(value)
+                needed[value] = SURE[kind(column)]
             if value and kind(column) == "amount":
                 cell = number(value, mark)
                 if cell is None:  # the words on the paper are better than an empty cell
@@ -450,7 +454,7 @@ def judge(paper: Paper, columns: list[str], got: dict) -> None:
                 paper.problems.append(f"{column} is not in the text of the PDF: {value}")
         elif good and isinstance(cell, Decimal) and part not in used:
             paper.notes.append(f"{column} not checked")
-    if hard := [s for s in dict.fromkeys(needed) if sure[s] < SURE]:
+    if hard := [s for s, limit in needed.items() if sure[s] < limit]:
         paper.problems.append(f"hard to read: {', '.join(hard)}")
     if paper.text and not paper.problems:
         paper.checked.append("every value is in the text of the PDF")
@@ -620,6 +624,9 @@ class LocalReader:
     def _client(self, model: str) -> LLMClient:
         client = LLMClient(replace(self._config, ollama_model=model))
         client.enough, client.cancelled = _in_circles, self._stopped
+        # Qwen3.5 comes with a penalty for writing the same thing again, so it turned away from
+        # digits that it had just written.
+        client.options = {"presence_penalty": 0, "repeat_penalty": 1}
         return client
 
     def __call__(self, paper: Paper, words: str, schema: dict) -> dict:

@@ -2,11 +2,14 @@
 
 import csv
 import datetime as dt
+import io
+import math
 import re
 import threading
 import time
 from dataclasses import replace
 from decimal import Decimal as D
+from pathlib import Path
 
 import pytest
 
@@ -102,6 +105,9 @@ def test_what_proves_nothing_is_not_called_checked():
 
 
     assert check("0", cash="5.00", change="5.00") == (None, "")
+    # paid exactly, and another amount on the paper says something else
+    assert check("6.20", subtotal="8.20", tax="0.46", cash="6.20", change="0.00")[0] is False
+    assert check("6.20", cash="6.20", change="0.00") == (True, "total fits cash - change")
 
 
 def test_a_wrong_total_is_named_with_the_closest_sum():
@@ -144,6 +150,8 @@ def test_two_totals_on_one_paper():
         [D("9.00")], "checked: total adds up (2 items - discount)"), "the last one is the one"
     assert judged(["total"], item=["400.00", "600.00"], total=["1,000.00", "7", "0.00"]) == (
         [D("1000.00")], "checked: total adds up (2 items)"), "a count, and an empty tax table"
+    assert judged(["total"], total=["19.98", "50.00"], change="30.02") == (
+        [D("19.98")], "checked: total fits cash - change"), "the second is the total tendered"
 
 
 def test_the_amount_really_paid_is_the_total_whatever_the_model_called_it():
@@ -164,6 +172,10 @@ def test_the_amount_really_paid_is_the_total_whatever_the_model_called_it():
 def test_a_very_long_paper_says_that_it_was_cut():
     assert "too long: only its first 150 amounts were read" in judged(
         ["total"], item=["1.00"] * papers.ROWS)[1]
+
+
+def test_a_count_does_not_show_which_sign_is_before_the_cents():
+    assert judged(["total"], item="8.000", other="1.00", total="8.000")[0] == [D(8000)]
 
 
 def test_a_digit_that_got_lost_does_not_pass_as_cents():
@@ -215,6 +227,76 @@ def test_an_answer_that_goes_in_circles_is_noticed():
 # ---------------------------------------------------------------------- #
 # A whole batch
 # ---------------------------------------------------------------------- #
+def tokens(*pieces):
+    """What Ollama sends: "a" is certain, ("3", .5, "8", .4) had a rival."""
+    made = []
+    for piece in pieces:
+        text, *odds = (piece, 1.0) if isinstance(piece, str) else piece
+        rivals = zip(odds[1::2], odds[2::2], strict=True)
+        made.append({"token": text, "logprob": math.log(odds[0]), "top_logprobs": [
+            {"token": t, "logprob": math.log(p)} for t, p in [(text, odds[0]), *rivals]]})
+    return made
+
+
+def test_how_sure_a_value_is_depends_on_its_most_doubtful_digit():
+    sure = papers._sure(tokens(
+        '{"', "date", '": "', "1", ("2", .6, "7", .2), '", "', "Lines", '": ["',
+        # the first digit: the model also thinks of other lines of the paper there
+        ("3", .3, "2", .6), "5", ".", ("1", .5, '"', .5), "7", " total", '", "',
+        "3", "5", ".", ("1", .4, "7", .5), "7", " cash", '", "', "9", " tax", '"]}'))
+    assert sure == pytest.approx({"date": 1, "12": .75, "Lines": 1, "35.17 total": 1,
+                                  "35.17 cash": 4 / 9, "9 tax": 1})
+
+
+def test_a_total_from_digits_the_model_guessed_is_not_called_checked():
+    """A tiny receipt in a large photo: 35.17 was the total, and the rest was made up to fit."""
+    def paper(columns=("date", "total"), **sure):
+        made = Paper(Path("a.jpg"), sure={k.replace("_", " "): v for k, v in sure.items()})
+        judge(made, list(columns), got(date="12/02/96", subtotal="35.17", tax="1.39",
+                                       total="36.56", cash="36.56", other="4.00"))
+        return made.check
+
+    fine = "checked: total adds up (subtotal + tax)"
+    assert paper() == fine
+    assert paper(**{"1.39_tax": .55}) == "look at this: hard to read: 1.39"
+    assert paper(**{"36.56_total": .5, "36.56_cash": .9}) == fine, "printed twice, read once"
+    assert paper(**{"4.00_other": .1}) == fine, "not needed for the sum"
+    assert paper(**{"12/02/96": .4}) == "look at this: hard to read: 12/02/96"
+    assert paper(["total"], **{"12/02/96": .4}) == fine
+
+
+def test_a_doubtful_photo_gets_a_closer_look_at_the_paper_alone(photo):
+    Image = pytest.importorskip("PIL.Image")
+    files = [photo("large.png", size=(3000, 4000)), photo("small.png", size=(600, 800))]
+    im = Image.new("RGB", (3000, 4000), "gray")  # a receipt on a large table
+    for y in range(100, 4000, 200):
+        im.paste("black", (100, y, 2900, y + 20))
+    im.save(files[0])
+    seen, second, box = [], {}, {"bbox_2d": [0, 0, 500, 500]}
+
+    def read(paper, words, schema):
+        with Image.open(io.BytesIO(paper.pictures[0])) as im:
+            seen.append((paper.file.stem, words == papers.WHERE, im.width * im.height))
+        if words == papers.WHERE:
+            return box
+        return second if len(seen) == 3 else got(total="19.38", item=["9.99", "9.99"])
+
+    def check(columns=("total",)):
+        seen.clear()
+        return [p.check for p in read_papers(files, list(columns), read, workers=1)]
+
+    wrong = "look at this: 2 items makes 19.98, the total is 19.38"
+    second |= got(total="19.98", item=["9.99", "9.99"])
+    assert check() == ["checked: total adds up (2 items)", wrong]
+    assert [(name, where) for name, where, _ in seen] == [
+        ("large", False), ("large", True), ("large", False), ("small", False)]
+    assert seen[1][2] <= papers.SMALL * 1.01, "a small copy is enough to find the paper"
+    second |= got()
+    assert check()[0] == "look at this: no total found", "no better, so the closer look counts"
+    box.clear()
+    assert check()[0] == wrong, "the paper was not found: the first look has to do"
+
+
 def small_pdf(*lines: str, trailer: str = "") -> bytes:
     page = "BT /F 12 Tf 20 160 Td 14 TL " + " ".join(f"({x}) Tj T*" for x in lines) + " ET"
     parts = ["<</Type/Catalog/Pages 2 0 R>>", "<</Type/Pages/Kids[3 0 R]/Count 1>>",
@@ -320,10 +402,19 @@ def test_a_pdf_with_text_needs_no_picture_and_its_values_must_be_in_the_text(tmp
         "look at this: could not be read: the PDF is damaged"]
 
 
+def test_pages_that_were_not_read_are_said(tmp_path):
+    pdfium = pytest.importorskip("pypdfium2")
+    page, long = pdfium.PdfDocument(small_pdf("Amount due 1,250.00 thank you")), tmp_path / "a.pdf"
+    five = pdfium.PdfDocument.new()
+    for _ in range(5):
+        five.import_pages(page)
+    five.save(long)
+    assert read_papers([long], ["total"], lambda *_: got(total="1,250.00"))[0].check == (
+        "checked: every value is in the text of the PDF; only the first 3 of 5 pages were read")
+
+
 def test_a_scanned_pdf_and_a_large_photo_become_small_pictures(photo, tmp_path):
     pytest.importorskip("pypdfium2")
-    import io
-
     from PIL import Image
 
     (tmp_path / "scan.pdf").write_bytes(small_pdf())

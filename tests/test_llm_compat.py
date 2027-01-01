@@ -248,6 +248,18 @@ def test_an_answer_is_stopped_when_it_is_enough(monkeypatch, ollama):
     assert resp.text == "ababab" and resp.tokens_out == 3
 
 
+def test_the_model_says_how_sure_it_was_only_if_asked(monkeypatch, ollama):
+    assert "logprobs" not in ollama.ollama_request("s", "u")
+    ollama.odds, ollama.options = True, {"presence_penalty": 0}
+    body = ollama.ollama_request("s", "u")
+    assert body["logprobs"] is True
+    assert body["options"]["presence_penalty"] == 0 == body["options"]["temperature"]
+    odds = [{"token": t, "logprob": -0.1, "top_logprobs": []} for t in "ab"]
+    _lines(monkeypatch, {"message": {"content": "a"}, "logprobs": odds[:1], "done": False},
+           {**OLLAMA_OK, "message": {"content": "b"}, "logprobs": odds[1:]})
+    assert ollama.complete("s", "u", schema=False).odds == odds
+
+
 @pytest.mark.parametrize("last, says", [
     ({"error": "out of memory"}, "out of memory"),
     ({"message": {"content": " []}"}, "done": False}, "connection closed")])

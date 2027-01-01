@@ -37,7 +37,7 @@ bdt_per_usd = 122
 # "anthropic"     optional hosted Claude, kept only for comparison; no reported number uses it
 provider = "auto"
 ollama_model = "qwen3.5:9b"        # plans and reads papers, so no other model has to be loaded in
-                                   # between. Graphics card with 8 GB: qwen3:8b, smaller: qwen3:4b
+                                   # between. Needs 7.4 GB on the graphics card, qwen3:4b 5.2 GB
                                    # ("auto" takes them by itself if only they are downloaded)
 ollama_host = "http://127.0.0.1:11434"
 vision_model = "lfm3-vl:2b"        # rung R3 looks at the screen with this one (always on this computer)

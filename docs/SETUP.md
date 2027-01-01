@@ -96,7 +96,7 @@ winget install --id Ollama.Ollama -e
 ollama pull qwen3.5:9b
 ```
 
-With an 8 GB graphics card take `qwen3:8b` (5.2 GB) instead, with less memory `qwen3:4b` (2.5 GB). Nothing has to be set: if `qwen3.5:9b` is not there, Reflex uses the one that is. Neither of the two can read pictures, so photos of receipts need `qwen3.5:9b` or the small `lfm3-vl:2b`.
+It takes 7.4 GB of graphics memory with the settings of Reflex (measured on a card with 12 GB). On a card with 8 GB that is tight or too much, because the screen needs some of it as well: take `qwen3:4b` there (a download of 2.5 GB, 5.2 GB while it works, and more mistakes). Nothing has to be set: if `qwen3.5:9b` is not there, Reflex uses the one that is. `qwen3:8b`, the default of version 1.0.1, still works, but it takes as much memory (7.7 GB) and can not read pictures. `qwen3:4b` can not either, so photos of receipts need `qwen3.5:9b` or the small `lfm3-vl:2b`.
 
 3. Check that Reflex sees it:
 

@@ -29,7 +29,7 @@ reflex> Format the C drive
 | **Team** | Md. Sadman Bin Murtoza (2232901642), Md. Naeem Mia (2311614043) |
 | **Supervisor** | Dr. Mohammad Ashrafuzzaman Khan (AzK) |
 | **Platforms** | Windows 11 and Ubuntu (24.04 LTS and 26.04), one shared Python core |
-| **Status** | CSE499A submitted as v0.2.1. This branch is version 1.1.0, still in work: voice, a new window, a faster command line, everyday requests without a model and a PC Doctor ([what is new](CHANGELOG.md)). The results below belong to CSE499B, version 1.0.1 (29 December 2026): 51 tools, all four rungs, a window (`reflex gui`), web pages, datasets and model training. All 840 runs of the comparison are done, 420 on Ubuntu and 420 on Windows 11 ([what was done for 499B](docs/499B/README.md)) |
+| **Status** | CSE499A submitted as v0.2.1. This branch is version 1.1.0, still in work: voice, a new window, a faster command line, everyday requests without a model, a PC Doctor, rules that work by themselves, and PDF, photo and receipt jobs ([what is new](CHANGELOG.md)). The results below belong to CSE499B, version 1.0.1 (29 December 2026): 51 tools, all four rungs, a window (`reflex gui`), web pages, datasets and model training. All 840 runs of the comparison are done, 420 on Ubuntu and 420 on Windows 11 ([what was done for 499B](docs/499B/README.md)) |
 
 **Final materials, CSE499B** · [Report](docs/499B/report/CSE499B_Report.pdf) · [IEEE single column](docs/499B/report/CSE499B_Report_IEEE.pdf) · [Overleaf projects](docs/499B/report/overleaf/) · [Slides with speaker notes](docs/499B/presentation/Reflex_CSE499B_Final_Presentation.pptx) · [Slide PDF](docs/499B/presentation/Reflex_CSE499B_Final_Presentation.pdf)
 
@@ -99,13 +99,26 @@ reflex "Set the volume to 30% and turn on dark mode"
 
 All three use the same agent, the same skills, the same safety rules and the same undo. Take the one you like.
 
-| | How | A request it has learned | A new request |
+| | How | A request that it knows | A request that the model has to plan |
 |---|---|---|---|
-| **Command line** | `reflex "Mute the sound"`, `reflex shell`, or a list of requests from a pipe: `reflex run -` | 0.36 s | 1.07 s |
+| **Command line** | `reflex "Mute the sound"`, `reflex shell`, or a list of requests from a pipe: `reflex run -` | 0.41 s | 1.07 s |
 | **Voice** | Hold `Ctrl+Alt+R` in any program while the window is open (Windows), or `reflex listen` in a terminal | 0.06 s | 0.74 s |
 | **Window** | `reflex gui`: type, or hold `Ctrl+Space` and speak; Approve, Stop and Undo are buttons | 0.01 s | 0.68 s |
 
-Medians of the same seven requests in the sandbox, five of them new to Reflex, with `qwen3:8b` already loaded on our laptop (RTX 5070 Ti Laptop). The clock runs from Enter, or from letting go of the key, until Reflex has finished. On the command line about 0.3 s of it is the start of the program, which `reflex shell`, the key and the window do not pay each time. The times of the voice are those of the held key; `reflex listen` also starts the program, loads the speech model while you speak and waits for a short silence. Voice needs one download of 488 MB and then works offline.
+Medians of the same requests in the sandbox on our laptop (RTX 5070 Ti Laptop). Reflex knows what it has learned and about 40 everyday things, which need no model the first time either. The last column was measured with five requests and `qwen3:8b`, already loaded. The clock runs from Enter, or from letting go of the key, until Reflex has finished. On the command line about 0.3 s of it is the start of the program, which `reflex shell`, the key and the window do not pay each time. The times of the voice are those of the held key; `reflex listen` also starts the program, loads the speech model while you speak and waits for a short silence. Voice needs one download of 488 MB and then works offline.
+
+### What you can ask for
+
+| | For example | Time in practice mode |
+|---|---|---|
+| **Everyday things** | "turn the sound off"; also several at once: "mute the sound, dim the screen and open notepad" | 6 ms in the window, no model |
+| **[PC Doctor](docs/PC_DOCTOR.md)** | "my internet isn't working": finds the cause, asks, repairs, looks again | no model |
+| **[Rules](docs/CLI.md#rules-what-reflex-does-by-itself)** | "whenever a PDF lands in Downloads, move it to Documents/PDFs", "when the battery is below 20%, turn on battery saver" | 0.7 s after the file lands, no model |
+| **[PDFs and photos](docs/CLI.md#pdfs-and-photos)** | "make me.jpg 300x300 under 100 KB", "merge a.pdf and b.pdf into all.pdf", nothing is uploaded | 10 ms to 1.2 s, no model |
+| **[Receipts into a table](docs/CLI.md#receipts-and-other-papers-into-a-table)** | "make an excel table of the receipts in my downloads with shop, date and total" | about 1.3 s per paper |
+| **Anything else the tools can do** | Files, settings, apps, web pages, datasets: the local model writes one plan, Reflex learns it | about 1 s, then known |
+
+All of it runs on your own computer. What matters asks first, and `reflex undo` takes your last request back (`undo rule 1` what a rule did). PDFs, photos and receipts need three small packages: `pip install -e ".[papers]"`.
 
 ---
 
@@ -213,6 +226,8 @@ New to the project? Start with [`HANDOFF.md`](HANDOFF.md).
 | `reflex gui` | The same agent in a window: type or hold to talk, with buttons for approve, decline, stop and undo |
 | `reflex undo` | Reverse the last task as one unit (same as typing "undo that") |
 | `reflex history [-n N]` | Recent requests with rung, latency and model calls |
+| `reflex rules [pause\|resume\|remove N]` | What Reflex does by itself: new files, times, battery and charger |
+| `reflex watch` | Keep the rules running in a terminal (not needed while the window is open) |
 | `reflex skills [list\|show\|name\|pin\|forget]` | Manage learned skills, e.g. `reflex skills name make_dir_find_move "lab mode"` |
 | `reflex tools [--area files]` | The tool catalogue with risk tiers and undo support |
 | `reflex habits` | Requests you repeat that could become a named routine |
@@ -226,7 +241,7 @@ New to the project? Start with [`HANDOFF.md`](HANDOFF.md).
 
 Global options go **before** the command: `--sandbox [DIR]`, `--provider auto|ollama|offline|openai_compat|anthropic`, `--config FILE`, `--no-color`, `-v`.
 
-`run`, `listen`, `undo`, `history`, `skills`, `tools`, `habits`, `doctor`, `config` and `models` take `--json`. Exit codes: `0` success, `1` failed, `2` blocked, declined, asked back or typed wrong. Scripts can rely on these.
+`run`, `listen`, `undo`, `history`, `rules`, `watch`, `skills`, `tools`, `habits`, `doctor`, `config` and `models` take `--json`. Exit codes: `0` success, `1` failed, `2` blocked, declined, asked back or typed wrong. Scripts can rely on these.
 
 Full reference: [`docs/CLI.md`](docs/CLI.md).
 
@@ -250,7 +265,7 @@ winget install --id Ollama.Ollama -e
 ollama pull qwen3.5:9b
 ```
 
-(6.6 GB. With an 8 GB graphics card take `qwen3:8b`, 5.2 GB, or the small `qwen3:4b`, 2.5 GB. Reflex uses the one that is there.)
+(A download of 6.6 GB; it takes 7.4 GB of graphics memory while it works. With an 8 GB card or less take the small `qwen3:4b`, 2.5 GB, which needs 5.2 GB and makes [more mistakes](docs/results/local-model-comparison.md). Reflex uses the one that is there.)
 
 Then `reflex doctor` shows a tick for the local model. You set the provider in [`reflex.toml`](reflex.toml):
 

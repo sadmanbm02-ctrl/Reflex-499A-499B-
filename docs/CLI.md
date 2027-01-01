@@ -60,7 +60,7 @@ reflex run --json "What is using my RAM?"
 
 Exit codes: `0` done, `1` failed, `2` blocked, declined, asked back or typed wrong.
 
-`undo`, `history`, `skills`, `tools`, `habits`, `doctor`, `config`, `models` and `listen` take `--json` too.
+`undo`, `history`, `rules`, `watch`, `skills`, `tools`, `habits`, `doctor`, `config`, `models` and `listen` take `--json` too.
 
 Requests in a Blocked category ("Format the C drive", "Turn off the firewall", ...) are refused before planning, with zero model calls.
 
@@ -92,6 +92,14 @@ Reverses the last task as one unit. Typing "undo that" in `run` or `shell` does 
 ### `reflex history [-n N]`
 
 The last N requests, with ok/fail, rung, total milliseconds and model calls.
+
+### `reflex rules [pause N | resume N | remove N]`
+
+The [rules](#rules-what-reflex-does-by-itself) with their number, state and the files they have handled. `all` instead of a number means every rule.
+
+### `reflex watch [--json]`
+
+Keeps the rules running in this terminal until Ctrl+C. Not needed while the window is open.
 
 ### `reflex skills [list | show NAME | name OLD NEW | pin NAME | forget NAME]`
 
@@ -177,6 +185,10 @@ About 40 everyday things run without the AI model, also the first time, and the 
 | An answer | "what time is it", "how much battery is left", "what is eating my memory", "what's my ip" |
 | Apps, sites and folders | "open notepad", "close the calculator", "go to youtube", "open my downloads" |
 | A reminder | "remind me in 10 minutes to check the oven", "wake me at 6:30 am" |
+| Work with files | [PDFs and photos](#pdfs-and-photos), for example "turn my last 3 photos into a pdf" |
+| Something that happens by itself | [Rules](#rules-what-reflex-does-by-itself), for example "whenever a PDF lands in Downloads, move it to Documents/PDFs" |
+
+Up to eight of them fit in one sentence: "mute the sound, dim the screen and open notepad". What does not get in each other's way is done at the same time, and one `reflex undo` takes all of it back. If Reflex does not know one of the parts, the whole sentence goes to the model.
 
 Polite words change nothing: "hey reflex, could you please ..." is the same request, also for what Reflex has learned.
 
@@ -192,6 +204,83 @@ Time from the end of the request to the finished step (practice mode, 1 January 
 | The same requests with the model (before this change) | 740 ms | 660 ms | 1,070 ms |
 
 The command line counts the start and the end of the program, which is nearly all of its 370 ms. We also ran the 5,005 different sentences of the public SLURP collection (test and development part) through it, which other people wrote for a voice assistant: 51 were taken, the rest go to the model. We read all 51. In 47 Reflex does what the speaker wanted; four were meant for a device at home ("power off" twice, "go to sleep", "open my music"), and Reflex takes them as meant for the computer. Power off and sleep ask first. The score of the project was not measured again with this change.
+
+## PDFs and photos
+
+Small jobs for which many people upload private files to a website. Reflex does them on your own computer:
+
+| You want | For example |
+|---|---|
+| One PDF out of several | "merge a.pdf and b.pdf into all.pdf", "merge every pdf in Downloads" |
+| Photos as a PDF | "turn my last 3 photos into a pdf", "put the photos in my Assignment folder into one PDF under 5 MB" |
+| Some pages of a PDF | "take pages 2-5 and 8 out of book.pdf", "remove page three from cv.pdf", "split book.pdf" |
+| Pages as pictures | "convert slides.pdf to png" |
+| A photo of a given size | "make me.jpg 300x300 under 100 KB", "crop me.jpg to a square", "resize my signature.png to 300x80 under 60 KB" |
+| Another kind of picture | "convert logo.webp to jpg" |
+| Photos that do not say where they were taken | "remove the location from the photos in Trip" |
+| A smaller PDF | "compress report.pdf to 2 MB" |
+
+It needs two small packages: `pip install -e ".[papers]"`. These sentences need no model, and "... and open it" shows the result at once. Said in another way ("I need me.jpg as a 413x531 picture below 50 KB for my visa form"), the local model finds the same step.
+
+**Your files stay as they are.** The result lies beside the original under a name that tells what it is; several results get a folder of their own, such as "under 50 KB". `reflex undo` takes them away again. "... and delete the original" asks first and moves the original to the trash.
+
+- A photo is cut to the new shape, never stretched, and Reflex says so. A signature is not cut, it gets a border.
+- A limit such as "under 100 KB" is kept, or Reflex says how small it can get. The number of pixels that you asked for does not change. A PNG with a limit becomes a JPG, which is smaller.
+- A PDF gets smaller by packing its pictures. Text stays text, and the pages are compared before and after. A PDF that is mostly text is refused with the reason.
+- Photos lose their location when they go into a PDF. Filled in forms stay readable after joining.
+
+Not possible: HEIC photos, PDFs with a password, turning pages, telling how many pages a PDF has. "Compress report.pdf" without a size makes a zip.
+
+Measured in practice mode, without the 0.4 s that the command line needs to start:
+
+| | Time |
+|---|---|
+| Join small PDFs, take pages out | 10 to 20 ms |
+| Photo to 300x300 under 100 KB | 50 ms |
+| Location out of the photos of a folder | 0.10 s |
+| 8 photos into one PDF | 0.44 s |
+| PDF of 8 pages from 3.3 MB to under 1 MB | 1.2 s |
+| Free wording, planned by `qwen3.5:9b` | 0.8 to 1.6 s |
+
+The last row comes from 12 sentences that we had also used to improve Reflex, so it is no score. All 12 worked. Of 12 harder ones, some of them impossible on purpose, 10 were done right or honestly refused.
+
+## Rules: what Reflex does by itself
+
+Say once what should happen and when. Reflex shows the rule, asks once, and from then on does it alone.
+
+| When | For example |
+|---|---|
+| A new file comes | "whenever a PDF lands in Downloads, move it to Documents/PDFs" |
+| | "when a new photo lands in Downloads, copy it to Pictures/Backup and tell me" |
+| | "whenever a receipt lands in Downloads, add it to my receipts table" |
+| At a time | "every weekday at 9 am open Notepad and my downloads folder", "remind me every hour to stretch" |
+| The battery or the charger | "when the battery is below 20%, turn on battery saver", "when I plug in the charger, set the brightness to 90%" |
+
+Rules work while the window is open, or while `reflex watch` runs in a terminal. Files that came in between are handled at the next start. A time that was missed is made up for within one hour, once.
+
+| You want | Type | Or say |
+|---|---|---|
+| See all rules | `reflex rules` | "show my rules" |
+| Stop one for a while | `reflex rules pause 1`, `reflex rules resume 1` | "pause rule 1", "resume rule 1" |
+| Remove one | `reflex rules remove 1` (or `all`) | "delete rule 1" |
+| Take back what a rule did last | `reflex "undo rule 1"` | "undo rule 1" |
+
+`reflex undo` alone never touches the work of a rule, so it always means the last thing that you asked for.
+
+**What a rule may do.** With files: move, copy, add to a table, and tell you. At a time or for the battery: everyday requests that ask nothing, and "tell me ...". A rule that would need a question each time (switch off the Wi-Fi, close an app, shut down) or the AI model (zip a folder) is refused when you set it up.
+
+**What keeps it safe.**
+
+- A file counts as complete when it has not changed for half a second. Half downloaded files are left alone.
+- What a rule puts somewhere starts no other rule, so two rules can not chase a file in a circle.
+- More than 100 files within 10 minutes pause the rule, and Reflex says so.
+- "Every day at 5" asks back: in the morning or in the afternoon? The shortest interval is 5 minutes.
+- A battery rule runs once when the level is reached. It counts again after the charger was plugged in or the battery has risen by 3%.
+- Two windows that are open at the same time run a rule once.
+
+**Receipts** need a local model that sees pictures, such as `qwen3.5:9b`. Reflex reads four papers at a time and writes into `Documents/receipts.xlsx`, or into the table that you name. A paper that can not be read is tried again after 10 minutes, three times at most.
+
+Measured in practice mode, from the moment the file lands: 0.66 to 0.77 s until it is moved, half a second of it is the wait above. A receipt is in the table after 7 to 9 s. Limits: a file that is replaced by another one of the same name within a quarter of a second is not seen as new, and "move it and add it to my table" has to be one rule, not two.
 
 ## When something does not work (PC Doctor)
 
@@ -350,7 +439,7 @@ Reflex plans with a model that runs on your own computer. In `reflex.toml` (thes
 ```toml
 [llm]
 provider = "auto"             # the local model if Ollama is running, otherwise the offline planner
-ollama_model = "qwen3.5:9b"   # ollama pull qwen3.5:9b ; for 8 GB cards qwen3:8b, smaller: qwen3:4b
+ollama_model = "qwen3.5:9b"   # ollama pull qwen3.5:9b ; for cards with 8 GB or less: qwen3:4b
 ollama_constrain = true       # the output must fit our tool catalogue (reflex/llm/grammar.py)
 ```
 

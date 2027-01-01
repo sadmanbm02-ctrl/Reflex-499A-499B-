@@ -481,7 +481,7 @@ def _watch(ui: Display, agent, as_json: bool) -> int:
         print("reflex: no rule is on; see `reflex rules`", file=sys.stderr)
         return EXIT_FAILED
     if not as_json:
-        ui.print(f"{count} rule(s) on. New files are handled while this runs; Ctrl+C ends it.")
+        ui.print(f"{count} rule(s) on. They work while this runs; Ctrl+C ends it.")
     agent.stay_ready = False  # nobody types here: keep the model that reads papers loaded
     told = ""
     with contextlib.suppress(KeyboardInterrupt):

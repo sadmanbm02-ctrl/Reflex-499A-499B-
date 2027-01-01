@@ -58,8 +58,8 @@ TAP_MS = 250          # shorter than this is a click: then listening ends by its
 CLOSE_WAIT_MS = 5000  # a model call cannot be interrupted; do not hang the window on it
 FOLDED_S = 6          # the small strip goes away this long after the last thing happened
 ROWS = 60
-EXAMPLES = ("Turn on dark mode", "What is using my memory?", "Find files larger than 500 MB",
-            "Move every PDF from Downloads into a folder called Papers")
+EXAMPLES = ("Turn on dark mode", "What is using my memory?", "Turn my last 3 photos into a PDF",
+            "Whenever a PDF lands in Downloads, move it to Documents/PDFs")
 
 # One grey ramp; the accent is the orange rubber of a reflex hammer. It marks what is live and
 # what waits for the person, nothing else.

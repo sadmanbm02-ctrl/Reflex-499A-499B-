@@ -148,6 +148,19 @@ def test_auto_uses_ollama_when_ready_else_offline(monkeypatch):
     assert client.provider == "offline" and "offline planner" in client.note
 
 
+@pytest.mark.parametrize("provider, there, used", [
+    ("auto", ["qwen3:4b", "qwen3:8b"], "qwen3:8b"),  # the better one that is there
+    ("auto", ["llama3:8b"], "qwen3.5:9b"),  # not tried with Reflex: offline, and it says why
+    ("ollama", ["qwen3:8b"], "qwen3.5:9b"),  # asked for by name: an error, no other model
+])
+def test_auto_takes_another_known_model_when_the_configured_one_is_missing(
+        monkeypatch, provider, there, used):
+    _server(monkeypatch, [{"models": [{"name": name} for name in there]}])
+    client = LLMClient(LLMConfig(provider=provider, ollama_model="qwen3.5:9b"))
+    assert client.ollama_status()[0] is (used in there)
+    assert client.config.ollama_model == used
+
+
 def test_warm_up_loads_the_model_without_counting_a_call(monkeypatch, ollama):
     sent = _server(monkeypatch, [dict(OLLAMA_OK)])
     info = ollama.warm_up("the long system prompt")

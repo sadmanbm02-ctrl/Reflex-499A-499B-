@@ -247,15 +247,17 @@ winget install --id Ollama.Ollama -e
 ```
 
 ```powershell
-ollama pull qwen3:8b
+ollama pull qwen3.5:9b
 ```
+
+(6.6 GB. With an 8 GB graphics card take `qwen3:8b`, 5.2 GB, or the small `qwen3:4b`, 2.5 GB. Reflex uses the one that is there.)
 
 Then `reflex doctor` shows a tick for the local model. You set the provider in [`reflex.toml`](reflex.toml):
 
 | `provider` | What it is | Needs |
 |---|---|---|
 | `auto` *(shipped default)* | The local model if Ollama is running and has it, otherwise the offline planner | Nothing extra |
-| `ollama` | The local Qwen3 model, always (an error if Ollama is not ready) | Ollama and `ollama pull qwen3:8b` (`qwen3:4b` for a smaller GPU) |
+| `ollama` | The local model in `ollama_model`, always (an error if Ollama is not ready) | Ollama and `ollama pull qwen3.5:9b` |
 | `offline` | Built-in rule-based planner for the everyday requests (Table 1 / Table 8 patterns). Used by the tests and CI | Nothing |
 | `openai_compat` | Another local OpenAI-compatible server (llama.cpp, LM Studio, vLLM) | `base_url` and a model name |
 | `anthropic` | Optional hosted Claude, kept only for comparison; no result here uses it | `pip install -e ".[llm]"` and `ANTHROPIC_API_KEY` |
@@ -296,7 +298,7 @@ pytest
 
 `reflex demo` runs the five demo steps from proposal Section 7.4 and checks 14 conditions:
 
-1. "Set the volume to 30% and turn on dark mode": R1, exactly one model call, two tools in parallel, both values read back.
+1. "Set the volume to 30% and turn on dark mode": R0 without a model call (one call until version 1.0), two tools in parallel, both values read back.
 2. "What is using my RAM?": R0 built-in skill, zero model calls.
 3. "Make a folder called CSE499 on the Desktop and move every PDF from Downloads into it": R1 plan with a dependency, verified by counting files. Then "Undo that" restores every file.
 4. The same request with folder Lab5: R0 through the newly compiled skill, timed side by side.

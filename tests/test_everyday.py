@@ -277,11 +277,14 @@ def test_one_undo_takes_back_all_parts_and_they_run_in_order(agent):
     state = agent.ctx.adapter.state
     before = state()
     result = agent.handle("set the volume to 11, turn on dark mode and open calculator and notepad")
-    first, second, *apps = result.plan.steps
-    assert second.after == [first.id] and [a.after for a in apps] == [[second.id]] * 2
+    first, second, *apps = result.plan.steps  # the two settings have nothing in common
+    assert first.after == second.after == []
+    assert [a.after for a in apps] == [[first.id, second.id]] * 2
     assert agent.handle("undo").status == "undone"
     after = state()
     assert (after["volume"], after["dark_mode"]) == (before["volume"], before["dark_mode"])
+    louder = agent.handle("unmute the sound and set the volume to 40").plan.steps
+    assert louder[1].after == [louder[0].id]  # both are the sound
 
 
 @pytest.mark.parametrize("request_", [

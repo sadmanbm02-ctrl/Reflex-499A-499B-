@@ -9,7 +9,7 @@ acceptance tests in Appendix A.5. Every check prints PASS or FAIL and the
 command exits with a non-zero code if anything fails, so the same script also
 runs in CI on Windows and Ubuntu.
 
-    1. "Set the volume to 30% and turn on dark mode"  -> R1, one model call, two
+    1. "Set the volume to 30% and turn on dark mode"  -> R0, no model call, two
        tools in parallel, values read back to verify
     2. "What is using my RAM?"                         -> R0 built-in skill, no model call
     3. "Make a folder called CSE499 on the Desktop and move every PDF from Downloads
@@ -121,10 +121,10 @@ def run_demo(ui: Display, args) -> int:
                   "Downloads, 3 files in Documents, notes.txt on the Desktop", "dim"))
 
     # ---- 1 -----------------------------------------------------------------
-    ui.heading("1. Two settings, one model call")
+    ui.heading("1. Two settings in one sentence, no model call")
     r = run("Set the volume to 30% and turn on dark mode")
     state = sim.state()
-    checks.check("handled at R1 with exactly one model call", r.rung == "R1" and r.model_calls == 1)
+    checks.check("handled at R0 without the model", r.rung == "R0" and r.model_calls == 0)
     checks.check("two independent tools ran in the same parallel wave",
                  len(r.steps) == 2 and all(not s.after for s in r.plan.steps))
     checks.check("both values read back correctly (volume 30%, dark mode on)",

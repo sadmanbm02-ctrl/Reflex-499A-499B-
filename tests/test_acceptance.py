@@ -20,11 +20,11 @@ from conftest import count
 MOVE_PDFS = "Make a folder called {} on the Desktop and move every PDF from Downloads into it"
 
 
-def test_a5_2_two_settings_one_model_call(agent):
+def test_a5_2_two_settings_at_most_one_model_call(agent):
     res = agent.handle("Set the volume to 30% and turn on dark mode")
     state = agent.ctx.adapter.state()
-    assert res.success and res.rung == "R1"
-    assert res.model_calls == 1
+    assert res.success and res.rung == "R0"
+    assert res.model_calls == 0  # one call until 1.0
     assert state["volume"] == 30 and state["dark_mode"] is True
     assert all(step.verified for step in res.steps)
     # both steps are independent -> same parallel wave

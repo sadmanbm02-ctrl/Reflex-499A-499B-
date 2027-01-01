@@ -63,7 +63,7 @@ class LLMConfig:
     max_retries: int = 3
     # provider = "ollama": a local model served by Ollama (https://ollama.com).
     # Everything runs on this computer: no key, no network, no cost.
-    ollama_model: str = "qwen3:8b"
+    ollama_model: str = "qwen3.5:9b"
     # rung R3 looks at the screen with this one; it must run on this computer
     vision_model: str = "lfm3-vl:2b"
     # files.to_table reads photos and scans with this one if ollama_model cannot see

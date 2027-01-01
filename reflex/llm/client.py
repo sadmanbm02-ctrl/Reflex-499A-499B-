@@ -41,6 +41,8 @@ from urllib.parse import urlsplit
 from reflex.config import LLMConfig
 from reflex.core.context import Cancelled
 
+KNOWN = ("qwen3.5:9b", "qwen3:8b", "qwen3:4b")  # tried with Reflex, the best first
+
 if TYPE_CHECKING:
     import urllib.error
     import urllib.request
@@ -447,6 +449,9 @@ class LLMClient:
             return False, (f"Ollama is not running at {self.config.ollama_host} "
                            "(install it from https://ollama.com, then start it)")
         have = {m.get("name", "") for m in data.get("models", [])}
+        if self.config.provider == "auto" and not {model, f"{model}:latest"} & have:
+            # a smaller computer, or one set up for an older Reflex
+            model = self.config.ollama_model = next((m for m in KNOWN if m in have), model)
         if model in have or f"{model}:latest" in have:
             return True, f"{model} is ready"
         return False, f"Ollama is running but '{model}' is not downloaded: ollama pull {model}"

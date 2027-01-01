@@ -29,7 +29,7 @@ def test_b2_never_learns(agent, home):
 def test_reflex_uses_fewer_calls_than_b2(make_agent):
     reflex = make_agent()
     b2 = ToolReActAgent(make_agent())
-    request = "Set the volume to 30% and turn on dark mode"
+    request = "Set the volume to 30% and make a folder called Notes on the Desktop"
     assert reflex.handle(request).model_calls == 1
     assert b2.handle(request).model_calls == 3
 

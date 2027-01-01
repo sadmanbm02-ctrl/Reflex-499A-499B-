@@ -258,7 +258,12 @@ _JOIN = re.compile(r",? (?:and then|and also|and|then) |, ", re.IGNORECASE)
 _VERB = re.compile(r"(?:open|start|launch|run|close|quit|exit|minimi[sz]e|maximi[sz]e|mute|visit|"
                    r"go to|show(?: me)?|(?:turn|switch) (?:on|off|up|down))\b ", re.IGNORECASE)
 _MOST = 8  # parts in one sentence
-_OPENS = {"start_app", "go_to_site", "show_folder"}  # next to each other they open together
+# Neighbours that have nothing in common run at the same time, all others one after the other:
+# things that open, and settings of different things.
+_OPENS = {"start_app", "go_to_site", "show_folder"}
+_SETS = {"set_volume": "sound", "volume_up": "sound", "volume_down": "sound", "mute": "sound",
+         "unmute": "sound", "dark_mode_on": "colours", "dark_mode_off": "colours",
+         "wifi_on": "wifi", "wifi_off": "wifi", "bluetooth_on": "bt", "bluetooth_off": "bt"}
 
 
 def parts(text: str, ctx) -> list[tuple[str, dict[str, Any]]]:
@@ -277,14 +282,21 @@ def parts(text: str, ctx) -> list[tuple[str, dict[str, Any]]]:
     return found
 
 
+def _with(name: str, others: set[str]) -> bool:
+    return others | {name} <= _OPENS or (others | {name} <= _SETS.keys()
+                                         and _SETS[name] not in {_SETS[o] for o in others})
+
+
 def _together(asked: list[tuple[str, dict[str, Any]]], skills: SkillStore) -> Skill:
     """One skill for all parts: one run, one undo."""
     steps: list[dict[str, Any]] = []
     before: list[str] = []
     group: list[str] = []
+    names: set[str] = set()
     for n, (name, values) in enumerate(asked):
-        if n and not {name, asked[n - 1][0]} <= _OPENS:
-            before, group = group, []
+        if not _with(name, names):
+            before, group, names = group, [], set()
+        names.add(name)
         for step in skills.get(name).to_plan(values).steps:
             steps.append(step.model_dump() | {"id": f"p{n + 1}{step.id}",
                                               "after": [f"p{n + 1}{a}" for a in step.after]

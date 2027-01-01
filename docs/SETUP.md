@@ -90,11 +90,13 @@ Reflex plans with an open-weight model that runs on your own computer: **Qwen3 t
 winget install --id Ollama.Ollama -e
 ```
 
-2. Download the model (Qwen3 8B, 5.2 GB; use `qwen3:4b`, 2.5 GB, on a laptop with less than 8 GB of GPU memory):
+2. Download the model (Qwen3.5 9B, 6.6 GB). It plans and it reads receipts and scans, so no second model has to be loaded in between:
 
 ```powershell
-ollama pull qwen3:8b
+ollama pull qwen3.5:9b
 ```
+
+With an 8 GB graphics card take `qwen3:8b` (5.2 GB) instead, with less memory `qwen3:4b` (2.5 GB). Nothing has to be set: if `qwen3.5:9b` is not there, Reflex uses the one that is. Neither of the two can read pictures, so photos of receipts need `qwen3.5:9b` or the small `lfm3-vl:2b`.
 
 3. Check that Reflex sees it:
 
@@ -136,14 +138,14 @@ It works for every program that uses this Ollama. To take it back, run the next 
 
 On Ubuntu add `"LLAMA_ARG_SPEC_TYPE=ngram-cache"` to the `Environment=` line above (not measured there).
 
-**Ubuntu 24.04.** `curl -fsSL https://ollama.com/install.sh | sh`, then `ollama pull qwen3:8b`. Without a GPU the model runs on the CPU, which works but is several times slower; choose `qwen3:4b` there.
+**Ubuntu 24.04.** `curl -fsSL https://ollama.com/install.sh | sh`, then `ollama pull qwen3.5:9b`. Without a GPU the model runs on the CPU, which works but is several times slower; choose `qwen3:4b` there.
 
 **Linux benchmarks on a Windows laptop (WSL2).** WSL2 can use the NVIDIA GPU, which VirtualBox cannot. In PowerShell run `wsl --install --no-distribution`, restart, then `wsl --install -d Ubuntu-24.04` (if the download hangs, add `--web-download`). Inside Ubuntu install `git`, `python3-venv` and Ollama, clone the repository and run `bash scripts/linux_benchmark.sh`.
 
 Try it, forcing the local model:
 
 ```bash
-reflex --provider ollama --sandbox run "Set the volume to 30% and turn on dark mode"
+reflex --provider ollama --sandbox run "Set the volume to 30% and make a folder called Notes on the Desktop"
 ```
 
 What Reflex adds on top of the model (all our own code, `reflex/llm/grammar.py`):

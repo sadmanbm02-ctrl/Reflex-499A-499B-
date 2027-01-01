@@ -266,7 +266,8 @@ def test_a_short_click_listens_until_the_person_stops_talking(speaking):
     speaking.talk.pressed.emit()
     speaking.talk.released.emit()
     assert speaking.listener.hands_free
-    pump(speaking, lambda: len(speaking.strip.levels) > 200)
+    # two seconds are more than the pause that ends it; after three, a steady tone is the room
+    pump(speaking, lambda: len(speaking.strip.levels) > 100)
     speaking.loud.clear()
     pump(speaking, lambda: speaking.listener is None and not speaking.busy)
     assert speaking.list.item(0).text() == "Set the volume to 30%", speaking.caption.text()

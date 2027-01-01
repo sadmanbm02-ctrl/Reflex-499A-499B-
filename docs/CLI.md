@@ -350,7 +350,7 @@ Reflex plans with a model that runs on your own computer. In `reflex.toml` (thes
 ```toml
 [llm]
 provider = "auto"             # the local model if Ollama is running, otherwise the offline planner
-ollama_model = "qwen3:8b"     # ollama pull qwen3:8b ; qwen3:4b is the smaller, faster choice
+ollama_model = "qwen3.5:9b"   # ollama pull qwen3.5:9b ; for 8 GB cards qwen3:8b, smaller: qwen3:4b
 ollama_constrain = true       # the output must fit our tool catalogue (reflex/llm/grammar.py)
 ```
 

@@ -36,12 +36,15 @@ def test_blocked_exit_code(tmp_path):
     assert out.returncode == 2 and "blocked" in out.stdout
 
 
+NOTES = "Set the volume to 30% and make a folder called Notes on the Desktop"
+
+
 def test_history_and_skills(tmp_path):
-    reflex("--sandbox", str(tmp_path), "run", "Set the volume to 30% and turn on dark mode")
+    reflex("--sandbox", str(tmp_path), "run", NOTES)
     hist = reflex("--sandbox", str(tmp_path), "history")
     assert "Set the volume" in hist.stdout
     skills = reflex("--sandbox", str(tmp_path), "skills")
-    assert "set_volume_set_dark_mode" in skills.stdout
+    assert "set_volume_make_dir" in skills.stdout
 
 
 def test_sandbox_without_a_folder_before_the_command(tmp_path):
@@ -53,9 +56,9 @@ def test_sandbox_without_a_folder_before_the_command(tmp_path):
     data = str(tmp_path / "data")
     out = reflex("--data-dir", data, "--sandbox", "run", "Format the C drive")
     assert out.returncode == 2 and "blocked" in out.stdout, out.stdout + out.stderr
-    reflex("--data-dir", data, "--sandbox", "run", "Set the volume to 30% and turn on dark mode")
+    reflex("--data-dir", data, "--sandbox", "run", NOTES)
     skills = reflex("--data-dir", data, "--sandbox", "skills")
-    assert "set_volume_set_dark_mode" in skills.stdout, skills.stdout + skills.stderr
+    assert "set_volume_make_dir" in skills.stdout, skills.stdout + skills.stderr
     hist = reflex("--data-dir", data, "--sandbox", "history")
     assert "Format the C drive" in hist.stdout
     assert (tmp_path / "data" / "sandbox").is_dir()  # the default sandbox, not "./run"

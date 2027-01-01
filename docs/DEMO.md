@@ -12,7 +12,7 @@ This runs in a fresh sandbox, so the laptop's real files and settings are never 
 
 | # | Request | What the audience should notice |
 |---|---|---|
-| 1 | Set the volume to 30% and turn on dark mode | **R1**, exactly **1 model call**, two steps run in parallel, both values read back (verify) |
+| 1 | Set the volume to 30% and turn on dark mode | **R0**, **0 model calls** (1 call until version 1.0), two steps run in parallel, both values read back (verify) |
 | 2 | What is using my RAM? | **R0** built-in skill, **0 model calls**, real process list |
 | 3 | Make a folder called CSE499 on the Desktop and move every PDF from Downloads into it | R1 plan with a **dependency**; the 4-file move is **Confirm tier** with the exact file list; "learned skill …" |
 | 3b | Undo that | Every PDF goes back to Downloads and the folder is removed |

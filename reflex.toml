@@ -31,12 +31,14 @@ bdt_per_usd = 122
 # "auto"          use the local model if Ollama is running and has it, otherwise the offline
 #                 rule-based planner (so a fresh clone and CI still work)      <- shipped default
 # "ollama"        the local Qwen3 model through Ollama (https://ollama.com): always, or an error
-#                 setup:  ollama pull qwen3:8b      check:  reflex doctor / reflex models
+#                 setup:  ollama pull qwen3.5:9b    check:  reflex doctor / reflex models
 # "offline"       built-in rule-based planner, no model at all
 # "openai_compat" another local OpenAI-compatible server (llama.cpp, LM Studio, vLLM): set base_url
 # "anthropic"     optional hosted Claude, kept only for comparison; no reported number uses it
 provider = "auto"
-ollama_model = "qwen3:8b"          # picked by our own benchmark, see docs/results/local-model-comparison.md
+ollama_model = "qwen3.5:9b"        # plans and reads papers, so no other model has to be loaded in
+                                   # between. Graphics card with 8 GB: qwen3:8b, smaller: qwen3:4b
+                                   # ("auto" takes them by itself if only they are downloaded)
 ollama_host = "http://127.0.0.1:11434"
 vision_model = "lfm3-vl:2b"        # rung R3 looks at the screen with this one (always on this computer)
 paper_model = "qwen3.5:9b"         # reads receipts and scans if ollama_model cannot see pictures

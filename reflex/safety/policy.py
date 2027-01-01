@@ -78,6 +78,7 @@ class Decision:
     tier: Risk
     reason: str = ""
     effect: str = ""  # human-readable description shown in confirmation prompts
+    person: bool = False  # only a person may answer, not --yes
 
 
 def _as_list(value: Any) -> list[str]:
@@ -244,6 +245,8 @@ def describe_effect(tool_name: str, args: dict[str, Any], ctx) -> str:
         return f"open {where(args.get('path', ''))!r} with its default application"
     if tool_name in ("apps.close", "info.end_process"):
         return f"close {args.get('name')} (unsaved work may be lost)"
+    if tool_name == "settings.set_proxy":
+        return f"turn the proxy {'on' if args.get('enabled', True) else 'off'}"
     if tool_name == "settings.set_wifi":
         return f"turn Wi-Fi {'on' if args.get('enabled', True) else 'off'}"
     if tool_name == "settings.set_bluetooth":

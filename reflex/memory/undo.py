@@ -43,10 +43,11 @@ class UndoJournal:
             r["inverse_action"] = json.loads(r["inverse_action"])
         return rows
 
-    def undo_episode(self, episode_id: int, ctx, registry) -> list[str]:
-        """Reverse every change of one episode (newest first). Returns log lines."""
+    def undo_episode(self, episode_id: int, ctx, registry, last: int | None = None) -> list[str]:
+        """Reverse the changes of one episode, newest first (``last``: only that many of them).
+        Returns log lines."""
         log: list[str] = []
-        for entry in self.entries(episode_id):
+        for entry in self.entries(episode_id)[:last]:
             tool = registry.get(entry["tool"])  # a tool the user added may be gone
             if tool is None or tool.undo is None:
                 log.append(f"{entry['tool']}: cannot be undone")

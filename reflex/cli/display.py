@@ -84,7 +84,8 @@ class Display:
         """Print an EpisodeResult the way the activity panel would show it."""
         status_color = "green" if res.success else ("red" if res.status in ("blocked", "failed")
                                                    else "yellow")
-        mark = self.ok_mark if res.success else self.fail_mark
+        mark = self.ok_mark if res.success else (
+            self.warn_mark if res.status == "found" else self.fail_mark)
         calls = f"{res.model_calls} model call{'s' if res.model_calls != 1 else ''}"
         cost = f" · ${res.cost_usd:.4f}" if res.cost_usd else ""
         status = self.c(mark + " " + res.status, "bold", status_color)

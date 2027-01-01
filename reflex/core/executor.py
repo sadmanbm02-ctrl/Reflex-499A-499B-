@@ -85,7 +85,10 @@ class Executor:
         if "_pool" in self.__dict__:
             self._pool.shutdown(wait=True)
 
-    def run(self, plan: Plan, request: str, episode_id: int) -> ExecOutcome:
+    def run(self, plan: Plan, request: str, episode_id: int,
+            approved: bool = False) -> ExecOutcome:
+        """``approved``: the caller has asked already (the PC Doctor asks with the cause)."""
+        self._approved = approved
         outputs: dict[str, dict[str, Any]] = {}
         records: list[StepRecord] = []
         seq = itertools.count(1)
@@ -196,7 +199,7 @@ class Executor:
             record.risk = decision.tier
             if decision.tier is Risk.BLOCKED:
                 raise _StepFailure("blocked", f"Blocked: {decision.reason}")
-            if decision.tier is Risk.CONFIRM:
+            if decision.tier is Risk.CONFIRM and not self._approved:
                 with self._confirm_lock:
                     asked = time.perf_counter()
                     approved = self.confirm(step, self._with_rest(decision, step, plan, outputs))

@@ -497,7 +497,9 @@ class Window(QWidget, Worker):
             if self.strip.trace:
                 self._remember(self.strip.trace)
         text = res.message
-        if res.steps and (text in ("", "done") or (res.success and res.skill_used)):
+        checked = any(s.tool == "pc.check" for s in res.steps)  # its message is the answer
+        if res.steps and not checked and (
+                text in ("", "done") or (res.success and res.skill_used)):
             text = res.steps[-1].message  # what was done says more than the name of the skill
         for step in res.steps:
             text = text.removeprefix(f"{step.tool}: ")
@@ -523,7 +525,7 @@ class Window(QWidget, Worker):
 
     def _show_answer(self, text: str, res=None) -> None:
         self.answer_text.setText(text)
-        self._mark(self.answer_text, bad=bool(res and not res.success))
+        self._mark(self.answer_text, bad=bool(res and not res.success and res.status != "found"))
         steps = res.steps if res and len(res.steps) > 1 else []
         rows = [f"{s.tool}   {s.message}" for s in steps[:8]]
         if len(steps) > 8:

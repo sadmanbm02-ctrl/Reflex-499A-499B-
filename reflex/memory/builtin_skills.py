@@ -47,6 +47,13 @@ BUILTIN_SKILLS: list[Skill] = [
           {}, _one("settings.set_dark_mode", {"enabled": False}), BOTH, "builtin"),
     Skill("lock_screen", ["lock my computer", "lock the screen", "lock my pc"],
           {}, _one("power.lock"), BOTH, "builtin"),
+    # the PC Doctor: reflex/checkup.py turns "why is there no sound?" into these sentences
+    Skill("check_internet", ["check my internet"], {}, _one("pc.check", {"problem": "internet"}),
+          BOTH, "builtin"),
+    Skill("check_sound", ["check my sound"], {}, _one("pc.check", {"problem": "sound"}),
+          BOTH, "builtin"),
+    Skill("check_slow", ["check why my pc is slow"], {}, _one("pc.check", {"problem": "slow"}),
+          BOTH, "builtin"),
     Skill("running_apps", ["what apps are running", "list running apps"],
           {}, _one("apps.list"), BOTH, "builtin"),
 ]

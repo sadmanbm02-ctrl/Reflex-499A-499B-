@@ -42,6 +42,20 @@ DEFAULT_STATE: dict[str, Any] = {
     "asleep": False,
     "waiting": [],  # timers and shutdowns that were asked for
     "window_actions": {},  # app -> the last thing done to its window
+    # What the PC Doctor looks at: a test or a demo makes a fault by changing these.
+    "cable": False,
+    "network": True,  # with the Wi-Fi on, it is connected to a network
+    "internet": True,
+    "names": True,  # names of websites are found (DNS)
+    "sign_in": False,  # the network wants a sign-in first
+    "proxy": "",
+    "proxy_on": False,
+    "proxy_answers": True,
+    "proxy_script": "",
+    "speaker": "Speakers",
+    "plugged_in": True,
+    "load": {},  # running app -> [its part of the processor, its part of the memory]
+    "disk_free": 0.5,
     # The simulated open document (rung R2).
     "document_lines": ["Reflex project notes", "Second line."],
     "document_selected_line": 0,
@@ -300,4 +314,43 @@ class SandboxAdapter(Adapter):
         self._update(clipboard=str(text))
 
     def battery(self) -> dict[str, Any] | None:
-        return {"percent": 80, "plugged_in": True}
+        return {"percent": 80, "plugged_in": self._read()["plugged_in"]}
+
+    # -- PC Doctor ---------------------------------------------------------------
+    def get_proxy(self) -> bool:
+        return bool(self._read()["proxy_on"])
+
+    def set_proxy(self, enabled: bool) -> None:
+        self._update(proxy_on=bool(enabled))
+
+    def facts(self, area: str) -> dict[str, Any]:
+        """The same facts as on a real computer (reflex/checkup.py), from the state above."""
+        s = self._read()
+        if area == "internet":
+            up = bool(s["cable"] or (s["wifi"] and s["network"]))
+            loads = "changed" if s["sign_in"] else "ok"
+            direct = loads if up and s["internet"] and s["names"] else "none"
+            proxy = s["proxy"] if s["proxy_on"] else ""
+            answers = (up and s["proxy_answers"]) if proxy else None
+            return {"page": (loads if answers else "none") if proxy else direct,
+                    "direct": direct if proxy else None, "names": up and s["names"],
+                    "address": up and s["internet"], "proxy": proxy, "proxy_answers": answers,
+                    "script": s["proxy_script"], "wifi": s["wifi"], "way_out": up, "ms": 40}
+        if area == "sound":
+            there = bool(s["speaker"])
+            return {"device": s["speaker"], "muted": s["muted"] if there else None,
+                    "volume": s["volume"] if there else None}
+        load = {n: s["load"][n] for n in s["running_apps"] if n in s["load"]}
+        used = min(1.0, 0.05 + sum(cpu for cpu, _ in load.values()))
+        free = max(0.0, 0.7 - sum(memory for _, memory in load.values()))
+        busiest = max(load, key=lambda n: load[n][0], default="")
+        biggest = max((n for n in load if n != "ollama"), key=lambda n: load[n][1], default="")
+        kept = "it is the local model that Reflex plans with" if busiest == "ollama" else ""
+        return {"load": [used, used], "busiest": busiest, "busiest_kept": kept,
+                "busiest_part": load[busiest][0] / used if busiest else 0.0,
+                "memory_free": free, "biggest": biggest,
+                "biggest_part": load[biggest][1] if biggest else 0.0,
+                "most_memory": [[n, round(load[n][1] * 16, 1)]
+                                for n in sorted(load, key=lambda n: -load[n][1])[:3]],
+                "disk_free": s["disk_free"], "disk_free_gb": s["disk_free"] * 500, "files": [],
+                "power_mode": s["power_mode"], "plugged_in": s["plugged_in"]}

@@ -7,6 +7,7 @@ The table of docs/PC_DOCTOR.md as code, without any access to the computer: the 
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from typing import Any
@@ -62,6 +63,9 @@ def _internet(f: Facts) -> Iterator[Finding]:
     if f["page"] == "ok":
         yield Finding("ok", f"The internet works: a page loaded in {f['ms'] / 1000:.2f} s. "
                             "I did not measure the speed.")
+        return
+    if f["page"] is None:
+        yield Finding("", "I could not test whether a page loads.")
         return
     if f["wifi"] is False and f["way_out"] is False:
         yield Finding("I1", "The Wi-Fi is off.", "settings.set_wifi", (("enabled", True),),
@@ -161,3 +165,89 @@ ROW_CHECK: dict[str, Callable[[Facts], bool]] = {
 def find(area: str, facts: Facts, tried: frozenset[str] | set[str] = frozenset()) -> Finding:
     """The first line of the table that applies and was not tried yet."""
     return next(row for row in ROWS[area](facts) if row.id not in tried)
+
+
+# ---- "why is there no sound?" -> the check, without a model ------------------------------------
+# One sentence has to match as a whole: "remind me to fix my internet" is no complaint.
+_MORE = (r"(?: (?:any ?more|at all|right now|now|today|again|properly|correctly|well|lately|"
+         r"all of a sudden|suddenly|since (?:today|yesterday|this morning)))*")
+_NET = (r"(?:(?:my|the|our|this) )?(?:(?:internet|wi-?fi|wi fi|network)(?: connection| access)?|"
+        r"(?:web ?)?(?:sites|pages)|connection)")
+_PC = (r"(?:(?:my|the|this) (?:(?:windows|hp|dell|gaming) )?"
+       r"(?:pc|computer|laptop|machine|system)|windows)")
+_SOUND = (r"(?:(?:my|the|any|our) )?(?:(?:pc|laptop|computer)(?:'?s)? )?(?:sound|audio|speakers?|"
+          rf"headphones?|headset|ear ?(?:phones|buds))(?: (?:on|of|from|in) {_PC})?")
+_NOT = r"(?:is not|isn'?t|are not|aren'?t|not|is no longer|are no longer|(?:has |have )?stopped)"
+_NO = r"(?:does not|doesn'?t|do not|don'?t|won'?t|will not|cannot|can not|can'?t)"
+_FAILS = (rf"(?:{_NOT} (?:working|loading|opening|connecting|responding|playing)|"
+          rf"{_NO} (?:work|load|open|connect|respond|play)|"
+          rf"(?:is|are|went|seems?|seems? to be) (?:down|dead|broken|gone|off|offline)){_MORE}")
+_WRONG = (r"(?:fix|repair|check|test|diagnose|troubleshoot|"
+          r"(?:what(?:'?s| is)|(?:there(?:'?s| is) )?something) wrong with|"
+          r"(?:i have |i'?ve got |there(?:'?s| is) )?(?:a |some )?"
+          r"(?:problems?|trouble|issues?) with|"
+          r"(?:i am |i'?m )?having (?:a |some )?(?:problems?|trouble|issues?) with)")
+_WHY = r"why (?:is|are|does|do|has|have|did|isn'?t|aren'?t|doesn'?t|don'?t|won'?t|can'?t)"
+_GONE = (r"(?:not )?(?:working|work|loading|load|opening|open|connecting|connect|playing|play|"
+         rf"stop(?:ped)? working|down|dead|broken|gone|off|offline){_MORE}")
+_NONE = (r"(?:(?:i|we) (?:have|got|get) |there(?:'?s| is| are) |(?:why )(?:is|are) there |"
+         rf"why (?:do i have|have i got) |{_PC} has )?(?:no|not any)")
+_ANY = (r"(?:(?:i|we) have |there(?:'?s| is| are) |is there |are there |do i have )?"
+        r"(?:a |an |any |some )?")
+_LAZY = r"(?:very |so |too |really |extremely |super |a bit |quite |awfully |this |that )*"
+_SLOW = (rf"{_LAZY}(?:slow(?:ly)?|laggy|lagging|sluggish|freezing|hanging|stuck|frozen|"
+         rf"unresponsive){_MORE}")
+_SAYS = {
+    "internet": (
+        rf"{_NET} {_FAILS}|{_WRONG} {_NET}|{_ANY}{_NET} (?:problems?|issues?|trouble)|"
+        rf"{_WHY} {_NET} {_GONE}|{_NONE} {_NET}{_MORE}|"
+        rf"(?:is|are) {_NET} (?:working|ok|okay|fine|connected|down|up|broken){_MORE}|"
+        rf"(?:why is )?{_NET} (?:is )?{_LAZY}slow{_MORE}|"
+        rf"(?:am i|i am|i'?m) (?:online|offline){_MORE}|"
+        rf"(?:why )?(?:i |we )?(?:have |has )?lost {_NET}|do i have (?:any )?{_NET}|"
+        rf"(?:am i|are we|i am not|i'?m not) connected(?: to {_NET})?{_MORE}|"
+        rf"(?:why )?(?:can'?t i|(?:i|we) {_NO}) (?:get|go|be|have|use|open|load|reach|access|"
+        rf"connect to|get on|get onto|get to|go on)(?: any)? (?:online|{_NET}){_MORE}|"
+        rf"no (?:web ?)?(?:site|page) (?:loads|opens|works){_MORE}"),
+    "sound": (
+        rf"{_SOUND} {_FAILS}|{_WRONG} {_SOUND}|{_ANY}{_SOUND} (?:problems?|issues?|trouble)|"
+        rf"{_WHY} {_SOUND} {_GONE}|{_NONE} {_SOUND}{_MORE}|"
+        rf"(?:is|are) {_SOUND} (?:working|ok|okay|fine|broken){_MORE}|"
+        rf"(?:why )?(?:can'?t i|(?:i|we) (?:{_NO}|can)) hear (?:anything|nothing|music|videos?|"
+        rf"{_SOUND})(?: (?:on|of|from|in) {_PC})?{_MORE}"),
+    "slow": (
+        rf"(?:{_PC}|everything) (?:is|runs|works|feels|seems|got|gets|has become|became|"
+        rf"is getting|is running|has been|has gotten) {_SLOW}|"
+        rf"(?:{_PC}|everything) (?:lags|hangs|freezes|slowed down|keeps (?:lagging|freezing|"
+        rf"hanging)){_MORE}|"
+        rf"{_WHY} (?:{_PC}|everything) (?:running |getting |working |feeling )?{_SLOW}|"
+        rf"why does {_PC} (?:lag|hang|freeze|run|feel|work)(?: {_SLOW})?{_MORE}|"
+        rf"(?:speed up {_PC}|speed {_PC} up|make {_PC} (?:run )?(?:faster|quicker|fast)){_MORE}|"
+        rf"what(?:'?s| is| makes| has made)? (?:making |slowing |slows )?(?:down )?{_PC} "
+        rf"(?:down|{_SLOW})|what(?:'?s| is) slowing down {_PC}|what slows down {_PC}|"
+        rf"{_WRONG} (?:my|the|this) slow (?:pc|computer|laptop|machine)|"
+        rf"check why {_PC} is {_SLOW}"),
+}
+_SENTENCE = {"internet": "check my internet", "sound": "check my sound",
+             "slow": "check why my pc is slow"}
+_ABOUT = re.compile(r"internet|wi-?\s?fi|online|offline|network|connect|sites?\b|pages?\b|sound|"
+                    r"audio|hear|speaker|head(?:phone|set)|ear ?(?:phone|bud)|slow|lag|fast|quick|"
+                    r"speed|freez|froz|hang|stuck|sluggish|unresponsive")
+_BEFORE = re.compile(r"^(?:(?:hey|hi|hello|ok|okay|reflex|please|help|help me|so|well|oh no|"
+                     r"(?:can|could|would|will) you|i think|it seems(?: that| like)?|"
+                     r"it looks like|for some reason|suddenly)[,.!:]* )+")
+_AFTER = re.compile(r"(?:[,.!?;:]* (?:please|pls|thanks|thank you|reflex|help|help me|"
+                    r"(?:please )?fix (?:it|that|this)|(?:can|could) you (?:help|fix it|check)|"
+                    r"what(?:'?s| is) (?:wrong|the (?:problem|matter))|why(?: is that)?|"
+                    r"what (?:can|should) i do))+$")
+
+
+def complaint(request: str) -> str | None:
+    """"Why is there no sound?" -> "check my sound", the built-in request that looks for the
+    cause. None for every other sentence, and after one small search for most of them."""
+    text = request.lower().replace("\u2019", "'")
+    if not _ABOUT.search(text):
+        return None
+    text = _BEFORE.sub("", " ".join(text.split()).rstrip(".!? "))
+    text = _AFTER.sub("", text).rstrip(".!? ")
+    return next((_SENTENCE[area] for area, says in _SAYS.items() if re.fullmatch(says, text)), None)

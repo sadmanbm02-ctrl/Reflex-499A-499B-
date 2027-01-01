@@ -134,7 +134,8 @@ def test_the_question_is_not_printed_where_json_goes(monkeypatch, capsys):
     monkeypatch.setattr("builtins.input", lambda: "yes")
     confirm = cli.make_confirm(cli.Display(color=False, stream=sys.stderr), auto_yes=False)
     step = SimpleNamespace(tool="files.trash")
-    assert confirm(step, SimpleNamespace(effect="Move it to the trash", reason="")) is True
+    assert confirm(step, SimpleNamespace(effect="Move it to the trash", reason="",
+                                         person=False)) is True
     said = capsys.readouterr()
     assert said.out == "" and "Proceed? [y/N]" in said.err
 

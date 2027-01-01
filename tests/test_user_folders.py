@@ -230,12 +230,9 @@ def test_windows_known_folders_are_found():
     assert all(path.is_absolute() for path in found.values())
 
 
-def test_windows_wifi_without_admin_rights_is_explained(monkeypatch):
+def test_windows_says_where_the_wifi_switch_is_forbidden(monkeypatch):
     from reflex.adapters import NotSupported, windows
 
-    def refuse(args, **kwargs):
-        raise RuntimeError("The requested operation requires elevation (Run as administrator).")
-
-    monkeypatch.setattr(windows, "run_cmd", refuse)
-    with pytest.raises(NotSupported, match="administrator"):
+    monkeypatch.setattr(windows, "_powershell", lambda script, env=None: "refused")
+    with pytest.raises(NotSupported, match="Radios"):
         windows.WindowsAdapter().set_wifi(True)

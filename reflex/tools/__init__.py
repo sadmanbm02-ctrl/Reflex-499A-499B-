@@ -16,6 +16,7 @@ Importing this package registers every tool in ``REGISTRY``. Areas:
     clipboard.*  copy, paste
     notify.*     send, timer
     screen.*     capture
+    pc.*         check                                        (v1.1)
 
 In-app, web page and screen clicks (R2, R3) are registered in ui.py but hidden from the planner.
 """
@@ -23,6 +24,7 @@ In-app, web page and screen clicks (R2, R3) are registered in ui.py but hidden f
 from reflex.tools import (  # noqa: F401  (importing registers the tools)
     ai,
     apps,
+    check,
     clipboard,
     data,
     files,

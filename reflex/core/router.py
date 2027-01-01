@@ -34,11 +34,13 @@ from collections.abc import Callable
 from contextlib import contextmanager
 
 from reflex.adapters.base import NotAvailableYet, NotSupported
+from reflex.checkup import complaint
 from reflex.core.context import RunContext
 from reflex.core.executor import ConfirmFn, ExecOutcome, Executor
 from reflex.core.left_out import left_out, only_apps, other_order
 from reflex.core.planner import Planner, cannot_do, without_save
 from reflex.core.schemas import EpisodeResult, Plan, Risk, Step
+from reflex.core.treat import treat
 from reflex.core.unclear import point_at, question
 from reflex.core.validate import INNER_RE, READ_ONLY
 from reflex.learning.compiler import compile_run, learned_wrong
@@ -225,7 +227,7 @@ class Router:
 
         # ---------------- R0: Reflex (no model) ------------------------------
         with timer.stage("match"):
-            match, why = self.skills.match(request, self.ctx.os_name,
+            match, why = self.skills.match(complaint(request) or request, self.ctx.os_name,
                                            allow_candidates=self.ctx.config.candidate_replay)
         if match is not None:
             failed_pre = self._failed_precondition(match, request)
@@ -260,8 +262,9 @@ class Router:
         ms = (time.perf_counter() - t0) * 1000 - out.wait_ms
         if out.ok:
             state = self.skills.record_run(skill, True, ms, self.ctx.config.demotion_failures)
-            return self._result(request, "R0", out, plan, skill_used=skill.name,
-                                note=f"skill '{skill.name}' ({state})")
+            return treat(self, self._result(request, "R0", out, plan, skill_used=skill.name,
+                                            note=f"skill '{skill.name}' ({state})"),
+                         episode_id, timer)
         if out.status in ("blocked", "declined", "stopped"):
             # The user or the Shield said no - that is not a reason to re-plan.
             return self._result(request, "R0", out, plan, skill_used=skill.name)
@@ -390,7 +393,7 @@ class Router:
         result = self._result(request, "R1", out, plan)
         result.model_calls, result.tokens_in = used["model_calls"], used["tokens_in"]
         result.tokens_out, result.cost_usd = used["tokens_out"], round(used["cost_usd"], 6)
-        return result
+        return treat(self, result, episode_id, timer)
 
     def _app_to_work_in(self, request: str, plan: Plan) -> str | None:
         return app_left_alone(without_save(request), plan.steps, [

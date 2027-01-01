@@ -149,6 +149,25 @@ def set_wifi(args: EnabledArgs, ctx) -> ToolResult:
                       message=f"Wi-Fi {'on' if args.enabled else 'off'}")
 
 
+# ---- Proxy (only the PC Doctor uses it, so the planner never sees it) ----------
+def _verify_proxy(args: EnabledArgs, result: ToolResult, ctx) -> bool:
+    return ctx.adapter.get_proxy() == args.enabled
+
+
+def _undo_proxy(inverse: dict, ctx) -> None:
+    ctx.adapter.set_proxy(inverse["enabled"])
+
+
+@register("settings.set_proxy", "Use the proxy of the internet settings, or not.", EnabledArgs,
+          risk=Risk.CONFIRM, verify=_verify_proxy, undo=_undo_proxy, outputs=["enabled"],
+          hidden=True)
+def set_proxy(args: EnabledArgs, ctx) -> ToolResult:
+    previous = ctx.adapter.get_proxy()
+    ctx.adapter.set_proxy(args.enabled)
+    return ToolResult(output={"enabled": args.enabled}, inverse={"enabled": previous},
+                      message=f"proxy {'on' if args.enabled else 'off'}")
+
+
 # ---- Bluetooth (asked: a mouse or keyboard may depend on it) -------------------
 def _verify_bluetooth(args: EnabledArgs, result: ToolResult, ctx) -> bool:
     return ctx.adapter.get_bluetooth() == args.enabled

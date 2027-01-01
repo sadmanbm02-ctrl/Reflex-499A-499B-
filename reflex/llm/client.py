@@ -34,7 +34,7 @@ import json
 import os
 import time
 from collections.abc import Callable
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
@@ -72,6 +72,7 @@ class LLMResponse:
     prompt_eval_ms: float = 0.0
     generate_ms: float = 0.0
     calls: int = 1
+    odds: list[dict] = field(default_factory=list)  # of every token, if the caller asked
 
     def with_costs_of(self, earlier: LLMResponse) -> LLMResponse:
         """This reply, with what the call before it cost added: the user waited for both."""
@@ -109,6 +110,7 @@ class LLMClient:
         self.cancelled: Callable[[], bool] = lambda: False  # the router sets it: Stop was pressed
         # Gets the answer so far (Ollama); True stops the model there and keeps what it wrote.
         self.enough: Callable[[str], bool] | None = None
+        self.odds = False  # True: the reply says how sure the model was of each token (Ollama)
 
     @functools.cached_property
     def provider(self) -> str:
@@ -314,17 +316,18 @@ class LLMClient:
                         return json.loads(resp.read())
                     # The time limit is for each line, so a long answer is not taken for a
                     # server that hangs.
-                    last, text, pieces = {}, "", 0
+                    last, text, pieces, odds = {}, "", 0, []
                     for line in resp:
                         if self.cancelled():  # closing the connection stops the model too
                             raise Cancelled
                         last = json.loads(line)
                         text += (last.get("message") or {}).get("content") or ""
+                        odds += last.get("logprobs") or []
                         pieces += 1
                         if self.enough and self.enough(text):
                             last |= {"done": True, "eval_count": pieces}
                             break
-                return {**last, "message": {"content": text}}
+                return {**last, "message": {"content": text}, "logprobs": odds}
             except TimeoutError:
                 # A server sometimes stops answering. The time spent is real
                 # latency (it stays in the call's time); try again if allowed.
@@ -384,6 +387,8 @@ class LLMClient:
                         "num_ctx": cfg.ollama_num_ctx, "num_predict": cfg.max_tokens},
             "keep_alive": cfg.ollama_keep_alive,
         }
+        if self.odds:  # costs no time: the model works them out anyway
+            body |= {"logprobs": True, "top_logprobs": 8}
         if not self._compat_plain:
             body["think"] = cfg.ollama_think
             if schema and cfg.ollama_constrain:
@@ -428,7 +433,8 @@ class LLMClient:
                            load_ms=round((data.get("load_duration", 0) or 0) / 1e6, 2),
                            prompt_eval_ms=round(
                                (data.get("prompt_eval_duration", 0) or 0) / 1e6, 2),
-                           generate_ms=round((data.get("eval_duration", 0) or 0) / 1e6, 2))
+                           generate_ms=round((data.get("eval_duration", 0) or 0) / 1e6, 2),
+                           odds=data.get("logprobs") or [])
 
     def ollama_status(self) -> tuple[bool, str]:
         """Is the local server up, and has it got the configured model? (ok, explanation)"""

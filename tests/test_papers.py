@@ -1,0 +1,264 @@
+"""Receipts and other papers -> one checked row each (reflex/papers.py), with a pretend reader."""
+
+import csv
+import datetime as dt
+import threading
+import time
+from decimal import Decimal as D
+
+import pytest
+
+from reflex import papers
+from reflex.core.context import Cancelled
+from reflex.papers import (
+    Paper,
+    date,
+    decimal_mark,
+    files_in_table,
+    judge,
+    number,
+    question,
+    read_papers,
+    total_check,
+    write_table,
+)
+
+
+@pytest.mark.parametrize("text, mark, value", [
+    ("45.000", None, "45000"),  # the point groups thousands ...
+    ("45.000", ".", "45.000"),  # ... unless the same paper uses it before the cents
+    ("45,500", None, "45500"), ("1.234,56", None, "1234.56"), ("1234.56", None, "1234.56"),
+    ("1,234,567", None, "1234567"), ("12,34,567.00", None, "1234567.00"),
+    ("Rp 1.100.000", None, "1100000"), ("1 234,50", None, "1234.50"),
+    ("1'234.50", None, "1234.50"), ("0.750", ".", "0.750"),
+    ("Rs.450.00", None, "450.00"), ("Tk. 450/-", None, "450"), ("$5.-", None, "5"),
+    ("RM 12", None, "12"), ("৪৫০", None, "450"), ("10% 4.50", None, "4.50"),
+    ("(5.00)", None, "-5.00"), ("2.00-", None, "-2.00"), ("-5.00", None, "-5.00"),
+    ("$-3.20", None, "-3.20"), ("abc", None, None), (None, None, None)])
+def test_amounts_are_read_as_printed(text, mark, value):
+    assert number(text, mark) == (None if value is None else D(value))
+
+
+@pytest.mark.parametrize("amounts, mark", [
+    (["16,500", "45,500"], None), (["12.50"], "."), (["1.234,56"], ","), (["0.750", "1.250"], "."),
+    (["1,234,567"], None), ([None, "23.000"], None), (["5%", "3,20"], ",")])
+def test_the_paper_shows_which_sign_is_before_the_cents(amounts, mark):
+    assert decimal_mark(amounts) == mark
+
+
+@pytest.mark.parametrize("text, day, order", [
+    ("2024-03-01", (2024, 3, 1), ""), ("2024/3/1 10:00", (2024, 3, 1), ""),
+    ("25/12/2018 8:13:39 PM", (2018, 12, 25), "day"), ("12/25/24", (2024, 12, 25), "month"),
+    ("03/04/2024", (2024, 4, 3), "unclear"), ("05/05/2024", (2024, 5, 5), ""),
+    ("15 Mar 2024", (2024, 3, 15), ""), ("March 5th, 2024", (2024, 3, 5), ""),
+    ("5-MAR-24", (2024, 3, 5), ""), ("1.3.24", (2024, 3, 1), "unclear"),
+    ("date: 07 08 2023", (2023, 8, 7), "unclear"), ("31/02/2024", None, ""),
+    ("Dec 2024", None, "")])
+def test_dates(text, day, order):
+    assert date(text) == (dt.date(*day) if day else None, order)
+
+
+def check(items=(), **got):
+    return total_check({k: D(v) for k, v in got.items()}, [D(i) for i in items])
+
+
+def test_the_total_is_compared_with_the_other_amounts():
+    assert check(total="11.00", subtotal="10.00", tax="1.00") == (
+        True, "total adds up (subtotal + tax)")
+    assert check(["4.00", "6.00"], total="10.00", tax="0.57") == (
+        True, "total adds up (2 items)"), "the tax is already inside the prices"
+    for discount in ("1.00", "-1.00"):  # printed with or without the minus
+        assert check(["4.00", "6.00"], total="9.00", discount=discount)[0]
+    assert check(total="45500", cash="50000", change="4500") == (True, "total fits cash - change")
+    assert check(["9.99"] * 3, total="29.95")[0], "cash is rounded to five cents"
+    assert check(["16500", "13001"], total="29500")[0], "and to whole numbers without cents"
+
+
+def test_what_proves_nothing_is_not_called_checked():
+    assert check(total="10.00") == (None, "")
+    assert check(subtotal="10.00", tax="1.00") == (None, ""), "no total, nothing to compare"
+    assert check(total="10.00", subtotal="10.00") == (None, ""), "one number may be read twice"
+    assert check(total="10.00", cash="10.00") == (None, "")
+
+
+def test_a_wrong_total_is_named_with_the_closest_sum():
+    assert check(["4.00", "6.00"], total="18.00", subtotal="10.00", tax="1.00") == (
+        False, "subtotal + tax makes 11.00, the total is 18.00")
+    assert check(["45500"], total="45000")[0] is False, "one off is rounding, 500 is not"
+
+
+def test_every_gap_and_every_wrong_kind_of_value_is_said():
+    paper = Paper(papers.Path("a.jpg"))
+    judge(paper, ["shop", "total", "tip amount"],
+          {"shop": " ", "total": "see below", "tip amount": "2"})
+    assert paper.cells == {"shop": None, "total": None, "tip amount": D(2)}
+    assert paper.check == "look at this: no shop found; total is not a number: see below"
+
+
+def test_only_what_the_columns_need_is_asked():
+    words, schema = question(["shop", "date"], False)
+    assert schema["required"] == ["shop", "date"] and "subtotal" not in words
+    words, schema = question(["shop", "total"], True)
+    assert {"shop", "subtotal", "cash", "lines"} <= set(schema["required"])
+
+
+# ---------------------------------------------------------------------- #
+# A whole batch
+# ---------------------------------------------------------------------- #
+def small_pdf(*lines: str, trailer: str = "") -> bytes:
+    page = "BT /F 12 Tf 20 160 Td 14 TL " + " ".join(f"({x}) Tj T*" for x in lines) + " ET"
+    parts = ["<</Type/Catalog/Pages 2 0 R>>", "<</Type/Pages/Kids[3 0 R]/Count 1>>",
+             "<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 200]/Contents 4 0 R"
+             "/Resources<</Font<</F 5 0 R>>>>>>",
+             f"<</Length {len(page)}>>stream\n{page}\nendstream",
+             "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>"]
+    return ("%PDF-1.4\n" + "".join(f"{i} 0 obj{p}endobj\n" for i, p in enumerate(parts, 1))
+            + f"trailer<</Root 1 0 R{trailer}>>").encode()
+
+
+@pytest.fixture
+def photo(tmp_path):
+    """photo("a.png", 1) writes a picture; another number, another picture."""
+    Image = pytest.importorskip("PIL.Image")
+
+    def make(name, shade=0, size=(60, 90)):
+        Image.new("RGB", size, (shade, 200, 90)).save(tmp_path / name)
+        return tmp_path / name
+    return make
+
+
+def answers(**by_stem):
+    """A reader that knows the papers by their file name."""
+    def read(paper, words, schema):
+        return by_stem[paper.file.stem]
+    return read
+
+
+def test_rows_keep_their_order_and_one_bad_paper_costs_only_itself(photo, tmp_path):
+    files = [photo("slow.png", 1), photo("bad.png", 2), photo("quick.png", 3), tmp_path / "x.heic",
+             tmp_path / "broken.jpg"]
+    files[3].write_bytes(b"x")
+    files[4].write_bytes(b"not a picture")
+
+    def read(paper, words, schema):
+        if paper.file.stem == "bad":
+            raise RuntimeError("the model stopped")
+        time.sleep(0.1 if paper.file.stem == "slow" else 0)
+        return {"shop": paper.file.stem}
+
+    said = []
+    rows = read_papers(files, ["shop"], read, progress=said.append)
+    assert [p.file for p in rows] == files
+    assert [p.failed for p in rows] == [False, True, False, True, True]
+    assert [p.check for p in rows if p.failed] == [
+        "look at this: could not be read: the model stopped",
+        "look at this: could not be read: HEIC photos cannot be read yet, save it as JPG",
+        "look at this: could not be read: the file cannot be opened (UnidentifiedImageError)"]
+    assert len(said) == 5 and said[-1].startswith("5 of 5: ")
+
+
+def test_the_item_lines_are_read_only_if_the_sums_do_not_settle_it(photo):
+    asked = []
+
+    def read(paper, words, schema):
+        asked.append((paper.file.stem, "lines" in schema["properties"]))
+        if "lines" in schema["properties"]:
+            return {"total": "9.00", "lines": ["4.00", "5.00"]}
+        return {"total": "9.00", "cash": "10.00", "change": "1.00"} if paper.file.stem == "a" else {
+            "total": "9.00"}
+
+    rows = read_papers([photo("a.png"), photo("b.png", 1)], ["total"], read, workers=1)
+    assert asked == [("a", False), ("b", False), ("b", True)]
+    assert [p.check for p in rows] == ["checked: total fits cash - change",
+                                       "checked: total adds up (2 items)"]
+
+
+def test_stop_works_in_the_middle_of_a_paper(photo):
+    forever, started = threading.Event(), time.perf_counter()
+    try:
+        with pytest.raises(Cancelled):
+            read_papers([photo("a.png")], ["shop"], lambda *a: forever.wait(20) and {},
+                        cancelled=lambda: time.perf_counter() - started > 0.2)
+        assert time.perf_counter() - started < 2
+    finally:
+        forever.set()
+
+
+def test_the_batch_shows_if_the_day_or_the_month_comes_first(photo):
+    files = [photo("a.png", 1), photo("b.png", 2)]
+    for clear, day in [("25/12/2024", dt.date(2024, 4, 3)), ("12/25/2024", dt.date(2024, 3, 4))]:
+        rows = read_papers(files, ["date"], answers(a={"date": "03/04/2024"}, b={"date": clear}))
+        assert rows[0].cells["date"] == day
+        assert f"03/04/2024 read as {day:%d %b %Y}" in rows[0].check, "said, because it is a guess"
+        assert rows[1].cells["date"] == dt.date(2024, 12, 25) and "read as" not in rows[1].check
+
+
+def test_the_same_paper_twice_is_said(photo):
+    files = [photo("a.png", 1), photo("copy.png", 1), photo("again.png", 2), photo("other.png", 3)]
+    got = {"shop": "Aarong", "total": "450"}
+    rows = read_papers(files, ["shop", "total"], answers(
+        a=got, copy={"shop": "Arong", "total": "450"}, again=got,
+        other={"shop": "Aarong", "total": "9"}))
+    assert ["the same as a.png" in p.check for p in rows] == [False, True, True, False]
+
+
+def test_a_pdf_with_text_needs_no_picture_and_its_values_must_be_in_the_text(tmp_path):
+    pytest.importorskip("pypdfium2")
+    files = [tmp_path / n for n in ("good.pdf", "made_up.pdf", "locked.pdf", "damaged.pdf")]
+    bill = small_pdf("Invoice 2044 of Star Tech Ltd", "Amount due 1,250.00", "thank you")
+    files[0].write_bytes(bill)
+    files[1].write_bytes(bill + b" ")
+    files[2].write_bytes(small_pdf("x", trailer=f"/ID[<00><00>]/Encrypt<</Filter/Standard/V 1/R 2"
+                                                f"/P -44/O<{'11' * 32}>/U<{'22' * 32}>>>"))
+    files[3].write_bytes(b"%PDF-1.4 cut off")
+
+    def read(paper, words, schema):
+        assert "Star Tech Ltd" in paper.text and not paper.pictures
+        return {"shop": "Star Tech  LTD",
+                "total": "1,250.00" if paper.file.stem == "good" else "1,520.00"}
+
+    rows = read_papers(files, ["shop", "total"], read)
+    assert [p.check for p in rows] == [
+        "checked: every value is in the text of the PDF",
+        "look at this: total is not in the text of the PDF: 1,520.00",
+        "look at this: could not be read: it is locked with a password",
+        "look at this: could not be read: the PDF is damaged"]
+
+
+def test_a_scanned_pdf_and_a_large_photo_become_small_pictures(photo, tmp_path):
+    pytest.importorskip("pypdfium2")
+    import io
+
+    from PIL import Image
+
+    (tmp_path / "scan.pdf").write_bytes(small_pdf())
+    for file in (tmp_path / "scan.pdf", photo("large.jpg", size=(3000, 4000))):
+        paper = papers.open_paper(file)
+        with Image.open(io.BytesIO(paper.pictures[0])) as im:
+            assert 0.9 < im.width * im.height / papers.PIXELS < 1.02 and not paper.text
+
+
+@pytest.mark.parametrize("name", ["table.xlsx", "table.csv"])
+def test_the_table_has_real_numbers_and_never_runs_what_a_paper_says(name, tmp_path):
+    openpyxl = pytest.importorskip("openpyxl")
+    trap = '=HYPERLINK("http://x.example","click")'
+    rows = [Paper(tmp_path / "a #1.jpg", checked=["total adds up (2 items)"], cells={
+                "shop": "Aarong \x07", "date": dt.date(2024, 4, 3), "total": D("-1250.50")}),
+            Paper(tmp_path / "=b.jpg", problems=["no date found"], cells={
+                "shop": trap, "date": None, "total": D(45000)})]
+    dest = tmp_path / name
+    write_table(dest, ["shop", "date", "total"], rows)
+    if dest.suffix == ".csv":
+        assert files_in_table(dest) == ["a #1.jpg", "'=b.jpg"]
+        table = list(csv.reader(dest.open(encoding="utf-8-sig", newline="")))
+        assert table[0] == ["file", "shop", "date", "total", "check"]
+        assert table[1][2:] == ["2024-04-03", "-1250.50", "checked: total adds up (2 items)"]
+        assert table[2][1] == "'" + trap and table[2][3] == "45000"
+        return
+    assert files_in_table(dest) == ["a #1.jpg", "=b.jpg"]
+    sheet = openpyxl.load_workbook(dest).active
+    assert [c.value for c in sheet[2]] == ["a #1.jpg", "Aarong ", dt.datetime(2024, 4, 3), -1250.5,
+                                           "checked: total adds up (2 items)"]
+    assert sheet["A2"].hyperlink.target == "a%20%231.jpg", "one click opens the paper"
+    assert (sheet["B3"].value, sheet["B3"].data_type) == (trap, "s"), "text, not a formula"
+    assert sheet["D3"].value == 45000 and sheet["E3"].value == "look at this: no date found"

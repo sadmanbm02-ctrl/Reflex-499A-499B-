@@ -242,7 +242,7 @@ def total_check(got: dict[str, Decimal | None], items: list[Decimal]) -> tuple[b
     cash, change = got.get("cash"), got.get("change")
     if cash and change and cash - abs(change) == total:
         return True, "total fits cash - change"
-    return (False, min(sums)[1]) if sums else (None, "")
+    return (False, min(sums, key=lambda s: s[0])[1]) if sums else (None, "")
 
 
 def _squash(text: str) -> str:
@@ -406,10 +406,11 @@ def write_table(dest: Path, columns: list[str], papers: list[Paper]) -> None:
                 cell.fill = PatternFill("solid", fgColor="FFF1E6")
         if r > 1:
             try:  # one click from a row to its paper, also when the folder is moved
-                link = Path(os.path.relpath(papers[r - 2].file, dest.parent)).as_posix()
+                link = re.sub(r'[%#"<>\[\]^`{} ]', lambda m: f"%{ord(m[0]):02X}",
+                              Path(os.path.relpath(papers[r - 2].file, dest.parent)).as_posix())
             except ValueError:  # another drive
                 link = papers[r - 2].file.as_uri()
-            sheet.cell(r, 1).hyperlink = link.replace("#", "%23")
+            sheet.cell(r, 1).hyperlink = link
             sheet.cell(r, 1).font = Font(underline="single", color="1F5FA8")
     for c in range(1, len(head) + 1):
         widest = max(len(str(row[c - 1] or "")) for row in [head, *rows])

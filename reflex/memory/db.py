@@ -91,6 +91,28 @@ CREATE TABLE IF NOT EXISTS forged_tools (
     approved_by_user INTEGER NOT NULL DEFAULT 0,
     verified_uses    INTEGER NOT NULL DEFAULT 0
 );
+
+CREATE TABLE IF NOT EXISTS rules (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    text        TEXT NOT NULL,              -- the person's own words
+    rule        TEXT NOT NULL,              -- JSON of reflex.rules.Rule
+    state       TEXT NOT NULL DEFAULT 'on', -- on / paused / removed
+    created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS rule_files (     -- what a rule has had, so that nothing runs twice
+    rule_id     INTEGER NOT NULL,
+    name        TEXT NOT NULL,
+    size        INTEGER NOT NULL,
+    mtime       INTEGER NOT NULL,
+    at          REAL NOT NULL,              -- when it ran; 0: the file was there before
+    PRIMARY KEY (rule_id, name)
+);
+
+CREATE TABLE IF NOT EXISTS rule_runs (      -- episodes that no person asked for
+    episode_id  INTEGER PRIMARY KEY,
+    rule_id     INTEGER NOT NULL
+);
 """
 
 

@@ -34,6 +34,7 @@ import threading
 import time
 from collections.abc import Callable
 
+from reflex import rules
 from reflex.adapters.base import NotAvailableYet, NotSupported
 from reflex.checkup import complaint
 from reflex.core.context import RunContext
@@ -134,6 +135,7 @@ class Router:
         ctx.progress = lambda msg: self.on_event(msg)  # late-bound: the GUI swaps on_event
         ctx.ask = self._ask
         ctx.reader = self._reader
+        ctx.rules = rules.Rules(db)
         self._asked: list = []  # model calls made by tools (ai.ask) during one episode
         self._doubted = False  # plan questioned by the check, or trimmed: do not learn it
         self._pending: list = []  # futures of the compiler
@@ -141,8 +143,10 @@ class Router:
     # ================================================================== #
     # Public API
     # ================================================================== #
-    def handle(self, request: str) -> EpisodeResult:
-        """Run one request end to end and log it as an episode."""
+    def handle(self, request: str, run: Callable[..., EpisodeResult] | None = None
+               ) -> EpisodeResult:
+        """Run one request end to end and log it as an episode. ``run`` does the work instead of
+        the ladder: a rule (reflex/rules.py) that found a new file."""
         start = time.perf_counter()
         self.killswitch.reset()
         self._asked.clear()
@@ -151,9 +155,11 @@ class Router:
         episode_id = self.episodes.start(request, self.ctx.os_name)
         timer = StageTimer(self.on_stage)
 
-        if UNDO_RE.fullmatch(normalize_request(request)):
+        if run:
+            result = run(request, episode_id, timer)
+        elif UNDO_RE.fullmatch(normalize_request(request)) or rules.to_undo(request):
             with timer.stage("act"):  # undo is pure action: no matching, no planning
-                result = self._undo_last(request, episode_id)
+                result = self._undo_last(request, rules.to_undo(request))
         else:
             result = self._climb_ladder(request, episode_id, timer)
 
@@ -200,6 +206,10 @@ class Router:
         return self.planner.warm_up()
 
     @functools.cached_property
+    def watcher(self) -> rules.Watcher:
+        return rules.Watcher(self)
+
+    @functools.cached_property
     def _background(self):
         from concurrent.futures import ThreadPoolExecutor
 
@@ -216,6 +226,8 @@ class Router:
         if "_background" in self.__dict__:
             self._background.shutdown(wait=True)
         self.executor.close()
+        if "watcher" in self.__dict__:
+            self.watcher.executor.close()
         self.db.close()
 
     # ================================================================== #
@@ -232,6 +244,14 @@ class Router:
         if refusal is not None:
             return EpisodeResult(request=request, rung="R0", status="blocked",
                                  message=refusal.message)
+        with timer.stage("match"):  # "whenever a PDF lands in Downloads, ...", "my rules"
+            about_rules = rules.order(request)
+        if isinstance(about_rules, str):
+            return EpisodeResult(request=request, rung="R0", status="failed", message=about_rules)
+        if about_rules:
+            plan = Plan(plan_id=f"rules_{episode_id}", rung="R0", steps=[about_rules])
+            out = self._execute(plan, request, episode_id, timer)
+            return self._result(request, "R0", out, plan)
         with timer.stage("match"):  # "close it" names nothing: ask before any model call
             asked = question(request, self.ctx)
         if asked:
@@ -723,9 +743,9 @@ class Router:
     # Helpers
     # ================================================================== #
     def _execute(self, plan: Plan, request: str, episode_id: int,
-                 timer: StageTimer) -> ExecOutcome:
+                 timer: StageTimer, executor: Executor | None = None) -> ExecOutcome:
         self.on_stage("act")
-        out = self.executor.run(plan, request, episode_id)
+        out = (executor or self.executor).run(plan, request, episode_id)
         timer.add("act", out.act_ms)
         timer.add("verify", out.verify_ms)
         if out.wait_ms:
@@ -790,9 +810,10 @@ class Router:
                              message=message, steps=out.records, plan=plan,
                              skill_used=skill_used, warnings=warnings)
 
-    def _undo_last(self, request: str, episode_id: int) -> EpisodeResult:
-        """'Undo that' - reverse the last task as one unit (journal, newest first)."""
-        target = self.journal.last_undoable_episode()
+    def _undo_last(self, request: str, rule: int | None = None) -> EpisodeResult:
+        """'Undo that' - reverse the last task as one unit (journal, newest first); 'undo
+        rule 1' - what that rule did last."""
+        target = self.journal.last_undoable_episode(rule)
         if target is None:
             return EpisodeResult(request=request, rung="R0", status="failed",
                                  message="Nothing to undo.")

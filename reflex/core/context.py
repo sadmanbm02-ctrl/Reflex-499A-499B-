@@ -50,6 +50,7 @@ class RunContext:
     progress: Callable[[str], None] = lambda message: None
     ask: Callable[[str, str], str | None] | None = None
     reader: Callable[[], Any] | None = None  # makes the reader of papers (reflex/papers.py)
+    rules: Any = None  # what to do with new files (reflex/rules.py)
     # Rung R2: the window and controls the current in-app actions refer to.
     ui_snapshot: dict = field(default_factory=dict)
     page: Any = None  # the open web page (perception/page.py), instead of a window

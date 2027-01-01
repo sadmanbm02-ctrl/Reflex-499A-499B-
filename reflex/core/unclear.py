@@ -68,7 +68,7 @@ _IN_MB = {"b": 1 / 1024**2, "k": 1 / 1024, "m": 1, "g": 1024, "t": 1024**2}
 # "all but the newest", "the second biggest": the search options cannot say that
 _EXCEPT = (r"\b(?:except|excluding|but|besides|other than|apart|keep\w*|leav\w+|no|not|\w+n't|"
            r"others?|rest|first|sort\w*|order\w*|second|third|next|\d+(?:nd|rd|th))\b")
-_KINDS = {
+KINDS = {
     "document": CATEGORIES["Documents"], "photo": CATEGORIES["Images"],
     "picture": CATEGORIES["Images"], "image": CATEGORIES["Images"], "pic": CATEGORIES["Images"],
     "video": CATEGORIES["Videos"], "movie": CATEGORIES["Videos"], "clip": CATEGORIES["Videos"],
@@ -338,7 +338,7 @@ def _content(said: str) -> set[str]:
 def _bare_kind(said: str) -> bool:
     """ "move pdf to the desktop" means every PDF, "the pdf" means one."""
     first = said.split()[:1]
-    return bool(first) and (first[0] in _KINDS or any(
+    return bool(first) and (first[0] in KINDS or any(
         f".{first[0]}" in kinds for kinds in CATEGORIES.values()))
 
 
@@ -346,7 +346,7 @@ def _fits(words: set[str], path: Path) -> set[str]:
     """The words that this file's name or kind has."""
     stem, kind = path.stem.lower(), path.suffix.lower()
     tokens = re.findall(r"[^\W_]+", stem)
-    return {w for w in words if kind == f".{w}" or kind in _KINDS.get(w, ())
+    return {w for w in words if kind == f".{w}" or kind in KINDS.get(w, ())
             or w in tokens or (len(w) > 3 and (w in stem or get_close_matches(w, tokens, 1, 0.8)))}
 
 

@@ -30,10 +30,12 @@ only JSON, and questions and progress go to stderr. Exit codes: 0 done, 1 failed
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import sys
 import threading
+import time
 from pathlib import Path
 
 from reflex import __version__
@@ -91,6 +93,13 @@ def build_parser() -> argparse.ArgumentParser:
     window.add_argument("--classic", action="store_true",
                    help="the plain Tkinter window, also used when PySide6 is not installed")
     sub.add_parser("undo", parents=[data], help="reverse the last task")
+
+    rules = sub.add_parser("rules", parents=[data], help="what happens with new files: show, "
+                                                         "pause, resume or remove a rule")
+    rules.add_argument("change", nargs="?", choices=["pause", "resume", "remove"])
+    rules.add_argument("number", nargs="?", help="the number of the rule, or 'all'")
+    sub.add_parser("watch", parents=[data],
+                   help="run your rules on new files until Ctrl+C (the open window does it too)")
 
     hist = sub.add_parser("history", parents=[data],
                           help="recent requests with rung, timing and model calls")
@@ -295,7 +304,7 @@ def _dispatch(parser: argparse.ArgumentParser, args) -> int:
         agent = build_reflex(
             config, sandbox=sandbox, confirm=make_confirm(notes, getattr(args, "yes", False)),
             on_event=(lambda m: notes.print("  " + notes.c(m, "dim"))) if args.verbose else None)
-        if args.command in ("run", "shell", "listen", "undo", "forge"):
+        if args.command in ("run", "shell", "listen", "undo", "forge", "watch"):
             # a little later: loading it would hold up a learned request, which is over by then
             hotkey = threading.Timer(0.3, agent.killswitch.install_hotkey,
                                      [config.killswitch_hotkey])
@@ -323,6 +332,10 @@ def _dispatch(parser: argparse.ArgumentParser, args) -> int:
             return run_shell(ui, agent, voice_model)
         if args.command == "undo":
             return _run(ui, agent, "undo that", args.json)
+        if args.command == "rules":
+            return _rules(ui, agent, args)
+        if args.command == "watch":
+            return _watch(ui, agent, args.json)
         if args.command == "history":
             return _history(ui, agent, args.n, args.json)
         if args.command == "skills":
@@ -375,8 +388,9 @@ def make_confirm(ui: Display, auto_yes: bool):
 # --------------------------------------------------------------------------- #
 # Commands
 # --------------------------------------------------------------------------- #
-def handle_with_killswitch(agent, request: str):
-    """Run a request in a worker thread so Ctrl+C can trigger the kill switch.
+def handle_with_killswitch(agent, request: str, found: tuple | None = None):
+    """Run a request (or a rule on the files it ``found``) in a worker thread so Ctrl+C can
+    trigger the kill switch.
 
     The executor checks the kill switch between steps, so pressing Ctrl+C
     stops the task cleanly and the undo journal stays consistent.
@@ -385,7 +399,7 @@ def handle_with_killswitch(agent, request: str):
 
     def work():
         try:
-            box["result"] = agent.handle(request)
+            box["result"] = agent.watcher.run(*found) if found else agent.handle(request)
         except BaseException as exc:  # pass errors back to the main thread
             box["error"] = exc
 
@@ -438,6 +452,47 @@ def _run_lines(ui: Display, agent, as_json: bool) -> int:
             if code != EXIT_OK:
                 print(f"reflex: stopped at line {number}", file=sys.stderr)
                 return code
+    return EXIT_OK
+
+
+def _rules(ui: Display, agent, args) -> int:
+    if args.change:
+        which = f"all {args.command}" if args.number == "all" else f"rule {args.number or ''}"
+        return _run(ui, agent, f"{args.change} {which}".strip(), args.json)
+    rows = [(saved, agent.ctx.rules.handled(saved.id)) for saved in agent.ctx.rules.all()]
+    if args.json:
+        return _json([{"number": r.id, "state": r.state, "files": files, "text": r.text,
+                       "when": r.rule.when(), "then": r.rule.then()} for r, files in rows])
+    if not rows:
+        ui.print('No rules yet. Make one: reflex "whenever a PDF lands in Downloads, move it to '
+                 'Documents/PDFs"')
+        return EXIT_OK
+    ui.table(["#", "state", "files", "rule"], [
+        [str(r.id), ui.c(r.state, "green" if r.state == "on" else "yellow"), str(files),
+         f"{r.rule.when()}: {r.rule.then()}"] for r, files in rows])
+    return EXIT_OK
+
+
+def _watch(ui: Display, agent, as_json: bool) -> int:
+    """Run the rules in this terminal until Ctrl+C."""
+    from reflex.rules import LOOK_EVERY
+
+    if not (count := len(agent.ctx.rules.all("on"))):
+        print("reflex: no rule is on; see `reflex rules`", file=sys.stderr)
+        return EXIT_FAILED
+    if not as_json:
+        ui.print(f"{count} rule(s) on. New files are handled while this runs; Ctrl+C ends it.")
+    with contextlib.suppress(KeyboardInterrupt):
+        while not agent.killswitch.triggered:
+            if not (found := agent.watcher.look()):
+                time.sleep(LOOK_EVERY)
+                continue
+            result = handle_with_killswitch(agent, "", found)
+            if as_json:
+                _json(result.model_dump(mode="json", exclude={"plan"}), None)
+            else:
+                ui.print(ui.c(time.strftime("%H:%M:%S  "), "dim") + result.request)
+                ui.result(result)
     return EXIT_OK
 
 

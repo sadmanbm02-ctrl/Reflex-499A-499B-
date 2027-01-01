@@ -62,4 +62,5 @@ class EpisodeLog:
         """Successful requests in time order (input for Habit Radar)."""
         return self.db.query(
             "SELECT id, request, started_at FROM episodes WHERE success=1 "
+            "AND id NOT IN (SELECT episode_id FROM rule_runs) "
             "ORDER BY id DESC LIMIT ?", (limit,))

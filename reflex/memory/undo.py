@@ -28,11 +28,14 @@ class UndoJournal:
             (episode_id, seq, tool, dumps(inverse)),
         )
 
-    def last_undoable_episode(self) -> int | None:
-        """The most recent episode that still has changes which were not undone."""
+    def last_undoable_episode(self, rule: int | None = None) -> int | None:
+        """The most recent episode that still has changes which were not undone: one that the
+        person asked for ("undo" never means what a rule did meanwhile), or one of a rule."""
+        of_rule = "SELECT episode_id FROM rule_runs" + (" WHERE rule_id=?" if rule else "")
         rows = self.db.query(
-            "SELECT episode_id FROM undo_journal WHERE undone_at IS NULL "
-            "ORDER BY episode_id DESC LIMIT 1")
+            "SELECT episode_id FROM undo_journal WHERE undone_at IS NULL AND episode_id "
+            f"{'IN' if rule else 'NOT IN'} ({of_rule}) ORDER BY episode_id DESC LIMIT 1",
+            (rule,) if rule else ())
         return rows[0]["episode_id"] if rows else None
 
     def entries(self, episode_id: int) -> list[dict]:

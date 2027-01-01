@@ -296,7 +296,7 @@ def total_check(total: Decimal, amounts: dict[str, list[Decimal]]) -> tuple[bool
         cash, change = amounts["cash"][-1], abs(amounts["change"][-1])
         if total and cash - change == total:
             return True, "total fits cash - change", {"cash": cash, "change": change}
-    return (False, min(sums)[2], {}) if sums else (None, "", {})
+    return (False, min(sums, key=lambda s: s[:2])[2], {}) if sums else (None, "", {})
 
 
 def _squash(text: str) -> str:
@@ -536,7 +536,7 @@ class LocalReader:
         answer = self._client(model).complete(SYSTEM, words + text, schema=schema,
                                               image=paper.pictures)
         self._answered(answer)
-        text = answer.text
+        text = answer.text.strip()
         if not text.endswith("}"):  # stopped in the list: close it after its last full line
             text = text[:text.rindex('",') + 1] + "]}"
         return json.loads(text)

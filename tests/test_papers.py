@@ -2,6 +2,7 @@
 
 import csv
 import datetime as dt
+import re
 import threading
 import time
 from dataclasses import replace
@@ -93,18 +94,24 @@ def test_what_proves_nothing_is_not_called_checked():
     assert check("10.00", cash="10.00", other="10.00") == (None, "")
 
 
+    assert check("0", cash="5.00", change="5.00") == (None, "")
+
+
 def test_a_wrong_total_is_named_with_the_closest_sum():
     assert check("18.00", item=["4.00", "6.00"], subtotal="10.00", tax="1.00") == (
         False, "subtotal + tax makes 11.00, the total is 18.00")
     assert check("45000", item="45500")[0] is False, "one off is rounding, 500 is not"
+    assert check("10.03", item="10.00") == (True, "total adds up (1 item, 0.03 rounded)")
+    assert check("10.03", item="10.00", rounding="0.01") == (
+        False, "1 item + rounding makes 10.01, the total is 10.03"), "a printed rounding is exact"
 
 
 def got(**values):
     """An answer of the model: amounts are lines of the paper, anything else has its name."""
     lines = {"item", "other", *papers.PARTS}
-    rows = [{"what": k, "amount": x} for k, v in values.items() if k in lines
+    rows = [f"{x} {k}" for k, v in values.items() if k in lines
             for x in ([v] if isinstance(v, str) else v or [])]
-    return {k: v for k, v in values.items() if k not in lines} | {"rows": rows}
+    return {k: v for k, v in values.items() if k not in lines} | {papers.LINES: rows}
 
 
 def judged(columns, **values):
@@ -128,6 +135,25 @@ def test_two_totals_on_one_paper():
         [D("10.00")], "look at this: more than one total: 10.00, 7")
     assert judged(["total"], item=["4.00", "6.00"], discount="1.00", total=["10.00", "9.00"]) == (
         [D("9.00")], "checked: total adds up (2 items - discount)"), "the last one is the one"
+    assert judged(["total"], item=["400.00", "600.00"], total=["1,000.00", "7", "0.00"]) == (
+        [D("1000.00")], "checked: total adds up (2 items)"), "a count, and an empty tax table"
+
+
+def test_the_amount_really_paid_is_the_total_whatever_the_model_called_it():
+    """All three seen on real receipts: the amount below the total got another name."""
+    for name in ("subtotal", "other"):
+        assert judged(["total"], item=["20.00", "13.92"], total="33.92", rounding="0.02",
+                      **{name: "33.90"}) == (
+            [D("33.90")], "checked: total adds up (2 items + rounding)")
+    assert judged(["total"], total="20.00", tax="1.20", other="21.20", cash="50.00",
+                  change="28.80") == ([D("21.20")], "checked: total fits cash - change")
+    assert judged(["total"], other="33.90", item=["20.00", "13.92"], total="33.92",
+                  rounding="0.02")[0] == [D("33.92")], "above the total it is something else"
+
+
+def test_a_very_long_paper_says_that_it_was_cut():
+    assert "too long: only its first 150 amounts were read" in judged(
+        ["total"], item=["1.00"] * papers.ROWS)[1]
 
 
 def test_a_digit_that_got_lost_does_not_pass_as_cents():
@@ -152,9 +178,27 @@ def test_only_what_the_columns_need_is_asked():
     words, schema = question(["shop", "date"])
     assert schema["required"] == ["shop", "date"] and "subtotal" not in words
     words, schema = question(["shop", "total", "vat", "deposit"])
-    assert schema["required"] == ["rows", "shop", "deposit"], "amounts first, line by line"
-    assert words.endswith('Then copy "shop", "deposit".')
-    assert question(["price"])[1]["required"] == ["rows"]
+    assert schema["required"] == ["shop", "deposit", papers.LINES], "the long list comes last"
+    assert words.startswith('Copy these from the paper: "shop", "deposit".\n')
+    assert question(["price"])[1]["required"] == [papers.LINES]
+
+
+def test_only_a_proper_amount_can_be_written_into_a_line():
+    for good in ("73.00", "1.250,50", "25 000", "1,23,456.00", "1.234.567", "0.750", "-5.00",
+                 "1'234.50", "12"):
+        assert re.fullmatch(papers.AMOUNT, good), good
+    for bad in ("25.", "73.00,73.00,73", "1.25.00", "RM 4", ">- 105.66", "", "1234567890"):
+        assert not re.fullmatch(papers.AMOUNT, bad), bad
+
+
+def test_an_answer_that_goes_in_circles_is_noticed():
+    def said(*rows):
+        return papers._in_circles('{"shop": "[A]", "Lines": ["' + '", "'.join(rows))
+
+    for circle in (["9.00 other"], ["9.00 cash", "1.00 change"], ["2 item", "3 tax", "4 other"]):
+        assert said("9.00 item", "9.00 total", *circle * 8)
+    assert not said(*["9.00 item"] * 20), "twenty times the same thing was bought"
+    assert not said("9.00 item", "9.00 total", *["9.00 other"] * 5)
 
 
 # ---------------------------------------------------------------------- #
@@ -277,6 +321,20 @@ def test_a_scanned_pdf_and_a_large_photo_become_small_pictures(photo, tmp_path):
             assert 0.9 < im.width * im.height / papers.PIXELS < 1.02 and not paper.text
 
 
+def test_the_empty_border_is_cut_off_so_the_letters_stay_large():
+    """A small receipt on a large white scan was made smaller until nobody could read it."""
+    Image = pytest.importorskip("PIL.Image")
+    for ground, ink in (("white", "black"), ("black", "white")):
+        scan = Image.new("RGB", (2400, 3200), ground)
+        assert papers._trim(scan).size == scan.size, "nothing on it: as it is"
+        scan.paste(ink, (2300, 3100, 2303, 3103))  # dust
+        for y in range(400, 1200, 40):
+            scan.paste(ink, (300, y, 900, y + 20))
+        small = papers._trim(scan)
+        assert 600 <= small.width < 680 and 780 <= small.height < 860
+        assert small.getpixel((small.width // 2, 30)) != small.getpixel((2, 2))
+
+
 @pytest.mark.parametrize("name", ["table.xlsx", "table.csv"])
 def test_the_table_has_real_numbers_and_never_runs_what_a_paper_says(name, tmp_path):
     openpyxl = pytest.importorskip("openpyxl")
@@ -389,6 +447,12 @@ def test_a_picture_goes_to_a_model_that_can_see_and_text_to_the_planner(monkeypa
         assert read(photo_, "?", {}) == read(text, "?", {}) == {"shop": "Aarong"}
         assert used[-2:] == [(model, 8192, True), ("planner", 8192, False)], "same context window"
     assert len(counted) == 6, "every reading is counted as a model call"
+
+    for text, rows in [('{"Lines": ["9.00 item", "9.00 total"]}\n', ["9.00 item", "9.00 total"]),
+                       ('{"Lines": ["9.00 item", "9.00 total", "9.0', ["9.00 item", "9.00 total"])]:
+        monkeypatch.setattr(LLMClient, "complete", lambda self, *a, text=text, **k: LLMResponse(
+            text, "ollama", self.config.ollama_model))
+        assert read(photo_, "?", {}) == {"Lines": rows}, "a stopped answer keeps its full lines"
     sees.clear()
     with pytest.raises(papers.Unreadable, match="ollama pull"):
         papers.LocalReader(LLMClient(cfg), counted.append)(photo_, "?", {})

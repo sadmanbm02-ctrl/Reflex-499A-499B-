@@ -774,6 +774,7 @@ def test_windows_apps_by_their_start_menu_name(monkeypatch):
             raise FileNotFoundError(target)
         started.append(target)
 
+    monkeypatch.setattr(windows, "_apps", dict)  # not the list saved on this computer
     monkeypatch.setattr(windows, "start_menu", start_menu)
     monkeypatch.setattr(windows.os, "startfile", startfile)
     monkeypatch.setattr(win32_windows, "listing", lambda: shown)

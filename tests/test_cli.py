@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -218,3 +219,11 @@ def test_demo_never_wipes_a_folder_that_is_not_a_sandbox(tmp_path, capsys):
     assert main(["--no-color", "demo", "--dir", str(mine)]) == 2
     assert (mine / "thesis.docx").read_text(encoding="utf-8") == "keep me"
     assert "Nothing was deleted" in capsys.readouterr().out
+
+
+def test_install_hints_never_use_the_package_name():
+    """"reflex-desktop" on PyPI is another project, so a hint has to install this folder."""
+    root = Path(__file__).resolve().parents[1]
+    files = [*root.glob("reflex/**/*.py"), *root.glob("*.md"), *root.glob("docs/*.md"),
+             root / "reflex.toml"]
+    assert not [f.name for f in files if "reflex-desktop[" in f.read_text(encoding="utf-8")]

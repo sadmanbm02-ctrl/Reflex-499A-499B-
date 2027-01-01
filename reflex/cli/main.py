@@ -272,7 +272,7 @@ def _dispatch(parser: argparse.ArgumentParser, args) -> int:
         if not args.classic:
             try:
                 from reflex.window import run_window
-            except ImportError:  # pip install "reflex-desktop[gui]" adds it
+            except ImportError:  # pip install -e ".[gui]" adds it
                 pass
             else:
                 from reflex.voice import model_folder
@@ -558,9 +558,9 @@ def config_provider_is_local(agent) -> bool:
 
 
 OPTIONAL = {
-    "PySide6": "the window, `reflex gui` (pip install reflex-desktop[gui])",
+    "PySide6": 'the window, `reflex gui` (pip install -e ".[gui]")',
     "tkinter": "the plain window, `reflex gui --classic` (Ubuntu: sudo apt install python3-tk)",
-    "sherpa_onnx": "speech to text on this computer (pip install reflex-desktop[voice])",
+    "sherpa_onnx": 'speech to text on this computer (pip install -e ".[voice]")',
     "sounddevice": "the microphone (Ubuntu also needs: sudo apt install libportaudio2)",
     "pynput": "global hotkeys: stop, and hold to talk",
     "pycaw": "Windows volume",

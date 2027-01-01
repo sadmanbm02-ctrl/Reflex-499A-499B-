@@ -298,9 +298,19 @@ def test_a_voice_cannot_answer_a_question(speaking):
     speaking._on_idle()
 
 
-def test_without_the_model_it_asks_before_the_download(window):
+def test_without_the_model_it_asks_before_the_download(window, monkeypatch):
+    monkeypatch.setattr(voice, "sound_library", lambda: None)
     window.press_talk()
     assert window.listener is None
     assert f"{voice.MODEL['mb']} MB from github.com/k2-fsa/sherpa-onnx" in window.question.text()
     window.escape()
     assert not window.panel.isVisible()
+
+
+def test_talk_says_what_is_missing_before_it_offers_a_download(window, monkeypatch):
+    def missing():
+        raise voice.VoiceError("The microphone needs the PortAudio library")
+
+    monkeypatch.setattr(voice, "sound_library", missing)
+    window.press_talk()
+    assert window.caption.text() == "The microphone needs the PortAudio library"

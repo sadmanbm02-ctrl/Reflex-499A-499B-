@@ -9,7 +9,7 @@ its undo entry, and nothing after it runs.
 Triggers:
 * Ctrl+C in the terminal (the CLI calls ``trigger()``)
 * the global hotkey (default Ctrl+Alt+K) when the optional ``pynput``
-  package is installed: ``pip install reflex-desktop[hotkey]``
+  package is installed: ``pip install -e ".[hotkey]"``
 """
 
 from __future__ import annotations

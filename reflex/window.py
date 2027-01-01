@@ -1,5 +1,5 @@
 """
-The designed window (``pip install "reflex-desktop[gui]"``): type a request, or hold a key and
+The designed window (``pip install -e ".[gui]"``): type a request, or hold a key and
 say it. In its centre is one line that shows what Reflex does while it does it (strip.py).
 
 The agent and the rules are those of gui.py, which stays as the window without packages: one
@@ -547,6 +547,11 @@ class Window(QWidget, Worker):
         if self.busy or self.agent is None or self.voice_model is None:
             return
         if not (self.voice_model / "tokens.txt").exists():
+            try:
+                voice.sound_library()
+            except voice.VoiceError as exc:
+                self.caption.setText(str(exc))
+                return
             m = voice.MODEL
             self._show_answer("")
             self._open_panel(f"To hear you, Reflex needs a speech model on this PC.\n{m['title']}, "

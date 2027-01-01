@@ -120,6 +120,9 @@ def _known_names(text: str, names, apps) -> str:
 # --------------------------------------------------------------------------- #
 # The model
 # --------------------------------------------------------------------------- #
+INSTALL = 'In the Reflex folder: pip install -e ".[voice]"'
+
+
 class VoiceError(RuntimeError):
     """Something a person can fix; the message says how."""
 
@@ -206,8 +209,7 @@ class Ear:
         try:
             import sherpa_onnx
         except ImportError as exc:
-            raise VoiceError(f"Voice needs a package ({exc}): pip install "
-                             "\"reflex-desktop[voice]\"") from exc
+            raise VoiceError(f"Voice needs a package ({exc}). {INSTALL}") from exc
 
         def part(name: str) -> str:
             return str(next(Path(folder).glob(name)))
@@ -321,16 +323,23 @@ class Listener:
         return text
 
 
+def sound_library():
+    """sounddevice, or what has to be installed first."""
+    try:
+        import sounddevice
+    except ImportError as exc:
+        raise VoiceError(f"The microphone needs a package ({exc}). {INSTALL}") from exc
+    except OSError as exc:  # the package is here, the system library it opens is not
+        raise VoiceError("The microphone needs the PortAudio library: "
+                         "sudo apt install libportaudio2") from exc
+    return sounddevice
+
+
 class Microphone:
     """The default microphone, open only between ``start`` and ``stop``."""
 
     def __init__(self, listener: Listener):
-        try:
-            import sounddevice
-        except (ImportError, OSError) as exc:  # OSError: Ubuntu without libportaudio2
-            raise VoiceError(f"The microphone needs a package ({exc}): pip install "
-                             "\"reflex-desktop[voice]\"; on Ubuntu also: sudo apt install "
-                             "libportaudio2") from exc
+        sounddevice = sound_library()
         try:
             self._stream = sounddevice.InputStream(
                 samplerate=RATE, channels=1, dtype="float32", blocksize=RATE // 50,

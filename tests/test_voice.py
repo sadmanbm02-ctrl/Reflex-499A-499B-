@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 import types
 import urllib.request
 
@@ -180,3 +181,16 @@ def test_a_voice_cannot_approve(spoken, capsys):
     spoken.say("--json")
     result = json.loads(capsys.readouterr().out)
     assert result["status"] != "success"
+
+
+@pytest.mark.parametrize("error, advice", [
+    ('ImportError("No module named sounddevice")', 'pip install -e ".[voice]"'),
+    ('OSError("PortAudio library not found")', "sudo apt install libportaudio2")])
+def test_a_missing_sound_library_is_named_before_any_download(error, advice, tmp_path,
+                                                              monkeypatch, capsys):
+    (tmp_path / "sounddevice.py").write_text(f"raise {error}", encoding="utf-8")
+    monkeypatch.syspath_prepend(str(tmp_path))
+    monkeypatch.delitem(sys.modules, "sounddevice", raising=False)
+    assert main(["--sandbox", str(tmp_path / "box"), "listen"]) == 1
+    shown = capsys.readouterr().out
+    assert advice in shown and "MB" not in shown

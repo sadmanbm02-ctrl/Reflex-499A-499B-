@@ -143,6 +143,8 @@ def run_listen(ui: Display, args, folder: Path, build) -> int:
     from reflex.cli.main import _run
 
     try:
+        if not (args.wav or args.setup):
+            voice.sound_library()  # before 488 MB are downloaded for nothing
         if not ready(ui, folder):
             return 1
         if args.setup:

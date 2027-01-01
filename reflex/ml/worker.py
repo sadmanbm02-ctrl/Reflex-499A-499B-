@@ -256,7 +256,7 @@ def main() -> None:
         try:
             print("RESULT " + json.dumps(OPS[request["op"]](**request["args"])), flush=True)
         except ImportError as exc:
-            print(f'ERROR {exc}. Install with: pip install "reflex-desktop[ml]"', flush=True)
+            print(f'ERROR {exc}. In the Reflex folder: pip install -e ".[ml]"', flush=True)
         except Exception as exc:
             print(f"ERROR {type(exc).__name__}: {' '.join(str(exc).split())[:300]}", flush=True)
 

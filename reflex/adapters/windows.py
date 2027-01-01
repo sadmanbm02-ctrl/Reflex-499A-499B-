@@ -1,7 +1,7 @@
 """
 Windows 11 adapter - native routes from proposal Table 5.
 
-    volume / mute   -> pycaw (Core Audio)            [pip install reflex-desktop[windows]]
+    volume / mute   -> pycaw (Core Audio)            [pip install -e ".[windows]"]
     brightness      -> WMI through PowerShell
     dark mode       -> HKCU theme registry keys (winreg, built into Python)
     Wi-Fi           -> netsh (may need an administrator prompt)

@@ -8,7 +8,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 # The import package is `reflex`; the distribution has a different name because
-# "reflex" on PyPI is an unrelated web framework.
+# "reflex" on PyPI is an unrelated web framework. Since July 2026 "reflex-desktop" on
+# PyPI is somebody else's too: install from this folder only, never by name.
 name = "reflex-desktop"
 version = "1.1.0.dev0"
 description = "Reflex: a self-learning, low-latency desktop autopilot for Windows and Linux (CLI)"

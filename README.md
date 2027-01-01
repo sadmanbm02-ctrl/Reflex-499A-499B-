@@ -101,17 +101,17 @@ All three use the same agent, the same skills, the same safety rules and the sam
 
 | | How | A request that it knows | A request that the model has to plan |
 |---|---|---|---|
-| **Command line** | `reflex "Mute the sound"`, `reflex shell`, or a list of requests from a pipe: `reflex run -` | 0.41 s | 1.07 s |
-| **Voice** | Hold `Ctrl+Alt+R` in any program while the window is open (Windows), or `reflex listen` in a terminal | 0.06 s | 0.74 s |
-| **Window** | `reflex gui`: type, or hold `Ctrl+Space` and speak; Approve, Stop and Undo are buttons | 0.01 s | 0.68 s |
+| **Command line** | `reflex "Mute the sound"`, `reflex shell`, or a list of requests from a pipe: `reflex run -` | 0.43 s | 1.22 s |
+| **Voice** | Hold `Ctrl+Alt+R` in any program while the window is open (Windows), or `reflex listen` in a terminal | 0.07 s | 0.92 s |
+| **Window** | `reflex gui`: type, or hold `Ctrl+Space` and speak; Approve, Stop and Undo are buttons | 0.01 s | 0.74 s |
 
-Medians of the same requests in the sandbox on our laptop (RTX 5070 Ti Laptop). Reflex knows what it has learned and about 40 everyday things, which need no model the first time either. The last column was measured with five requests and `qwen3:8b`, already loaded. The clock runs from Enter, or from letting go of the key, until Reflex has finished. On the command line about 0.3 s of it is the start of the program, which `reflex shell`, the key and the window do not pay each time. The times of the voice are those of the held key; `reflex listen` also starts the program, loads the speech model while you speak and waits for a short silence. Voice needs one download of 488 MB and then works offline.
+Medians of the same requests in the sandbox on our laptop (RTX 5070 Ti Laptop), 2 January 2027. Reflex knows what it has learned and about 40 everyday things, which need no model the first time either. The last column was measured with five requests and `qwen3.5:9b`, already loaded. The clock runs from Enter, or from letting go of the key, until Reflex has finished. On the command line about 0.4 s of it is the start of the program, which `reflex shell`, the key and the window do not pay each time. The times of the voice are those of the held key; `reflex listen` also starts the program, loads the speech model while you speak and waits for a short silence. Voice needs one download of 488 MB and then works offline.
 
 ### What you can ask for
 
 | | For example | Time in practice mode |
 |---|---|---|
-| **Everyday things** | "turn the sound off"; also several at once: "mute the sound, dim the screen and open notepad"; "move all PDFs from Downloads to Documents/PDFs" | 6 ms in the window, no model |
+| **Everyday things** | "turn the sound off"; also several at once: "mute the sound, dim the screen and open notepad"; "move all PDFs from Downloads to Documents/PDFs" | 7 ms in the window, no model |
 | **[PC Doctor](docs/PC_DOCTOR.md)** | "my internet isn't working": finds the cause, asks, repairs, looks again | no model |
 | **[Rules](docs/CLI.md#rules-what-reflex-does-by-itself)** | "whenever a PDF lands in Downloads, move it to Documents/PDFs", "when the battery is below 20%, turn on battery saver" | 0.7 s after the file lands, no model |
 | **[PDFs and photos](docs/CLI.md#pdfs-and-photos)** | "make me.jpg 300x300 under 100 KB", "merge a.pdf and b.pdf into all.pdf", nothing is uploaded | 10 ms to 1.2 s, no model |

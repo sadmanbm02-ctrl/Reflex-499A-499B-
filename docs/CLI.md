@@ -199,14 +199,15 @@ Reflex does not guess. The whole sentence has to fit, and an app has to be insta
 
 Opening an app asks nothing if "open Photos" is all you said, and neither does opening one of your own folders. Everything else that starts a program still asks: an app that the model chose, a file, a terminal, and Start menu entries that do something at once, such as "uninstall ..." or "... reset preferences".
 
-Time from the end of the request to the finished step (practice mode, 1 January 2027, `qwen3:8b` already loaded, middle value):
+Time from the end of the request to the finished step (practice mode, 2 January 2027, `qwen3.5:9b` already loaded, middle value of six everyday requests and of five that need the model):
 
 | | Voice | Window | Command line |
 |---|---|---|---|
-| Everyday request, first time | 59 ms | 6 ms | 370 ms |
-| The same requests with the model (before this change) | 740 ms | 660 ms | 1,070 ms |
+| Everyday request, first time | 70 ms | 7 ms | 430 ms |
+| Request that the model has to plan | 920 ms | 740 ms | 1,220 ms |
+| Any request that Reflex has learned | 70 ms | 7 ms | 430 ms |
 
-The command line counts the start and the end of the program, which is nearly all of its 370 ms. We also ran the 5,005 different sentences of the public SLURP collection (test and development part) through it, which other people wrote for a voice assistant: 51 were taken, the rest go to the model. We read all 51. In 47 Reflex does what the speaker wanted; four were meant for a device at home ("power off" twice, "go to sleep", "open my music"), and Reflex takes them as meant for the computer. Power off and sleep ask first. The score of the project was not measured again with this change.
+The command line counts the start and the end of the program, which is nearly all of its 430 ms. We also ran the 5,005 different sentences of the public SLURP collection (test and development part) through it, which other people wrote for a voice assistant: 51 were taken, the rest go to the model. We read all 51. In 47 Reflex does what the speaker wanted; four were meant for a device at home ("power off" twice, "go to sleep", "open my music"), and Reflex takes them as meant for the computer. Power off and sleep ask first. The score of the project was not measured again with this change.
 
 ## PDFs and photos
 
@@ -283,7 +284,7 @@ Rules work while the window is open, or while `reflex watch` runs in a terminal.
 
 **Receipts** need a local model that sees pictures, such as `qwen3.5:9b`. Reflex reads four papers at a time and writes into `Documents/receipts.xlsx`, or into the table that you name. A paper that can not be read is tried again after 10 minutes, three times at most.
 
-Measured in practice mode, from the moment the file lands: 0.66 to 0.77 s until it is moved, half a second of it is the wait above. A receipt is in the table after 7 to 9 s. Limits: a file that is replaced by another one of the same name within a quarter of a second is not seen as new, and "move it and add it to my table" has to be one rule, not two.
+Measured in practice mode, from the moment the file lands: 0.66 to 0.77 s until it is moved, half a second of it is the wait above. A photographed receipt is in the table after 6.5 to 8.3 s (`qwen3.5:9b`), nearly all of it is the model looking at the photo, two or more times. Limits: a file that is replaced by another one of the same name within a quarter of a second is not seen as new, and "move it and add it to my table" has to be one rule, not two.
 
 ## When something does not work (PC Doctor)
 

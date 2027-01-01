@@ -24,7 +24,7 @@ Optional extra after the script: `reflex --sandbox run "Format the C drive"` is 
 
 `reflex demo --dir demo-sandbox --keep` keeps the sandbox folder afterwards, so you can open it and show the files.
 
-**With the real local model:** `reflex --provider ollama demo` runs the same script and the same 14 checks, but the R1 plans are written by Qwen3 8B on the laptop GPU (about 1 s per plan; Ollama must be running and `ollama pull qwen3:8b` done; `reflex doctor` shows "Local model ✓"). It loads the model first (a few seconds). The R0 steps still need no model, which is the point to make.
+**With the real local model:** `reflex --provider ollama demo` runs the same script and the same 14 checks, but the R1 plans are written by the local model on the laptop GPU (`qwen3.5:9b`, 14 of 14 on 2 January 2027; about 1 s per plan; Ollama must be running and `ollama pull qwen3.5:9b` done; `reflex doctor` shows "Local model ✓"). It loads the model first (a few seconds). The R0 steps still need no model, which is the point to make.
 
 ## Option B: live, on the real desktop
 

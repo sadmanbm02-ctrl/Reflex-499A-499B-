@@ -11,6 +11,7 @@ Three ways to use Reflex, each as fast as we could make it. The models are those
 - **A talk key for every program** (Windows): hold `Ctrl+Alt+R`, speak, let go. The program in front keeps the keyboard.
 - **Command line.** A request in quotes needs no `run`; `reflex run -` takes a list from a pipe; ten commands take `--json`, which prints nothing but JSON; a mistyped command says what you may have meant.
 - **Faster start of the command line.** Slow libraries load only where they are needed: a learned request took 475 ms from Enter to the end of the program and now takes 310 ms (sandbox, offline planner; 356 ms with the local model set up).
+- **Faster plans, optional:** one setting of Ollama brings the median plan of `qwen3:8b` from 880 to 380 ms ([how, and what it changes](docs/SETUP.md)).
 - Install hints name this folder. The name `reflex-desktop` on PyPI belongs to another project.
 - **Everyday requests need no model**, also the first time: about 40 things in many wordings, such as "turn the sound off, please", "open Notepad" or "remind me in 10 minutes to check the oven" ([list and limits](docs/CLI.md#everyday-requests-need-no-model)). 59 ms by voice, 6 ms in the window, 370 ms on the command line. What does not fit completely goes to the model as before.
 - **PC Doctor:** "my internet isn't working", "there is no sound", "why is my PC so slow?" find the cause, ask, repair, look again and can be undone. No model for the usual sentences, on Windows and Ubuntu ([how, and what was tested](docs/PC_DOCTOR.md)).

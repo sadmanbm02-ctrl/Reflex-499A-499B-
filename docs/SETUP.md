@@ -115,6 +115,27 @@ setx LLAMA_ARG_CACHE_IDLE_SLOTS 0
 
 On Ubuntu run `sudo systemctl edit ollama`, add the lines `[Service]` and `Environment="OLLAMA_NUM_PARALLEL=2" "LLAMA_ARG_CACHE_IDLE_SLOTS=0"`, then `sudo systemctl restart ollama`.
 
+**Optional, for faster plans.** The model server can guess the next words from the text it has already seen and let the model check the guess. A plan is mostly names of tools and files that stand in that text, so many guesses are right. Median planning time on our Windows laptop (Ollama 0.40.26), for the 111 of 120 practice requests that reach the model:
+
+| Model | Without | With |
+|---|---|---|
+| `qwen3:8b` | 880 ms | 380 ms |
+| `qwen3.5:9b` | 630 ms | 510 ms |
+
+It is not quite free: 3 to 5 of the 120 results came out differently. We read them and found them as good as the others, and each model passed and failed the same 42 practice tasks with and without it. The scores in `docs/499B` were measured without it. Run this line, then quit Ollama in the taskbar and start it again:
+
+```powershell
+setx LLAMA_ARG_SPEC_TYPE ngram-cache
+```
+
+It works for every program that uses this Ollama. To take it back, run the next line and start Ollama again:
+
+```powershell
+[Environment]::SetEnvironmentVariable("LLAMA_ARG_SPEC_TYPE", $null, "User")
+```
+
+On Ubuntu add `"LLAMA_ARG_SPEC_TYPE=ngram-cache"` to the `Environment=` line above (not measured there).
+
 **Ubuntu 24.04.** `curl -fsSL https://ollama.com/install.sh | sh`, then `ollama pull qwen3:8b`. Without a GPU the model runs on the CPU, which works but is several times slower; choose `qwen3:4b` there.
 
 **Linux benchmarks on a Windows laptop (WSL2).** WSL2 can use the NVIDIA GPU, which VirtualBox cannot. In PowerShell run `wsl --install --no-distribution`, restart, then `wsl --install -d Ubuntu-24.04` (if the download hangs, add `--web-download`). Inside Ubuntu install `git`, `python3-venv` and Ollama, clone the repository and run `bash scripts/linux_benchmark.sh`.

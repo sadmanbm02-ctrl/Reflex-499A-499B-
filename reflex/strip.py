@@ -39,6 +39,8 @@ def ink(color: str, width: float = 2.5) -> QPen:
 
 
 def seconds(ms: float) -> str:
+    if ms < 100:
+        return f"{ms:.0f} ms"
     return f"{ms / 1000:.2f} s" if ms < 10_000 else f"{ms / 1000:.0f} s"
 
 
@@ -131,7 +133,7 @@ def burst(rect: QRectF, levels: list[float]) -> QPainterPath:
 
 
 class Strip(QWidget):
-    GUTTER, HEAD, TAIL, SWITCH, RISE = 92, 64, 88, 40, 40
+    GUTTER, HEAD, TAIL, SWITCH = 92, 64, 88, 40
 
     def __init__(self, colors: dict, parent=None):
         super().__init__(parent)
@@ -144,8 +146,13 @@ class Strip(QWidget):
         self._span, self._head, self._lever, self._back = float(SPANS[0]), 0.0, 0.0, 0.0
         self._timer = QTimer(self, interval=16)
         self._timer.timeout.connect(self._tick)
-        self.setFixedHeight(4 * self.RISE + 40)
+        self.set_rise(40)
         self.setAccessibleName("What Reflex is doing")
+
+    def set_rise(self, rise: int) -> None:
+        """Pixels from one rung to the next."""
+        self.rise = rise
+        self.setFixedHeight(4 * rise + 40)
 
     # ---- what happens -----------------------------------------------------
     def listen(self) -> None:
@@ -177,8 +184,9 @@ class Strip(QWidget):
 
     def ask(self) -> None:
         if self.trace and self.trace.end is None and not self._asked_at:
-            self.trace.switches.append([self.now(), None])
             self._asked_at, self._lever = time.perf_counter(), 1.0
+            self.trace.stage(self.now(), 0, "act")  # the line comes down before it opens
+            self.trace.switches.append([self.now(), None])
 
     def answered(self, yes: bool) -> None:
         if self.trace and self._asked_at:
@@ -238,7 +246,7 @@ class Strip(QWidget):
         return self.GUTTER + self.HEAD + room * ms / self._span + before * self.SWITCH
 
     def _y(self, rung: int) -> float:
-        return 12.5 + (3 - rung) * self.RISE + self.RISE / 2
+        return 12.5 + (3 - rung) * self.rise + self.rise / 2
 
     def paintEvent(self, event) -> None:
         p = QPainter(self)
@@ -374,8 +382,10 @@ class Strip(QWidget):
             p.drawLine(QPointF(tip.x(), tip.y() - 8), QPointF(tip.x(), tip.y() + 8))
         p.setFont(figures(20))
         p.setPen(QColor(c["text"] if ok else c["second"]))
-        p.drawText(QPointF(tip.x() + 14, tip.y() - 10),
-                   "undone" if trace.state == "undone" else seconds(trace.end))
+        text = "undone" if trace.state == "undone" else seconds(trace.end)
+        width = QFontMetricsF(p.font()).horizontalAdvance(text)
+        fits = tip.x() + 14 + width <= self.width()
+        p.drawText(QPointF(tip.x() + 14 if fits else tip.x() - 14 - width, tip.y() - 10), text)
 
     def _dot(self, p: QPainter, x: float, y: float, color: str, radius: float = 4.5) -> None:
         p.setPen(Qt.PenStyle.NoPen)

@@ -1,0 +1,306 @@
+"""The designed window: what the older one promises (test_gui.py), and what is new in it."""
+
+from __future__ import annotations
+
+import os
+import sys
+import threading
+import time
+
+import pytest
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no window on the screen, CI has none
+pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
+
+import numpy as np  # noqa: E402
+from PySide6.QtCore import QEvent, Qt  # noqa: E402
+from PySide6.QtTest import QTest  # noqa: E402
+from PySide6.QtWidgets import QApplication  # noqa: E402
+
+from reflex import voice  # noqa: E402
+from reflex.core.schemas import Step  # noqa: E402
+from reflex.safety.policy import Decision  # noqa: E402
+from reflex.strip import Trace, seconds  # noqa: E402
+from reflex.window import GUARD_MS, Window  # noqa: E402
+
+CTRL = Qt.KeyboardModifier.ControlModifier
+
+
+@pytest.fixture
+def window(agent, tmp_path, monkeypatch):
+    app = QApplication.instance() or QApplication([])
+    errors = []  # Qt prints what goes wrong while it paints, and goes on
+    monkeypatch.setattr(sys, "excepthook", lambda *exc: errors.append(exc[1]))
+    win = Window(sandbox=True, voice_model=tmp_path / "voice")
+    win.attach(agent)
+    win.show()
+    app.processEvents()
+    yield win
+    win.grab()
+    win.close()
+    pump(win, lambda: not win.busy)
+    assert errors == []
+
+
+def pump(win, until, seconds=20.0):
+    end = time.monotonic() + seconds
+    while not until():
+        assert time.monotonic() < end, win.caption.text()
+        QApplication.processEvents()
+        time.sleep(0.005)
+
+
+def wait(win, seconds):
+    end = time.monotonic() + seconds
+    pump(win, lambda: time.monotonic() > end)
+
+
+def run(win, request):
+    win.submit(request)
+    pump(win, lambda: not win.busy)
+
+
+def ask(win, effect="Trash x"):
+    """A question from the worker thread, while a request runs. The answer arrives in the list."""
+    answers = []
+    step, decision = Step(id="s1", tool="files.trash", args={}), Decision("confirm", "", effect)
+    win._set_busy(True)
+    win.strip.begin("Throw x away")
+    win.strip.stage("check", 1, time.perf_counter())
+    threading.Thread(target=lambda: answers.append(win.confirm(step, decision)),
+                     daemon=True).start()
+    pump(win, lambda: win.asking)
+    return answers
+
+
+def test_request_runs_and_shows_the_result(window):
+    window.entry.setText("Set the volume to 30%")
+    QTest.keyClick(window.entry, Qt.Key.Key_Return)
+    assert window.busy and window.entry.isReadOnly()
+    pump(window, lambda: not window.busy)
+    assert window.answer_text.text() == "Volume 50% -> 30%"
+    assert window.caption.text().startswith("Done  \u00b7  R0 Reflex  \u00b7  no model")
+    assert window.list.item(0).text() == "Set the volume to 30%"
+    assert window.strip.trace.top == 0 and window.strip.trace.state == "done"
+
+
+@pytest.mark.parametrize("press", ["approve", "request_stop", "escape", "close"])
+def test_a_question_is_answered_in_the_window(window, press):
+    answers = ask(window)
+    assert window.question.text() == "Trash x"
+    if press == "approve":
+        window.answer(True)
+    else:
+        getattr(window, press)()
+    pump(window, lambda: answers, 5)
+    assert answers == [press == "approve"]
+    window._on_idle()
+
+
+def test_a_double_click_does_not_approve_the_question_behind_it(window):
+    answers = ask(window)
+    QTest.mouseClick(window.yes, Qt.MouseButton.LeftButton)
+    QTest.keyClick(window.entry, Qt.Key.Key_Return, CTRL)
+    wait(window, 0.05)
+    assert answers == [] and window.asking
+    wait(window, GUARD_MS / 1000 + 0.1)
+    QTest.mouseClick(window.yes, Qt.MouseButton.LeftButton)
+    pump(window, lambda: answers, 5)
+    assert answers == [True]
+    window._on_idle()
+
+
+def test_stop_before_planning_finishes_runs_nothing(window, monkeypatch):
+    release, plan = threading.Event(), window.agent.planner.plan
+
+    def slow(*args, **kwargs):
+        release.wait(5)
+        return plan(*args, **kwargs)
+
+    monkeypatch.setattr(window.agent.planner, "plan", slow)
+    window.submit("Create a folder called Later on the Desktop")
+    window.request_stop()
+    wait(window, 0.3)  # the planner is still busy while the window polls
+    release.set()
+    pump(window, lambda: not window.busy)
+    assert window.strip.trace.state == "stopped"
+    assert not (window.agent.ctx.home / "Desktop" / "Later").exists()
+
+
+def test_undo_marks_the_line_and_an_empty_undo_leaves_it_alone(window):
+    run(window, "Create a folder called Later on the Desktop")
+    made = window.agent.ctx.home / "Desktop" / "Later"
+    assert made.is_dir() and window.undo_button.isVisibleTo(window)
+    window.undo_button.click()
+    pump(window, lambda: not window.busy)
+    assert not made.exists() and window.strip.trace.state == "undone"
+    assert window.list.count() == 1  # undoing is not a request of its own
+    run(window, "undo that")
+    assert window.strip.trace.state == "undone" and window.list.count() == 1
+
+
+# ---- the line --------------------------------------------------------------
+def test_the_line_comes_down_before_a_question_opens_it(window):
+    ask(window)
+    trace = window.strip.trace
+    assert [stage[1:] for stage in trace.stages] == [(1, "check"), (0, "act")]
+    assert trace.stages[-1][0] == trace.switches[-1][0]
+    wait(window, 0.1)
+    before = window.strip.now()
+    wait(window, 0.1)
+    assert window.strip.now() == before  # the person's time is not Reflex's time
+    window.answer(False)
+    window._on_idle()
+
+
+def test_a_finished_request_is_drawn_from_the_log():
+    row = {"request": "Mute the sound", "total_ms": 900.0, "success": 1, "status": "done",
+           "rung_final": "R1", "stage_ms": {"match": 1.0, "perceive": 9.0, "plan": 700.0}}
+    trace = Trace.from_log(row)
+    assert trace.stages == [(1.0, 1, "perceive"), (10.0, 1, "plan"), (710.0, 0, "act")]
+    assert trace.told() == ("looking 9 ms on rung R1, planning 700 ms on rung R1, acting 190 ms, "
+                            "done after 0.90 s")
+    assert [seconds(ms) for ms in (3.2, 99, 730, 12_300)] == ["3 ms", "99 ms", "0.73 s", "12 s"]
+
+
+@pytest.mark.parametrize("dark", [False, True])
+def test_every_state_can_be_painted(window, dark):
+    window.recolor(dark)
+    window.resize(window.minimumSize())
+    run(window, "Set the volume to 30%")
+    window.strip.first = Trace.from_log({
+        "request": "x", "total_ms": 900.0, "success": 1, "rung_final": "R1", "status": "done",
+        "stage_ms": {"plan": 700.0}})
+    for state in ("done", "failed", "declined", "undone"):
+        window.strip.trace.state = state
+        window.grab()
+    window.strip.listen()
+    window.strip.levels.extend([0.1, 0.9, 0.4])
+    window.grab()
+    ask(window)
+    window.grab()
+    window.answer(True)
+    window.grab()
+    window._on_idle()
+
+
+# ---- voice -----------------------------------------------------------------
+@pytest.fixture
+def speaking(window, tmp_path, monkeypatch):
+    """A microphone that hears a loud tone, then silence when told to, and a stand-in ear."""
+    (tmp_path / "voice").mkdir()
+    (tmp_path / "voice" / "tokens.txt").write_text("", encoding="utf-8")
+    loud = threading.Event()
+    loud.set()
+
+    class Microphone:
+        def __init__(self, listener):
+            self.on = True
+            threading.Thread(target=self.go, args=(listener,), daemon=True).start()
+
+        def go(self, listener):
+            wave = np.sin(np.arange(320) * 0.3).astype(np.float32)
+            while self.on:
+                listener.feed(wave * (0.2 if loud.is_set() else 0.0005))
+                time.sleep(0.002)
+
+        def stop(self):
+            self.on = False
+
+    class Ear:
+        def hear(self, samples):
+            return "Set the volume to 30%."
+
+    monkeypatch.setattr(voice, "Microphone", Microphone)
+    monkeypatch.setattr(voice, "Ear", lambda folder: Ear())
+    window.loud = loud
+    return window
+
+
+def test_hold_the_keys_speak_let_go(speaking):
+    QTest.keyPress(speaking.entry, Qt.Key.Key_Space, CTRL)
+    pump(speaking, lambda: len(speaking.strip.levels) > 20)
+    wait(speaking, 0.3)
+    assert speaking.caption.text() == "Listening. Let go when you are done"
+    QTest.keyRelease(speaking.entry, Qt.Key.Key_Space, CTRL)
+    pump(speaking, lambda: speaking.listener is None and not speaking.busy)
+    assert speaking.list.item(0).text() == "Set the volume to 30%", speaking.caption.text()
+    assert speaking.strip.trace.voice  # the voice stays on the line, before the zero
+    assert speaking.agent.ctx.adapter.get_volume() == 30
+
+
+def test_a_short_click_listens_until_the_person_stops_talking(speaking):
+    speaking.talk.pressed.emit()
+    speaking.talk.released.emit()
+    assert speaking.listener.hands_free
+    pump(speaking, lambda: len(speaking.strip.levels) > 200)
+    speaking.loud.clear()
+    pump(speaking, lambda: speaking.listener is None and not speaking.busy)
+    assert speaking.list.item(0).text() == "Set the volume to 30%", speaking.caption.text()
+
+
+@pytest.mark.parametrize("how", ["escape", "another window"])
+def test_a_recording_that_is_cancelled_runs_nothing(speaking, how, monkeypatch):
+    speaking.press_talk()
+    pump(speaking, lambda: len(speaking.strip.levels) > 20)
+    if how == "escape":
+        speaking.escape()
+    else:
+        monkeypatch.setattr(speaking, "isActiveWindow", lambda: False)
+        speaking.changeEvent(QEvent(QEvent.Type.ActivationChange))
+    pump(speaking, lambda: speaking.listener is None)
+    assert not speaking.busy and speaking.strip.trace is None
+    assert speaking.caption.text() == "Nothing was said"
+
+
+def test_called_from_another_program_it_folds_and_goes_away_again(speaking, monkeypatch):
+    monkeypatch.setattr(speaking, "isActiveWindow", lambda: False)
+    speaking.resize(700, 600)  # the pretended screen of the tests is small
+    size = speaking.size()
+    speaking._put(("call", True))
+    pump(speaking, lambda: len(speaking.strip.levels) > 20)
+    small = speaking.windowFlags()
+    assert small & Qt.WindowType.WindowDoesNotAcceptFocus  # the other program keeps the keyboard
+    assert small & Qt.WindowType.WindowStaysOnTopHint and not speaking.list.isVisible()
+    assert speaking.height() < 400
+    wait(speaking, 0.3)
+    speaking._put(("call", False))
+    pump(speaking, lambda: speaking.listener is None and not speaking.busy)
+    assert speaking.agent.ctx.adapter.get_volume() == 30
+    for under_the_mouse, seconds_later in ((True, 20), (False, 6)):  # Undo must not run away
+        monkeypatch.setattr(speaking, "underMouse", lambda under=under_the_mouse: under)
+        assert not speaking.list.isVisible()
+        for _ in range(seconds_later):
+            speaking._rested()
+    assert speaking.list.isVisible() and speaking.size() == size
+    assert not speaking.windowFlags() & Qt.WindowType.WindowDoesNotAcceptFocus
+
+
+def test_the_small_strip_stays_while_a_question_is_open(speaking):
+    answers = ask(speaking)
+    speaking.fold(True)
+    for _ in range(20):
+        speaking._rested()
+    assert speaking.yes.isVisible() and not speaking.list.isVisible()
+    wait(speaking, GUARD_MS / 1000 + 0.1)
+    QTest.mouseClick(speaking.yes, Qt.MouseButton.LeftButton)
+    pump(speaking, lambda: answers, 5)
+    assert answers == [True]
+    speaking._on_idle()
+
+
+def test_a_voice_cannot_answer_a_question(speaking):
+    answers = ask(speaking)
+    speaking.press_talk()
+    wait(speaking, 0.05)
+    assert speaking.listener is None and answers == [] and speaking.asking
+    speaking.answer(False)
+    speaking._on_idle()
+
+
+def test_without_the_model_it_asks_before_the_download(window):
+    window.press_talk()
+    assert window.listener is None
+    assert f"{voice.MODEL['mb']} MB from github.com/k2-fsa/sherpa-onnx" in window.question.text()
+    window.escape()
+    assert not window.panel.isVisible()

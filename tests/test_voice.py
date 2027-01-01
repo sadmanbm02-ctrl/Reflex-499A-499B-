@@ -76,6 +76,12 @@ def test_nothing_said_runs_nothing(sound):
     assert listener.stop() == "" and ear.calls == []
 
 
+def test_somebody_who_speaks_before_the_microphone_is_open_is_heard():
+    listener = voice.Listener(FakeEar())
+    feed(listener, tone(1))  # loud from the first block on
+    assert listener.stop() == "Turn on dark mode"
+
+
 def test_hands_free_ends_after_a_pause():
     listener = voice.Listener(FakeEar(), hands_free=True)
     feed(listener, np.concatenate([tone(0.3, 0.001), tone(1.0)]))

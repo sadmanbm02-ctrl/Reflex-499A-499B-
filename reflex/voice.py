@@ -273,8 +273,9 @@ class Listener:
         self._blocks.append(block.copy())  # the driver reuses its buffer
         self._length += len(block)
         loud = float(np.sqrt(np.mean(block * block))) if len(block) else 0.0
-        # the quietest moment so far is the room; speech is well above it
-        self._floor = loud if self._floor is None else min(self._floor * 1.01, max(loud, 1e-4))
+        # the quietest moment so far is the room; speech is well above it. A first block that is
+        # loud is somebody who already speaks, not the room
+        self._floor = min(0.01 if self._floor is None else self._floor * 1.01, max(loud, 1e-4))
         if loud > max(0.006, self._floor * 3):
             self._loud_until = self._length
         elif (self.hands_free and self._loud_until

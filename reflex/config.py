@@ -101,6 +101,7 @@ class Config:
     demotion_failures: int = 2  # consecutive failed replays before demotion
     forge_trust_uses: int = 3  # forged tools stay in Confirm until 3 verified uses
     killswitch_hotkey: str = "<ctrl>+<alt>+k"
+    talk_hotkey: str = "<ctrl>+<alt>+r"  # hold it in any program and speak (the window, Windows)
     budget_bdt: float = 4000.0  # hard cap on hosted model spend
     bdt_per_usd: float = 122.0
 
@@ -180,7 +181,7 @@ def _apply(cfg: Config, raw: dict[str, Any]) -> None:
     ):
         if key in thresholds:
             setattr(cfg, key, thresholds[key])
-    for key in ("killswitch_hotkey", "confirm_bulk_threshold", "max_download_mb",
+    for key in ("killswitch_hotkey", "talk_hotkey", "confirm_bulk_threshold", "max_download_mb",
                 "task_timeout_s"):
         if key in safety:
             setattr(cfg, key, safety[key])

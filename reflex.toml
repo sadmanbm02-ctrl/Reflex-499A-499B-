@@ -16,6 +16,7 @@ forge_trust_uses = 3               # forged tools stay in Confirm until 3 verifi
 
 [safety]
 killswitch_hotkey = "<ctrl>+<alt>+k"   # needs: pip install "reflex-desktop[hotkey]"
+talk_hotkey = "<ctrl>+<alt>+r"         # hold it in any program and speak (reflex gui, Windows)
 confirm_bulk_threshold = 3             # moving/copying/trashing more files than this asks first
 max_download_mb = 2048                 # web.download refuses anything larger
 task_timeout_s = 3600                  # training and splitting are stopped after this long

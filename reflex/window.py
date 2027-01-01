@@ -20,7 +20,16 @@ import time
 from types import SimpleNamespace
 
 from PySide6.QtCore import QEvent, QPointF, QRectF, QSize, Qt, QTimer, Signal, Slot
-from PySide6.QtGui import QColor, QFont, QGuiApplication, QKeySequence, QPainter, QPen, QShortcut
+from PySide6.QtGui import (
+    QColor,
+    QCursor,
+    QFont,
+    QGuiApplication,
+    QKeySequence,
+    QPainter,
+    QPen,
+    QShortcut,
+)
 from PySide6.QtWidgets import (
     QApplication,
     QFrame,
@@ -39,12 +48,14 @@ from PySide6.QtWidgets import (
 
 from reflex import voice
 from reflex.cli.display import Display
+from reflex.core.router import UNDO_RE
 from reflex.session import Worker
 from reflex.strip import RUNGS, Strip, Trace, figures, path, seconds
 
 GUARD_MS = 400        # a double click must not approve the next question before it is read
 TAP_MS = 250          # shorter than this is a click: then listening ends by itself
 CLOSE_WAIT_MS = 5000  # a model call cannot be interrupted; do not hang the window on it
+FOLDED_S = 6          # the small strip goes away this long after the last thing happened
 ROWS = 60
 EXAMPLES = ("Turn on dark mode", "What is using my memory?", "Find files larger than 500 MB",
             "Move every PDF from Downloads into a folder called Papers")
@@ -62,6 +73,7 @@ STYLE = """
 * {{ font-family: "Segoe UI Variable Text", "Segoe UI", "Ubuntu Sans", "Ubuntu", "Noto Sans";
      font-size: 14px; color: {text}; }}
 #window {{ background: {page}; }}
+#window[folded="true"] {{ border: 1px solid {edge}; }}
 #name {{ font-size: 15px; font-weight: 600; }}
 #quiet {{ color: {muted}; font-size: 13px; }}
 #card {{ background: {card}; border: 1px solid {edge}; border-radius: 16px; }}
@@ -155,7 +167,7 @@ class Window(QWidget, Worker):
     def __init__(self, sandbox: bool = False, voice_model=None):
         super().__init__()
         self.agent = None
-        self.busy = self._closing = False
+        self.busy = self._closing = self._undoing = False
         self.stop = threading.Event()  # sticky: Router.handle resets the kill switch
         self.jobs: queue.Queue = queue.Queue()
         self.ui = SimpleNamespace(put=self._put)
@@ -163,7 +175,8 @@ class Window(QWidget, Worker):
         self.voice_model, self.speech, self.listener = voice_model, None, None
         self._let_go = threading.Event()
         self._pressed_at = 0.0
-        self._rung = self._behind = 0
+        self._rung = self._behind = self._rest = 0
+        self._folded = False
         self._typed: list[str] = []
         self.colors: dict = {}
         self._build(sandbox)
@@ -172,6 +185,8 @@ class Window(QWidget, Worker):
         self._watch.timeout.connect(self._keep_stopping)
         self._guard = QTimer(self, interval=GUARD_MS, singleShot=True)
         self._guard.timeout.connect(lambda: self.yes.setEnabled(True))
+        self._unfold = QTimer(self, interval=1000)
+        self._unfold.timeout.connect(self._rested)
         self._close_panel()
 
     # ---- layout -----------------------------------------------------------
@@ -180,6 +195,7 @@ class Window(QWidget, Worker):
         self.setWindowTitle("Reflex" + (" (sandbox)" if sandbox else ""))
         self.resize(960, 760)
         self.setMinimumSize(640, 520)
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
 
         def label(name: str, text: str = "", wrap: bool = False) -> QLabel:
             made = QLabel(text, objectName=name, wordWrap=wrap)
@@ -192,7 +208,9 @@ class Window(QWidget, Worker):
             return made
 
         self.planner = label("quiet")
-        top = QHBoxLayout()
+        self.top = QWidget()
+        top = QHBoxLayout(self.top)
+        top.setContentsMargins(0, 0, 0, 0)
         top.addWidget(label("name", "Reflex"))
         if sandbox:
             top.addWidget(label("quiet", "Sandbox: nothing on this PC changes"))
@@ -259,7 +277,7 @@ class Window(QWidget, Worker):
         page = QVBoxLayout(self)
         page.setContentsMargins(32, 20, 32, 16)
         page.setSpacing(12)
-        page.addLayout(top)
+        page.addWidget(self.top)
         page.addWidget(self.card)
         page.addSpacing(8)
         page.addWidget(self.strip)
@@ -301,7 +319,8 @@ class Window(QWidget, Worker):
         threading.Thread(target=self._work, daemon=True).start()
         self._on_planner(agent.llm.describe())
         self.caption.setText(agent.llm.note or "Ready")
-        earlier = [Trace.from_log(row) for row in agent.episodes.recent(ROWS) if row["rung_final"]]
+        earlier = [Trace.from_log(row) for row in agent.episodes.recent(ROWS)
+                   if row["rung_final"] and not UNDO_RE.fullmatch(row["request"])]
         for trace in reversed(earlier):
             self._remember(trace)
 
@@ -347,7 +366,8 @@ class Window(QWidget, Worker):
         self._close_panel()
         self._rung = self._behind = 0
         self._show_answer("")
-        if request == "undo that":
+        self._undoing = bool(UNDO_RE.fullmatch(request))
+        if self._undoing:
             self.strip.run_back()
         else:
             self._typed.append(request)
@@ -390,6 +410,8 @@ class Window(QWidget, Worker):
             return
         decision = self.asking[0][1]
         why = f"\n{decision.reason}" if decision.reason else ""
+        if why.endswith("Confirm-tier action"):
+            why = "\nReflex always asks before it does this"
         self.strip.ask()
         self.caption.setText("Waiting for you")
         self._open_panel(decision.effect + why, "Approve", "Decline",
@@ -440,6 +462,8 @@ class Window(QWidget, Worker):
             getattr(self, "_on_" + message[0])(*message[1:])
         except Exception as exc:  # one bad message must not freeze Stop, Approve and Close
             self.caption.setText(f"Window error: {type(exc).__name__}: {exc}")
+        if self._folded:
+            self._place()
 
     def _on_event(self, text: str) -> None:
         if text[:1] == "R" and text[2:3] == ":":
@@ -465,9 +489,9 @@ class Window(QWidget, Worker):
             self._show_question()
 
     def _on_result(self, res) -> None:
-        undone = res.status == "undone"
-        if undone:
-            self.strip.undone()
+        if self._undoing:  # the line on the strip belongs to the request that was undone
+            if res.success:
+                self.strip.undone()
         else:
             self.strip.finish(res.total_ms, "done" if res.success else res.status)
             if self.strip.trace:
@@ -480,7 +504,7 @@ class Window(QWidget, Worker):
         self._show_answer(text[:1].upper() + text[1:] or res.status, res)
         calls = ("no model" if not res.model_calls else
                  f"{res.model_calls} model call{'' if res.model_calls == 1 else 's'}")
-        words = [] if undone else [f"{res.rung} {RUNGS[int(res.rung[1])]}", calls]
+        words = [] if self._undoing else [f"{res.rung} {RUNGS[int(res.rung[1])]}", calls]
         self.caption.setText("  ·  ".join([res.status.replace("_", " ").capitalize(), *words,
                                           *res.warnings]))
 
@@ -524,6 +548,7 @@ class Window(QWidget, Worker):
             return
         if not (self.voice_model / "tokens.txt").exists():
             m = voice.MODEL
+            self._show_answer("")
             self._open_panel(f"To hear you, Reflex needs a speech model on this PC.\n{m['title']}, "
                              f"{m['mb']} MB from github.com/k2-fsa/sherpa-onnx. After that it "
                              "works offline, and no sound leaves this PC.",
@@ -620,6 +645,70 @@ class Window(QWidget, Worker):
 
         threading.Thread(target=fetch, daemon=True).start()
 
+    # ---- called from another program --------------------------------------
+    def _on_call(self, down: bool) -> None:
+        """The talk key, held in any program."""
+        if not down:
+            self.release_talk()
+            return
+        self.press_talk()
+        if not self.isActiveWindow():
+            self.fold(True)
+
+    def fold(self, small: bool) -> None:
+        """Small: only the request and its line, at the bottom of the screen. The program in
+        front keeps the keyboard, so "make the second line bold" means that program."""
+        self._rest = 0
+        if small == self._folded:
+            return
+        self._folded = small
+        for widget in (self.top, self.earlier, self.list):
+            widget.setVisible(not small)
+        self.strip.set_rise(28 if small else 40)
+        self._mark(self, folded=small)
+        self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+        if small:
+            self._before = (self.saveGeometry(), self.isMinimized())
+            self.setWindowFlags(Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint
+                                | Qt.WindowType.WindowStaysOnTopHint
+                                | Qt.WindowType.WindowDoesNotAcceptFocus)
+            self.setMinimumSize(0, 0)
+            self.setFixedWidth(720)
+            self._place()
+            self.setWindowState(Qt.WindowState.WindowNoState)
+            self.winId()  # the attribute above only counts for a window handle made after it
+            self.windowHandle().setProperty("_q_showWithoutActivating", True)
+            self.show()
+            self._unfold.start()
+        else:
+            self._unfold.stop()
+            self.setWindowFlags(Qt.WindowType.Window)
+            self.setMinimumSize(640, 520)
+            self.setMaximumWidth(16_777_215)  # Qt's "no limit"
+            geometry, minimized = self._before
+            self.restoreGeometry(geometry)
+            if minimized:
+                self.showMinimized()
+            else:
+                self.show()
+                self.lower()  # behind the program that was in front
+            self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating, False)
+
+    def _place(self) -> None:
+        self.layout().activate()
+        self.adjustSize()
+        screen = QGuiApplication.screenAt(QCursor.pos()) or QGuiApplication.primaryScreen()
+        free = screen.availableGeometry()
+        self.move(free.center().x() - self.width() // 2, free.bottom() - self.height() - 24)
+
+    def _rested(self) -> None:
+        if self.busy or self.listener or self.panel.isVisible() or self.underMouse():
+            self._rest = 0
+            return
+        self._rest += 1
+        if self._rest >= FOLDED_S:
+            self.fold(False)
+
     # ---- keys and closing -------------------------------------------------
     def eventFilter(self, watched, event) -> bool:
         if watched is self.entry and event.type() in (QEvent.Type.FocusIn, QEvent.Type.FocusOut):
@@ -646,7 +735,7 @@ class Window(QWidget, Worker):
     def changeEvent(self, event) -> None:
         # the key is released in another window, so this one would listen for ever
         if event.type() == QEvent.Type.ActivationChange and not self.isActiveWindow() \
-                and self.listener and not self.listener.hands_free:
+                and self.listener and not self.listener.hands_free and not self._folded:
             self._end_talk(cancel=True)
         super().changeEvent(event)
 
@@ -660,6 +749,38 @@ class Window(QWidget, Worker):
             QTimer.singleShot(CLOSE_WAIT_MS, QApplication.quit)
         elif self.busy:
             event.ignore()
+
+
+def watch_talk_key(window: Window, combo: str) -> None:
+    """Holding ``combo`` in any program calls Reflex. Windows only: Ubuntu's Wayland shows no
+    program the keys of another one."""
+    import ctypes
+    from ctypes import wintypes
+
+    user32 = ctypes.windll.user32
+    *held, key = combo.lower().split("+")
+    code = 0x20 if key == "<space>" else ord(key.upper())
+    held = sum({"<alt>": 1, "<ctrl>": 2, "<shift>": 4, "<cmd>": 8}[name] for name in held)
+    once = 0x4000  # no repeats while it is held
+
+    def wait() -> None:
+        if not user32.RegisterHotKey(None, 1, held | once, code):
+            window._put(("event", f"Another program uses {readable_keys(combo)}. Choose a "
+                                  "different talk_hotkey in Reflex's settings"))
+            return
+        message = wintypes.MSG()
+        while user32.GetMessageW(ctypes.byref(message), None, 0, 0) > 0:
+            if message.message == 0x0312:  # WM_HOTKEY
+                window._put(("call", True))
+                while user32.GetAsyncKeyState(code) & 0x8000:
+                    time.sleep(0.01)
+                window._put(("call", False))
+
+    threading.Thread(target=wait, daemon=True).start()
+
+
+def readable_keys(combo: str) -> str:
+    return "+".join(name.strip("<>").capitalize() for name in combo.split("+"))
 
 
 def run_window(config, sandbox, voice_model=None) -> int:
@@ -676,6 +797,10 @@ def run_window(config, sandbox, voice_model=None) -> int:
     agent.killswitch.install_hotkey(config.killswitch_hotkey)
     window.attach(agent)
     app.installEventFilter(window)  # Ctrl+Space works wherever the focus is in the window
+    if sys.platform == "win32":
+        watch_talk_key(window, config.talk_hotkey)
+        window.talk.setToolTip(f"{window.talk.toolTip()} In any other program: hold "
+                               f"{readable_keys(config.talk_hotkey)}.")
     if agent.llm.provider == "ollama":  # load the model while the user types
         def warm() -> None:
             name = agent.llm.describe()

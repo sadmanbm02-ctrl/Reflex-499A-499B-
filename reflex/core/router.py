@@ -151,6 +151,7 @@ class Router:
         ctx.reader = self._reader
         ctx.rules = rules.Rules(db)
         self._asked: list = []  # model calls made by tools (ai.ask) during one episode
+        self._ran: list[StepRecord] = []  # what the request has done so far
         self._doubted = False  # plan questioned by the check, or trimmed: do not learn it
         self._pending: list = []  # futures of the compiler
 
@@ -165,24 +166,24 @@ class Router:
         self.killswitch.reset()
         self._asked.clear()
         self._doubted = False
-        self._ran: list[StepRecord] = []
+        self._ran = []
         before = self.llm.calls
         request = request.strip()
         episode_id = self.episodes.start(request, self.ctx.os_name)
         timer = StageTimer(self.on_stage)
 
-        if run:
-            result = run(request, episode_id, timer)
-        elif UNDO_RE.fullmatch(normalize_request(request)) or rules.to_undo(request):
-            with timer.stage("act"):  # undo is pure action: no matching, no planning
-                result = self._undo_last(request, rules.to_undo(request))
-        else:
-            try:
+        try:
+            if run:
+                result = run(request, episode_id, timer)
+            elif UNDO_RE.fullmatch(normalize_request(request)) or rules.to_undo(request):
+                with timer.stage("act"):  # undo is pure action: no matching, no planning
+                    result = self._undo_last(request, rules.to_undo(request))
+            else:
                 result = self._climb_ladder(request, episode_id, timer)
-            except Cancelled:  # Stop while the model was thinking
-                result = EpisodeResult(
-                    request=request, rung="R1", status="stopped", steps=self._ran,
-                    message="Stopped by the kill switch.", model_calls=self.llm.calls - before + 1)
+        except Cancelled:  # Stop while the model was thinking
+            result = EpisodeResult(
+                request=request, rung="R1", status="stopped", steps=self._ran,
+                message="Stopped by the kill switch.", model_calls=self.llm.calls - before + 1)
 
         if self.stay_ready and any(r.model != self.llm.config.ollama_model for r in self._asked):
             # A second model read papers, and both may not fit into the graphics memory.
@@ -333,6 +334,7 @@ class Router:
         if not (empty := _nothing_there(out)):
             self.skills.record_run(skill, False, ms, self.ctx.config.demotion_failures)
         self.journal.undo_episode(episode_id, self.ctx, REGISTRY)
+        self._ran = []
         if empty or (skill.state == "builtin"
                      and not any("verify" in r.stage_ms for r in out.records)):
             # The tool said why it cannot: a model would pick the same tool and ask again.

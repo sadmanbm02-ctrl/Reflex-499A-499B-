@@ -232,6 +232,17 @@ You get one row per paper: a link to the file, your columns, and a last column t
 * **Use the original photo.** In a very small copy a digit can be wrong without a warning.
 * JPG, PNG, WebP, BMP, TIFF and PDF work (the first three pages of a PDF); HEIC photos have to be saved as JPG first. The table can be `.xlsx` or `.csv`. An existing table is never overwritten, and `reflex undo` takes the new one away.
 
+**How well it reads.** Measured once (commit `5cd312e`) on 473 papers that were not used while building it: receipts from the public sets [CORD](https://huggingface.co/datasets/naver-clova-ix/cord-v2) and [SROIE](https://huggingface.co/datasets/jsdnrs/ICDAR2019-SROIE), and [invoices](https://huggingface.co/datasets/katanaml-org/invoices-donut-data-v1). The model may have seen public sets like these when it was made.
+
+| | |
+|---|---|
+| Right totals | 447 of the 468 that have a published answer (95.5%) |
+| Right when the row says `checked:` | 409 of 418 (97.8%) |
+| Rows to look at | 52 of 473 (11%); most of them were right |
+| Wrong total without a warning | 10: in two the published answer is not what the paper says, four are one cent off (rounding), four were really misread, each by a factor of a thousand or more |
+| Dates, names of shops or sellers | 366 and 344 of 373 |
+| Time | 1.3 to 2.0 s per paper, on a laptop with an RTX 5070 Ti |
+
 ## Questions about the computer (CSE499B)
 
 | Ask about | For example | What the answer shows |

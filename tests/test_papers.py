@@ -180,6 +180,18 @@ def test_a_very_long_paper_says_that_it_was_cut():
         ["total"], item=["1.00"] * papers.ROWS)[1]
 
 
+def test_a_price_after_its_discount_is_not_another_item(tmp_path):
+    """Polish shops print "4,99", "-2,00" and then "2,99" for one thing."""
+    lines = ["1,99 item", "3,29 item", "4,99 item", "-2,00 discount", "2,99 item",
+             "8,27 subtotal", "0,39 tax", "0,39 service", "8,27 total"]
+    paper = papers.Paper(tmp_path / "b.jpg")
+    papers.judge(paper, ["total"], {"Lines": lines})
+    assert paper.check == "checked: total adds up (3 items - discount)"
+    paper = papers.Paper(tmp_path / "b.jpg")  # one cent off: a thing of its own
+    papers.judge(paper, ["total"], {"Lines": [*lines[:4], "2,98 item", *lines[5:]]})
+    assert paper.check.startswith("look at this")
+
+
 def test_a_count_does_not_show_which_sign_is_before_the_cents():
     assert judged(["total"], item="8.000", other="1.00", total="8.000")[0] == [D(8000)]
 

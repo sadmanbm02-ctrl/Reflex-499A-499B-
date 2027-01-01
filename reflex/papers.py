@@ -373,6 +373,9 @@ def _paid(rows: list[tuple[str, str, Decimal]]) -> list[tuple[str, str, Decimal]
             continue  # "total items: 7", or the total of an empty tax table
         if what == "total" and totals and any(w == "change" for w, _, _ in named):
             continue  # below the payment comes a tax table: this is the sum before tax
+        if what == "item" and [w for w, _, _ in named[-2:]] == ["item", "discount"] \
+                and value == named[-2][2] - abs(named[-1][2]):
+            continue  # 4.99, -2.00, 2.99: the same thing after its discount
         if what == "total" and change and value - change in totals:
             what = "cash"  # "total tendered"
         if what in ("subtotal", "other") and value not in totals and (value == paid or any(

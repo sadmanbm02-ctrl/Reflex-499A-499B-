@@ -1,6 +1,6 @@
 # Version 1.0.1 on Windows (30 December 2026, 08:56 to 10:26)
 
-A check of the submitted version, in the test account `bench`. The rules were committed before the runs (`24a0de1`) and stand in
+A check of version 1.0.1, in the test account `bench`. The rules were committed before the runs (`24a0de1`) and stand in
 [BENCHMARK.md](../../BENCHMARK.md#version-101-on-windows), together with the result.
 
 **This is no new score.** The 35 tasks were known when Reflex was repaired, and the 38 newer tasks had run before too. Where

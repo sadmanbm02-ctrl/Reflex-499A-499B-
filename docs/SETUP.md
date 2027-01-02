@@ -13,7 +13,7 @@ This guide takes a fresh Windows 11 or Ubuntu 24.04 machine to a working Reflex 
 ## 2. Install
 
 ```bash
-git clone https://github.com/sadmanbm02-ctrl/Reflex-499A-499B-.git
+git clone -b 499B https://github.com/sadmanbm02-ctrl/Reflex-499A-499B-.git
 ```
 
 ```bash

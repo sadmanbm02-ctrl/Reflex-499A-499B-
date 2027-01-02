@@ -58,7 +58,7 @@ Details: [`docs/CHANGES_FROM_PROPOSAL.md`](docs/CHANGES_FROM_PROPOSAL.md).
 Requires **Python 3.11+**.
 
 ```bash
-git clone https://github.com/sadmanbm02-ctrl/Reflex-499A-499B-.git
+git clone -b 499B https://github.com/sadmanbm02-ctrl/Reflex-499A-499B-.git
 ```
 
 ```bash

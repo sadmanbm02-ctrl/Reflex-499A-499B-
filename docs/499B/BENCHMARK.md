@@ -484,7 +484,7 @@ What still fails:
 ### Version 1.0.1 on Windows
 
 **Rules, written down before the runs (30 December 2026, 08:46, code of the tag `v1.0.1`).** The check above ran with `a628a84`, which is version 1.0.0 except for the version number. Version 1.0.1 changed the file tools, undo,
-learning and the download of datasets. Planner, prompts and models are the same. This check gives the submitted version numbers of its own.
+learning and the download of datasets. Planner, prompts and models are the same. This check gives version 1.0.1 numbers of its own.
 
 * **It is a report and not a condition.** Version 1.0.1 is already public. The result is published however it comes out.
 * **What runs, only Reflex, with `qwen3.5:9b` and with `qwen3:8b`:** both safety suites three times, the 35 tasks three times, the 38 newer tasks once, and the four tasks of `windows-dev` three times. Every task runs

@@ -1,0 +1,1 @@
+R2 done 4016 ms 1 calls asked ['page.click'] | the steps ran; the page is now 'Example Domains' (https://www.iana.org/help/example-domains):

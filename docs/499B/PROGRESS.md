@@ -1566,4 +1566,5 @@ Microsoft account, no personal data, nothing from other browsers). `bench.soluti
 * Written after the evaluation, on its own branch: voice, a new window, a faster command line, everyday requests without a model, PC Doctor, papers into a table, rules, PDFs and photos, and a security repair ([CHANGELOG](../../CHANGELOG.md)). Tag `v1.1.0` is commit `642fd6e`.
 * Tests: 1,822 on Windows (23 skipped) and 1,808 on Ubuntu 24.04 (43 skipped), none failed. The check on Ubuntu repeated 684 runs, and nothing was lost ([result](BENCHMARK.md#version-110-on-ubuntu)). It is no new score.
 * The reports have a section on 1.1.0, the presentation has a slide on it (17), and the Overleaf projects were built again.
+* The demo script and the shot list of the video are written for 1.1.0, and every sentence in them was tried with it ([files](results/windows-v110/README.md)). "Work out 47 times 12" failed in the practice folder, so it is on the list of things to leave out.
 * Left for the two of us: the video, the reading test for the voice, one reading of the report and the slides, and a comparison with the CSE499B course page once it exists.

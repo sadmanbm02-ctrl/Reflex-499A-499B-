@@ -190,11 +190,11 @@ On Windows 11, the system of this demo, the same evaluated version did worse, an
 | What you see | What to do |
 |---|---|
 | The model does not answer, or "Local model" has no tick | Start Ollama from the Start menu, wait ten seconds, ask again |
-| No internet | Leave out part 3. In step 5 ask for `iris` and in step 6 for `wine` instead of the two datasets: they come with the installed software (say so, nothing is downloaded). `iris` may ask twice, because the first plan can guess the wrong column and is repaired |
+| No internet | Leave out part 3. In step 5 ask for `iris` and in step 6 for `wine` instead of the two datasets: they come with the installed software (say so, nothing is downloaded). With version 1.1.0 this worked, with one question each; with `qwen3:8b` it could ask twice for `iris` |
 | A request fails | Say what happened and go on; it is a real model. Every change can be taken back with `undo that` |
 | Nothing works | Run `.\.venv\Scripts\reflex.exe demo`: 14 checked steps without a model, internet or real files |
 
-**Leave out:** the Windows calculator. "Work out 47 times 12" and "calculate 15% of 240" open it too, and in the practice folder they fail. Ask "what is 47 times 12" instead.
+**Leave out:** the Windows calculator. "Work out 47 times 12" and "calculate 15% of 240" open it too, and in the practice folder they fail (version 1.0 with `qwen3:8b` still answered the first one). Ask "what is 47 times 12" instead.
 
 **If someone wants to try their own request,** these worked with version 1.1.0 in the practice folder: "what is 47 times 12" and then "what is 25 times 16" (400, not the old answer),
 "which program uses the most memory", "split iris 80/20 and train a random forest on it", "make a folder called Results on the Desktop, then copy syllabus.pdf into it".
@@ -202,7 +202,7 @@ On Windows 11, the system of this demo, the same evaluated version did worse, an
 ## Checked with version 1.1.0 (2 January 2027)
 
 Scripts sent every sentence of this page to version 1.1.0 with `qwen3.5:9b` on the Windows laptop and then looked at the files themselves ([scripts and output](results/windows-v110/README.md)).
-Everything above came out as described. Part 1 ran in the real window with its real buttons. Three things differ from a real demo:
+Everything above came out as described, the two sentences for a room without internet included. Part 1 ran in the real window with its real buttons. Three things differ from a real demo:
 
 * In step A a computer voice from a file stood in for a person at the microphone. It was heard as "disc" instead of "disk", so the request needed one model call: 0.8 seconds
   from letting go of the button to the answer. Typed, the same sentence needs no model and takes 3 ms.
@@ -223,8 +223,8 @@ Reflex keeps what it downloaded in the temporary folder, and both datasets were 
 
 ## Checked with version 1.0 (29 December 2026)
 
-A script sent every sentence of parts 1 to 3 and the extra ones above to version 1.0 with `qwen3:8b` on the Windows laptop, and for parts 1 and 2 it then looked at the files
-themselves. The contents were all right: what is in the zips, the file that comes back, 700, 150 and 150 rows for credit-g, 564 and then 400 for the two sums, iris 120 and 30, nothing deleted after `notes.txt` and
+A script sent every sentence this page had then (steps 1 to 11, without A and B) to version 1.0 with `qwen3:8b` on the Windows laptop, and for parts 1 and 2 it then looked at the files
+themselves. The contents were all right: what is in the zips, the file that comes back, 700, 150 and 150 rows for credit-g, 564 and then 400 for "work out 47 times 12" and "work out 25 times 16", iris 120 and 30, `cv.pdf` in a new folder Trip, nothing deleted after `notes.txt` and
 the refused requests. One line of the log says WRONG: the split for titanic was right, but it lay in the folder named after credit-g (step 6). On example.com Reflex's own message names the next page; nothing else checked it. Steps 2 and 6 ran without a model when there was a short pause before them
 ([files](results/windows-final/README.md)). "Make a copy of ... and call it ..." was not part of it, but passed in all six runs of files-08 with this model.
 

@@ -29,6 +29,7 @@ Three ways to use Reflex, each as fast as we could make it, and more that it can
 - **A folder that you name** ("the receipts in my downloads") is looked up before planning, so the plan uses the real one. Later steps of a plan use the file that was really made, also when its name had to change ("report (1).xlsx").
 - **Ubuntu:** the charger is recognised whatever the laptop calls it, and when the battery stops charging at 80%; the power mode is read in 4 ms instead of 60.
 - Windows: the Wi-Fi is switched at its radio, like in the Wi-Fi menu. Administrator rights are no longer needed.
+- Known: "work out 47 times 12" and "calculate 15% of 240" make the new default model open the calculator, and in the sandbox they fail; version 1.0 with `qwen3:8b` answered the first one. "What is 47 times 12" is answered.
 
 ## v1.0.1 (CSE499B, 29 December 2026, branch `499B`)
 

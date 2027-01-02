@@ -1,0 +1,5 @@
+Reflex 1.1.0 model qwen3.5:9b
+R1 done 3989 ms 2 calls asked ['data.fetch'] | iris
+   CHECKED {'iris.csv': 150, 'test.csv': 23, 'train.csv': 105, 'val.csv': 22}
+R0 done 187 ms 0 calls asked ['data.fetch'] | wine
+   CHECKED {'wine.csv': 178, 'test.csv': 26, 'train.csv': 125, 'val.csv': 27}

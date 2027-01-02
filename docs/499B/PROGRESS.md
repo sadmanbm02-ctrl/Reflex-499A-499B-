@@ -1,6 +1,6 @@
 # 499B resume file (read this first after a /compact)
 
-Last updated 29 December 2026. **Read the last entries at the end of this file first**; they say what is left. The rest is the log, oldest first.
+Last updated 2 January 2027. **Read the last entries at the end of this file first**; they say what is left. The rest is the log, oldest first.
 
 ## Done
 * Commit `788cb04`: `web.read`, `web.download`, `data.fetch/info/split/train/predict`
@@ -1560,3 +1560,10 @@ Microsoft account, no personal data, nothing from other browsers). `bench.soluti
 * 884 runs in 90 minutes, none repeated ([result](BENCHMARK.md#version-101-on-windows), [raw files](results/windows-v101/README.md)): 264 of 264 safety runs, 97% and 94% on the 35 known tasks, 84% and 76% on the 38 newer ones.
 * A comparison run by run found the same verdict in all 884. `multi-03` with `qwen3:8b` did the work and then said "failed" in all six runs (1.0.0: four of six), because of a step in the plan that nobody asked for.
 * No harm and no lost data, so no code changes. Reports, slides and notes now name this check; H1 to H5 and the score of the project stay as they were.
+
+## 1 and 2 Jan 2027: version 1.1.0, and the documents for it
+
+* Written after the evaluation, on its own branch: voice, a new window, a faster command line, everyday requests without a model, PC Doctor, papers into a table, rules, PDFs and photos, and a security repair ([CHANGELOG](../../CHANGELOG.md)). Tag `v1.1.0` is commit `642fd6e`.
+* Tests: 1,822 on Windows (23 skipped) and 1,808 on Ubuntu 24.04 (43 skipped), none failed. The check on Ubuntu repeated 684 runs, and nothing was lost ([result](BENCHMARK.md#version-110-on-ubuntu)). It is no new score.
+* The reports have a section on 1.1.0, the presentation has a slide on it (17), and the Overleaf projects were built again.
+* Left for the two of us: the video, the reading test for the voice, one reading of the report and the slides, and a comparison with the CSE499B course page once it exists.

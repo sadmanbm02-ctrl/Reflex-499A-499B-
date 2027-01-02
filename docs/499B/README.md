@@ -33,15 +33,18 @@ not plan every sentence the same way each time. The check compares tool names, n
 
 ## How good is version 1.0?
 
-Three sets of numbers belong to three versions or sets of tasks. They must not be mixed:
+Each set of numbers belongs to one version and one set of tasks. They must not be mixed:
 
 | What | First runs solved | Says |
 |---|---|---|
 | The evaluated version (tag `eval-499b`), 35 frozen tasks | 80% Ubuntu, 71% Windows (`qwen3.5:9b`) | **The score of the project.** It decides the hypotheses |
 | Version 1.0.0, 38 new tasks worded by another model | Ubuntu 82% and 79%, Windows 84% and 76% (`qwen3.5:9b` and `qwen3:8b`) | How it does on tasks it was not repaired on. One round |
 | Version 1.0.0, the 35 tasks again | Windows 97% and 94% | Only that nothing broke: Reflex was repaired on these tasks |
+| Version 1.1.0, the 35 tasks again | Ubuntu 105 of 105 runs with each model | Only that the new features broke nothing |
 
 **Version 1.0.1** (29 December 2026) repairs five small faults of the file tools and of learning, two of them known before the release ([list](../../CHANGELOG.md)). Planner, prompts and models are those of 1.0.0. On 30 December it ran on Windows with both models: the same runs passed and failed as with 1.0.0, 884 in all ([result](BENCHMARK.md#version-101-on-windows)). Undo is not part of that check.
+
+**Version 1.1.0** (2 January 2027, tag `v1.1.0`) was written after the evaluation. It adds voice, a new window, a faster command line, everyday requests without a model, the PC Doctor, receipts and invoices into a table, rules, and work with PDFs and photos ([list](../../CHANGELOG.md), [how to use it](../CLI.md)). It also closes a security gap of every earlier version: on Windows a program file lying in the current folder could start instead of the real one. Its default model is `qwen3.5:9b`. On Ubuntu it repeated the 684 runs of the check of 1.0.0 and nothing was lost ([result](BENCHMARK.md#version-110-on-ubuntu)). It has no new score, it did not run in the Windows test account, and nobody has tested its speech recognition with a live voice yet.
 
 **Known faults that are still there:**
 

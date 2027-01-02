@@ -113,6 +113,9 @@ def refused(agent, request: str) -> str:
      {"do": "keep", "pages": "the last 2 pages", "file": "the latest pdf i downloaded"}),
     ("remove page three from my cv.pdf", "pdf_pages",
      {"do": "remove", "pages": "page three", "file": "my cv.pdf"}),
+    ("how many pages does book.pdf have", "count_pages", {"file": "book.pdf"}),
+    ("how many pages are in the latest pdf in Downloads", "count_pages",
+     {"file": "the latest pdf in Downloads"}),
     ("split book.pdf into single pages", "pdf_pages", {"do": "split", "file": "book.pdf"}),
     ("convert slides.pdf to png", "pdf_pages", {"do": "pictures", "to": "png"}),
     ("save page 2 of slides.pdf as a picture", "pdf_pages", {"do": "pictures", "pages": "page 2"}),
@@ -165,7 +168,7 @@ def test_open_it_needs_something_that_was_made(agent):
     ("Move all images to Pictures", False), ("Turn on dark mode", False),
     ("Find the largest PDF in Documents", False)])
 def test_the_planner_hears_of_the_tools_only_for_such_requests(request_, hears):
-    tools = {"pdf.join", "pdf.pages", "photos.change", "files.shrink"}
+    tools = {"pdf.join", "pdf.pages", "pdf.count", "photos.change", "files.shrink"}
     assert set(special_tools(request_, "windows")) & tools == (tools if hears else set())
 
 
@@ -306,6 +309,12 @@ def test_what_was_typed_into_a_form_stays_when_it_is_joined(agent, down):
     done(agent, "merge form.pdf and b.pdf")
     first = texts(down / "Joined.pdf")[0]
     assert "Rahim Uddin" in first and "Name:" in first
+
+
+def test_how_many_pages(agent, down):
+    (down / "book.pdf").write_bytes(pdf("one", "two", "three"))
+    assert done(agent, "How many pages does book.pdf have?").message == "book.pdf has 3 pages"
+    assert "other.pdf" in refused(agent, "how many pages does other.pdf have")
 
 
 def test_pages_out_of_a_pdf(agent, down):

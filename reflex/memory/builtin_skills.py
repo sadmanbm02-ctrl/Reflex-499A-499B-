@@ -122,6 +122,8 @@ BUILTIN_SKILLS: list[Skill] = [
           dict.fromkeys(("file", "pages", "do", "dest", "to"), "known"),
           _one("pdf.pages", {"file": "{file}", "pages": "{pages}", "do": "{do}", "dest": "{dest}",
                              "to": "{to}"}), BOTH, "builtin"),
+    Skill("count_pages", ["how many pages does {file} have"], {"file": "known"},
+          _one("pdf.count", {"file": "{file}"}), BOTH, "builtin"),
     Skill("change_photo", ["make {files} {size}"],
           dict.fromkeys(("files", "size", "under", "to"), "known"),
           _one("photos.change", {"files": "{files}", "size": "{size}", "under": "{under}",

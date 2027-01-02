@@ -99,6 +99,19 @@ def test_a_request_that_names_nothing_is_asked_about_before_planning(agent, requ
     assert bool(question(request_, agent.ctx)) is asks
 
 
+@pytest.mark.parametrize("request_, asks", [
+    ("mute chrome", "chrome"), ("Mute the microphone.", "microphone"),
+    ("unmute Spotify", "spotify"),
+    ("set the volume to 300%", "100%"), ("Brightness 120", "100%"),
+    ("mute", None), ("mute the sound", None), ("unmute my laptop please", None),
+    ("mute it in 10 minutes", None), ("mute everything", None), ("volume 100", None),
+    ("set the volume to 30%", None),
+])
+def test_what_the_computer_cannot_do_is_said_before_planning(agent, request_, asks):
+    said = question(request_, agent.ctx)
+    assert (asks in said) if asks else said is None
+
+
 def test_with_one_app_open_there_is_nothing_to_ask(agent):
     agent.ctx.adapter.open_app("calculator")
     assert question("Close it", agent.ctx) is None

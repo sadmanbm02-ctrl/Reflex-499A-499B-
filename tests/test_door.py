@@ -80,6 +80,23 @@ def test_the_open_window_answers(window, capsys):
     assert window.agent.executor.confirm is usual
 
 
+def test_a_reader_that_has_enough_does_not_look_like_a_closed_window(window, monkeypatch, capsys):
+    """``reflex "..." | head -1``"""
+    class Gone:
+        encoding = "utf-8"
+        isatty = staticmethod(lambda: False)
+        reconfigure = staticmethod(lambda **how: None)
+
+        def write(self, text):
+            raise BrokenPipeError
+
+        flush = write
+
+    monkeypatch.setattr("sys.stdout", Gone())
+    assert door.hand_over(TIME) == cli.EXIT_OK
+    assert "closed" not in capsys.readouterr().err
+
+
 def test_json_and_the_exit_code_are_the_same_as_without_a_window(window, capsys):
     for request in (TIME[0], "please juggle three oranges"):
         code = door.hand_over([request, "--json"])

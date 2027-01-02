@@ -97,6 +97,10 @@ ROWS: tuple[tuple[str, str, dict[str, str], str], ...] = (
     ("pdf", "pdf_pages", {"do": "pictures", "pages": "all", "dest": ""},
      rf"(?:turn|convert|save|export|change|make) (?:{_PAGES} (?:of|from|in) )?{_PDF} "
      r"(?:in ?to|to|as) (?:an? )?(?P<to>pictures?|images?|photos?|jpe?gs?|pngs?)(?: files?)?"),
+    ("pages page", "count_pages", {},
+     rf"(?:how many pages (?:does|has|are (?:there )?in|in)|(?:what(?:'?s| is) )?(?:the )?"
+     rf"(?:number of pages|page count) (?:of|in)|count the pages (?:of|in)) {_PDF}"
+     r"(?: have| has| got)?"),
     (_ANY, "change_photo", _NONE,
      rf"(?:make|resize|change|scale|crop|set|turn|convert)(?: the size of)? {_FILES} "
      rf"(?:in ?to |to |at )?{_PIXELS}{_UNDER}?"),
@@ -545,6 +549,11 @@ def page_numbers(said: str, count: int) -> list[int]:
     if min(asked) < 1 or max(asked) > count:
         raise Cannot(f"It has {count} page{'s' * (count > 1)}, so that does not fit")
     return [n - 1 for n in dict.fromkeys(asked)]
+
+
+def page_count(file: Path) -> int:
+    with _open(file) as pdf:
+        return len(pdf)
 
 
 def with_pages(file: Path, said: str, remove: bool = False) -> tuple[bytes, int]:

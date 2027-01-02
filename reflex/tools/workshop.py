@@ -1,6 +1,6 @@
 """
-pdf.join, pdf.pages, photos.change and files.shrink: the everyday jobs for which people upload
-private papers to websites. The work is done in reflex/workshop.py.
+pdf.join, pdf.pages, pdf.count, photos.change and files.shrink: the everyday jobs for which people
+upload private papers to websites. The work is done in reflex/workshop.py.
 """
 
 from __future__ import annotations
@@ -248,6 +248,22 @@ def join(args: JoinArgs, ctx) -> ToolResult:
     made = _save(dest, data)
     return _made(made, [made], files, f"{names(files, 4)}; {pages} page{'s' * (pages > 1)}", ctx,
                  pages=pages)
+
+
+# ---------------------------------------------------------------------- #
+# pdf.count
+# ---------------------------------------------------------------------- #
+class CountArgs(BaseModel):
+    file: str = Field(description=f"{_SAID}'book.pdf'. {_ALONE}")
+
+
+@register("pdf.count", "Say how many pages a PDF has.", CountArgs, outputs=["pages"],
+          cannot=_cannot, when=WHEN)
+@_says_why
+def count(args: CountArgs, ctx) -> ToolResult:
+    found = {file: shop.page_count(file) for file in shop.find_files(args.file, ctx, shop.PDFS)}
+    said = "; ".join(f"{file.name} has {n} page{'s' * (n != 1)}" for file, n in found.items())
+    return ToolResult(output={"pages": sum(found.values())}, message=said)
 
 
 # ---------------------------------------------------------------------- #

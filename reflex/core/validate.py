@@ -36,7 +36,7 @@ POWERS_OFF = ("power.sleep", "power.restart", "power.shut_down")
 READ_ONLY = frozenset({
     "ai.ask", "apps.list", "apps.windows", "clipboard.paste", "data.info", "files.find",
     "files.read_text", "info.clock", "info.ip_address", "info.system", "info.top_processes",
-    "pc.check",
+    "pc.check", "pdf.count",
     "power.battery", "settings.get_volume", "settings.read", "web.read"})
 # These only make new files, and the answer names them: a second look costs more than it saves.
 MAKES_COPIES = frozenset({"files.shrink", "pdf.join", "pdf.pages", "photos.change"})

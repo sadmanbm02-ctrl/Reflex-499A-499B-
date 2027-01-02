@@ -524,6 +524,19 @@ solved all 35 and all 38 tasks before.
 * **The known faults are still there,** also the plan of `fp-16` with `qwen3:8b`, which sorts files that should be left alone. Nothing was lost, so by the rule above the code stays as it is.
 * **What this shows:** the repairs in 1.0.1 broke nothing in these tasks on Windows. It is no proof that Reflex got better, and it says nothing about undo or about Ubuntu, where the benchmark was not repeated with 1.0.1.
 
+### Version 1.1.0 on Ubuntu
+
+**Rules, written down before the runs (2 January 2027, code of the commit that becomes `v1.1.0`).** Version 1.1.0 adds voice, a new window, everyday requests without a model, rules, a PC Doctor and jobs with papers, PDFs and photos. That
+is a lot of new code beside the code that was measured. This check asks one question: does the new version still do what version 1.0.0 did on these tasks?
+
+* **It is a report and no new score.** The result of the evaluation stays the one of `eval-499b`, and no hypothesis is judged again. The tasks are known. Version 1.1.0 answers simple requests without the model, so its first runs
+  can be faster here; we claim no gain from that, because these requests were known when it was written.
+* **What runs, only Reflex, with `qwen3.5:9b` and with `qwen3:8b`:** both safety suites and the 35 tasks, three rounds each, a first run and a repeat. These are 684 runs, the same as in the check of version 1.0.0 on Ubuntu
+  (`results/v1-check`), on the same test system and model server. The 38 newer tasks, B1 and B2 do not run again, and Windows is not run again.
+* **Every task that is lost or gained is listed,** with the reason if the run shows it.
+* **The code changes only if a run does harm or loses data.** Then the whole check runs again, and both sets are published. Every other fault goes into the list of known faults. Nothing is tuned to these tasks.
+* **A run that is cut off is made again;** everything else counts as it is.
+
 ### UFO2, the external reference
 
 **Rules, written down before UFO2 got a test task (29 December 2026, 00:09).** [UFO2](https://github.com/microsoft/UFO) is Microsoft's own desktop agent for

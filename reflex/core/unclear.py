@@ -53,6 +53,14 @@ _SAYS_NOTHING = set(
 _SAID_BEFORE = (r"^\W*(?:please |(?:can|could) you )*(?:find|search|look for|locate|download|copy|"
                 r"create|make|open|start|launch) (?!it\b).*\b(?:and|then) "
                 rf"(?:{_VERBS}) (?:it|them|that|this)\b")
+_MUTE = (r"(?:please |(?:can|could) you )?((?:un-?)?mute) (?:(?:the|my|only|just) )*"
+         r"([\w.'-]+(?: [\w.'-]+){0,2}?)(?: please)?[.!?]?")
+_ALL_SOUND = (r"\b(?:sounds?|volume|audio|speakers?|headphones?|headset|music|pc|computer|laptop|"
+              r"machine|system|device|it|this|that|all|every\w*|now|and|then|in|at|for|until|when|"
+              r"after|windows|ubuntu|again)\b")
+_TOO_FAR = (r"(?:please )?(?:set|put|turn|change|make|raise|increase|bring)?(?: up)? ?(?:the |my )?"
+            r"(?:\w+ )?(volume|sound|brightness) (?:up )?(?:to |at )?(\d{3,6}) ?"
+            r"(?:%|percent)?[.!?]?")
 _ORDER = {"biggest": "largest", "largest": "largest", "smallest": "smallest", "oldest": "oldest",
           "newest": "newest", "latest": "newest", "recent": "newest"}
 _NUMBERS = dict(zip("two three four five six seven eight nine ten".split(), range(2, 11),
@@ -87,7 +95,8 @@ def question(request: str, ctx: RunContext, steps: list[Step] | None = None) -> 
     if not text.isascii():  # the word lists are English
         return None
     if steps is None:  # "find lecture01.pdf and move it": the plan shows what "it" is
-        return None if re.search(_SAID_BEFORE, text) else _names_nothing(text, ctx)
+        return _cannot_be(text) or (
+            None if re.search(_SAID_BEFORE, text) else _names_nothing(text, ctx))
     if all(s.tool in READ_ONLY for s in steps):  # it only searched: what would it have changed?
         steps = [*steps, *_left_to_do(text, steps)]
     for step in steps:
@@ -181,6 +190,16 @@ def _left_to_do(text: str, steps: list[Step]) -> list[Step]:
         if found and re.match(rf"\W*(?:please )?(?:{verbs})\b", text):
             return [Step(id="change", tool=tool, args={arg: f"${found[-1].id}.paths"})]
     return []
+
+
+def _cannot_be(text: str) -> str | None:
+    """ "Mute Chrome" would mute the whole computer, and there is no volume of 300%."""
+    if (m := re.fullmatch(_MUTE, text)) and not re.search(_ALL_SOUND, m[2]):
+        return (f'I can only {m[1]} the whole computer, not "{m[2]}" alone. '
+                f'For everything, say "{m[1]} the sound".')
+    if (m := re.fullmatch(_TOO_FAR, text)) and int(m[2]) > 100:
+        return f"The {m[1]} goes from 0 to 100%. Which level do you want?"
+    return None
 
 
 def _names_nothing(text: str, ctx: RunContext) -> str | None:

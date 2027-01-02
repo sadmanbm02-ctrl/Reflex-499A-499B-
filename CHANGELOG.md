@@ -1,6 +1,6 @@
 # Changelog
 
-## v1.1.0 (in work, branch `499B-peak`)
+## v1.1.0 (2 January 2027, branch `499B-peak`)
 
 Three ways to use Reflex, each as fast as we could make it, and more that it can do. Unless a request needs one of the new tools (PC Doctor, papers into a table, rules, PDFs and photos), the planner gets the same instructions and the same grammar as in 1.0.1. The evaluation was not run again, so the scores belong to 1.0.1.
 
@@ -15,6 +15,8 @@ Three ways to use Reflex, each as fast as we could make it, and more that it can
 - **If you already have Reflex,** run `pip install -e .` once after updating: the `reflex` command has a new starting point, and every start of Python in this project gets about 25 ms faster.
 - **Faster start of the command line.** Slow libraries load only where they are needed: on the evening of the change a learned request went from 475 to 310 ms from Enter to the end of the program (sandbox, offline planner; 356 ms with the local model set up). The new features have added about 20 ms since.
 - **Faster plans, optional:** one setting of Ollama brings the median plan of `qwen3:8b` from 880 to 380 ms ([how, and what it changes](docs/SETUP.md)).
+- **Honest about three more requests.** "How many pages does book.pdf have?" gets the number, without a model; before, it was "done" with a file search. "Mute Chrome" muted the whole computer, because that is all Reflex can mute; now it says so and changes nothing. So does a volume of 300%.
+- `reflex "..." | head -1` no longer says that the window was closed when only the reader had enough.
 - Install hints name this folder. The name `reflex-desktop` on PyPI belongs to another project.
 - **Everyday requests need no model**, also the first time: about 40 things in many wordings, such as "turn the sound off, please", "open Notepad" or "remind me in 10 minutes to check the oven" ([list and limits](docs/CLI.md#everyday-requests-need-no-model)). 70 ms by voice, 7 ms in the window, 430 ms on the command line. What does not fit completely goes to the model as before.
 - **Moving and copying files of one kind** belongs to them: "move all PDFs from Downloads into a folder called Papers". The new folder goes beside the files, and if there is nothing to move, Reflex says so at once. Four of the 150 requests of our own tasks are now answered without the model.

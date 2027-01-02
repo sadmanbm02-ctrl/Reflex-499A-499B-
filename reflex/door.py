@@ -243,7 +243,10 @@ def _talk(line: _Line, request: str, notes) -> int:
                 except EOFError:
                     message = ("a", "")
             else:
-                print(text, end="", file=sys.stderr if kind == "e" else sys.stdout, flush=True)
+                try:
+                    print(text, end="", file=sys.stderr if kind == "e" else sys.stdout, flush=True)
+                except OSError:  # `reflex "..." | head -1` has read enough; the request goes on
+                    pass
         except KeyboardInterrupt:
             message = ("s",)
             print("\n  kill switch: stopping after the current step...", file=sys.stderr,

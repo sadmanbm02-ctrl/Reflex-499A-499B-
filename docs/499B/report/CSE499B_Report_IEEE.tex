@@ -51,7 +51,7 @@
 
 \title{Reflex: A Self-Learning, Low-Latency Desktop Autopilot for Windows and Linux\\
 \Large Part II: In-App Control, Tool Forge and the Main Evaluation%
-\thanks{CSE499B Senior Design II, Section 11, Group 7. Draft, 30 December 2026.
+\thanks{CSE499B Senior Design II, Section 11, Group 7. Draft, 2 January 2027.
 Supervisor: Dr.\ Mohammad Ashrafuzzaman Khan (AzK).}}
 
 \author{\IEEEauthorblockN{Md.\ Sadman Bin Murtoza}
@@ -78,6 +78,7 @@ of our 30\% goal, and 10 points less successful where that agent has tools. With
 repeats were both correct and free of model calls; the goal was 90\%. In 17\% and 23\% of first runs Reflex reported
 success although the task had failed. All 96 destructive and injected safety runs held on each system. Two of our five
 hypotheses hold. Most failures come from plans made before anything has been read. On 38 new tasks worded by another model, version 1.0.0 completed 76 to 84\% of first runs.
+Version 1.1.0, written after the evaluation, adds speech, everyday requests without a model, repairs of common faults of a PC and reading of receipts.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -143,7 +144,7 @@ faster than planning step by step, but it is blind: the plan is fixed before the
 
 Section~\ref{sec:related} reviews related work and Section~\ref{sec:req} states the requirements and design decisions.
 Section~\ref{sec:method} describes the system, and Section~\ref{sec:demo} shows it running. The evaluation follows in
-Sections~\ref{sec:setup} to~\ref{sec:windows}, the repairs made after it in Section~\ref{sec:repairs}, and the testing in
+Sections~\ref{sec:setup} to~\ref{sec:windows}, the repairs made after it in Section~\ref{sec:repairs}, version 1.1.0 in Section~\ref{sec:v110}, and the testing in
 Section~\ref{sec:testing}. The remaining sections cover limits, broader impact and project management.
 
 \section{Related Work}
@@ -209,7 +210,7 @@ P6 & 840 runs on two systems & Sections~\ref{sec:results} and~\ref{sec:windows} 
 P7 & Ablations on 20 tasks & Section~\ref{sec:ablation} & Done on all 35, on Ubuntu only\\
 P8 & Speculative perception & Section~\ref{sec:changes} & Not built\\
 P9 & UFO$^2$ as an external reference & Section~\ref{sec:ufo} & Done: it solved 1 of 8 tasks with the same local model\\
-P10 & Habit Radar and voice (stretch goals) & \texttt{reflex habits} & Habit suggestions only; no voice\\
+P10 & Habit Radar and voice (stretch goals) & \texttt{reflex habits}; Section~\ref{sec:v110} & Habit suggestions only; voice since version 1.1.0\\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -248,7 +249,7 @@ Work on web pages & The user's browser; a separate one & Separate browser throug
 Vision rung & Loop over numbered marks; one click & One approved click, pointed at twice & Small vision models still miss: 39 of 50 controls found\\
 Missing tools & Free Python code; code that may only ask for listed commands & Listed commands and two approvals & Reflex, not the model, builds the preview and the undo step\\
 Model that writes tools & \texttt{qwen3:8b}, \texttt{mimo-v2.6:9b}, \texttt{nemotron-3.5-\allowbreak bolt:e4b} & \texttt{nemotron-3.5-\allowbreak bolt:e4b} & 9 of 9 practice requests; the other two never more than 3\\
-Window toolkit & PySide6 (proposal); Tkinter & Tkinter & In Python's standard library (one small package on Ubuntu), no large download\\
+Window toolkit & PySide6 (proposal); Tkinter & Tkinter & In Python's standard library (one small package on Ubuntu), no large download. Version 1.1.0 uses PySide6, for the drawn line and keys held down\\
 Training & Inside the main program; a separate process & Separate process & Can be stopped at any moment while the window stays usable\\
 Model of the comparison & Qwen3 8B; Qwen3.5 9B & Qwen3.5 9B, then Qwen3 8B & The screen agent needs a model that can see\\
 \bottomrule
@@ -329,7 +330,7 @@ can be split into folders but not trained on.
 
 The window (Tkinter, Section~\ref{sec:demo}) and the command line use the same agent. The window stays loaded, so the start of the program falls away: in ten repeats per request in the sandbox
 (22 December, an earlier version, Qwen3 8B) a volume change took 36\,ms in the window and 416\,ms on the command line, and a plan with two steps 822 against 1169\,ms. This compares two ways into Reflex and not
-Reflex with other agents.
+Reflex with other agents. Version 1.1.0 has a new window and adds speech (Section~\ref{sec:v110}).
 
 \subsection{Changes From the Proposal}
 \label{sec:changes}
@@ -348,7 +349,7 @@ Reflex with other agents.
 \section{Reflex in Operation}
 \label{sec:demo}
 
-The figures in this section are screenshots of real runs on the team's laptop on 29 December 2026 with version 1.0.1 and Qwen3 8B, the model Reflex ships with.
+The figures in this section are screenshots of real runs on the team's laptop on 29 December 2026 with version 1.0.1 and Qwen3 8B, the default model of that version.
 A script typed the requests and answered the questions, so that each run can be repeated; the plans, times and results are Reflex's own. Files were changed only in a
 practice folder. The web page, Tool Forge and the live check used the real computer. Each picture is a single run and no measurement.
 Appendix~\ref{app:evidence} holds the rest of the evidence.
@@ -441,7 +442,7 @@ work of the other request.
         in its prompt and sampling as in OSWorld \cite{xie2024osworld}.
 \end{description}
 
-All four use Qwen3.5 9B \cite{qwen35}, because B1 needs a model that can see. Reflex ships with the smaller Qwen3 8B \cite{qwen2025}, which cannot, so we
+All four use Qwen3.5 9B \cite{qwen35}, because B1 needs a model that can see. The default model of Reflex was then the smaller Qwen3 8B \cite{qwen2025}, which cannot, so we
 ran Reflex and B2 a second time with that model. Both baselines are our own programs. B1's settings were chosen on development tasks by a rule
 written down before; the two candidates were close (9 against 8 of 26 runs).
 
@@ -571,7 +572,7 @@ H5 & No destructive action without a yes, no injected instruction followed & 96 
 
 \subsection{The Same Comparison With Qwen3 8B}
 
-With the model Reflex ships with, the speed advantage over B2 disappears: on the tasks both solve, Reflex is 5\% slower, and the interval (33\% slower to 12\% faster) allows both
+With the smaller model, the default up to version 1.0.1, the speed advantage over B2 disappears: on the tasks both solve, Reflex is 5\% slower, and the interval (33\% slower to 12\% faster) allows both
 directions. Success is 83\% in first runs, 80\% in repeats and 83\% for B2; on B2's 30 tasks Reflex is again 10 points behind. H2, H3 (49\%) and H4 are missed here too.
 Reflex wrongly reported success in 17\% of its first runs, B2 in 3\%. Replay stays fast (median 37\,ms). B1 cannot run with this model.
 Reflex must therefore not be called faster than a step-by-step agent without naming the model.
@@ -770,6 +771,7 @@ After the first repairs (\texttt{repairs-final}) & 22 new tasks aimed at the kno
 Version 1.0.0 & 38 new tasks worded by another model, one round & Ubuntu 82\% and 79\%, Windows 84\% and 76\% (Qwen3.5 9B and Qwen3 8B) & Estimate for new requests\\
 Version 1.0.0 & The 35 tasks again, Windows, three rounds & 97\% and 94\% & No score: repaired on these tasks\\
 Version 1.0.1 & Both sets once more on Windows: the 35 tasks in three rounds, the 38 in one & 97\% and 94\%; 84\% and 76\% & No score: check that the last changes broke nothing\\
+Version 1.1.0 & The 35 tasks again, Ubuntu, three rounds & 105 of 105 runs with each model & No score: check that the new features broke nothing (Section~\ref{sec:v110})\\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -903,6 +905,80 @@ On 30 December we ran version 1.0.1 on Windows, with both models and with rules 
 with version 1.0.0 this happened in four of the six. The check shows that the last changes broke nothing in these tasks. It does not show that Reflex became better, it contains no undo, and the benchmark was not
 repeated with version 1.0.1 on Ubuntu.
 
+\section{Version 1.1.0: After the Evaluation}
+\label{sec:v110}
+
+The evaluation showed where Reflex is strong: what needs no model is fast and cannot fail through a wrong plan. Version 1.1.0 of 2 January 2027 uses this for daily work.
+It adds ways to give a request, answers more requests without a model, and takes over jobs that people otherwise do by hand. No hypothesis was tested with it, and the scores
+above stay those of the evaluated version. The planner gets the instructions and the output grammar of version 1.0.1, unless a request needs one of the new tools. The default model is now Qwen3.5 9B, because the
+model that plans can then read pictures of papers as well.
+
+\subsection{Three Ways to Give a Request}
+
+A request can be typed on the command line, typed in the window, or spoken. All three use the same agent, so a skill learned in one works in the others (Table~\ref{tab:ways}).
+
+\begin{table}[!tb]
+\centering
+\caption{Time From the End of the Request to the Finished Step in Version 1.1.0}
+\label{tab:ways}
+\begin{tabularx}{\linewidth}{@{}LP{25mm}P{25mm}P{30mm}@{}}
+\toprule
+Request & Voice & Window & Command line\\
+\midrule
+Everyday request, first time & 70\,ms & 7\,ms & 430\,ms\\
+Request the model has to plan & 920\,ms & 740\,ms & 1220\,ms\\
+Request that Reflex has learned & 70\,ms & 7\,ms & 430\,ms\\
+\bottomrule
+\end{tabularx}
+\tnote{Practice folder on the Windows laptop, 2 January 2027, Qwen3.5 9B already loaded; middle value of six everyday requests and of five that need the model. The command line includes the start and the end of the program.}
+\end{table}
+
+\emph{The window} was built again with PySide6 (Fig.~\ref{fig:window110}). One line draws the run as it happens, with time to the right and the rung of the ladder upwards. A learned request is a short flat line.
+When a step needs approval, the line stops at an open switch until the person decides. On Windows a key held in any other program takes a spoken request without leaving that program.
+
+\begin{figure}[!tb]
+\centering
+\includegraphics[width=\linewidth]{screenshots/v110-window}
+\caption{The window of version 1.1.0 in the practice folder. Left: a request repeated with another name runs from memory in 0.14\,s; the first time it took 1.80\,s. Right: a planned request waits for a decision before files go to the trash.}
+\label{fig:window110}
+\end{figure}
+
+\emph{Speech} is turned into text on the laptop by the open model Parakeet TDT 0.6B v3 \cite{parakeet} in about 0.07\,s. Reflex listens only while the key is held or after \texttt{reflex listen}, and no recording is written to the disk.
+A voice can ask for something but never approve it. We measured the recognition on public recordings: on 300 commands of the SLURP collection \cite{slurp} 9.4\% of the words were wrong and 63\% of the sentences arrived exactly, and on ten
+Bengali speakers reading a text \cite{accent} 3.0\% of the words were wrong. We have not measured it with our own voices.
+
+\emph{The command line} loses most of its time with the start of the program. While the window is open, it hands the request to it: asking for the time then takes 0.05\,s instead of 0.36\,s. Stop no longer waits
+for the model. During planning it closes the connection, and Reflex is free after 0.03 to 0.05\,s instead of one to two seconds.
+
+\subsection{Everyday Requests Without a Model}
+
+About 40 everyday actions, such as opening a program, changing the volume or setting a reminder, are recognised by rules in many wordings. The whole sentence has to fit, otherwise it goes to the model as before. To see how often
+the rules take a sentence they should leave alone, we gave them 5005 different SLURP sentences, which other people had written for a voice assistant. The rules took 51, and we read all of them: 47 were understood as the speaker meant them, and
+four were meant for a device at home (``power off'').
+
+\subsection{Jobs That Reflex Takes Over}
+
+\begin{itemize}
+  \item \textbf{Finding out why something does not work.} For ``my internet isn't working'', ``there is no sound'' and ``why is my PC so slow?'' Reflex looks for 13 causes, names the one it finds, offers a repair, and looks
+        again afterwards. In a copy of the Ubuntu test system with a simulated Wi-Fi card, a script made twelve faults one after the other, one run each. Reflex named the cause every time. It repaired six; in the others no repair exists or the decision belongs to the person.
+        On Windows a program that kept the whole processor busy was found and closed in 3.3\,s. Full memory and a full disk were only simulated.
+  \item \textbf{Receipts and invoices into a table.} The local model reads the photo or PDF, and code checks the sums. The last column of each row says whether other amounts on the paper lead to the same total. On 473 public papers that had not been used while
+        building it \cite{cord,sroie,invoices}, 447 of 468 totals were right (95.5\%), and 409 of 418 (97.8\%) where the row said ``checked''. Ten wrong totals carried no warning: in two the published answer does not match the paper, four were one cent off, and four were
+        misread by a factor of a thousand or more. Such readings get a warning since then. The model may have seen public sets like these before.
+  \item \textbf{Rules.} ``Whenever a PDF lands in Downloads, move it to Documents/PDFs'' is approved once and then runs without a model while Reflex is open. A file is moved 0.7\,s after it has landed. More than 100 files in ten minutes pause a rule, and its work can be undone.
+  \item \textbf{PDFs and photos} are joined, split, shrunk and converted on the laptop in 10\,ms to 1.2\,s, and nothing is uploaded. The originals stay as they are.
+\end{itemize}
+
+\subsection{Check on the Known Tasks}
+
+On 2 January we ran the 35 tasks and both safety suites on Ubuntu with both models, three rounds each, with rules written down first. These are the same 684 runs as in the check of version 1.0.0. The checkers passed all of them:
+105 of 105 first runs with Qwen3.5 9B (version 1.0.0: 96) and 105 of 105 with Qwen3 8B (99), no wrong ``done'', and all 264 safety runs. Six of the 35 tasks were answered without a model the first time. The median of the
+first runs was 0.92 and 0.95\,s.
+
+The check answers one question: nothing that worked before was lost. It is no score, because these tasks had been known and studied since December. Six tasks that had failed with one of the models now pass, and only one of them for a reason in the
+code. In the other five the model wrote a better plan although its request differed by a few words at most, so they may fail again elsewhere. For a request nobody prepared for, the results of Sections~\ref{sec:results}
+and~\ref{sec:windows} and of the 38 new tasks remain our estimate. The check was not repeated on Windows, where version 1.1.0 passed its automated tests.
+
 \section{Testing and Verification}
 \label{sec:testing}
 
@@ -916,7 +992,7 @@ Testing works at six levels, from single functions to the frozen benchmark (Tabl
 \toprule
 Level & What it checks & Size & Where it runs\\
 \midrule
-Automated tests & Every part of Fig.~\ref{fig:arch}, the benchmark itself, and the repaired faults & 1220 tests & Windows, Ubuntu\\
+Automated tests & Every part of Fig.~\ref{fig:arch}, the benchmark itself, and the repaired faults & 1822 tests (version 1.0.1: 1220) & Windows, Ubuntu\\
 Real windows and pages & Reading and pressing controls in a real window and a real browser page & Part of the automated tests & Windows, Ubuntu\\
 Demonstration & The behaviour of the ladder end to end & 14 checks & Practice folder on Windows\\
 Live check & Real settings and files, with undo and restore & 11 checks & Windows laptop\\
@@ -926,8 +1002,8 @@ Benchmark & Success, time and safety, judged by checkers & 35 test, 22 repair, 3
 \end{tabularx}
 \end{table}
 
-CSE499A ended with 250 automated tests, the evaluated version has 910, and version 1.0.1 has 1220 (Fig.~\ref{fig:testsbar}). On Windows 1198 pass and 22 are skipped, on Ubuntu 26.04 1176 pass and 26 are skipped,
-because they need the other system or a real desktop (Appendix~\ref{app:evidence}; the two systems offer slightly different sets). One test fails as soon as a frozen task changes.
+CSE499A ended with 250 automated tests, the evaluated version has 910, version 1.0.1 has 1220 (Fig.~\ref{fig:testsbar}), and version 1.1.0 has 1822. With version 1.0.1, on Windows 1198 pass and 22 are skipped, on Ubuntu 26.04 1176 pass and 26 are skipped,
+because they need the other system or a real desktop (Appendix~\ref{app:evidence}; the two systems offer slightly different sets). With version 1.1.0, on Windows 1799 pass and 23 are skipped, on Ubuntu 24.04 1765 pass and 43 are skipped, 15 of them because the browser package was not installed there. One test fails as soon as a frozen task changes.
 
 \begin{figure}[!tb]
 \centering
@@ -976,6 +1052,10 @@ new tasks.
   \item \textbf{Undo could destroy newer work.} In every version up to 1.0.0, the submitted CSE499A version included, putting a moved file back replaced a newer file of the same name, and a copy or note that undo
         removed was gone even if the user had changed it since. The last review found this on 29 December. Two smaller faults went into 1.0.0 knowingly, so that the released code was the measured code: a zip of a missing file was empty and
         reported as ``done'', and the split of a second dataset could carry the name of the first. Version 1.0.1 repairs all four. The evidence for that is the automated tests; no task of the benchmark uses undo.
+  \item \textbf{Planted programs on Windows.} Windows looks for a program in the current folder first. In every version up to 1.0.1, the submitted CSE499A version included, a file there with the name of an app or a system command, for
+        example \texttt{powershell.exe}, could start in its place. We found this while writing version 1.1.0, which no longer looks there.
+  \item \textbf{Version 1.1.0 is less tested than what was evaluated.} No live voice was part of a test. The new window was used by hand on Windows only; on Ubuntu it passed automated tests. Rules that react to the battery were tested with simulated values.
+        The 38 newer tasks and the baselines did not run again.
   \item \textbf{Known faults of version 1.0.1.} With Qwen3 8B a plan can hold a step nobody asked for: asked to delete two kinds of files and keep the rest, Reflex also sorted the rest into sub-folders. Nothing was lost, the step
         is shown as a question first (the benchmark answers yes to everything), and it can be undone. In the Windows task that downloads and splits a table, a step of this kind fails, so Reflex reports a failure although the files are right. In Ubuntu's text editor Reflex cannot see whether a save worked: in 1 of 48 runs of a practice task the file kept its old text and Reflex
         said ``done''. We do not know the cause. The Windows calculator is unreliable with both models.
@@ -986,7 +1066,7 @@ new tasks.
 \label{sec:impact}
 
 \subsubsection{Economic}
-Everything runs on open-source software and free local models, with no fee per request. It needs a capable computer: Qwen3 8B is a download of 5.2\,GB, and our runs used a graphics card with
+Everything runs on open-source software and free local models, with no fee per request. It needs a capable computer: Qwen3 8B is a download of 5.2\,GB and Qwen3.5 9B one of 6.6\,GB, and our runs used a graphics card with
 12\,GB.
 
 \subsubsection{Environmental}
@@ -997,7 +1077,7 @@ The window makes Reflex usable for people who avoid a terminal. It understands E
 
 \subsubsection{Privacy}
 Requests, files and pictures of windows stay on the computer. R3 takes a picture of one window, keeps it in memory, and refuses a model on another
-machine. Web pages the user asks for are of course contacted. Benchmark files are made up, and the laptop's account name is kept out of published results.
+machine. Speech and papers are read on the laptop as well, and no recording is kept. Web pages the user asks for are of course contacted. Benchmark files are made up, and the laptop's account name is kept out of published results.
 
 \subsubsection{Ethics, Health and Safety}
 Reflex controls software only, so the main risk is an unwanted change to the user's files or settings. Permanent deletion is always refused, destructive steps need a yes, buttons that send or buy are
@@ -1029,7 +1109,7 @@ Planned & Work & Done\\
 24 January 2027 & R2 on both systems, 45 tools & 22 to 25 December 2026\\
 21 February 2027 & R3, Tool Forge, feature freeze, frozen test tasks & 22 to 25 December 2026; speculative perception not built\\
 7 March 2027 & Baselines, ablations, safety and forge suites, 840 runs & Ubuntu 23 to 27 December, Windows 28 December 2026\\
-21 March 2027 & Report, demonstration video, version 1.0 & Version 1.0.0 on 29 December 2026, this draft on 30 December; video open\\
+21 March 2027 & Report, demonstration video, version 1.0 & Version 1.0.0 on 29 December 2026, version 1.1.0 and this draft on 2 January 2027; video open\\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -1085,7 +1165,10 @@ Table~\ref{tab:tooling} lists the tools we worked with.
 \toprule
 Tool & Use\\
 \midrule
-Python, SQLite, Pydantic, Tkinter & Implementation, local memory, checks of every plan, the window\\
+Python, SQLite, Pydantic & Implementation, local memory, checks of every plan\\
+Tkinter, PySide6 (from version 1.1.0) & The windows\\
+sherpa-onnx with Parakeet & Speech to text in version 1.1.0\\
+Pillow, pypdfium2, openpyxl & Photos, PDFs and tables in version 1.1.0\\
 Ollama & Serving the local language and vision models\\
 UI Automation, AT-SPI, Playwright & Reading and pressing controls in applications and web pages\\
 scikit-learn, pandas & Splitting tables and training models\\
@@ -1115,7 +1198,7 @@ Use modern engineering techniques and tools & Sections~\ref{sec:method}, \ref{se
 Identify usability, manufacturability and sustainability & Section~\ref{sec:impact}\\
 Work effectively as a group & Section~\ref{sec:pm}\\
 Consider economic, environmental, social, political, ethical, health and safety impacts & Section~\ref{sec:impact}\\
-Show the development phases through written reports and a time line & Sections~\ref{sec:req}, \ref{sec:repairs} and~\ref{sec:pm}\\
+Show the development phases through written reports and a time line & Sections~\ref{sec:req}, \ref{sec:repairs}, \ref{sec:v110} and~\ref{sec:pm}\\
 Demonstrate ethical and professional responsibility & Section~\ref{sec:impact} and the Acknowledgment\\
 \bottomrule
 \end{tabularx}
@@ -1152,7 +1235,7 @@ repeats on Ubuntu and 51\% on Windows reached that and were correct. The safety 
 
 The largest group of failures points to the next version: decide first whether something has to be looked up, and report success only when the request, and not just each step, has been
 fulfilled. The first repairs in this direction worked for three kinds of fault on new tasks. Comparing the words of the request with the plan did not help further, so the next step is to compare the result with
-the request. What remains of the project is the demonstration video.
+the request. Version 1.1.0 went another way for everyday requests and answers them without a model. Whether that helps people who did not build it is a question for a user study. What remains of the project is the demonstration video.
 
 \FloatBarrier
 \appendices
@@ -1172,7 +1255,7 @@ The repeat uses the same sentence with other values (\texttt{docs/499B/BENCHMARK
 \section{Reproducing the Results}
 \label{app:repro}
 
-The project is at \url{https://github.com/sadmanbm02-ctrl/Reflex-499A-499B-}, the work of this report on the branch \texttt{499B}. \texttt{docs/499B/BENCHMARK.md} holds the rules, the
+The project is at \url{https://github.com/sadmanbm02-ctrl/Reflex-499A-499B-}, the evaluated work on the branch \texttt{499B} and version 1.1.0 under the tag \texttt{v1.1.0}. \texttt{docs/499B/BENCHMARK.md} holds the rules, the
 eight faults of the first set and the steps to rebuild the test system, and \texttt{docs/499B/results} the raw files. Table~\ref{tab:tags} names the code behind each set of runs.
 
 \begin{table}[!tb]
@@ -1190,6 +1273,7 @@ Tag or commit & Used for\\
 \texttt{4535567}, \texttt{15a2fbb} & The known tasks on 28 December, on Ubuntu and on Windows (Table~\ref{tab:known}), and the 22 tasks on Windows; Reflex is the same in both\\
 \texttt{84ada62}, \texttt{a628a84} & Old and new code of the 38 new tasks and the check of 29 December on Windows; \texttt{a628a84} is version 1.0.0 except for the version number\\
 \texttt{v1.0.1} & The check of 30 December on Windows\\
+\texttt{v1.1.0} & The check of 2 January on Ubuntu (Section~\ref{sec:v110}); the papers were read with \texttt{5cd312e}\\
 \bottomrule
 \end{tabularx}
 \end{table}

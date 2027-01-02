@@ -30,7 +30,7 @@ PREAMBLE += r"""% table rows from a file (plain \input breaks before \bottomrule
 
 \title{Reflex: A Self-Learning, Low-Latency Desktop Autopilot for Windows and Linux\\
 \Large Part II: In-App Control, Tool Forge and the Main Evaluation%
-\thanks{CSE499B Senior Design II, Section 11, Group 7. Draft, 30 December 2026.
+\thanks{CSE499B Senior Design II, Section 11, Group 7. Draft, 2 January 2027.
 Supervisor: Dr.\ Mohammad Ashrafuzzaman Khan (AzK).}}
 
 """ + old.PREAMBLE[old.PREAMBLE.index(r"\author{") :]

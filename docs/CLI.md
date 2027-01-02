@@ -246,7 +246,7 @@ It needs two small packages: `pip install -e ".[papers]"`. These sentences need 
 - A PDF gets smaller by packing its pictures. Text stays text, and the pages are compared before and after. A PDF that is mostly text is refused with the reason.
 - Photos lose their location when they go into a PDF. Filled in forms stay readable after joining.
 
-Not possible: HEIC photos, PDFs with a password, turning pages, telling how many pages a PDF has. "Compress report.pdf" without a size makes a zip.
+Not possible: HEIC photos, PDFs with a password, turning pages. "Compress report.pdf" without a size makes a zip.
 
 Measured in practice mode, without the 0.4 s that the command line needs to start:
 

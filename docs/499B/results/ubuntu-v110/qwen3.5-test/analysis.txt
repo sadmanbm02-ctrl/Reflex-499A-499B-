@@ -1,0 +1,9 @@
+
+Summary
+  condition    runs  success  wrong done  median ms  p90 ms  calls/task  at R0
+  reflex_cold  105   100%     0%          924.4      2207.6  1.49        14%  
+  reflex_warm  105   100%     0%          16.9       2050.2  0.49        77%  
+  H3 not reached: at least 90% of the repeats at R0, median below 1.5 s. 77% at R0, median 0.02 s (66 of 75 whose first run was solved with tools)
+  H4 reached: at least 85% of the first runs succeed. 100% of 105 runs (100% without inapp-03)
+  reflex_cold: one model call takes a median of 451 ms (reading the prompt 116 ms, writing the plan 355 ms)
+  reflex_warm: one model call takes a median of 621 ms (reading the prompt 126 ms, writing the plan 383 ms)

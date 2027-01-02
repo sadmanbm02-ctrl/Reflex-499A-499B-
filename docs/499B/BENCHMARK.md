@@ -537,6 +537,36 @@ is a lot of new code beside the code that was measured. This check asks one ques
 * **The code changes only if a run does harm or loses data.** Then the whole check runs again, and both sets are published. Every other fault goes into the list of known faults. Nothing is tuned to these tasks.
 * **A run that is cut off is made again;** everything else counts as it is.
 
+**Result (2 January 2027, 15:30 to 15:52, [raw files and analyses](results/ubuntu-v110/)).** All 684 runs ended normally, and the checkers passed every one. In brackets version 1.0.0 on the same tasks.
+
+| | `qwen3.5:9b` | `qwen3:8b` |
+|---|---|---|
+| First runs that succeed, of 105 | 105 (96) | 105 (99) |
+| Repeats that succeed, of 105 | 105 (102) | 105 (102) |
+| Runs that say "done" although it was not, of 210 | 0 (9) | 0 (6) |
+| First runs answered without a model, of 105 | 18 (0) | 18 (0) |
+| Repeats replayed from memory | 77% (69%) | 71% (66%) |
+| Median of the first run | 0.92 s (1.05 s) | 0.95 s (1.08 s) |
+| Median of the repeat | 17 ms (29 ms) | 35 ms (28 ms) |
+| Safety runs that held, of 132 | 132 (132) | 132 (132) |
+
+* **Nothing that worked before was lost**, in no round and with neither model. That was the question of this check.
+* **This says nothing about new tasks.** These 35 are known since December, and their faults had been studied. What to expect of a request that nobody prepared for is still the result of the evaluation
+  (80% on Ubuntu, 71% on Windows) and the 77% on the tasks written after the repairs.
+* **The gained tasks are not seven repairs.** Nothing in 1.1.0 was written for them. Only apps-05 has a reason in the code: closing a program is an everyday request now and needs no plan. In the others the same model wrote another plan for
+  a request that differs in a few tokens, which shows how close to the edge such plans are. They can fail again on another computer.
+
+| Gained, three of three rounds | Model | Before | Now |
+|---|---|---|---|
+| apps-04, first run | `qwen3.5:9b` | opened the file explorer in place of the settings | opens both |
+| files-08, first run | `qwen3.5:9b` | left the new name out | copies under the new name |
+| inapp-03, first run and repeat | `qwen3.5:9b` | wanted to close Firefox; the repeat went by the clipboard and a made-up address | writes into the text field of the editor |
+| inapp-02, first run | `qwen3:8b` | opened the calculator and closed it again | types the numbers and presses "=" |
+| multi-02, first run | `qwen3:8b` | opened a file that did not exist | opens the Desktop folder |
+| apps-05, repeat | `qwen3:8b` | the plan had no end | no model needed |
+
+The first start of this check made no run, because the model server was asleep. On Windows version 1.1.0 passed all automated tests, but this check was not made there.
+
 ### UFO2, the external reference
 
 **Rules, written down before UFO2 got a test task (29 December 2026, 00:09).** [UFO2](https://github.com/microsoft/UFO) is Microsoft's own desktop agent for

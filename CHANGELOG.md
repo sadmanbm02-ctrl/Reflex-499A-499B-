@@ -2,7 +2,7 @@
 
 ## v1.1.0 (2 January 2027, branch `499B-peak`)
 
-Three ways to use Reflex, each as fast as we could make it, and more that it can do. Unless a request needs one of the new tools (PC Doctor, papers into a table, rules, PDFs and photos), the planner gets the same instructions and the same grammar as in 1.0.1. The evaluation was not run again, so the scores belong to 1.0.1.
+Three ways to use Reflex, each as fast as we could make it, and more that it can do. Unless a request needs one of the new tools (PC Doctor, papers into a table, rules, PDFs and photos), the planner gets the same instructions and the same grammar as in 1.0.1. The evaluation was not run again, so its scores belong to the earlier versions. On Ubuntu the 35 tasks and both safety suites ran once more as a check: nothing that worked in 1.0.0 was lost ([result](docs/499B/BENCHMARK.md#version-110-on-ubuntu)).
 
 - **Voice.** `reflex listen`, or hold a key in the window: speech becomes text on your own computer, offline, and is never saved. A spoken request replays a skill that was learned by typing. A voice can ask but never approve.
 - **A new window** (`reflex gui`). One line shows the run as it happens: time to the right, the rung of the ladder upwards. Approve, Stop and Undo are buttons and keys. `reflex gui --classic` is the old one.
